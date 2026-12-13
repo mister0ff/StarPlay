@@ -126,7 +126,6 @@
    "all": "textures/blocks/bedrock"
   },
   "numeric_id": 14,
-  "hidden": true,
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/stone_place.ogg",
@@ -1054,5 +1053,26 @@
   "hidden": true,
   "drops": [],
   "no_spawn": true
+ },
+ {
+  "id": "deepslate",
+  "name": "Deepslate",
+  "durability": 2.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "deepslate",
+  "textures": {
+   "all": "textures/blocks/deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone"
  }
 ]
