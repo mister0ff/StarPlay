@@ -1,18 +1,18 @@
-name: Build Cubolândia (Android, iOS, Windows, Mac, Linux)
+name: Build Minicraft (Android, iOS, Windows, Mac, Linux)
 
 on:
   workflow_dispatch:
     inputs:
       entry:
         description: "Arquivo HTML base"
-        default: "minicraft.html"
+        default: "loading.html"
   push:
     tags: ["v*"]
 
 env:
-  ENTRY: ${{ github.event.inputs.entry || 'minicraft.html' }}
+  ENTRY: ${{ github.event.inputs.entry || 'loading.html' }}
   APP_ID: com.cubolandia.game
-  APP_NAME: Cubolandia
+  APP_NAME: Minicraft
 
 jobs:
   # ---------- 1) Copia TODAS as pastas do repo para www/ ----------
@@ -28,6 +28,7 @@ jobs:
             --exclude='www' --exclude='dist' --exclude='android' --exclude='ios' \
             --exclude='README.md' ./ /tmp/www/
           if [ ! -f "$ENTRY" ]; then echo "ERRO: $ENTRY não encontrado"; exit 1; fi
+          if [ ! -f minicraft.html ]; then echo "ERRO: minicraft.html não encontrado"; exit 1; fi
           cp "$ENTRY" /tmp/www/index.html
           mv /tmp/www ./www
           if [ ! -f www/img/logo.jpg ]; then echo "ERRO: img/logo.jpg não encontrado"; exit 1; fi
@@ -52,10 +53,8 @@ jobs:
             const full = await sharp(src).resize(1024, 1024, { fit: 'cover' }).png().toBuffer();
             fs.writeFileSync('assets/icon-only.png', full);
             fs.writeFileSync('build/icon.png', full);
-            const inner = await sharp(src).resize(660, 660, { fit: 'cover' }).png().toBuffer();
-            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-              .composite([{ input: inner, gravity: 'center' }]).png().toFile('assets/icon-foreground.png');
-            await sharp(src).resize(1024, 1024, { fit: 'cover' }).blur(40).png().toFile('assets/icon-background.png');
+            fs.writeFileSync('assets/icon-foreground.png', full);
+            fs.writeFileSync('assets/icon-background.png', full);
             const logo = await sharp(src).resize(1024, 1024, { fit: 'cover' }).png().toBuffer();
             await sharp({ create: { width: 2732, height: 2732, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } })
               .composite([{ input: logo, gravity: 'center' }]).png().toFile('assets/splash.png');
@@ -101,7 +100,7 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Cubolandia-Android-APK
+          name: Minicraft-Android-APK
           path: android/app/build/outputs/apk/debug/*.apk
 
   # ---------- 3) iOS (.ipa sem assinatura) ----------
@@ -143,11 +142,11 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" clean build
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r Cubolandia-unsigned.ipa Payload
+          zip -r Minicraft-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Cubolandia-iOS-IPA-sem-assinatura
-          path: ios/App/Cubolandia-unsigned.ipa
+          name: Minicraft-iOS-IPA-sem-assinatura
+          path: ios/App/Minicraft-unsigned.ipa
 
   # ---------- 4) PC: Windows, Mac, Linux (Electron) ----------
   desktop:
@@ -197,15 +196,15 @@ jobs:
           JS
           cat > package.json <<'JSON'
           {
-            "name": "cubolandia",
+            "name": "minicraft",
             "version": "1.0.0",
-            "description": "Cubolândia",
+            "description": "Minicraft",
             "author": "MisterCat0ff <dev@cubolandia.app>",
             "main": "electron/main.js",
             "devDependencies": { "electron": "^31.7.0", "electron-builder": "^24.13.3" },
             "build": {
               "appId": "com.cubolandia.game",
-              "productName": "Cubolandia",
+              "productName": "Minicraft",
               "directories": { "output": "dist" },
               "files": ["electron/**", "www/**", "build/icon.png", "package.json"],
               "icon": "build/icon.png",
@@ -223,7 +222,7 @@ jobs:
         run: npx electron-builder ${{ matrix.flag }} --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: Cubolandia-${{ matrix.name }}
+          name: Minicraft-${{ matrix.name }}
           path: |
             dist/*.exe
             dist/*.dmg
@@ -243,4 +242,4 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            out/Cubolandia-*/*
+            out/Minicraft-*/*
