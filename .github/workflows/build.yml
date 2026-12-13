@@ -1,0 +1,191 @@
+name: Build Cubolândia (Android, iOS, Windows, Mac, Linux)
+
+on:
+  workflow_dispatch:
+    inputs:
+      entry:
+        description: "Arquivo HTML base"
+        default: "minicraft.html"
+  push:
+    tags: ["v*"]
+
+env:
+  ENTRY: ${{ github.event.inputs.entry || 'minicraft.html' }}
+  APP_ID: com.cubolandia.game
+  APP_NAME: Cubolandia
+
+jobs:
+  # ---------- 1) Copia TODAS as pastas do repo para www/ ----------
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar www/
+        run: |
+          mkdir -p /tmp/www
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='node_modules' \
+            --exclude='www' --exclude='dist' --exclude='android' --exclude='ios' \
+            --exclude='README.md' ./ /tmp/www/
+          if [ ! -f "$ENTRY" ]; then echo "ERRO: $ENTRY não encontrado"; exit 1; fi
+          cp "$ENTRY" /tmp/www/index.html
+          mv /tmp/www ./www
+          find www -maxdepth 2 | head -50
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: www
+          include-hidden-files: true
+
+  # ---------- 2) Android (.apk) ----------
+  android:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: www, path: www }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Capacitor + Android
+        run: |
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cat > capacitor.config.json <<JSON
+          { "appId": "$APP_ID", "appName": "$APP_NAME", "webDir": "www" }
+          JSON
+          npx cap add android
+          sed -i '/name="AppTheme.NoActionBar"/a\        <item name="android:windowFullscreen">true</item>' android/app/src/main/res/values/styles.xml
+          npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cubolandia-Android-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  # ---------- 3) iOS (.ipa sem assinatura) ----------
+  ios:
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: www, path: www }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Capacitor + iOS
+        run: |
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          cat > capacitor.config.json <<JSON
+          { "appId": "$APP_ID", "appName": "$APP_NAME", "webDir": "www" }
+          JSON
+          npx cap add ios
+          npx cap sync ios
+      - name: Build sem assinatura
+        working-directory: ios/App
+        run: |
+          if [ -d App.xcworkspace ]; then T="-workspace App.xcworkspace"; else T="-project App.xcodeproj"; fi
+          xcodebuild $T -scheme App -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" clean build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r Cubolandia-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cubolandia-iOS-IPA-sem-assinatura
+          path: ios/App/Cubolandia-unsigned.ipa
+
+  # ---------- 4) PC: Windows, Mac, Linux (Electron) ----------
+  desktop:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, flag: "--win",   name: Windows }
+          - { os: macos-latest,   flag: "--mac",   name: Mac }
+          - { os: ubuntu-latest,  flag: "--linux", name: Linux }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: www, path: www }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Gerar projeto Electron
+        run: |
+          mkdir -p electron
+          cat > electron/main.js <<'JS'
+          const { app, BrowserWindow, Menu } = require('electron');
+          const path = require('path');
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280, height: 720, backgroundColor: '#000000',
+              autoHideMenuBar: true,
+              webPreferences: { contextIsolation: true, nodeIntegration: false }
+            });
+            Menu.setApplicationMenu(null);
+            win.loadFile(path.join(__dirname, '..', 'www', 'index.html'));
+            win.webContents.on('before-input-event', (e, i) => {
+              if (i.type === 'keyDown' && i.key === 'F11') win.setFullScreen(!win.isFullScreen());
+            });
+          }
+          app.whenReady().then(() => {
+            createWindow();
+            app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+          });
+          app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+          JS
+          cat > package.json <<'JSON'
+          {
+            "name": "cubolandia",
+            "version": "1.0.0",
+            "description": "Cubolândia",
+            "author": "MisterCat0ff <dev@cubolandia.app>",
+            "main": "electron/main.js",
+            "devDependencies": { "electron": "^31.7.0", "electron-builder": "^24.13.3" },
+            "build": {
+              "appId": "com.cubolandia.game",
+              "productName": "Cubolandia",
+              "directories": { "output": "dist" },
+              "files": ["electron/**", "www/**", "package.json"],
+              "win": { "target": ["nsis", "portable"] },
+              "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+              "mac": { "target": ["dmg", "zip"], "identity": null, "category": "public.app-category.games" },
+              "linux": { "target": ["AppImage"], "category": "Game" }
+            }
+          }
+          JSON
+          npm install
+      - name: Build
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder ${{ matrix.flag }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cubolandia-${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+
+  # ---------- 5) Release automática (só quando criar tag v*) ----------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, ios, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/Cubolandia-*/*
