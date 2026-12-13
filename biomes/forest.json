@@ -1,0 +1,42 @@
+{
+ "type": "biome",
+ "id": "forest",
+ "name": "Floresta",
+ "weight": 3,
+ "height": {
+  "base": 10,
+  "variation": 13,
+  "scale": 1
+ },
+ "surface": {
+  "top": "grass",
+  "filler": "dirt",
+  "filler_depth": 3,
+  "stone": "stone",
+  "shore": "sand"
+ },
+ "ores": [
+  {
+   "block": "coal_ore",
+   "min_y": 1,
+   "max_y": 40,
+   "scale": 0.7,
+   "threshold": 0.82
+  }
+ ],
+ "plants": [
+  {
+   "blocks": [
+    "poppy",
+    "dandelion"
+   ],
+   "chance": 0.02
+  },
+  {
+   "blocks": [
+    "short_grass"
+   ],
+   "chance": 0.2
+  }
+ ]
+}

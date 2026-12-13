@@ -1,0 +1,27 @@
+{
+ "type": "biome",
+ "id": "desert",
+ "name": "Deserto",
+ "weight": 2,
+ "height": {
+  "base": 9,
+  "variation": 7,
+  "scale": 1.3
+ },
+ "surface": {
+  "top": "sand",
+  "filler": "sand",
+  "filler_depth": 4,
+  "stone": "stone"
+ },
+ "ores": [
+  {
+   "block": "coal_ore",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.7,
+   "threshold": 0.84
+  }
+ ],
+ "plants": []
+}
