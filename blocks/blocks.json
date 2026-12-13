@@ -690,7 +690,7 @@
  {
   "id": "short_grass",
   "name": "Grama alta",
-  "durability": 0.05,
+  "durability": 0.01,
   "model": "Plants",
   "category": "Nature",
   "stack": 64,
