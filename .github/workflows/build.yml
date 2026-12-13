@@ -1,6 +1,6 @@
 name: Build Cubolândia (Android, iOS, Windows, Mac, Linux)
 
-on:
+on: 
   workflow_dispatch:
     inputs:
       entry:
