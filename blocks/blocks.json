@@ -260,7 +260,7 @@
    }
   ],
   "textures": {
-   "all": "textures/blocks/leaves_oak"
+   "all": "textures/blocks/oak_leaves"
   },
   "numeric_id": 6,
   "tint": "#6ab04c",
