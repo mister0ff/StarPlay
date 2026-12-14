@@ -1,0 +1,65 @@
+{
+ "type": "biome",
+ "id": "plains",
+ "name": "Planície",
+ "weight": 4,
+ "height": {
+  "base": 10,
+  "variation": 3,
+  "scale": 1,
+  "radius": 1.2
+ },
+ "surface": {
+  "top": "grass",
+  "filler": "dirt",
+  "filler_depth": 3,
+  "stone": "stone",
+  "shore": "sand"
+ },
+ "ores": [
+  {
+   "block": "coal_ore",
+   "min_y": 1,
+   "max_y": 40,
+   "scale": 0.7,
+   "threshold": 0.86
+  }
+ ],
+ "plants": [
+  {
+   "blocks": [
+    "poppy"
+   ],
+   "chance": 0.025
+  },
+  {
+   "blocks": [
+    "dandelion"
+   ],
+   "chance": 0.02
+  },
+  {
+   "blocks": [
+    "allium",
+    "blue_orchid",
+    "cornflower",
+    "azure_bluet",
+    "lily_of_the_valley",
+    "oxeye_daisy",
+    "peony",
+    "blue_rose",
+    "orange_tulip",
+    "pink_tulip",
+    "red_tulip",
+    "white_tulip"
+   ],
+   "chance": 0.017
+  },
+  {
+   "blocks": [
+    "short_grass"
+   ],
+   "chance": 0.138
+  }
+ ]
+}

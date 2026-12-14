@@ -1,0 +1,52 @@
+'use strict';
+/* ---------- texturas ----------
+   Cada textura de bloco ocupa um quadro do atlas (8 colunas x 32 linhas).
+   Quadros 0-55 são do motor/slots (fornalha, baú, porta, nuvem, rachaduras...), 56-255 são alocados dos JSON. */
+const TILE={},REG_B={},REG_I={},ENT={},TINT={},CHECK=mkChecker(16,16),texKeys=new Map(),imgReq=new Set();
+let nextTile=56,texDirty=0;
+const isEnv=n=>/^destroy_stage_[0-9]$/.test(n);
+const texSrc=p=>{p=String(p);p=/\.png$/i.test(p)?p:p+'.png';return FILEMAP.get(fkey(p))||p}, baseName=p=>String(p).split('/').pop().replace(/\.png$/i,'').toLowerCase();
+const texDone=()=>{clearTimeout(texDirty);texDirty=setTimeout(texFinish,150)};
+function maybeTint(img,col){const sh=Math.min(img.height,img.width),c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,0,0,img.width,sh,0,0,16,16);const d=g.getImageData(0,0,16,16).data;let sat=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>40){sat+=Math.abs(d[i]-d[i+1])+Math.abs(d[i+1]-d[i+2]);n++}
+ if(n&&sat/n<18){g.globalCompositeOperation='multiply';g.fillStyle=col;g.fillRect(0,0,16,16);g.globalCompositeOperation='destination-in';g.drawImage(img,0,0,img.width,sh,0,0,16,16)}return c}
+function paintTile(t){const T=TILE[t];if(!T)return;const g=atlas.getContext('2d'),x=(t%8)*16,y=(t/8|0)*16;g.imageSmoothingEnabled=false;g.clearRect(x,y,16,16);
+ if(!T.base){g.drawImage(CHECK,x,y);return}
+ const c=document.createElement('canvas');c.width=c.height=16;const cg=c.getContext('2d');cg.imageSmoothingEnabled=false;
+ const b=T.tint?maybeTint(T.base,T.tint):T.base;cg.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,16,16);
+ if(T.ov){const o=maybeTint(T.ov,T.ovTint||'#79c05a');cg.drawImage(o,0,0)}
+ g.globalAlpha=T.alpha||1;
+ if(T.rot){g.save();g.translate(x+8,y+8);g.rotate(Math.PI/2);g.drawImage(c,-8,-8);g.restore()}else g.drawImage(c,x,y);
+ g.globalAlpha=1}
+function applyTile(t,role,img){const T=TILE[t]||(TILE[t]={});if(role==='ov')T.ov=img;else T.base=img;if(t===11&&!T.alpha)T.alpha=.72;paintTile(t)}
+/* quadro novo (ou reaproveitado) para uma textura de bloco. o: {tint, rot, ov, ovTint} */
+function makeTile(path,o={}){const k=[path,o.tint||'',o.rot?1:0,o.ov||'',o.ovTint||''].join('|');if(texKeys.has(k))return texKeys.get(k);
+ while(nextTile<256&&RESERVED_TILES.has(nextTile))nextTile++;if(nextTile>255)return 3;const t=nextTile++;
+ TILE[t]={tint:o.tint||null,rot:!!o.rot,ovTint:o.ovTint||null};texKeys.set(k,t);regB(baseName(path),t,'base');loadTex('b',path);
+ if(o.ov){regB(baseName(o.ov),t,'ov');loadTex('b',o.ov)}paintTile(t);return t}
+/* quadro fixo do motor (fornalha, baú, água...) recebendo uma textura */
+function slotTile(t,path,o={}){const T=TILE[t]||(TILE[t]={});T.tint=o.tint||T.tint||null;regB(baseName(path),t,'base');loadTex('b',path);paintTile(t)}
+const regB=(name,t,role)=>{(REG_B[name]||(REG_B[name]=[])).push([t,role])};
+const regI=(name,id)=>{const a=REG_I[name]||(REG_I[name]=[]);if(!a.includes(id))a.push(id)};
+/* carrega um arquivo (uma vez) e aplica no que estiver registrado com esse nome */
+function loadTex(kind,path){const k=kind+'|'+path;if(imgReq.has(k))return;imgReq.add(k);texLoadSrc(kind,baseName(path),texSrc(path),texDone)}
+function texApplyItem(id,img){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,0,0,img.width,Math.min(img.height,img.width),0,0,16,16);extItem[id]=c;delete itemMeshes[id]}
+function texApplyEntity(name,img){const k=Object.hasOwn(ENT,name)?ENT[name]:name;if(Object.hasOwn(MOBS,k))applyMobTex(MOBS[k],img)}
+function texFinish(){texture(atlas,atlasTex);for(const k in itemMeshes)if(!isItem(+k))delete itemMeshes[k];renderHotbar();if(screen==='inv')renderInv()}
+function texLoadSrc(kind,name,src,done){const im=new Image();im.onload=()=>{try{
+  if(kind==='b')for(const [t,role] of REG_B[name]||[])applyTile(t,role,im);
+  else if(kind==='i')for(const id of REG_I[name]||[])texApplyItem(id,im);
+  else if(kind==='v'&&isEnv(name)){const g=atlas.getContext('2d'),t=40+ +name.slice(-1);g.imageSmoothingEnabled=false;g.clearRect((t%8)*16,(t/8|0)*16,16,16);g.drawImage(im,0,0,im.width,Math.min(im.width,im.height),(t%8)*16,(t/8|0)*16,16,16)}
+  else if(kind==='e')texApplyEntity(name,im);
+  done&&done()}catch(e){}};im.onerror=()=>{};im.src=src}
+const idbP=new Promise(r=>{try{const q=indexedDB.open('cubo-tex',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+async function idbPut(k,b){try{const d=await idbP;if(d)d.transaction('f','readwrite').objectStore('f').put(b,k)}catch{}}
+function loadIdbTex(){idbP.then(d=>{if(!d)return;try{const o=d.transaction('f').objectStore('f'),ks=o.getAllKeys(),vs=o.getAll();vs.onsuccess=()=>{ks.result.forEach((k,i)=>{const [kind,nm]=k.split('/');texLoadSrc(kind,nm,URL.createObjectURL(vs.result[i]),texDone)})}}catch{}})}
+function loadEnvTex(){for(let k=0;k<10;k++)loadTex('v','textures/environment/destroy_stage_'+k)}
+function texFiles(files){let n=0;for(const f of files){const nm=f.name.replace(/\.png$/i,'').toLowerCase(),p=(f.webkitRelativePath||'').toLowerCase();if(!/\.png$/i.test(f.name))continue;
+  const kind=isEnv(nm)?'v':p.includes('/entity/')||p.includes('/entities/')||Object.hasOwn(ENT,nm)?'e':p.includes('/items/')?'i':p.includes('/blocks/')?'b':(Object.hasOwn(REG_B,nm)?'b':Object.hasOwn(REG_I,nm)?'i':'x');if(kind==='x')continue;
+  idbPut(kind+'/'+nm,f);const url=URL.createObjectURL(f);n++;texLoadSrc(kind,nm,url,()=>{texDone();URL.revokeObjectURL(url)})}
+ toast(n?'Texturas carregadas: '+n+' arquivos':'Nenhuma textura reconhecida')}
+
+/* limpa quadros dinâmicos e volta os quadros fixos ao quadriculado (antes de recarregar os dados) */
+function resetTiles(){const g=atlas.getContext('2d');for(let t=56;t<256;t++)if(!RESERVED_TILES.has(t))g.clearRect((t%8)*16,(t/8|0)*16,16,16);
+ for(const t of [8,11,12,13,14,15,18,29,50,53,54,55]){g.clearRect((t%8)*16,(t/8|0)*16,16,16);g.drawImage(CHECK,(t%8)*16,(t/8|0)*16)}}
