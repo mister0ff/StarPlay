@@ -180,3 +180,10 @@ button.purple{background:#7345b5;color:#fff;box-shadow:inset 0 -4px 0 #42246e,in
 
 .vic{width:44px;height:44px;font-size:22px;background:#8a8b8d;border:2px solid #111;color:#111}.vic.off{opacity:.45}
 #voice{padding:10px}
+
+#vmp{position:fixed;left:6px;top:6px;bottom:6px;width:min(300px,42vw);overflow:auto;z-index:60;background:rgba(20,20,24,.82);color:#fff;padding:8px;font:13px sans-serif;border:2px solid #000}
+#vmp .vh{font-weight:700;margin-bottom:2px}#vmp .vs{opacity:.7;font-size:11px;margin-bottom:6px}#vmp label{display:block;margin:4px 0;font-size:12px}#vmp label b{float:right}#vmp input[type=range]{width:100%}
+#vmp button{display:block;width:100%;margin:4px 0;padding:8px;background:#8b8b8b;border:2px solid #000;color:#111}#vmp textarea{width:100%;height:90px;font-size:11px}
+
+.tb[data-b=voice]{display:none!important}body.vcon .tb[data-b=voice]{display:flex!important}
+.vic svg{width:26px;height:26px;fill:#111}.vci{display:inline-block;width:14px;height:14px;margin-left:4px;vertical-align:-2px}.vci svg{width:14px;height:14px;fill:#fff}
