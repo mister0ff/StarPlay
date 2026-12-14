@@ -85,7 +85,7 @@ jobs:
       - name: Capacitor + Android
         run: |
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           cat > capacitor.config.json <<JSON
           { "appId": "$APP_ID", "appName": "$APP_NAME", "webDir": "www" }
           JSON
@@ -94,6 +94,13 @@ jobs:
           npx capacitor-assets generate --android
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
           sed -i '/name="AppTheme.NoActionBar"/a\        <item name="android:windowFullscreen">true</item>' android/app/src/main/res/values/styles.xml
+          M=android/app/src/main/AndroidManifest.xml
+          # jogo + permissões (notificações, microfone, internet)
+          sed -i 's/<application/<application android:isGame="true" android:appCategory="game"/' $M
+          for P in POST_NOTIFICATIONS RECORD_AUDIO MODIFY_AUDIO_SETTINGS INTERNET VIBRATE; do
+            grep -q "android.permission.$P" $M || sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" />\n    <application#" $M
+          done
+          grep -q 'android:name="android.app.isGame"' $M || sed -i 's#</application>#    <meta-data android:name="android.app.isGame" android:value="true" />\n    </application>#' $M
           npx cap sync android
       - name: Build APK
         working-directory: android
@@ -117,7 +124,7 @@ jobs:
       - name: Capacitor + iOS
         run: |
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6 @capacitor/local-notifications@6
           cat > capacitor.config.json <<JSON
           { "appId": "$APP_ID", "appName": "$APP_NAME", "webDir": "www" }
           JSON
@@ -132,6 +139,10 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :$K:1 string UIInterfaceOrientationLandscapeRight" "$P"
           done
           /usr/libexec/PlistBuddy -c "Add :UIStatusBarHidden bool true" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :LSApplicationCategoryType string public.app-category.games" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Voice Chat com seus amigos" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$P" || true
           /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" "$P" || true
           npx cap sync ios
       - name: Build sem assinatura
