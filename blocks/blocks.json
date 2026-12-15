@@ -1074,5 +1074,97 @@
    "hit": "sounds/blocks/stone_hit.ogg"
   },
   "sound": "stone"
+ },
+ {
+  "id": "command_block",
+  "name": "Bloco de Comando",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "command_block",
+  "textures": {
+   "all": "textures/blocks/command_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "command_block": 0,
+  "no_spawn": true
+ },
+ {
+  "id": "chain_command_block",
+  "name": "Bloco de Comando em Cadeia",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "chain_command_block",
+  "textures": {
+   "all": "textures/blocks/chain_command_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "command_block": 1,
+  "no_spawn": true
+ },
+ {
+  "id": "repeating_command_block",
+  "name": "Bloco de Comando Repetidor",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "repeating_command_block",
+  "textures": {
+   "all": "textures/blocks/repeating_command_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "command_block": 2,
+  "no_spawn": true
+ },
+ {
+  "id": "structure_block",
+  "name": "Bloco de Estrutura",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "structure_block",
+  "textures": {
+   "all": "textures/blocks/structure_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "structure_block": true,
+  "no_spawn": true
  }
 ]
