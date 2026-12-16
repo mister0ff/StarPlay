@@ -69,7 +69,7 @@ function resetData(){
  for(const o of [CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
- for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
+ for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters])a.length=0;
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
  for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
@@ -136,6 +136,7 @@ async function loadData0(mods,forced){
   if('drop' in o||'drops' in o)DROPS[n]=parseDrop(pv(o,'drop','drops'));
   const li=+pv(o,'light','luz');
   if(pv(o,'crafting_table')||md==='table')CCRAFT[n]=1;
+  if(o.tint!==undefined&&o.tint!==null&&o.tint!==false){const t=o.tint,norm2=v=>{v=String(v).toLowerCase();return v==='foliage'||v==='folhas'||v==='leaves'?'leaves':v==='grama'?'grass':v};TINTB[n]=typeof t==='string'?{all:norm2(t)}:{all:t.all?norm2(t.all):undefined,up:t.up?norm2(t.up):undefined,down:t.down?norm2(t.down):undefined,side:(t.side||t.sides)?norm2(t.side||t.sides):undefined}}
   if(o.command_block!==undefined)CMDB[n]=+o.command_block||0;if(o.structure_block)STRB[n]=1;
   if(o.no_spawn)CNOSPAWN[n]=1;
   if(x.slot){ /* modelo com número fixo: as faces são quadros fixos do motor */
@@ -238,6 +239,7 @@ async function loadData0(mods,forced){
   for(const r of arr(o.ores)){const b=blk(pv(r,'block','id'));if(b)B.ores.push({id:b,min:num(pv(r,'min_y','min'),1),max:num(pv(r,'max_y','max'),40),scale:num(r.scale,.7),threshold:num(r.threshold,.82)})}
   for(const p of arr(o.plants)){const ids=arr(pv(p,'blocks','ids','block','id')).map(blk).filter(Boolean),c=num(pv(p,'chance','c'),.01);if(ids.length)B.plants.push({ids,c})}
   const own=arr(o.trees).map(t=>({tree:norm(pv(t,'tree','id')),c:pv(t,'chance','rarity','raridade','weight','peso')}));B.__trees=own;
+  B.grassC=hexRGB(o.grass_color??o.cor_grama,DEF_GRASS);B.leavesC=hexRGB(o.leaves_color??o.foliage_color??o.cor_folhas,DEF_LEAVES);
   BIOMES.push(B)}
  /* ---- árvores ---- */
  const prob=v=>{v=num(v,.01);return v>1?1/v:Math.max(0,v)},rng=(v,d)=>{if(Array.isArray(v))return [num(v[0],d),num(v[1],num(v[0],d))];const x=num(v,d);return [x,x]};

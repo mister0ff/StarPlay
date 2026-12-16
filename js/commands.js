@@ -10,7 +10,8 @@ const CBDIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],CBDIRN=['Leste
 const Cmd={blk:null,q:[],acc:0,rt:{},
  canEdit(){return !!world&&(world.server?isAdmin():(world.host&&cheatsOn()))},
  /* ---------- posição de quem executa ---------- */
- execPos(){return this.blk?[this.blk[0]+.5,this.blk[1]+.5,this.blk[2]+.5]:G_(me.pos)},
+ ctxE:null,ctxPos:null,self(){return this.ctxE||this.ents()[0]},
+ execPos(){return this.ctxPos?this.ctxPos:this.blk?[this.blk[0]+.5,this.blk[1]+.5,this.blk[2]+.5]:G_(me.pos)},
  crd(t,i){const ref=this.execPos();if(t===undefined)return NaN;if(t[0]==='~'){const o=t.length>1?+t.slice(1):0;return Number.isFinite(o)?ref[i]+o:NaN}return +t},
  /* ---------- seletores ---------- */
  ents(){const o=[{k:'me',name:profile.nick,type:'player',pos:me.pos}];for(const [id,p] of Net.players)o.push({k:'pl',id,name:(p.info&&p.info.name)||id,type:'player',pos:local(p.pos)});return o},
@@ -18,7 +19,7 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
  sel(tok){const m=/^@([aerps])(?:\[(.*)\])?$/i.exec(tok||'');if(!m)return null;const k=m[1].toLowerCase(),A={};
   if(m[2])for(const part of m[2].split(',')){const i=part.indexOf('=');if(i>0)A[part.slice(0,i).trim().toLowerCase()]=part.slice(i+1).trim()}
   const ex=this.execPos(),ex1=L_(ex);let l;
-  if(k==='s')l=[this.ents()[0]];else if(k==='e')l=[...this.ents(),...this.mobsL()];else l=this.ents();
+  if(k==='s')l=[this.self()];else if(k==='e')l=[...this.ents(),...this.mobsL()];else l=this.ents();
   const dist=t=>Math.hypot(t.pos[0]-ex1[0],t.pos[1]-ex1[1],t.pos[2]-ex1[2]);
   if(A.type)l=l.filter(t=>t.type===A.type.replace(/^minecraft:/,''));
   if(A.name)l=l.filter(t=>t.name===A.name);
@@ -31,9 +32,9 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
  /* ---------- feedback ---------- */
  fb(m){chat(m)},
  /* ---------- executa um texto de comando ---------- */
- run(t,blk){t=String(t||'').trim();if(t[0]==='/')t=t.slice(1);if(!t)return 0;const a=t.split(/\s+/),c=a[0].toLowerCase(),H=this.H[c];this.blk=blk||null;
-  if(!H){this.fb('Comando desconhecido: /'+c);this.blk=null;return 0}
-  let r=0;try{r=H.call(this,a,t)|0}catch(e){console.error(e);this.fb('Erro no comando: '+(e&&e.message||e))}this.blk=null;return r},
+ run(t,blk){t=String(t||'').trim();if(t[0]==='/')t=t.slice(1);if(!t)return 0;const a=t.split(/\s+/),c=a[0].toLowerCase(),H=this.H[c];const pb=this.blk;this.blk=blk||null;
+  if(!H){this.fb('Comando desconhecido: /'+c);this.blk=pb;return 0}
+  let r=0;try{r=H.call(this,a,t)|0}catch(e){console.error(e);this.fb('Erro no comando: '+(e&&e.message||e))}this.blk=pb;return r},
  /* ---------- enviar ação a um jogador remoto ---------- */
  toRemote(ids,msg){if(ids.length&&world.host)Net.broadcast(Object.assign({t:'cmd',to:ids},msg))},
  recv(d){if(!d||(Array.isArray(d.to)&&!d.to.includes(profile.code)))return;
@@ -46,7 +47,7 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
  tEl:null,tT:{},
  titleInit(){if(this.tEl)return;const d=document.createElement('div');d.id='ttl';d.innerHTML='<div class="tt"></div><div class="ts"></div><div class="ta"></div>';document.body.appendChild(d);this.tEl={t:d.querySelector('.tt'),s:d.querySelector('.ts'),a:d.querySelector('.ta')}},
  title(mode,m){this.titleInit();const E=this.tEl;mode=String(mode).toLowerCase();
-  const show=(e,txt,key,ms)=>{e.textContent=txt;e.style.transition='none';e.style.opacity='0';void e.offsetWidth;e.style.transition='opacity .4s';e.style.opacity='1';clearTimeout(this.tT[key]);this.tT[key]=setTimeout(()=>{e.style.transition='opacity 1s';e.style.opacity='0'},ms)};
+  const show=(e,txt,key,ms)=>{mcFmt(e,txt);e.style.transition='none';e.style.opacity='0';void e.offsetWidth;e.style.transition='opacity .4s';e.style.opacity='1';clearTimeout(this.tT[key]);this.tT[key]=setTimeout(()=>{e.style.transition='opacity 1s';e.style.opacity='0'},ms)};
   if(mode==='title')show(E.t,m,'t',3600);else if(mode==='subtitle')show(E.s,m,'s',3600);else if(mode==='actionbar')show(E.a,m,'a',2800);
   else if(mode==='clear'||mode==='reset'){for(const k of ['t','s','a']){E[k].style.opacity='0'}}},
  /* ---------- itens ---------- */
@@ -132,8 +133,8 @@ Cmd.H={
   if(get(...l)===id){this.fb('Não foi possível colocar o bloco');return 0}setBlock(...l,id);try{wakeWater()}catch{}this.fb('Bloco colocado em '+c.map(Math.floor).join(' '));return 1},
  tp(a){if(a[1]==='spawn'&&a.length===2){tpTo(world.ws||(world.inf?spawnGlobal():findSpawn()));this.fb('Teleportado para o spawn');return 1}
   const isSel=s=>/^@[aerps]/i.test(s||'');let who,dest;
-  if(a.length===2&&isSel(a[1])){who=[this.ents()[0]];const d=this.sel(a[1]);if(!d||!d.length){this.fb('Nenhum alvo encontrado');return 0}dest=G_(d[0].pos)}
-  else if(a.length===4&&!isSel(a[1])){who=[this.ents()[0]];dest=[1,2,3].map(i=>this.crd(a[i],i-1))}
+  if(a.length===2&&isSel(a[1])){who=[this.self()];const d=this.sel(a[1]);if(!d||!d.length){this.fb('Nenhum alvo encontrado');return 0}dest=G_(d[0].pos)}
+  else if(a.length===4&&!isSel(a[1])){who=[this.self()];dest=[1,2,3].map(i=>this.crd(a[i],i-1))}
   else if(a.length===3&&isSel(a[1])&&isSel(a[2])){who=this.sel(a[1]);const d=this.sel(a[2]);if(!d||!d.length){this.fb('Nenhum destino encontrado');return 0}dest=G_(d[0].pos)}
   else if(a.length===5&&isSel(a[1])){who=this.sel(a[1]);dest=[2,3,4].map(i=>this.crd(a[i],i-2))}
   else{this.fb('Uso: /tp <x y z> | /tp <seletor> <x y z|seletor> | /tp spawn');return 0}
@@ -166,7 +167,21 @@ Cmd.H={
    const n=this.paste(d,Math.floor(c[0]),Math.floor(c[1]),Math.floor(c[2]),(a[6]||'true')!=='false');this.fb('Estrutura colada ('+n+' blocos)');return n?1:0}
   if(sub==='delete'){if(world.lib&&world.lib[(a[2]||'').toLowerCase()]){delete world.lib[a[2].toLowerCase()];this.fb('Estrutura removida');return 1}this.fb('Não encontrada');return 0}
   this.fb('Uso: /structure <save|load|list|delete> ...');return 0},
- help(){this.fb('Comandos: /say /title /fill /setblock /tp /give /kill /summon /clear /structure /gamemode /time /weather /setworldspawn');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
+ execute(a){const toks=a.slice(1);
+  const withCtx=(ctx,f)=>{const sE=this.ctxE,sP=this.ctxPos;this.ctxE=ctx.e;this.ctxPos=ctx.pos;try{return f()}finally{this.ctxE=sE;this.ctxPos=sP}};
+  const go=(i,ctx,depth)=>{if(depth>16||i>=toks.length){this.fb('Uso: /execute [as <alvo>] [at <alvo>] [positioned x y z] [if|unless block x y z <bloco>] run <comando>');return 0}
+   const k=toks[i].toLowerCase();
+   if(k==='run')return withCtx(ctx,()=>this.run(toks.slice(i+1).join(' '),this.blk));
+   if(k==='as'||k==='at'){const ts=withCtx(ctx,()=>this.sel(toks[i+1]));if(!ts){this.fb('Seletor inválido: '+toks[i+1]);return 0}let n=0;
+    for(const t of ts){n+=go(i+2,k==='as'?{e:t,pos:ctx.pos}:{e:ctx.e,pos:G_(t.pos)},depth+1)?1:0}return n?1:0}
+   if(k==='positioned'){const p=withCtx(ctx,()=>[1,2,3].map(j=>this.crd(toks[i+j],j-1)));if(!p.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}return go(i+4,{e:ctx.e,pos:p},depth+1)}
+   if(k==='if'||k==='unless'){const w=(toks[i+1]||'').toLowerCase();let ok;
+    if(w==='block'){const p=withCtx(ctx,()=>[2,3,4].map(j=>this.crd(toks[i+j],j-2))),id=this.blockId(toks[i+5]);if(!p.every(Number.isFinite)||id===null){this.fb('Argumentos inválidos em '+k+' block');return 0}const l=L_(p.map(Math.floor));ok=inb(...l)&&get(...l)===id;if((k==='unless')===ok)return 0;return go(i+6,ctx,depth+1)}
+    if(w==='entity'){const ts=withCtx(ctx,()=>this.sel(toks[i+2]));ok=!!(ts&&ts.length);if((k==='unless')===ok)return 0;return go(i+3,ctx,depth+1)}
+    this.fb('Use: '+k+' block|entity ...');return 0}
+   this.fb('Subcomando desconhecido: '+toks[i]);return 0};
+  return go(0,{e:this.ctxE,pos:this.ctxPos},0)},
+ help(){this.fb('Comandos: /execute /say /title /fill /setblock /tp /give /kill /summon /clear /structure /gamemode /time /weather /setworldspawn');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
 Cmd.H.teleport=Cmd.H.tp;Cmd.H.gm=Cmd.H.gamemode;Cmd.H.tellraw=Cmd.H.say;
 /* entra no lugar do runCmd do motor */
 const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const ok=world.server?isAdmin():(world.host&&cheatsOn());if(ok){Cmd.run(t,null);return}_runCmd0(t)};
@@ -238,10 +253,20 @@ Cmd.openStr=function(c){if(!this.canEdit()){toast('Só quem pode usar comandos e
 Cmd.interact=function(h,hit){if(CMDB[h]!==undefined){this.openCmd(hit);return true}if(STRB[h]){this.openStr(hit);return true}return false};
 /* caixas de limites do structure block (usa o modelo de linhas do motor) */
 const _drawOutline=drawOutline;drawOutline=function(vp){_drawOutline(vp);try{Cmd.boxes(vp)}catch{}};
+let _boxM=null,_boxTex=null;
 Cmd.boxes=function(vp){if(!world||!world.str)return;const S=world.str;let any=false;
+ if(!_boxM){const cc=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]],o=[];for(const [a,b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])for(const k of [a,b])o.push(...cc[k],.5,.5,1,1,1);_boxM=mesh(o);
+  const cv=document.createElement('canvas');cv.width=cv.height=2;const g=cv.getContext('2d');g.fillStyle='#ff9cff';g.fillRect(0,0,2,2);_boxTex=texture(cv)}
  for(const k in S){const e=S[k];if(!e.bb)continue;const p=k.split(',');const x=+p[0]-(world.ox||0),y=+p[1],z=+p[2]-(world.oz||0);if(!inb(x,y,z)||!STRB[get(x,y,z)])continue;
-  if(Math.hypot(x-me.pos[0],z-me.pos[2])>90)continue;if(!any){any=true;gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20)}
-  gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+e.ox-.003,y+e.oy-.003,z+e.oz-.003),new Float32Array([e.sx+.006,0,0,0,0,e.sy+.006,0,0,0,0,e.sz+.006,0,0,0,0,1])));gl.drawArrays(gl.LINES,0,24)}};
+  if(Math.hypot(x-me.pos[0],z-me.pos[2])>110)continue;
+  if(!any){any=true;gl.disable(gl.DEPTH_TEST);gl.uniform3f(U.ov,1,1,1);gl.bindTexture(gl.TEXTURE_2D,_boxTex);gl.bindBuffer(gl.ARRAY_BUFFER,_boxM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20)}
+  for(const w of [0,.012]){gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+e.ox-w,y+e.oy-w,z+e.oz-w),new Float32Array([e.sx+2*w,0,0,0,0,e.sy+2*w,0,0,0,0,e.sz+2*w,0,0,0,0,1])));gl.drawArrays(gl.LINES,0,24)}
+  /* marcador do próprio bloco */
+  gl.uniformMatrix4fv(U.m,false,chain(vp,T(x-.01,y-.01,z-.01),new Float32Array([1.02,0,0,0,0,1.02,0,0,0,0,1.02,0,0,0,0,1])));gl.drawArrays(gl.LINES,0,24)}
+ if(any)gl.enable(gl.DEPTH_TEST)};
+/* apaga dados do bloco de comando/estrutura quando ele é quebrado ou trocado */
+const _setBlock0=setBlock;setBlock=function(x,y,z,id){if(world&&inb(x,y,z)){const old=world.blocks[idx(x,y,z)];if(old!==id){const k=ck([x,y,z]),oc=CMDB[old]!==undefined,nc=CMDB[id]!==undefined;
+  if(world.cmd&&((oc&&!nc)||(!oc&&nc))){delete world.cmd[k];delete Cmd.rt[k]}if(world.str&&((STRB[old]&&!STRB[id])||(!STRB[old]&&STRB[id])))delete world.str[k]}}return _setBlock0(x,y,z,id)};
 /* nota ao passar o mouse sobre o command block */
 setInterval(()=>{if(!world||screen)return hideNote();let r=null;try{r=raycast(eye(),dirOf(me.yaw,me.pitch))}catch{}
  if(r&&CMDB[r.id]!==undefined&&world.cmd){const e=world.cmd[ck(r.hit)];if(e&&e.note){let n=$('#cbnote');if(!n){n=mcEl('div','');n.id='cbnote';document.body.appendChild(n)}n.textContent=e.note;n.style.display='block';return}}hideNote()},250);
@@ -267,13 +292,13 @@ Object.assign(Voice,{src:(()=>{try{return localStorage.getItem('mc_vsrc')||'mic'
  async setSource(s){this.src=s;try{localStorage.setItem('mc_vsrc',s)}catch{}if(!this.on)return;if(s!=='game'&&!this.raw){try{await this.getMic()}catch{toast('Microfone não permitido');this.src='game'}}this.build()},
  async start(){if(this.on)return true;if(!Net.peer||Net.peer.destroyed){const ok=await Net.start();if(!ok){toast('Sem conexão para o Voice Chat');return false}}
   if(this.src!=='game'){try{await this.getMic()}catch{toast('Microfone não permitido — usando só o áudio do jogo');this.src='game'}}
-  this.build();this.stream=this.out.stream;this.on=true;document.body.classList.add('vcon');this.bind();for(const id of Net.players.keys())this.callTo(id);this.lvl();toast('Voice Chat ligado');return true},
- stop(){this.on=false;document.body.classList.remove('vcon','vtalk');Net.sendVc(0);this.lastV=0;for(const c of this.calls.values())try{c.close()}catch{}this.calls.clear();for(const e of this.els.values()){e.srcObject=null;e.remove()}this.els.clear();
+  this.build();this.stream=this.out.stream;this.on=true;document.body.classList.add('vcon');try{applyCfg()}catch{}this.bind();for(const id of Net.players.keys())this.callTo(id);this.lvl();toast('Voice Chat ligado');return true},
+ stop(){this.on=false;document.body.classList.remove('vcon','vtalk');try{applyCfg()}catch{}Net.sendVc(0);this.lastV=0;for(const c of this.calls.values())try{c.close()}catch{}this.calls.clear();for(const e of this.els.values()){e.srcObject=null;e.remove()}this.els.clear();
   if(this.raw){this.raw.getTracks().forEach(t=>t.stop());this.raw=null}if(this.micSrc){try{this.micSrc.disconnect()}catch{}this.micSrc=null}this.stream=null;clearInterval(this.lt2);toast('Voice Chat desligado')},
  setMic(v){this.mic=v;this.applyMic()},
  lvl(){clearInterval(this.lt2);const buf=new Uint8Array(256);this.lt2=setInterval(()=>{if(!this.an||!this.on)return;this.an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));this.level=Math.min(1,m/64);
    const th=this.gate/100*.5;if(this.gate>0){if(this.level>=th)this.hold=8;else if(this.hold>0)this.hold--;const g=this.hold>0;if(g!==this.gateOpen){this.gateOpen=g;this.applyMic()}}else if(this.gateOpen===false){this.gateOpen=true;this.applyMic()}
-   const sp=this.level>.08&&this.mic&&this.src!=='game'&&(!this.ptt||this.pttDown)&&this.gateOpen!==false;document.body.classList.toggle('vtalk',sp);const b=$('#vlvl');if(b)b.style.width=Math.round(this.level*100)+'%'},70)},
+   const sp=this.level>.08&&this.mic&&this.src!=='game'&&(!this.ptt||this.pttDown)&&this.gateOpen!==false;this.sp=sp;document.body.classList.toggle('vtalk',sp);const b=$('#vlvl');if(b)b.style.width=Math.round(this.level*100)+'%'},70)},
  applyVol(){for(const [id,a] of this.els){const p=Net.players.get(id);let v=this.spk&&!this.muted.has(id)?this.vol*(id in this.pv?this.pv[id]:1):0;if(this.prox&&p&&world){const q=local(p.pos),d=Math.hypot(q[0]-me.pos[0],q[1]-me.pos[1],q[2]-me.pos[2]);v*=Math.max(0,Math.min(1,1.4-d/this.range))}a.volume=Math.max(0,Math.min(1,v));if(this.outDev&&a.setSinkId&&a._sink!==this.outDev){a._sink=this.outDev;a.setSinkId(this.outDev).catch(()=>{})}}},
  async changeIn(id){this.inDev=id;if(this.on&&this.src!=='game'){try{await this.getMic();this.build()}catch{toast('Não consegui usar esse microfone')}}},
  async changeFx(){if(this.on&&this.src!=='game'){try{await this.getMic();this.build()}catch{}}},
@@ -307,3 +332,29 @@ Object.assign(Voice,{src:(()=>{try{return localStorage.getItem('mc_vsrc')||'mic'
   bk.onclick=()=>{if(this.tab!=='main'){this.tab='main';this.render()}else go(world?'settings':null)};cl.onclick=()=>{this.tab='main';go(null)}}});
 addEventListener('keydown',e=>{if(e.code===Voice.pttKey&&Voice.ptt&&Voice.on&&!Voice.pttDown&&!screen){Voice.pttDown=true;Voice.applyMic()}});
 addEventListener('keyup',e=>{if(e.code===Voice.pttKey&&Voice.pttDown){Voice.pttDown=false;Voice.applyMic()}});
+
+/* ============================ PONTES / COLOCAR PELA BEIRA (estilo Bedrock) ============================
+   Segurando "colocar" sobre um bloco: a direção trava para onde você anda (ou olha). O próximo bloco só é colocado
+   quando a mira passa perto da posição dele; olhando para outro lado, nada é colocado. */
+const Bridge={dir:null,t:0,
+ reset(){this.dir=null},
+ solidAt(x,y,z){const b=get(x,y,z);return b&&!isWater(b)&&!isPlant(b)},
+ hitBox(o,d,b,tol){let t0=0,t1=9;for(let k=0;k<3;k++){const lo=b[k]-tol,hi=b[k+3]+tol;if(Math.abs(d[k])<1e-6){if(o[k]<lo||o[k]>hi)return false}else{let a=(lo-o[k])/d[k],c=(hi-o[k])/d[k];if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false}}return true},
+ try(ray,auto){
+  if(screen||!world)return false;const id=heldId();if(!id||isItem(id)||isShape(id)||isPlant(id)||!isSolid(id)||CTORCH[id]||id===TORCH)return false;
+  const px=Math.floor(me.pos[0]),pz=Math.floor(me.pos[2]);let fy=Math.round(me.pos[1])-1;
+  if(!me.ground&&!held.sneak)return false;if(!this.solidAt(px,fy,pz))return false;
+  const now=performance.now();if(now-this.t>450)this.dir=null;this.t=now;
+  if(!this.dir){const sp=Math.hypot(me.vel[0],me.vel[2]);let vx,vz;if(sp>.6){vx=me.vel[0];vz=me.vel[2]}else{const dd=dirOf(me.yaw,0);vx=dd[0];vz=dd[2]}
+   this.dir=Math.abs(vx)>Math.abs(vz)?[Math.sign(vx),0]:[0,Math.sign(vz)||1]}
+  const d=this.dir;let tx=px,tz=pz,found=false;for(let k=1;k<=5;k++){tx=px+d[0]*k;tz=pz+d[1]*k;if(!inb(tx,fy,tz))return false;if(!this.solidAt(tx,fy,tz)){found=true;break}}
+  if(!found)return false;
+  // só assume o controle se a mira não aponta para um bloco acima do nível do chão
+  if(ray&&ray.hit&&ray.hit[1]>=fy&&Math.hypot(ray.hit[0]+.5-me.pos[0],ray.hit[2]+.5-me.pos[2])<4)return false;
+  if(Math.hypot(tx+.5-me.pos[0],tz+.5-me.pos[2])>4.6)return true;
+  const o=eye(),dv=dirOf(me.yaw,me.pitch);
+  if(me.pitch<.12)return true; // olhando reto/para cima: não coloca
+  if(!this.hitBox(o,dv,[tx,fy,tz,tx+1,fy+1,tz+1],.42))return true; // mira longe da posição: não coloca
+  const cur=get(tx,fy,tz);if(cur&&!isWater(cur)&&!isPlant(cur))return true;if(occupied([tx,fy,tz]))return true;
+  edit(tx,fy,tz,id);if(surv())useOne();snd(id,'place');swing();return true}};
+const _doPlace0=doPlace;doPlace=function(ray,auto){ray=ray||(world&&!screen?raycast(eye(),dirOf(me.yaw,me.pitch)):null);try{if(Bridge.try(ray,auto))return}catch(e){console.error(e)}return _doPlace0(ray,auto)};

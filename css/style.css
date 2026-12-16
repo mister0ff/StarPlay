@@ -224,3 +224,8 @@ body.vtalk .tb[data-b=voice]{box-shadow:0 0 0 3px #4cd24c,0 0 14px #4cd24c}
 .mcrow{width:100%}.mcrow .mcb{min-width:0;white-space:normal}
 .mcrow input{min-width:0;max-width:100%}
 .mcbody{flex-direction:row!important;align-items:flex-start}.mcbody1{flex-direction:column!important}
+#tags div{font-size:12px!important;zoom:1;line-height:1.2}
+#tags div .vci{width:16px;height:16px}.vci img{width:16px;height:16px;image-rendering:pixelated;vertical-align:-3px}
+.mck{display:inline}
+
+html.mcfont,html.mcfont *{font-family:'MCFont',system-ui,sans-serif!important;-webkit-font-smoothing:none;font-smooth:never}

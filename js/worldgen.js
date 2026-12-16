@@ -2,7 +2,8 @@
 /* ---------- geração do mundo ----------
    Tudo vem dos JSON: biomes/*.json (biomas, rios, cavernas) e tree/*.json (árvores).
    Sem nenhum bioma carregado o mundo é uma planície infinita com colinas suaves. */
-const STRUCTS={},CMDB={},STRB={};const BIOMES=[],RIVERS=[],CAVES=[],TREEDEFS={},TREES_BY_BIOME={};let DEFBIOME=null;
+const STRUCTS={},CMDB={},STRB={},TINTB={};const DEF_GRASS=[.569,.741,.349],DEF_LEAVES=[.467,.671,.184];function hexRGB(s,def){s=String(s||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(s))return def;return [parseInt(s.slice(0,2),16)/255,parseInt(s.slice(2,4),16)/255,parseInt(s.slice(4,6),16)/255]}
+const BIOMES=[],RIVERS=[],CAVES=[],TREEDEFS={},TREES_BY_BIOME={};let DEFBIOME=null;
 const CELL=96;
 
 function mkGen(seed){
