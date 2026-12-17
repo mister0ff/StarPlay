@@ -68,7 +68,7 @@ const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 function resetData(){
  for(const o of [CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
- for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
+ for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters])a.length=0;
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
@@ -148,6 +148,9 @@ async function loadData0(mods,forced){
    if(md==='plant'||md==='torch')CROSS[n]=1;if(md==='torch')CTORCH[n]=1;
    if(md==='leaves'){CTRANS[n]=1;CLEAVES[n]=1;CNOSPAWN[n]=1}
    if(md==='glass'){CTRANS[n]=1;CGLASS[n]=1}else if(o.transparent)CTRANS[n]=1;
+   {const rm=String(o.render_method??o.metodo_render??'').toLowerCase(),plain=!CROSS[n]&&md!=='chest'&&!CTRANS[n];
+    if(rm==='opaque'||rm==='opaco')COPQ[n]=1;else if(rm==='transparent'||rm==='transparente'||rm==='cutout'){}else if(plain)COPQ[n]=1;
+    const sf=o.show_all_faces??o.mostrar_todas_faces;if(sf===true||sf===1)CALLF[n]=1;else if(sf===undefined&&md==='leaves')CALLF[n]=1}
    if(md==='chest')CCHEST[n]=1;
    if(o.falling)CFALL[n]=1;if(o.tall)CTALL[n]=1;
    if(md==='log'){CNOSPAWN[n]=1;const R=roles,top=R.up||R.all||R.sides,side=R.sides||R.all||R.up,T=makeTile(top,{tint:tintFor(tint,'up')}),Sd=makeTile(side,{tint:tintFor(tint,'sides')}),Sr=makeTile(side,{tint:tintFor(tint,'sides'),rot:true});
@@ -169,7 +172,7 @@ async function loadData0(mods,forced){
    if(gm==='stairs')G0.stair={k:0,top:0};
    const ids=[[n,n,n,n],[n,n,n,n]];
    for(const f of vr.flip?[0,1]:[0])for(const k of vr.rot?[0,1,2,3]:[0]){let v=n;
-    if(f||k){v=alloc(s+'#g'+f+k,BLOCK_RANGES)||n;if(v!==n){CB[v]=CB[n];VALID[v]=1;LOGBASE[v]=n;for(const A of [CTRANS,CGLASS,CCHEST,CLIGHT,CNOSPAWN,CFALL,CTALL,CCRAFT,CUNBREAK,CLEAVES])A[v]=A[n];for(const O of [HARD,KIND,REQ,XPB,SOUND,BSND,NAMES])if(O[n]!==undefined)O[v]=O[n]}}
+    if(f||k){v=alloc(s+'#g'+f+k,BLOCK_RANGES)||n;if(v!==n){CB[v]=CB[n];VALID[v]=1;LOGBASE[v]=n;for(const A of [CTRANS,CGLASS,CCHEST,CLIGHT,CNOSPAWN,CFALL,CTALL,CCRAFT,CUNBREAK,CLEAVES,COPQ,CALLF])A[v]=A[n];for(const O of [HARD,KIND,REQ,XPB,SOUND,BSND,NAMES])if(O[n]!==undefined)O[v]=O[n]}}
     GEO[v]=mk(k,f);for(let q=0;q<(vr.rot?1:4);q++)ids[f][vr.rot?k:q]=v}
    if(vr.flip||vr.rot)GEOV[n]={ids,flip:!!vr.flip,rot:!!vr.rot};GEO[n]=GEO[n]||G0}
   VALID[n]=1;if(!o.hidden&&(!CUNBREAK[n]||n===BEDROCK))ALL.push(n);if(!PLACEABLE.includes(n))PLACEABLE.push(n);

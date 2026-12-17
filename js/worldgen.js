@@ -61,6 +61,30 @@ function generateWindow(g,b,ox,oz,flat){const DSL=(typeof ID!=='undefined'&&ID.d
   for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h,T);break}}}
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt);
 }
+function* generateWindowG(g,b,ox,oz,flat){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0;
+ const M=Math.min(10,TREE_MARGIN()),cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c};
+ for(let z=0;z<D;z++){if(z%3===0)yield;for(let x=0;x<W;x++){const wx=ox+x,wz=oz+z;
+  if(flat){const B=DEFBIOME;for(let y=0;y<=18;y++)b[idx(x,y,z)]=y===0?BEDROCK:y<15?B.stone:y<18?B.filler:B.top;continue}
+  const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=SEA+1||c.river,top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
+  for(let y=0;y<=h;y++){let id=y===0?BEDROCK:y<h-fd?B.stone:y<h?fill:top;
+   if(y>0&&y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.19)id=BEDROCK;else if(id===B.stone&&DSL&&y<9&&(y<4||g.hash(wx*5+y*3,wz*11+y*29)<(9-y)/5))id=DSL;
+   if((id===B.stone||id===DSL)&&y>0&&id!==BEDROCK)for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
+   b[idx(x,y,z)]=id}
+  for(let y=h+1;y<=SEA;y++)b[idx(x,y,z)]=WATER;
+  if(!shore&&h+1<H&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
+   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top))b[idx(x,h+1,z)]=id;break}}}
+  /* cavernas: túneis onde dois campos de ruído se cruzam */
+  for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],top2=Math.min(C.maxY,h-C.gap);
+   for(let y=Math.max(1,C.minY);y<=top2;y++){const k=idx(x,y,z),cur=b[k];if(!cur||CUNBREAK[cur])continue;
+    if(Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width)b[k]=0}}}}
+ if(flat)return;
+ /* árvores: cada tipo diz em quais biomas nasce e com que chance */
+ for(let wz=oz-M;wz<oz+D+M;wz++){if(wz%4===0)yield;for(let wx=ox-M;wx<ox+W+M;wx++){
+  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)continue;const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)continue;
+  const top=c.h<=SEA+1||c.river?-1:c.b.top;let acc=0;
+  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h,T);break}}}}
+ if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt);
+}
 function growTree(g,b,ox,oz,wx,wz,h,T){
  const pick=(a,x,y)=>a[0]+Math.floor(g.hash2(wx*x+y,wz*y+x)*(a[1]-a[0]+1)),
   th=pick(T.height,3,1),tw=T.width,R=pick(T.radius,5,2),CH=pick(T.crownH,7,3),half=(tw-1)/2,lx=wx-ox,lz=wz-oz,cx=half,cz=half;
