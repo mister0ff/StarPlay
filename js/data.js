@@ -66,7 +66,7 @@ const SNDS=new Set(),FILEMAP=new Map();
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
- for(const o of [CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
+ for(const o of [CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
@@ -127,6 +127,8 @@ async function loadData0(mods,forced){
   if(h<0){CUNBREAK[n]=1;HARD[n]=1e9;if(!sawBedrock){sawBedrock=true;BEDROCK=n}}else HARD[n]=h;
   const tl=pv(o,'tool','ferramenta');if(tl!=null){const k=TOOLK[norm(tl)];if(k!==undefined)KIND[n]=k}
   if(pv(o,'requires_tool','precisa_ferramenta'))REQ[n]=true;
+  {let mt=pv(o,'min_tier','tier_minimo','nivel_minimo');if(mt==null){const q=String(s).toLowerCase().replace(/^.*:/,'');mt=/^(deepslate_)?(diamond|gold|redstone|emerald)_ore$|^(ancient_debris)$/.test(q)?'iron':/^(deepslate_)?(iron|lapis|copper)_ore$/.test(q)?'stone':q==='obsidian'||q==='crying_obsidian'?'diamond':null}
+   if(mt!=null){const v=typeof mt==='number'?mt|0:TIERK[norm(mt)];if(v!==undefined&&v>0){MINT[n]=v;REQ[n]=true}}}
   {const mi=pv(o,'mining','mineracao','mineração');if(Array.isArray(mi)){const L=[];for(const e of mi){let tl,tm;if(Array.isArray(e)){tl=e[0];tm=e[1]}else if(e&&typeof e==='object'){tl=pv(e,'tools','tags','ferramentas');tm=pv(e,'time','tempo')}if(tm==null||!Number.isFinite(+tm))continue;L.push({t:arr(tl).map(norm),time:Math.max(.05,+tm)})}if(L.length)BMINE[n]=L}}
   const xp=pv(o,'xp');if(xp!=null)XPB[n]=+xp||0;
   const so=pv(o,'sound','material','som');if(so!=null&&SOUNDK[norm(so)])SOUND[n]=SOUNDK[norm(so)];
