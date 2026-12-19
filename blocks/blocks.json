@@ -15,8 +15,7 @@
   },
   "numeric_id": 1,
   "tint": {
-   "up": "#9dff00",
-   "sides": "#9dff00"
+   "up": "#79c05a"
   },
   "starter": true,
   "sounds": {
@@ -212,6 +211,9 @@
   "sound": "wood",
   "tags": [
    "Logs"
+  ],
+  "item_groups": [
+   "Logs"
   ]
  },
  {
@@ -240,7 +242,10 @@
    "hit": "sounds/blocks/wood_hit.ogg",
    "interact": "sounds/blocks/wood_interact.ogg"
   },
-  "sound": "wood"
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
  },
  {
   "id": "oak_leaves",
@@ -264,7 +269,9 @@
    "all": "textures/blocks/oak_leaves"
   },
   "numeric_id": 6,
-  "tint": "#9dff00",
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "tint": "#6ab04c",
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
@@ -308,6 +315,9 @@
   ],
   "tags": [
    "Planks"
+  ],
+  "item_groups": [
+   "Planks"
   ]
  },
  {
@@ -322,6 +332,7 @@
    "all": "textures/blocks/glass"
   },
   "numeric_id": 9,
+  "render_method": "transparent",
   "no_spawn": true,
   "starter": true,
   "sounds": {
@@ -706,7 +717,7 @@
     "chance": 0.25
    }
   ],
-  "tint": "#9dff00",
+  "tint": "#79c05a",
   "textures": {
    "all": "textures/blocks/tallgrass"
   },
@@ -1058,7 +1069,7 @@
  {
   "id": "deepslate",
   "name": "Deepslate",
-  "durability": 2.5,
+  "durability": 3,
   "model": "Block",
   "category": "Nature",
   "stack": 64,

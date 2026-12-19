@@ -10,7 +10,7 @@ const ID={},ID_SLOT=new Set(),UNKNOWN=new Set();
 /* modelos que ganham geometria própria quando o lugar fixo do motor já está ocupado (plugins): arquivos em geometry/blocks/ */
 const GEOMODEL={slab:'slab',stairs:'stairs',fence:'fence',chest:'chest',trapdoor:'trapdoor',button:'button'},GEOVAR={slab:{flip:1},stairs:{rot:1,flip:1},chest:{rot:1},trapdoor:{flip:1}};
 const TOOLK={sword:0,espada:0,pickaxe:1,picareta:1,axe:2,machado:2,shovel:3,pa:3,'pá':3,hoe:4,enxada:4};
-const TIERK={wood:0,wooden:0,madeira:0,stone:1,pedra:1,iron:2,ferro:2,diamond:3,diamante:3,gold:4,golden:4,ouro:4,netherite:4};
+const TIERK={wood:0,wooden:0,madeira:0,stone:1,pedra:1,iron:2,ferro:2,diamond:3,diamante:3,gold:4,golden:4,ouro:4,netherite:5,netherita:5};
 const CATK={nature:0,natureza:0,construction:1,building:1,blocks:1,'construção':1,construcao:1,equipment:2,tools:2,combat:2,equipamento:2,ferramentas:2,items:3,item:3,itens:3,food:3,comida:3,misc:3};
 const SOUNDK={stone:'stone',pedra:'stone',wood:'wood',madeira:'wood',grass:'soft',soft:'soft',dirt:'soft',terra:'soft',sand:'sand',areia:'sand',snow:'sand',neve:'sand',glass:'glass',vidro:'glass'};
 const MODELS={block:'block',bloco:'block',cube:'block',plants:'plant',plant:'plant',planta:'plant',plantas:'plant',flower:'plant',flor:'plant',torch:'torch',tocha:'torch',chest:'chest',bau:'chest','baú':'chest',
@@ -66,11 +66,11 @@ const SNDS=new Set(),FILEMAP=new Map();
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
- for(const o of [CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
+ for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
- for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters])a.length=0;
+ for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS])a.length=0;buildEnch();
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
  for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
  SLABFULL=0;BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
@@ -86,7 +86,7 @@ let FORCE_IDS=null;
 async function loadData0(mods,forced){
  resetData();FORCE_IDS=forced||null;
  loadEnvTex();
- let [B,I,M,BI,TI,RC,SI]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures')]);
+ let [B,I,M,BI,TI,RC,SI,CT,EN]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),getFolder('item_catalogue'),getJSON('enchantments/enchantments.json',['enchantments','encantamentos'])]);buildEnch(EN);
  if(mods.length){const PK=await Minipack.loadPacks(mods);
   for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[])}}
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
@@ -192,15 +192,26 @@ async function loadData0(mods,forced){
   const st=pv(o,'stack','max_stack','pilha');if(st!=null)STACK[n]=Math.max(1,Math.min(64,st|0));
   const ca=pv(o,'category','categoria');if(ca!=null&&CATK[norm(ca)]!==undefined)CAT[n]=CATK[norm(ca)];fuelSmelt(o,n);
   const dm=pv(o,'damage','dano');if(dm!=null)DMG[n]=+dm||0;
+  const du=pv(o,'durability','durabilidade','max_damage');if(du!=null&&+du>0){DURA[n]=Math.floor(+du);STACK[n]=1}
+  const ar=pv(o,'armor','armadura');{const as=ar&&typeof ar==='object'?ar:{},slot=pv(as,'slot','encaixe')??pv(o,'armor_slot','armadura_slot','slot_armadura');
+   if(slot!=null||(ar&&typeof ar==='object')){const sk=ek(slot),si=ARS.findIndex((x,i)=>x===(CEXP[sk]&&CEXP[sk][0]||sk));if(si>=0)ARMOR[n]={s:si,d:num(pv(as,'defense','defesa')??pv(o,'defense','defesa'),0),t:num(pv(as,'toughness','dureza')??pv(o,'toughness','dureza'),0),k:num(pv(as,'knockback_resistance','resistencia_repulsao'),0)};if(si>=0&&STACK[n]===undefined)STACK[n]=1;if(si>=0&&!DURA[n])DURA[n]=[165,240,225,195][si]}}
+  const en=pv(o,'enchants','enchantments','encantamentos');if(en!=null){const C=expCats(en);if(C.size){ECATS[n]=C;STACK[n]=1}}
   const fd=pv(o,'food','fome','comida');if(fd!=null&&+fd>0)FOOD[n]=[+fd,+(pv(o,'saturation','saturacao','saturação')??fd*.6)||0];
-  const tl=pv(o,'tool','ferramenta');if(tl!=null){const k=TOOLK[norm(tl)];if(k!==undefined){TOOLS[n]={k,t:TIERK[norm(pv(o,'tier','material','nivel')??'wood')]??0};if(STACK[n]===undefined)STACK[n]=1}}
+  const tl=pv(o,'tool','ferramenta');if(tl!=null){const k=TOOLK[norm(tl)];if(k!==undefined){TOOLS[n]={k,t:TIERK[norm(pv(o,'tier','material','nivel')??'wood')]??0};if(STACK[n]===undefined)STACK[n]=1;if(!DURA[n])DURA[n]=[59,131,250,1561,32,2031][TOOLS[n].t]||100}}
+  if(DURA[n]&&!ECATS[n]){const T=TOOLS[n],A=ARMOR[n];ECATS[n]=new Set(T?[['sword','pickaxe','axe','shovel','hoe'][T.k]]:A?[ARS[A.s]]:['durable'])}
   const tx=pv(o,'texture','textura');if(typeof tx==='string'){regI(baseName(tx),n);loadTex('i',tx)}
   VALID[n]=0;if(!o.hidden)ALL.push(n)}
  /* ---- tags ---- */
  {const addT=(n,t)=>{t=norm(t);if(!t)return;(ITAGS[n]||(ITAGS[n]=new Set())).add(t);let S=TAGSETS.get(t);if(!S)TAGSETS.set(t,S=new Set());S.add(n)};
   for(const o of blocks){const n=ID[norm(o.id)];if(n){addT(n,'blocks');for(const t of arr(pv(o,'tags','etiquetas')))addT(n,t)}}
   for(const o of items){const n=ID[norm(o.id)];if(!n)continue;addT(n,'items');for(const t of arr(pv(o,'tags','etiquetas')))addT(n,t);
-   if(FOOD[n]!==undefined)addT(n,'foods');const T=TOOLS[n];if(T){addT(n,'tools');addT(n,['sword','pickaxe','axe','shovel','hoe'][T.k]);addT(n,['wood','stone','iron','diamond','gold'][T.t]||'wood')}}}
+   if(FOOD[n]!==undefined)addT(n,'foods');const T=TOOLS[n];if(T){addT(n,'tools');addT(n,['sword','pickaxe','axe','shovel','hoe'][T.k]);addT(n,['wood','stone','iron','diamond','gold','netherite'][T.t]||'wood')}}}
+ /* ---- grupos de itens (item_groups + pasta item_catalogue) ---- */
+ {const G=new Map(),grp=(key,name)=>{key=norm(key);let g=G.get(key);if(!g){g={key,id:String(name||key),name:String(name||key).slice(0,40),icon:0,items:[]};G.set(key,g);GROUPS.push(g)}return g};
+  for(const c of CT||[]){const k=pv(c,'id','name','nome');if(!k)continue;const g=grp(k,pv(c,'name','nome')??k);g.id=String(k);const ic=pv(c,'icon','icone','ícone');if(ic)g.icn=norm(ic);
+   for(const x of arr(pv(c,'items','itens','blocks'))){const n=ID[norm(x)];if(n&&!g.items.includes(n))g.items.push(n)}}
+  for(const o of [...blocks,...items]){const n=ID[norm(o.id)];if(!n)continue;for(const k of arr(pv(o,'item_groups','item_group','grupos','grupo','groups'))){const g=grp(k,k);if(!g.items.includes(n))g.items.push(n)}}
+  for(const g of [...GROUPS]){if(!g.items.length){GROUPS.splice(GROUPS.indexOf(g),1);continue}g.icon=(g.icn&&ID[g.icn])||g.items[0];for(const n of g.items)(GROUPOF[n]||(GROUPOF[n]=[])).push(g)}}
  /* ---- receitas e hotbar ---- */
  for(const o of [...blocks,...items]){const n=ID[norm(o.id)];if(!n)continue;for(const r of arr(pv(o,'recipe','receita','recipes')))addRecipe(r,n)}
  for(const r of RC||[])addRecipe(r)

@@ -153,6 +153,16 @@ Cmd.H={
   mobs.push({mid:Math.random()*1e9|0,type:ty,pos:[l[0],l[1],l[2]],vel:[0,0,0],yaw:0,hp:MOBS[ty].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0});this.fb('Invocou '+ty);return 1},
  clear(a){const ts=this.sel(a[1]||'@s');if(!ts)return this.fb('Uso: /clear <seletor> [item]'),0;const id=a[2]?this.blockId(a[2]):0;if(a[2]&&!id){this.fb('Item desconhecido: '+a[2]);return 0}
   const ids=[];let n=0;for(const t of ts){if(t.k==='me')n+=this.clearLocal(id);else if(t.k==='pl')ids.push(t.id)}this.toRemote(ids,{a:'clear',id});this.fb('Removeu '+n+' item(ns)');return 1},
+ enchant(a){let who='@s',i=1;if(a[1]&&a[1][0]==='@')who=a[1],i=2;const ts=this.sel(who);if(!ts||!ts.length){this.fb('Seletor inválido: '+who);return 0}
+  if(!a[i]){this.fb('Uso: /enchant @s <encantamento> [nível]   (ex.: /enchant @s sharpness 5 · /enchant @s afiacao 3 · /enchant @s all)');return 0}
+  if(ts.some(t=>t.k!=='me')){this.fb('/enchant só funciona no próprio jogador (@s) e no item da mão principal');return 0}
+  const s=inv[sel];if(!s||!s.id){this.fb('Você não está segurando nenhum item.');return 0}
+  const k0=ek(a[i]);let n=0;
+  if(['all','todos','tudo','todas'].includes(k0)){for(const k in ENCH)if(fits(s.id,k)){const r=applyEnch(s,k,ENCH[k].max);if(!r)n++}s.n=1;if(!n){this.fb((NAMES[s.id]||'Item')+' não aceita encantamentos.');return 0}this.fb('Aplicou '+n+' encantamentos em '+(NAMES[s.id]||'item'))}
+  else{const k=findEnch(a[i]);if(!k){this.fb('Encantamento desconhecido: '+a[i]+'. Disponíveis: '+Object.keys(ENCH).join(', '));return 0}
+   const lv=a[i+1]!==undefined?parseInt(a[i+1],10):1;if(!(lv>0)){this.fb('Nível inválido: '+a[i+1]);return 0}
+   const r=applyEnch(s,k,lv);if(r){this.fb(r);return 0}s.n=1;this.fb(ENCH[k].name+' '+rom(lv)+' aplicado em '+(NAMES[s.id]||'item'))}
+  renderHotbar();itemName();if(screen==='inv')renderInv();return 1},
  gamemode(a){const m=(a[1]||'').toLowerCase();if(['sp','spec','spectator','espectador','3'].includes(m)){setSpec(true);this.fb('Modo de jogo: espectador');return 1}if(['c','creative','criativo','1'].includes(m)){setMode(true);this.fb('Modo de jogo: criativo');return 1}if(['s','survival','sobrevivencia','sobrevivência','0'].includes(m)){setMode(false);this.fb('Modo de jogo: sobrevivência');return 1}this.fb('Uso: /gamemode <c|s>');return 0},
  weather(a){const w={clear:0,rain:1,thunder:2}[a[1]];if(w===undefined){this.fb('Uso: /weather <clear|rain|thunder>');return 0}world.weather=w;this.fb('Clima: '+['limpo','chuva','tempestade'][w]);return 1},
  time(a){if(a[1]==='query'){this.fb('Hora do mundo: '+Math.floor(world.time)+' (dia '+world.days+')');return 1}const add=a[1]==='add',v=a[1]==='set'||add?a[2]:a[1],n={day:60,noon:102,night:330,midnight:402}[v]??(+v);if(v===undefined||!Number.isFinite(n)){this.fb('Uso: /time set <day|noon|night|midnight|número>  |  /time add <número>');return 0}
@@ -181,7 +191,7 @@ Cmd.H={
     this.fb('Use: '+k+' block|entity ...');return 0}
    this.fb('Subcomando desconhecido: '+toks[i]);return 0};
   return go(0,{e:this.ctxE,pos:this.ctxPos},0)},
- help(){this.fb('Comandos: /execute /say /title /fill /setblock /tp /give /kill /summon /clear /structure /gamemode /time /weather /setworldspawn');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
+ help(){this.fb('Comandos: /execute /say /title /fill /setblock /tp /give /kill /summon /clear /structure /enchant /gamemode /time /weather /setworldspawn /enchant');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
 Cmd.H.teleport=Cmd.H.tp;Cmd.H.gm=Cmd.H.gamemode;Cmd.H.tellraw=Cmd.H.say;
 /* entra no lugar do runCmd do motor */
 const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const ok=world.server?isAdmin():(world.host&&cheatsOn());if(ok){Cmd.run(t,null);return}_runCmd0(t)};
@@ -189,6 +199,7 @@ const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const ok=world.server?
 const SELH='@s você · @a todos jogadores · @e todas entidades · @r aleatório · @p mais próximo';
 CMDS0.length=0;
 CMDS0.push(
+ {key:'enchant',n:'Encantar item da mão',syn:'/enchant @s <encantamento> [nível]',sub:[['Afiação V','/enchant @s sharpness 5'],['Eficiência V','/enchant @s efficiency 5'],['Inquebrável III','/enchant @s unbreaking 3'],['Remendo','/enchant @s mending 1'],['Todos compatíveis','/enchant @s all']]},
  {key:'gamemode',n:'Modo de jogo',syn:'/gamemode <c|s>',sub:[['Criativo','/gamemode c'],['Sobrevivência','/gamemode s']]},
  {key:'setworldspawn',n:'Definir spawn do mundo',c:'/setworldspawn',syn:'/setworldspawn'},
  {key:'tp',n:'Teleportar',syn:'/tp <alvo> <x y z|alvo>   ('+SELH+')',sub:[['Para o spawn','/tp spawn'],['Subir 10 blocos','/tp ~ ~10 ~'],['Todos até mim','/tp @a @s'],['Todas as entidades até mim','/tp @e @s'],['Coordenadas...','/tp @s ~ ~ ~']]},

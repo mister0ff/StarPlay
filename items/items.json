@@ -97,6 +97,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 59,
+  "enchants": "Sword",
+  "item_groups": [
+   "Swords"
   ]
  },
  {
@@ -122,6 +127,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 59,
+  "enchants": "Pickaxe",
+  "item_groups": [
+   "Pickaxes"
   ]
  },
  {
@@ -159,6 +169,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 59,
+  "enchants": "Axe",
+  "item_groups": [
+   "Axes"
   ]
  },
  {
@@ -184,6 +199,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 59,
+  "enchants": "Shovel",
+  "item_groups": [
+   "Shovels"
   ]
  },
  {
@@ -221,6 +241,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 59,
+  "enchants": "Hoe",
+  "item_groups": [
+   "Hoes"
   ]
  },
  {
@@ -246,6 +271,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 131,
+  "enchants": "Sword",
+  "item_groups": [
+   "Swords"
   ]
  },
  {
@@ -271,6 +301,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 131,
+  "enchants": "Pickaxe",
+  "item_groups": [
+   "Pickaxes"
   ]
  },
  {
@@ -308,6 +343,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 131,
+  "enchants": "Axe",
+  "item_groups": [
+   "Axes"
   ]
  },
  {
@@ -333,6 +373,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 131,
+  "enchants": "Shovel",
+  "item_groups": [
+   "Shovels"
   ]
  },
  {
@@ -370,6 +415,11 @@
     },
     "count": 1
    }
+  ],
+  "durability": 131,
+  "enchants": "Hoe",
+  "item_groups": [
+   "Hoes"
   ]
  },
  {
@@ -393,7 +443,9 @@
     },
     "count": 1
    }
-  ]
+  ],
+  "durability": 336,
+  "enchants": "All"
  },
  {
   "id": "black_dye",
