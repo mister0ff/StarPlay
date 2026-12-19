@@ -15,7 +15,8 @@
   },
   "numeric_id": 1,
   "tint": {
-   "up": "#79c05a"
+   "up": "#9dff00",
+   "sides": "#9dff00"
   },
   "starter": true,
   "sounds": {
@@ -271,7 +272,7 @@
   "numeric_id": 6,
   "render_method": "transparent",
   "show_all_faces": true,
-  "tint": "#6ab04c",
+  "tint": "#9dff00",
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
@@ -717,7 +718,7 @@
     "chance": 0.25
    }
   ],
-  "tint": "#79c05a",
+  "tint": "#9dff00",
   "textures": {
    "all": "textures/blocks/tallgrass"
   },
@@ -1060,10 +1061,12 @@
  {
   "id": "unknown",
   "name": "Desconhecido",
-  "texture": "textures/blocks/unknown",
+  "textures": {
+   "all": "textures/blocks/unknown"
+  },
   "durability": 0.3,
   "hidden": true,
-  "drops": [],
+  "drop": [],
   "no_spawn": true
  },
  {
