@@ -264,7 +264,7 @@
    "all": "textures/blocks/oak_leaves"
   },
   "numeric_id": 6,
-  "tint": "#6ab04c",
+  "tint": "#9dff00",
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
