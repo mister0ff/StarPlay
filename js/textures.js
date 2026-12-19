@@ -35,7 +35,7 @@ function texFinish(){texture(atlas,atlasTex);for(const k in itemMeshes)if(!isIte
 function texLoadSrc(kind,name,src,done){const im=new Image();im.onload=()=>{try{
   if(kind==='b')for(const [t,role] of REG_B[name]||[])applyTile(t,role,im);
   else if(kind==='i')for(const id of REG_I[name]||[])texApplyItem(id,im);
-  else if(kind==='v'&&isEnv(name)){const g=atlas.getContext('2d'),t=40+ +name.slice(-1);g.imageSmoothingEnabled=false;g.clearRect((t%8)*16,(t/8|0)*16,16,16);g.drawImage(im,0,0,im.width,Math.min(im.width,im.height),(t%8)*16,(t/8|0)*16,16,16)}
+  else if(kind==='v'&&isEnv(name)){const g=atlas.getContext('2d'),t=40+ +name.slice(-1);g.imageSmoothingEnabled=false;g.clearRect((t%8)*16,(t/8|0)*16,16,16);g.drawImage(im,0,0,im.width,Math.min(im.width,im.height),(t%8)*16,(t/8|0)*16,16,16);{const X=(t%8)*16,Y=(t/8|0)*16,id=g.getImageData(X,Y,16,16),dd=id.data;for(let i=0;i<dd.length;i+=4){dd[i]>>=1;dd[i+1]>>=1;dd[i+2]>>=1}g.putImageData(id,X,Y)}}
   else if(kind==='e')texApplyEntity(name,im);
   done&&done()}catch(e){}};im.onerror=()=>{};im.src=src}
 const idbP=new Promise(r=>{try{const q=indexedDB.open('cubo-tex',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
