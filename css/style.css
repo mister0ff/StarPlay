@@ -236,3 +236,6 @@ html.mcfont,html.mcfont *{font-family:'MCFont',system-ui,sans-serif!important;-w
 #lbox2{width:min(420px,86vw);text-align:center;color:#fff;text-shadow:2px 2px #000;display:flex;flex-direction:column;gap:14px}
 #lbox2 b{font-size:22px}#ltip{font-size:14px;color:#ddd;min-height:36px}#lpct{color:#bbb}
 #lbox2 .lbar{height:14px}
+
+body.spec #hotbar,body.spec #stats,body.spec #xp,body.spec #itemname,body.spec .tb[data-b=break],body.spec .tb[data-b=place],body.spec .tb[data-b=offuse],body.spec .tb[data-b=drop]{display:none!important}
+#hotbar .slot.offslot{margin-right:10px;opacity:.9}

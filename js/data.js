@@ -213,6 +213,7 @@ async function loadData0(mods,forced){
   const K=MOBS[s]=Object.assign({name:s,hp:10,h:.9,spd:1.6,hostile:false,model:'quadruped',spawn:'any',weight:5,burns:false,floats:true,drops:[],xp:1,damage:2,scale:1,follow:18,ambMax:20,ambCool:5,sounds:null},MOBS[s]||{});
   K.name=String(pv(o,'name','nome')??K.name);K.hp=Math.max(1,num(pv(o,'health','vida'),K.hp));K.spd=num(pv(o,'speed','velocidade'),K.spd);K.h=Math.max(.3,num(pv(o,'height','altura'),K.h));
   K.damage=Math.max(0,num(pv(o,'damage','dano'),K.damage));K.xp=num(pv(o,'xp'),K.xp);K.weight=num(pv(o,'spawn_weight','peso'),K.weight);K.scale=num(pv(o,'scale','escala'),K.scale);K.follow=num(pv(o,'follow_range','alcance'),K.follow);
+  {const cb=pv(o,'minecraft:collision_box','collision_box','caixa_colisao','colisao');if(cb&&typeof cb==='object'){K.w=Math.max(.1,Math.min(4,num(pv(cb,'width','largura'),K.w??.6)));K.h=Math.max(.1,Math.min(5,num(pv(cb,'height','altura'),K.h)))}}
   const ho=pv(o,'hostile','mal','hostil','evil');if(ho!=null)K.hostile=!!ho;const fl=pv(o,'floats','flutua','flutua_na_agua');if(fl!=null)K.floats=!!fl;const bu=pv(o,'burns_in_sun','queima_no_sol');if(bu!=null)K.burns=!!bu;
   const sp=pv(o,'spawn','nascer');if(sp!=null)K.spawn={dia:'day',noite:'night',sempre:'any',nunca:'never'}[norm(sp)]||norm(sp);
   const so=pv(o,'spawn_on','nasce_em');if(Array.isArray(so)&&so.length)K.spawnOn=so.map(x=>ID[norm(x)]).filter(Boolean);
