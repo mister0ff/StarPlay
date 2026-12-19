@@ -15,7 +15,9 @@
   },
   "numeric_id": 1,
   "tint": {
-   "up": "#79c05a"
+   "up": "#9dff00",
+   "sides": "#9dff00"
+  },
   },
   "starter": true,
   "sounds": {
@@ -705,7 +707,7 @@
     "chance": 0.25
    }
   ],
-  "tint": "#79c05a",
+  "tint": "#9dff00",
   "textures": {
    "all": "textures/blocks/tallgrass"
   },
