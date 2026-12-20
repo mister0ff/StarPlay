@@ -14,7 +14,11 @@
    "sides": "textures/blocks/grass_side_carried"
   },
   "numeric_id": 1,
-  "tint": "grass",
+  "tint": {
+   "up": "grass",
+   "sides": "#ffffff",
+   "down": "#ffffff"
+  },
   "starter": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
