@@ -17,7 +17,7 @@ const MODELS={block:'block',bloco:'block',cube:'block',plants:'plant',plant:'pla
  furnace:'furnace',fornalha:'furnace',table:'table',crafting_table:'table',log:'log',tronco:'log',leaves:'leaves',folhas:'leaves',glass:'glass',vidro:'glass',liquid:'liquid',water:'liquid',agua:'liquid','água':'liquid',
  door:'door',porta:'door',fence:'fence',cerca:'fence',slab:'slab',laje:'slab',stairs:'stairs',escada:'stairs',trapdoor:'trapdoor',alcapao:'trapdoor','alçapão':'trapdoor',button:'button',botao:'button','botão':'button'};
 const ROLE={top:'up',bottom:'down',side:'sides',north:'sides',south:'sides',east:'sides',west:'sides',back:'sides',cima:'up',baixo:'down',lados:'sides',frente:'front',todos:'all'};
-const BLOCK_RANGES=[[15,19],[28,29],[51,56],[58,59],[72,99],[216,255]],ITEM_RANGES=[[300,9999]];
+const BLOCK_RANGES=[[15,19],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255]],ITEM_RANGES=[[300,9999]];
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
