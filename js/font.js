@@ -16,6 +16,18 @@
    const m=[];for(const r of rects){const l=m.find(q=>q[0]===r[0]&&q[2]===r[2]&&q[3]===r[1]);if(l)l[3]=r[3];else m.push(r.slice())}
    glyphs.push(m);adv.push(code===32?Math.round(cw/2)*P:(w?(w+1)*P:Math.round(cw/2)*P));
   }
+  // acentos: a folha glyph_FD nao tem Latin-1 (vem simbolo/grego), entao monta letra + acento
+  const ACC={grave:[[-2,0],[-1,0]],acute:[[0,0],[1,0]],circ:[[-1,1],[0,0],[1,1]],tilde:[[-2,1],[-1,0],[0,0],[1,1]],diaer:[[-2,0],[1,0]],ring:[[-1,0],[0,0],[-1,1],[0,1]],ced:[[0,7],[-1,7]]};
+  const compose=(code,base,acc)=>{const rs=glyphs[base+1].map(r=>r.slice()),w=adv[base+1]/P-1,cx=Math.floor(w/2),dy=base>=97&&acc!=='ced'?2:0;
+   for(const [dx,y] of ACC[acc])rs.push([cx+dx,y+dy,cx+dx+1,y+dy+1]);glyphs[code+1]=rs;adv[code+1]=adv[base+1]};
+  const MAP={192:[65,'grave'],193:[65,'acute'],194:[65,'circ'],195:[65,'tilde'],196:[65,'diaer'],197:[65,'ring'],199:[67,'ced'],200:[69,'grave'],201:[69,'acute'],202:[69,'circ'],203:[69,'diaer'],204:[73,'grave'],205:[73,'acute'],206:[73,'circ'],207:[73,'diaer'],209:[78,'tilde'],210:[79,'grave'],211:[79,'acute'],212:[79,'circ'],213:[79,'tilde'],214:[79,'diaer'],217:[85,'grave'],218:[85,'acute'],219:[85,'circ'],220:[85,'diaer'],221:[89,'acute'],
+   224:[97,'grave'],225:[97,'acute'],226:[97,'circ'],227:[97,'tilde'],228:[97,'diaer'],229:[97,'ring'],231:[99,'ced'],232:[101,'grave'],233:[101,'acute'],234:[101,'circ'],235:[101,'diaer'],236:[105,'grave'],237:[105,'acute'],238:[105,'circ'],239:[105,'diaer'],241:[110,'tilde'],242:[111,'grave'],243:[111,'acute'],244:[111,'circ'],245:[111,'tilde'],246:[111,'diaer'],249:[117,'grave'],250:[117,'acute'],251:[117,'circ'],252:[117,'diaer'],253:[121,'acute'],255:[121,'diaer']};
+  for(const code in MAP)compose(+code,MAP[code][0],MAP[code][1]);
+  // ø/Ø: o com barra; æ/œ: duas letras juntas; ¡/¿: !/? de cabeca pra baixo; ª/º: a/o levantado
+  for(const [code,base] of [[216,79],[248,111]]){compose(code,base,'diaer');const rs=glyphs[code+1];rs.length=glyphs[base+1].length;const w=adv[base+1]/P-1;for(let i=0;i<5;i++)rs.push([w-1-i,2+i,w-i,3+i])}
+  for(const [code,a,b] of [[198,65,69],[230,97,101],[338,79,69],[339,111,101]]){const wa=adv[a+1]/P;glyphs[code+1]=[...glyphs[a+1].map(r=>r.slice()),...glyphs[b+1].map(r=>[r[0]+wa,r[1],r[2]+wa,r[3]])];adv[code+1]=adv[a+1]+adv[b+1]}
+  for(const [code,base] of [[161,33],[191,63]]){glyphs[code+1]=glyphs[base+1].map(r=>[r[0],ch-r[3],r[2],ch-r[1]]);adv[code+1]=adv[base+1]}
+  for(const [code,base] of [[170,97],[186,111]]){glyphs[code+1]=glyphs[base+1].map(r=>[r[0],r[1]-2,r[2],r[3]-2]);adv[code+1]=adv[base+1]}
   const n=glyphs.length;
   // glyf + loca
   const glyf=[],loca=[];let off=0;

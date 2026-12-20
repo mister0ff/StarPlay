@@ -90,9 +90,14 @@ function growTree(g,b,ox,oz,wx,wz,h,T){
   th=pick(T.height,3,1),tw=T.width,R=pick(T.radius,5,2),CH=pick(T.crownH,7,3),half=(tw-1)/2,lx=wx-ox,lz=wz-oz,cx=half,cz=half;
  const base=th+T.offset;
  for(let j=0;j<CH;j++){let rr;const mid=(CH-1)/2;
-  switch(T.shape){
+  if(T.layers)rr=T.layers[Math.min(j,T.layers.length-1)];
+  else switch(T.shape){
    case'oak':rr=j<Math.ceil(CH/2)?R:Math.max(1,R-1);break;
    case'cone':rr=Math.max(0,Math.round(R*(1-j/CH)));if(j===CH-1)rr=0;break;
+   case'spruce':rr=j===CH-1?0:Math.max(1,R-Math.floor(j/2));if(j%2===1)rr=Math.max(1,rr-1);break;
+   case'acacia':rr=j<CH-1?Math.max(1,R-1):R;break;
+   case'dark_oak':rr=j===0?R:j<CH-1?R:Math.max(1,R-1);break;
+   case'cherry':rr=j===0?Math.max(1,R-1):R;break;
    case'flat':rr=R;break;
    default:{const t=(j-mid)/(CH/2+.5);rr=Math.max(0,Math.round(R*Math.sqrt(Math.max(0,1-t*t))))}}
   const Y=h+base+j;
@@ -101,7 +106,12 @@ function growTree(g,b,ox,oz,wx,wz,h,T){
    if(T.trim&&rr>=2&&ax===lim&&az===lim)continue;
    if(T.density<1&&g.hash2(wx*3+dx*7+j*131,wz*5+dz*11+j*17)>T.density)continue;
    const X=lx+dx,Z=lz+dz;if(!inb(X,Y,Z))continue;const k=idx(X,Y,Z);if(b[k]===0||CROSS[b[k]]===1)b[k]=T.leaves}}
- for(let y=1;y<=th;y++)for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){const X=lx+dx,Z=lz+dz;if(inb(X,h+y,Z))b[idx(X,h+y,Z)]=T.log}}
+ const leanX=T.lean&&g.hash2(wx*13,wz*17)<T.lean?(g.hash2(wx*19,wz*23)<.5?-1:1):0,leanZ=T.lean&&!leanX&&g.hash2(wx*29,wz*31)<T.lean?(g.hash2(wx*37,wz*41)<.5?-1:1):0;
+ for(let y=1;y<=th;y++){const sh=y>th-2?1:0;for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){const X=lx+dx+leanX*sh,Z=lz+dz+leanZ*sh;if(inb(X,h+y,Z))b[idx(X,h+y,Z)]=T.log}}
+ if(T.roots)for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]]){const X=lx+dx,Z=lz+dz;if(inb(X,h+1,Z)&&!b[idx(X,h+1,Z)])b[idx(X,h+1,Z)]=T.log}
+ for(let i=0;i<T.branches;i++){const dir=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(g.hash2(wx*43+i*7,wz*47+i*11)*4)],by=h+Math.max(2,th-2-Math.floor(g.hash2(wx*53+i,wz*59+i)*3)),bl=T.branchLen[0]+Math.floor(g.hash2(wx*61+i,wz*67+i)*(T.branchLen[1]-T.branchLen[0]+1));
+  for(let k=1;k<=bl;k++){const X=lx+dir[0]*k,Z=lz+dir[1]*k,Y=by+(k>1?1:0);if(inb(X,Y,Z))b[idx(X,Y,Z)]=T.log;
+   for(const [ex,ey,ez] of [[0,1,0],[dir[1],0,dir[0]],[-dir[1],0,-dir[0]]]){const X2=X+ex,Y2=Y+ey,Z2=Z+ez;if(inb(X2,Y2,Z2)&&!b[idx(X2,Y2,Z2)])b[idx(X2,Y2,Z2)]=T.leaves}}}}
 const TREE_MARGIN=()=>Object.values(TREEDEFS).reduce((m,T)=>Math.max(m,T.radius[1]+T.width+1),3);
 let TREE_MAXCHANCE=0;
 

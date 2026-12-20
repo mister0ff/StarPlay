@@ -1,0 +1,39 @@
+{
+ "id": "acacia_tree",
+ "log": "acacia_log",
+ "leaves": "acacia_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   5,
+   7
+  ],
+  "lean": 0.8
+ },
+ "crown": {
+  "shape": "acacia",
+  "radius": 3,
+  "height": 2,
+  "offset": 0,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt",
+  "sand"
+ ],
+ "biomes": [
+  {
+   "id": "savanna",
+   "chance": 0.04
+  }
+ ],
+ "branches": {
+  "count": 2,
+  "length": [
+   2,
+   3
+  ]
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "id": "mega_jungle_tree",
+ "log": "jungle_log",
+ "leaves": "jungle_leaves",
+ "trunk": {
+  "width": 2,
+  "height": [
+   14,
+   22
+  ]
+ },
+ "crown": {
+  "shape": "dark_oak",
+  "radius": 3,
+  "height": 5,
+  "offset": -2,
+  "density": 1,
+  "trim_corners": true
+ },
+ "branches": {
+  "count": 4,
+  "length": [
+   3,
+   5
+  ]
+ },
+ "grows_on": [
+  "grass",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "jungle",
+   "chance": 0.006
+  }
+ ]
+}

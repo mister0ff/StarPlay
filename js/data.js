@@ -17,11 +17,11 @@ const MODELS={block:'block',bloco:'block',cube:'block',plants:'plant',plant:'pla
  furnace:'furnace',fornalha:'furnace',table:'table',crafting_table:'table',log:'log',tronco:'log',leaves:'leaves',folhas:'leaves',glass:'glass',vidro:'glass',liquid:'liquid',water:'liquid',agua:'liquid','água':'liquid',
  door:'door',porta:'door',fence:'fence',cerca:'fence',slab:'slab',laje:'slab',stairs:'stairs',escada:'stairs',trapdoor:'trapdoor',alcapao:'trapdoor','alçapão':'trapdoor',button:'button',botao:'button','botão':'button'};
 const ROLE={top:'up',bottom:'down',side:'sides',north:'sides',south:'sides',east:'sides',west:'sides',back:'sides',cima:'up',baixo:'down',lados:'sides',frente:'front',todos:'all'};
-const BLOCK_RANGES=[[15,19],[28,29],[51,56],[58,59],[72,99],[216,255]],ITEM_RANGES=[[300,9999]];
+const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255]],ITEM_RANGES=[[300,9999]];
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
-function tintFor(tint,role){if(!tint)return null;if(typeof tint==='string')return tint;return tint[role]||tint.all||null}
+function tintFor(tint,role){if(!tint)return null;const v=typeof tint==='string'?tint:tint[role]||tint.all||null;return v&&v[0]==='#'?v:null}
 /* 6 faces (0+x 1-x 2+y 3-y 4+z 5-z) de um bloco comum */
 function faceTiles(roles,tint,rot){const f=Array(6).fill(undefined),set=(ix,r,p)=>{if(!p)return;const t=makeTile(p,{tint:tintFor(tint,r),rot});ix.forEach(i=>f[i]=t)};
  const R=roles;set([0,1,2,3,4,5],'all',R.all);set([0,1,4,5],'sides',R.sides);set([2],'up',R.up);set([3],'down',R.down);
@@ -155,7 +155,7 @@ async function loadData0(mods,forced){
     const sf=o.show_all_faces??o.mostrar_todas_faces;if(sf===true||sf===1)CALLF[n]=1;else if(sf===undefined&&md==='leaves')CALLF[n]=1}
    if(md==='chest')CCHEST[n]=1;
    if(o.falling)CFALL[n]=1;if(o.tall)CTALL[n]=1;
-   if(md==='log'){CNOSPAWN[n]=1;const R=roles,top=R.up||R.all||R.sides,side=R.sides||R.all||R.up,T=makeTile(top,{tint:tintFor(tint,'up')}),Sd=makeTile(side,{tint:tintFor(tint,'sides')}),Sr=makeTile(side,{tint:tintFor(tint,'sides'),rot:true});
+   if(md==='log'&&o.no_rot){CNOSPAWN[n]=1;const R=roles,top=R.up||R.all||R.sides,side=R.sides||R.all||R.up,T=makeTile(top,{tint:tintFor(tint,'up')}),Sd=makeTile(side,{tint:tintFor(tint,'sides')});CB[n]={t:[Sd,Sd,T,T,Sd,Sd],model:'log'};const sp=pv(o,'strip_to','stripped');if(sp)strips.push([s,norm(sp)])}else if(md==='log'){CNOSPAWN[n]=1;const R=roles,top=R.up||R.all||R.sides,side=R.sides||R.all||R.up,T=makeTile(top,{tint:tintFor(tint,'up')}),Sd=makeTile(side,{tint:tintFor(tint,'sides')}),Sr=makeTile(side,{tint:tintFor(tint,'sides'),rot:true});
     const rid=arr(o.rot_ids),vx=Number.isInteger(rid[0])?rid[0]:alloc(s+'#x',BLOCK_RANGES),vz=Number.isInteger(rid[1])?rid[1]:alloc(s+'#z',BLOCK_RANGES);
     if(vx&&vz){CB[n]={t:[Sd,Sd,T,T,Sd,Sd],model:'log'};
      CB[vx]={t:[0,1,2,3,4,5].map(f=>f<2?T:Sr),model:'log'};CB[vz]={t:[0,1,2,3,4,5].map(f=>f>3?T:f<2?Sr:Sd),model:'log'};
@@ -181,7 +181,7 @@ async function loadData0(mods,forced){
   const ic=pv(o,'icon','icone','ícone');if(ic){regI(baseName(ic),n);loadTex('i',ic)}
   if(o.starter&&starters.length<9)starters.push(n)}
  /* troncos: descascar com machado (cada variante vira a variante equivalente) */
- for(const [a,b] of strips){const A=ID[a],Bn=ID[b];if(!A||!Bn||!LOGROT[A]||!LOGROT[Bn])continue;STRIP[A]=Bn;STRIP[LOGROT[A][0]]=LOGROT[Bn][0];STRIP[LOGROT[A][1]]=LOGROT[Bn][1]}
+ for(const [a,b] of strips){const A=ID[a],Bn=ID[b];if(!A||!Bn)continue;STRIP[A]=Bn;if(LOGROT[A]&&LOGROT[Bn]){STRIP[LOGROT[A][0]]=LOGROT[Bn][0];STRIP[LOGROT[A][1]]=LOGROT[Bn][1]}}
  for(const [s,x] of info){const f=pv(x.o,'full_block','bloco_cheio');if(f&&x.md==='slab'&&ID[norm(f)])SLABFULL=ID[norm(f)]}
  /* ---- ids sem dono (plugin removido do mundo): viram "Desconhecido" e voltam ao normal com o plugin ---- */
  if(ID.unknown&&CB[ID.unknown]){const own=new Set(Object.values(ID)),U0=ID.unknown;
@@ -263,7 +263,11 @@ async function loadData0(mods,forced){
  for(const o of TI||[]){const id=norm(o.id);if(!id)continue;const tr=o.trunk||{},cr=o.crown||{};
   const T={id,log:blk(pv(o,'log','tronco')??tr.block),leaves:blk(pv(o,'leaves','folhas')??cr.block),width:Math.max(1,Math.min(3,num(pv(tr,'width','largura'),1)|0)),height:rng(pv(tr,'height','altura'),4),
    radius:rng(pv(cr,'radius','raio','size','tamanho'),2),crownH:rng(pv(cr,'height','altura'),4),offset:num(pv(cr,'offset','deslocamento'),-2),density:Math.max(.05,Math.min(1,num(cr.density,1))),trim:cr.trim_corners!==false,
-   shape:['oak','round','cone','flat'].includes(norm(cr.shape))?norm(cr.shape):'oak',growsOn:new Set(arr(pv(o,'grows_on','cresce_em')).map(blk).filter(Boolean))};
+   shape:['oak','round','cone','flat','spruce','acacia','dark_oak','cherry'].includes(norm(cr.shape))?norm(cr.shape):'oak',
+   layers:Array.isArray(cr.layers)?cr.layers.map(v=>Math.max(0,Math.min(6,+v||0))):null,
+   branches:Math.max(0,Math.min(8,num(pv(o.branches||{},'count','quantidade'),0)|0)),branchLen:rng(pv(o.branches||{},'length','comprimento'),2),
+   lean:Math.max(0,Math.min(1,num(pv(o.trunk||{},'lean','inclinacao'),0))),roots:!!(o.roots||tr.roots),
+   growsOn:new Set(arr(pv(o,'grows_on','cresce_em')).map(blk).filter(Boolean))};
   if(!T.log||!T.leaves)continue;if(!T.growsOn.size){T.growsOn.add(top0)}TREEDEFS[id]=T;
   for(const b of arr(o.biomes)){const bid=norm(pv(b,'id','biome')),c=prob(pv(b,'chance','rarity','raridade','weight','peso'));if(bid)(TREES_BY_BIOME[bid]||(TREES_BY_BIOME[bid]=[])).push({tree:T,chance:c})}}
  for(const B of BIOMES)for(const e of B.__trees||[]){const T=TREEDEFS[e.tree];if(T)(TREES_BY_BIOME[B.id]||(TREES_BY_BIOME[B.id]=[])).push({tree:T,chance:prob(e.c)})}

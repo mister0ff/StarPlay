@@ -277,3 +277,49 @@ body.noglint .slot.ench::after{display:none}
 input[type=password],input[type=email]{font:inherit;width:100%;padding:10px;background:#313233;color:#fff;border:2px solid #1e1e1f;user-select:text;-webkit-user-select:text}
 #capegrid button{position:relative}
 #capegrid .capename{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:11px;padding:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- ajustes 2026-12-20: menu menor, Plugins+Conta dividindo a linha, lixeira quadrada ---- */
+#title .menu{width:min(400px,92vw);gap:10px}
+#title .menu button{min-height:54px;font-size:20px;padding:12px 14px}
+@media (orientation:landscape){#title .menu{width:min(420px,44vw)}#title .menu button{min-height:52px}}
+.menurow{display:flex;gap:10px}
+.menurow button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friendcard{position:relative}
+.friendcard .frow{padding-right:50px}
+.friendcard .row button{min-height:42px}
+.trashbtn{flex:0 0 42px!important;width:42px;height:42px;min-height:42px!important;padding:0!important;display:flex;align-items:center;justify-content:center}
+.trashbtn svg{width:20px;height:20px;fill:#fff;pointer-events:none}
+.friendcard .trashbtn{position:absolute;top:8px;right:8px}
+.reqrow button{min-height:42px}
+
+/* ---- tela sempre deitada (2026-12-20): sem aviso de girar; em retrato o jogo ja vem girado ---- */
+#rotate{display:none!important}
+@media (orientation:portrait){
+ body{position:fixed;left:100vw;top:0;width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;overflow:hidden}
+}
+/* layout de paisagem vale sempre (desktop ja e deitado; mobile gira o aparelho pra jogar) */
+#title{align-items:flex-end;padding-right:20%}
+#title h1{align-self:center;font-size:clamp(30px,9vmin,56px)}
+#title .menu{margin:auto 0;width:min(420px,44vmax)}
+#wardrobe{flex-direction:row;justify-content:flex-end}
+#wardrobe .panel{max-height:100%;width:min(360px,55%)}
+.split{flex-direction:row}
+#settings .tabs{flex-direction:column;justify-content:flex-start;width:34%;max-width:300px;border-right:2px solid #1e1e1f;overflow:auto}
+#settings .tabs button{flex:0 0 auto;text-align:left;padding:10px}
+#settings .tabs button.sel{box-shadow:inset 4px 0 0 #fff}
+.tabs .cat{display:block}
+#controls .panel{width:min(640px,100%)}
+#controls .cols{flex-direction:row}
+#preview{height:84px;flex-basis:84px}
+#pause{justify-content:flex-end;align-items:center}
+#pause .panel{width:min(380px,55%);max-height:100%}
+.socialbody{grid-template-columns:minmax(300px,420px) 1fr}
+
+/* botoes assistentes + menu dev (F3) + F1 */
+.tb.assist{font-size:20px}
+.tb.assist .asub{position:absolute;width:44px;height:44px;display:none;align-items:center;justify-content:center;background:#6f6f6fd9;border:2px solid #000;color:#fff;font-size:15px;pointer-events:none}
+.tb.assist.open .asub{display:flex}
+.tb.assist .asub.sel{background:#3f9e2c}
+body.nohud #hud>*:not(#touch){display:none!important}
+body.nohud #touch .tb:not(.assist){display:none!important}
+#info{max-width:92vw}

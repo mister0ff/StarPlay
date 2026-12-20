@@ -5,5 +5,7 @@
  "width": 0.03,
  "depth": 4,
  "only": [],
- "exclude": []
+ "exclude": [],
+ "grass_color": "#a8d95e",
+ "leaves_color": "#8fce4a"
 }

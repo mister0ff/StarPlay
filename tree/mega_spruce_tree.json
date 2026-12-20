@@ -1,0 +1,36 @@
+{
+ "id": "mega_spruce_tree",
+ "log": "spruce_log",
+ "leaves": "spruce_leaves",
+ "trunk": {
+  "width": 2,
+  "height": [
+   18,
+   26
+  ],
+  "roots": true
+ },
+ "crown": {
+  "shape": "spruce",
+  "radius": 3,
+  "height": 12,
+  "offset": -8,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt",
+  "snow"
+ ],
+ "biomes": [
+  {
+   "id": "taiga",
+   "chance": 0.004
+  },
+  {
+   "id": "snowy",
+   "chance": 0.003
+  }
+ ]
+}

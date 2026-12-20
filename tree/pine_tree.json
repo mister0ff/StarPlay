@@ -1,21 +1,21 @@
 {
  "id": "pine_tree",
- "log": "oak_log",
- "leaves": "oak_leaves",
+ "log": "spruce_log",
+ "leaves": "spruce_leaves",
  "trunk": {
   "width": 1,
   "height": [
-   5,
-   7
+   6,
+   9
   ]
  },
  "crown": {
-  "shape": "cone",
+  "shape": "spruce",
   "radius": 2,
-  "height": 6,
-  "offset": -3,
+  "height": 7,
+  "offset": -4,
   "density": 1,
-  "trim_corners": false
+  "trim_corners": true
  },
  "grows_on": [
   "snow",
@@ -25,6 +25,10 @@
   {
    "id": "snowy",
    "chance": 0.015
+  },
+  {
+   "id": "taiga",
+   "chance": 0.05
   }
  ]
 }

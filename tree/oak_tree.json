@@ -29,6 +29,17 @@
   {
    "id": "plains",
    "chance": 0.01
+  },
+  {
+   "id": "swamp",
+   "chance": 0.02
   }
- ]
+ ],
+ "branches": {
+  "count": 1,
+  "length": [
+   1,
+   2
+  ]
+ }
 }

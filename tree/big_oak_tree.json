@@ -1,24 +1,22 @@
 {
  "id": "big_oak_tree",
- "log": "oak_log",
- "leaves": "oak_leaves",
+ "log": "dark_oak_log",
+ "leaves": "dark_oak_leaves",
  "trunk": {
   "width": 2,
   "height": [
    6,
    8
-  ]
+  ],
+  "roots": true
  },
  "crown": {
-  "shape": "round",
-  "radius": [
-   3,
-   3
-  ],
-  "height": 6,
-  "offset": -3,
-  "density": 0.92,
-  "trim_corners": false
+  "shape": "dark_oak",
+  "radius": 3,
+  "height": 4,
+  "offset": -2,
+  "density": 1,
+  "trim_corners": true
  },
  "grows_on": [
   "grass",
@@ -26,8 +24,15 @@
  ],
  "biomes": [
   {
-   "id": "forest",
-   "chance": 0.008
+   "id": "dark_forest",
+   "chance": 0.05
   }
- ]
+ ],
+ "branches": {
+  "count": 3,
+  "length": [
+   2,
+   3
+  ]
+ }
 }

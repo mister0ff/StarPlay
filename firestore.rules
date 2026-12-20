@@ -16,7 +16,9 @@ service cloud.firestore {
 
     // nick único: usernames/{nickMinusculo} = { uid, nick }
     match /usernames/{nickLower} {
-      allow read: if signedIn();
+      // get público: o jogo confere se o nick existe ANTES de criar a conta
+      allow get: if true;
+      allow list: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
                     && validNick(request.resource.data.nick)
                     && nickLower == request.resource.data.nick.lower();

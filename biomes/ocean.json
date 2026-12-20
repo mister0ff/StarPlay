@@ -1,0 +1,74 @@
+{
+ "type": "biome",
+ "id": "ocean",
+ "name": "Oceano",
+ "weight": 2,
+ "temperature": 0.5,
+ "humidity": 0.9,
+ "height": {
+  "base": 4,
+  "variation": 3,
+  "scale": 1
+ },
+ "surface": {
+  "top": "sand",
+  "filler": "sand",
+  "filler_depth": 3,
+  "stone": "stone",
+  "shore": "sand"
+ },
+ "ores": [
+  {
+   "block": "coal_ore",
+   "min_y": 1,
+   "max_y": 40,
+   "scale": 0.7,
+   "threshold": 0.87
+  },
+  {
+   "block": "granite",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.94
+  },
+  {
+   "block": "diorite",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.94
+  },
+  {
+   "block": "andesite",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.94
+  },
+  {
+   "block": "tuff",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.95
+  },
+  {
+   "block": "gravel",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.95
+  }
+ ],
+ "plants": [
+  {
+   "blocks": [
+    "short_grass"
+   ],
+   "chance": 0.15
+  }
+ ],
+ "grass_color": "#a8d98c",
+ "leaves_color": "#8fce6a"
+}

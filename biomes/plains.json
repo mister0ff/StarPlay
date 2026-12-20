@@ -23,6 +23,41 @@
    "max_y": 40,
    "scale": 0.7,
    "threshold": 0.86
+  },
+  {
+   "block": "granite",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.94
+  },
+  {
+   "block": "diorite",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.94
+  },
+  {
+   "block": "andesite",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.94
+  },
+  {
+   "block": "tuff",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.95
+  },
+  {
+   "block": "gravel",
+   "min_y": 1,
+   "max_y": 30,
+   "scale": 0.45,
+   "threshold": 0.95
   }
  ],
  "plants": [
@@ -61,5 +96,7 @@
    ],
    "chance": 0.138
   }
- ]
+ ],
+ "grass_color": "#a8d95e",
+ "leaves_color": "#8fce4a"
 }
