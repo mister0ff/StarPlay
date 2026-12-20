@@ -96,5 +96,7 @@
    ],
    "chance": 0.138
   }
- ]
+ ],
+ "grass_color": "#91bd59",
+ "leaves_color": "#77ab2f"
 }

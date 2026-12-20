@@ -24,14 +24,6 @@
  ],
  "biomes": [
   {
-   "id": "desert",
-   "chance": 0.01
-  },
-  {
-   "id": "plains",
-   "chance": 0.006
-  },
-  {
    "id": "savanna",
    "chance": 0.04
   }

@@ -58,5 +58,7 @@
    "threshold": 0.95
   }
  ],
- "plants": []
+ "plants": [],
+ "grass_color": "#bfb755",
+ "leaves_color": "#aea42a"
 }

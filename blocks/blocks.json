@@ -14,10 +14,7 @@
    "sides": "textures/blocks/grass_side_carried"
   },
   "numeric_id": 1,
-  "tint": {
-   "up": "#9dff00",
-   "sides": "#9dff00"
-  },
+  "tint": "grass",
   "starter": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
@@ -71,7 +68,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "cobblestone",
@@ -94,7 +94,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "coal_ore",
@@ -280,7 +283,7 @@
   "numeric_id": 6,
   "render_method": "transparent",
   "show_all_faces": true,
-  "tint": "#9dff00",
+  "tint": "leaves",
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
@@ -289,7 +292,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ]
  },
  {
   "id": "oak_planks",
@@ -577,6 +583,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -621,6 +630,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stairs"
   ]
  },
  {
@@ -734,7 +746,7 @@
     "chance": 0.25
    }
   ],
-  "tint": "#9dff00",
+  "tint": "grass",
   "textures": {
    "all": "textures/blocks/tallgrass"
   },
@@ -752,7 +764,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "poppy",
@@ -777,7 +792,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "dandelion",
@@ -802,7 +820,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "allium",
@@ -827,7 +848,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "blue_orchid",
@@ -852,7 +876,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "cornflower",
@@ -877,7 +904,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "azure_bluet",
@@ -902,7 +932,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "lily_of_the_valley",
@@ -927,7 +960,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "oxeye_daisy",
@@ -952,7 +988,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "peony",
@@ -977,7 +1016,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "blue_rose",
@@ -1002,7 +1044,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "orange_tulip",
@@ -1027,7 +1072,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "pink_tulip",
@@ -1052,7 +1100,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "red_tulip",
@@ -1077,7 +1128,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "white_tulip",
@@ -1102,7 +1156,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "soft"
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
  },
  {
   "id": "unknown",
@@ -1142,7 +1199,10 @@
    "hit": "sounds/blocks/deepslate_hit.ogg",
    "interact": "sounds/blocks/deepslate_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "command_block",
@@ -1259,7 +1319,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_granite",
@@ -1292,6 +1355,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1313,7 +1379,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_diorite",
@@ -1346,6 +1415,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1367,7 +1439,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_andesite",
@@ -1400,6 +1475,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1421,7 +1499,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_tuff",
@@ -1454,6 +1535,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1475,7 +1559,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "dripstone_block",
@@ -1496,7 +1583,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "basalt",
@@ -1517,7 +1607,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_basalt",
@@ -1550,6 +1643,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1571,7 +1667,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "blackstone",
@@ -1592,7 +1691,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_blackstone",
@@ -1625,6 +1727,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1646,7 +1751,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "polished_deepslate",
@@ -1679,6 +1787,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1712,6 +1823,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1745,6 +1859,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1766,7 +1883,10 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "gravel",
-  "falling": true
+  "falling": true,
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "sandstone",
@@ -1787,7 +1907,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "red_sandstone",
@@ -1808,7 +1931,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "quartz_block",
@@ -1829,7 +1955,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "prismarine",
@@ -1850,7 +1979,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "netherrack",
@@ -1871,7 +2003,10 @@
    "hit": "sounds/blocks/netherrack_hit.ogg",
    "interact": "sounds/blocks/netherrack_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "end_stone",
@@ -1892,7 +2027,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "obsidian",
@@ -1913,7 +2051,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "glowstone",
@@ -1934,14 +2075,17 @@
    "interact": "sounds/blocks/glass_interact.ogg"
   },
   "sound": "glass",
-  "light": 15
+  "light": 15,
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "stone_bricks",
   "name": "Tijolos de pedra",
   "durability": 1.5,
   "model": "Block",
-  "category": "Nature",
+  "category": "Construction",
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
@@ -1967,6 +2111,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stone"
   ]
  },
  {
@@ -1974,7 +2121,7 @@
   "name": "Pedregulho musgoso",
   "durability": 2,
   "model": "Block",
-  "category": "Nature",
+  "category": "Construction",
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
@@ -1988,7 +2135,10 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  },
  {
   "id": "andesite_stairs",
@@ -2022,6 +2172,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stairs"
   ]
  },
  {
@@ -2056,6 +2209,9 @@
     },
     "count": 4
    }
+  ],
+  "item_groups": [
+   "Stairs"
   ]
  },
  {
@@ -2089,6 +2245,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2122,6 +2281,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2155,6 +2317,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2188,6 +2353,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2221,6 +2389,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2254,6 +2425,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2287,6 +2461,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2320,6 +2497,9 @@
     },
     "count": 6
    }
+  ],
+  "item_groups": [
+   "Slabs"
   ]
  },
  {
@@ -2445,7 +2625,11 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ],
+  "tint": "leaves"
  },
  {
   "id": "birch_log",
@@ -2570,7 +2754,11 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ],
+  "tint": "leaves"
  },
  {
   "id": "jungle_log",
@@ -2695,7 +2883,11 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ],
+  "tint": "leaves"
  },
  {
   "id": "acacia_log",
@@ -2820,7 +3012,11 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ],
+  "tint": "leaves"
  },
  {
   "id": "dark_oak_log",
@@ -2945,7 +3141,11 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ],
+  "tint": "leaves"
  },
  {
   "id": "cherry_log",
@@ -3070,7 +3270,10 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ]
  },
  {
   "id": "poplar_log",
@@ -3195,7 +3398,11 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ],
+  "tint": "leaves"
  },
  {
   "id": "autumn_leaves",
@@ -3224,6 +3431,9 @@
    "hit": "sounds/blocks/grass_hit.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "item_groups": [
+   "Leaves"
+  ]
  }
 ]

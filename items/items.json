@@ -39,7 +39,10 @@
   "category": "Items",
   "food": 4,
   "saturation": 2.4,
-  "numeric_id": 101
+  "numeric_id": 101,
+  "item_groups": [
+   "Food"
+  ]
  },
  {
   "id": "porkchop",
@@ -51,7 +54,10 @@
   "food": 3,
   "saturation": 1.8,
   "smelts_to": "cooked_porkchop",
-  "numeric_id": 103
+  "numeric_id": 103,
+  "item_groups": [
+   "Food"
+  ]
  },
  {
   "id": "cooked_porkchop",
@@ -62,7 +68,10 @@
   "category": "Items",
   "food": 8,
   "saturation": 12.8,
-  "numeric_id": 104
+  "numeric_id": 104,
+  "item_groups": [
+   "Food"
+  ]
  },
  {
   "id": "coal",
@@ -131,7 +140,7 @@
   "durability": 59,
   "enchants": "Pickaxe",
   "item_groups": [
-   "Pickaxes"
+   "Axes"
   ]
  },
  {
@@ -305,7 +314,7 @@
   "durability": 131,
   "enchants": "Pickaxe",
   "item_groups": [
-   "Pickaxes"
+   "Axes"
   ]
  },
  {

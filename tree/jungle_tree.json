@@ -23,10 +23,6 @@
  ],
  "biomes": [
   {
-   "id": "forest",
-   "chance": 0.012
-  },
-  {
    "id": "jungle",
    "chance": 0.045
   }

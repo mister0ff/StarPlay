@@ -23,16 +23,8 @@
  ],
  "biomes": [
   {
-   "id": "plains",
-   "chance": 0.008
-  },
-  {
-   "id": "forest",
-   "chance": 0.012
-  },
-  {
-   "id": "autumn_forest",
-   "chance": 0.02
+   "id": "poplar_forest",
+   "chance": 0.06
   }
  ]
 }
