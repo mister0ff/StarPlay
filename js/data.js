@@ -263,7 +263,11 @@ async function loadData0(mods,forced){
  for(const o of TI||[]){const id=norm(o.id);if(!id)continue;const tr=o.trunk||{},cr=o.crown||{};
   const T={id,log:blk(pv(o,'log','tronco')??tr.block),leaves:blk(pv(o,'leaves','folhas')??cr.block),width:Math.max(1,Math.min(3,num(pv(tr,'width','largura'),1)|0)),height:rng(pv(tr,'height','altura'),4),
    radius:rng(pv(cr,'radius','raio','size','tamanho'),2),crownH:rng(pv(cr,'height','altura'),4),offset:num(pv(cr,'offset','deslocamento'),-2),density:Math.max(.05,Math.min(1,num(cr.density,1))),trim:cr.trim_corners!==false,
-   shape:['oak','round','cone','flat'].includes(norm(cr.shape))?norm(cr.shape):'oak',growsOn:new Set(arr(pv(o,'grows_on','cresce_em')).map(blk).filter(Boolean))};
+   shape:['oak','round','cone','flat','spruce','acacia','dark_oak','cherry'].includes(norm(cr.shape))?norm(cr.shape):'oak',
+   layers:Array.isArray(cr.layers)?cr.layers.map(v=>Math.max(0,Math.min(6,+v||0))):null,
+   branches:Math.max(0,Math.min(8,num(pv(o.branches||{},'count','quantidade'),0)|0)),branchLen:rng(pv(o.branches||{},'length','comprimento'),2),
+   lean:Math.max(0,Math.min(1,num(pv(o.trunk||{},'lean','inclinacao'),0))),roots:!!(o.roots||tr.roots),
+   growsOn:new Set(arr(pv(o,'grows_on','cresce_em')).map(blk).filter(Boolean))};
   if(!T.log||!T.leaves)continue;if(!T.growsOn.size){T.growsOn.add(top0)}TREEDEFS[id]=T;
   for(const b of arr(o.biomes)){const bid=norm(pv(b,'id','biome')),c=prob(pv(b,'chance','rarity','raridade','weight','peso'));if(bid)(TREES_BY_BIOME[bid]||(TREES_BY_BIOME[bid]=[])).push({tree:T,chance:c})}}
  for(const B of BIOMES)for(const e of B.__trees||[]){const T=TREEDEFS[e.tree];if(T)(TREES_BY_BIOME[B.id]||(TREES_BY_BIOME[B.id]=[])).push({tree:T,chance:prob(e.c)})}

@@ -5,8 +5,8 @@
  "trunk": {
   "width": 1,
   "height": [
-   8,
-   11
+   9,
+   13
   ]
  },
  "crown": {
@@ -26,5 +26,12 @@
    "id": "jungle",
    "chance": 0.045
   }
- ]
+ ],
+ "branches": {
+  "count": 2,
+  "length": [
+   1,
+   2
+  ]
+ }
 }

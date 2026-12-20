@@ -5,17 +5,17 @@
  "trunk": {
   "width": 1,
   "height": [
-   5,
-   7
+   6,
+   9
   ]
  },
  "crown": {
-  "shape": "cone",
+  "shape": "spruce",
   "radius": 2,
-  "height": 6,
-  "offset": -3,
+  "height": 7,
+  "offset": -4,
   "density": 1,
-  "trim_corners": false
+  "trim_corners": true
  },
  "grows_on": [
   "snow",

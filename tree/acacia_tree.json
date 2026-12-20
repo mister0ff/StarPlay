@@ -7,13 +7,14 @@
   "height": [
    5,
    7
-  ]
+  ],
+  "lean": 0.8
  },
  "crown": {
-  "shape": "oak",
+  "shape": "acacia",
   "radius": 3,
-  "height": 3,
-  "offset": -1,
+  "height": 2,
+  "offset": 0,
   "density": 1,
   "trim_corners": true
  },
@@ -27,5 +28,12 @@
    "id": "savanna",
    "chance": 0.04
   }
- ]
+ ],
+ "branches": {
+  "count": 2,
+  "length": [
+   2,
+   3
+  ]
+ }
 }

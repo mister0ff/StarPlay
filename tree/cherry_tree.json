@@ -10,11 +10,11 @@
   ]
  },
  "crown": {
-  "shape": "oak",
+  "shape": "cherry",
   "radius": 3,
-  "height": 4,
-  "offset": -2,
-  "density": 1,
+  "height": 3,
+  "offset": -1,
+  "density": 0.92,
   "trim_corners": true
  },
  "grows_on": [
@@ -26,5 +26,12 @@
    "id": "cherry_grove",
    "chance": 0.06
   }
- ]
+ ],
+ "branches": {
+  "count": 3,
+  "length": [
+   2,
+   3
+  ]
+ }
 }

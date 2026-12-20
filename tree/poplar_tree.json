@@ -5,15 +5,15 @@
  "trunk": {
   "width": 1,
   "height": [
-   8,
-   11
+   9,
+   13
   ]
  },
  "crown": {
   "shape": "cone",
   "radius": 1,
-  "height": 7,
-  "offset": -5,
+  "height": 8,
+  "offset": -6,
   "density": 1,
   "trim_corners": false
  },
