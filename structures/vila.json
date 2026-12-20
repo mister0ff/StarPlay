@@ -1,1 +1,0 @@
-{"id":"vila","center":"poco","rarity":0.12,"spacing":128,"biomes":["plains"],"adjust_to_ground":true,"ignore_air":true,"children":[{"ids":["casa","casa_grande"],"min":6,"max":9,"distance":[10,26],"children":[{"ids":["horta"],"min":0,"max":1,"distance":[8,12]}]}]}

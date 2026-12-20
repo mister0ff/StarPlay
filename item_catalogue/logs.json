@@ -1,9 +1,0 @@
-{
- "id": "Logs",
- "name": "Troncos",
- "icone": "oak_log",
- "items": [
-  "oak_log",
-  "stripped_oak_log"
- ]
-}
