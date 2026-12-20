@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cubolândia</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1797725686">
+<link rel="stylesheet" href="css/style.css?v=1797730000">
 </head>
 <body>
 <canvas id="c"></canvas><div id="rotate">⟳<br>Gire o aparelho para jogar deitado</div>
@@ -35,8 +35,7 @@
     <button class="green" data-go="worlds">Jogar</button>
     <button data-go="wardrobe">Vestiário</button>
     <button data-go="friends">Amigos</button>
-    <button data-go="plugins">+ Plugins</button>
-    <button data-go="auth" id="accountbtn">Conta</button>
+    <div class="menurow"><button data-go="plugins">Plugins</button><button id="accountbtn">Conta</button></div>
   </div>
 </div>
 
@@ -61,7 +60,11 @@
 <div class="screen dim" id="worlds"><div class="panel">
   <div class="head"><button class="x" data-go="title">‹</button><b>Jogar</b><button data-go="friends" style="min-height:34px;padding:4px 10px">Social</button></div>
   <div class="row" id="wtabs" style="flex:none;padding:6px 10px 0;gap:4px"><button id="wtabw" class="sel" style="flex:1">Mundos</button><button id="wtabsrv" style="flex:1">Servidores</button></div>
-  <div class="body" id="wbody" style="flex:1"><button class="green" id="newworld"></button><div class="worlds" id="worldlist"></div></div>
+  <div class="body" id="wbody" style="flex:1"><button class="green" id="newworld"></button><div class="worlds" id="worldlist"></div>
+    <div class="card"><small>Backup dos mundos (APK / aparelho)</small>
+      <div class="row"><button id="backupbtn">Exportar</button><button id="restorebtn">Importar</button></div>
+      <input type="file" id="restorefile" accept="application/json,.json" hidden>
+      <small id="backupstate">No APK, os mundos também são copiados para a pasta Minicraft quando o plugin de arquivos está ativo.</small></div></div>
   <div class="body" id="sbody" style="flex:1;display:none"><div class="card" style="display:flex;gap:10px;align-items:center;background:#3b3c3d;padding:10px;border:2px solid #1e1e1f"><div style="width:54px;height:54px;flex:none;background:#7a2fd0;border:2px solid #111;display:flex;align-items:center;justify-content:center;font-size:30px">★</div><div style="flex:1"><b>StarCat MC</b><br><small>Sobrevivência · mundo infinito · salas de até 20 jogadores</small></div></div>
    <small>Servidor único: todo mundo entra no mesmo mundo. Seu mundo, posição e itens ficam salvos.</small><button class="green" id="starcat">Jogar</button></div>
 </div></div>
@@ -134,17 +137,13 @@
   <div class="head"><button class="x" id="friendsx">‹</button><b>Social</b><span style="width:36px"></span></div>
   <div class="body socialbody">
     <div class="socialcol">
-      <div class="card"><small>Conta</small><div id="accountstate">Sem conta conectada</div><button data-go="auth" id="socialaccount">Entrar / criar conta</button></div>
+      <div class="card"><small>Conta</small><div id="accountstate">Sem conta conectada</div><button id="socialaccount">Entrar / criar conta</button></div>
       <div class="card"><small>Seu nick (só letras e números, até 10)</small><input type="text" id="nick" maxlength="10" pattern="[A-Za-z0-9]{3,10}" autocomplete="off">
         <small>Seu código (mande para o amigo)</small><div class="row"><div id="mycode" style="font-size:20px;user-select:text"></div><button id="copy">Copiar</button></div>
         <small id="netstate"></small></div>
       <div class="card"><small>Adicionar amigo pelo código</small>
         <div class="row"><input type="text" id="fcode" maxlength="6" placeholder="Código do amigo" autocomplete="off"><button class="green" id="addf" style="flex:0 0 120px">Solicitar</button></div>
         <small>Logado no Firebase, isso manda uma solicitação de amizade de verdade.</small></div>
-      <div class="card"><small>Backup dos mundos (APK / aparelho)</small>
-        <div class="row"><button id="backupbtn">Exportar</button><button id="restorebtn">Importar</button></div>
-        <input type="file" id="restorefile" accept="application/json,.json" hidden>
-        <small id="backupstate">No APK, os mundos também são copiados para a pasta Minicraft quando o plugin de arquivos está ativo.</small></div>
     </div>
     <div class="socialcol">
       <div class="card"><b>Solicitações recebidas</b><div id="friendrequests"><small>Nenhuma solicitação.</small></div></div>
@@ -155,7 +154,7 @@
 </div></div>
 
 <div class="screen dim" id="auth"><div class="panel authpanel">
-  <div class="head"><button class="x" data-go="title">‹</button><b>Conta</b><span style="width:36px"></span></div>
+  <div class="head"><button class="x" id="authback">‹</button><b>Conta</b><span style="width:36px"></span></div>
   <div class="body">
     <div class="row" style="flex:none;gap:4px"><button id="authtablogin" class="sel" style="flex:1">Entrar</button><button id="authtabregister" style="flex:1">Criar conta</button></div>
     <div class="card" id="authnickbox" style="display:none"><small>Nick (só letras e números, 3 a 10 caracteres, sem emoji)</small><input type="text" id="authnick" maxlength="10" pattern="[A-Za-z0-9]{3,10}" placeholder="Ex.: xEDUHHx" autocomplete="username"></div>
@@ -204,16 +203,16 @@
 <div id="toast"></div>
 
 <script src="js/firebase-config.js"></script>
-<script src="js/engine.js?v=1797725686"></script>
-<script src="js/audio.js?v=1797725686"></script>
-<script src="js/worldgen.js?v=1797725686"></script>
-<script src="js/textures.js?v=1797725686"></script>
-<script src="js/geometry.js?v=1797725686"></script>
-<script src="js/data.js?v=1797725686"></script>
-<script src="js/minipack.js?v=1797725686"></script>
-<script src="js/commands.js?v=1797725686"></script>
-<script src="js/font.js?v=1797725686"></script>
-<script src="js/main.js?v=1797725686"></script>
-<script src="js/online.js"></script>
+<script src="js/engine.js?v=1797730000"></script>
+<script src="js/audio.js?v=1797730000"></script>
+<script src="js/worldgen.js?v=1797730000"></script>
+<script src="js/textures.js?v=1797730000"></script>
+<script src="js/geometry.js?v=1797730000"></script>
+<script src="js/data.js?v=1797730000"></script>
+<script src="js/minipack.js?v=1797730000"></script>
+<script src="js/commands.js?v=1797730000"></script>
+<script src="js/font.js?v=1797730000"></script>
+<script src="js/main.js?v=1797730000"></script>
+<script src="js/online.js?v=1797730000"></script>
 </body>
 </html>

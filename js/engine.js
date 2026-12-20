@@ -743,6 +743,23 @@ function drawQuad(vp,m,K,l,die){const Q=K.q||(K.q=buildQuad(mkChecker(64,32))),b
 function drawMob(vp,m){const K=MOBS[m.type];if(!K)return;const l=lightFor(m.pos),die=m.die?Math.min(1,m.die/.35)*Math.PI/2:0;if(m.ht>0||m.die)gl.uniform3f(U.tint,1.5,.45,.45);
  if(K.geo&&K.geoPath)drawGeoMob(vp,m,K,l,die);else if(K.model==='humanoid')drawPlayer(vp,mobLook(K),m.pos,m.yaw,0,m.ph,.9,l[0],l[1],{zom:K.hostile?1:0,die});else drawQuad(vp,m,K,l,die);
  gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,1,1,1)}
+/* sombra redonda no chao (players e mobs): mesh unica reutilizada, alpha leve */
+let shadowMesh=null;
+function drawShadows(vp,list){
+ if(!list.length)return;
+ if(!shadowMesh){const o=[],SEG=16;for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,b=(i+1)/SEG*Math.PI*2;
+   o.push(0,0,0,.5,.5,1,0,129, Math.cos(a),0,Math.sin(a),.5,.5,1,0,129, Math.cos(b),0,Math.sin(b),.5,.5,1,0,129)}shadowMesh=mesh(o)}
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ gl.uniform3f(U.ov,1,1,0);gl.uniform3f(U.tint,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ for(const [pos,r] of list){
+  const x=Math.floor(pos[0]),z=Math.floor(pos[2]);let top=null;
+  for(let y=Math.min(H-1,Math.floor(pos[1]+.01));y>=Math.max(0,Math.floor(pos[1])-8);y--){const id=get(x,y,z);if(isSolid(id)){top=y+(id===OSLAB?.5:1);break}}
+  if(top===null)continue;const h=pos[1]-top;if(h<-.2||h>6)continue;
+  const a=.3*Math.max(0,1-h/6);if(a<.02)continue;
+  gl.uniform1f(U.al,a);
+  gl.uniformMatrix4fv(U.m,false,chain(vp,T(pos[0],top+.02,pos[2]),S(r*(1+h*.06))));
+  draw(shadowMesh)}
+ gl.uniform1f(U.al,1);gl.uniform3f(U.tint,1,1,1);gl.uniform3f(U.ov,0,0,0);gl.depthMask(true);gl.disable(gl.BLEND)}
 function pickMob(g){const night=dayNow<.35,pool=[];let tot=0;
  for(const k in MOBS){const M=MOBS[k],sp=M.spawn||'any';if(!isSolid(g)||(M.spawnOn&&!M.spawnOn.includes(g))||sp==='never'||(sp==='night'&&!night)||(sp==='day'&&night))continue;const w=Math.max(0,M.weight??5);if(w){pool.push([k,w]);tot+=w}}
  if(!tot||Math.random()<.3)return null;let r=Math.random()*tot;for(const [k,w] of pool)if((r-=w)<0)return k;return null}
@@ -821,7 +838,7 @@ function drawOrb(vp,o,now){if(!ORBID){ORBID=ALL.find(id=>/emerald|slime|lime/i.t
  gl.uniformMatrix4fv(U.m,false,chain(vp,T(o.pos[0],o.pos[1]+.12+Math.sin(now/250+o.oid)*.04,o.pos[2]),RY(now/380+o.oid),RX(now/520),S(.09+.025*Math.min(4,Math.log2(o.v+1)))));draw(it.m);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,1,1,1)}
 /* drops */
 function dropItem(id,n,p,vel,age=0,x){if(GW()){Net.send({t:'drop',k:'d',id,n,p:global_(p),v:vel?vel.map(v=>+v.toFixed(2)):null,a:age,x:x||undefined});return}drops.push({did:EID++,id,n,pos:p.slice(),vel:vel||[(Math.random()-.5)*3,4,(Math.random()-.5)*3],age,x:x||undefined})}
-function throwItem(id,n,x){const o=eye(),d=dirOf(me.yaw,me.pitch);dropItem(id,n,[o[0]+d[0]*.9,o[1]-.5,o[2]+d[2]*.9],[d[0]*4.5,Math.max(-3,Math.min(8.9,d[1]*9+1.2)),d[2]*4.5],-1.6,x);cf.style.display='none'}
+function throwItem(id,n,x){swing();const o=eye(),d=dirOf(me.yaw,me.pitch);dropItem(id,n,[o[0]+d[0]*.9,o[1]-.5,o[2]+d[2]*.9],[d[0]*4.5,Math.max(-3,Math.min(8.9,d[1]*9+1.2)),d[2]*4.5],-1.6,x);cf.style.display='none'}
 const solidAt=p=>{const x=Math.floor(p[0]),y=Math.floor(p[1]),z=Math.floor(p[2]);if(x<0||z<0||x>=W||z>=D)return true;const id=get(x,y,z);if(!isSolid(id))return false;
  if(isShape(id)||isDoor(id)||isTrap(id)){const fx=p[0]-x,fy=p[1]-y,fz=p[2]-z;return shapeBoxes(id,x,y,z,true).some(b=>fx>=b[0]&&fx<=b[3]&&fy>=b[1]&&fy<=b[4]&&fz>=b[2]&&fz<=b[5])}return true};
 function dropTick(dt){
@@ -998,13 +1015,15 @@ const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&
 const serverWorld=(n,edits,host,chests)=>({...store.get('starcatMe',{}),chests:cleanChests(chests),name:'StarCat MC',server:n,inf:true,seed:SERVER_SEED,gen:mkGen(SERVER_SEED),edits:loadEdits(edits),blocks:new Uint8Array(N),ox:0,oz:0,time:0,days:0,host,open:true,survival:true});
 const cleanSlots=a=>Array.from({length:27},(_,i)=>{const x=Array.isArray(a)&&a[i];return x&&ALL.includes(x.id)&&x.n>0?cleanStack(x):null});
 const cleanChests=o=>Object.fromEntries(Object.entries(o||{}).slice(0,500).map(([k,a])=>[k,cleanSlots(a)]));
-const Net={srv:0,room:null,lastHost:0,peer:null,state:'off',conns:new Map(),host:null,players:new Map(),invited:new Set(),status:{},loading:null,
+const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:new Map(),host:null,players:new Map(),invited:new Set(),status:{},loading:null,
  setState(s){this.state=s;$('#netstate').textContent={off:'Offline',on:'● Online — convites chegam enquanto o jogo estiver aberto',wait:'Conectando...',err:'Sem conexão. Verifique a internet.',dup:'Este código já está aberto em outra aba.'}[s]},
  lib(){if(window.Peer)return Promise.resolve();return this.loading=this.loading||new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=res;s.onerror=()=>{this.loading=null;s.remove();rej()};document.head.appendChild(s)})},
- async start(){if(this.peer&&!this.peer.destroyed)return this.ready;this.setState('wait');
+ async start(){/* se o código da conta (Firebase) chegou depois do Peer abrir com o código local antigo, reabre com o código certo — senão convite/ping pro código exibido cai no vazio e o amigo parece offline */
+  if(this.peer&&!this.peer.destroyed&&this.peerCode!==profile.code&&!world){try{this.peer.destroy()}catch{}this.peer=null;this.peerCode=null}
+  if(this.peer&&!this.peer.destroyed)return this.ready;this.setState('wait');
   try{await this.lib()}catch{this.setState('err');return false}
   if(this.peer&&!this.peer.destroyed)return this.ready;
-  const p=this.peer=new Peer(PREFIX+profile.code);
+  const p=this.peer=new Peer(PREFIX+profile.code);this.peerCode=profile.code;
   this.ready=new Promise(res=>{p.on('open',()=>{this.setState('on');res(true);this.pingFriends()});
    p.on('error',e=>{if(e.type==='peer-unavailable'){const c=String(e.message).split(PREFIX)[1];if(c&&c.startsWith('starcat-')){this.noPeer&&this.noPeer();return}if(c)this.status[c.slice(0,6)]='offline';renderFriends();if(this.joining&&c&&c.startsWith(this.joining)){toast('Amigo está offline');this.leave()}return}
      this.setState(e.type==='unavailable-id'?'dup':'err');res(false);if(!p.open){p.destroy()}});
@@ -1013,7 +1032,8 @@ const Net={srv:0,room:null,lastHost:0,peer:null,state:'off',conns:new Map(),host
  codeOf:c=>c.peer.slice(PREFIX.length),
  nameOf(code){const f=profile.friends.find(f=>f.code===code);return f?f.name:code},
  async oneShot(code,msg,onReply){if(!await this.start())return;const c=this.peer.connect(PREFIX+code,{reliable:true});c.on('open',()=>c.send(msg));c.on('data',d=>{onReply&&onReply(d);c.close()});setTimeout(()=>c.close(),8000)},
- pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=cleanNick(d.name)||f.name}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,4000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}})}renderFriends()},
+ pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=cleanNick(d.name)||f.name}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,4000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}});
+   setTimeout(()=>{if(this.status[f.code]==='...'){this.status[f.code]='offline';renderFriends()}},6000)}renderFriends()},
  incoming(c){const code=this.codeOf(c);
   c.on('data',d=>{if(!d||typeof d!=='object')return;
    if(this.conns.get(code)===c)return this.fromGuest(code,d);
@@ -1144,7 +1164,12 @@ myMobsOf:p=>p.rows||[],
  clearPlayers(){[...this.players.keys()].forEach(k=>this.removePlayer(k))},
  leave(){this.joining=null;this.inCode=null;if(typeof NetMods!=='undefined')NetMods.cancel();this.srv++;this.noPeer=null;const h=this.host;this.host=null;if(h)h.close();const cs=[...this.conns.values()];this.conns.clear();cs.forEach(c=>c.close());if(this.room){this.room.destroy();this.room=null}this.clearPlayers();this.invited.clear()},
  async invite(code){if(!world||!world.host||world.server){toast('Abra um mundo seu para convidar');return}world.open=true;this.invited.add(code);let ok=false;
-  await this.oneShot(code,{t:'invite',name:profile.nick},()=>{ok=true;toast('Convite entregue')});toast('Enviando convite...');setTimeout(()=>{if(!ok)toast('Amigo offline: peça para ele abrir o jogo')},6000)}};
+  toast('Enviando convite...');
+  const tenta=()=>this.oneShot(code,{t:'invite',name:profile.nick},()=>{if(!ok){ok=true;toast('Convite entregue')}});
+  await tenta();setTimeout(()=>{if(!ok)tenta()},3500);
+  setTimeout(()=>{if(!ok)toast('Amigo offline: peça para ele abrir o jogo e deixar na tela')},9000)}};
+/* com o painel Social aberto, atualiza online/offline sozinho */
+setInterval(()=>{if(screen==='friends'&&Net.peer&&!Net.peer.destroyed)Net.pingFriends()},20000);
 
 const notes=[];
 function ask(text,yes,no,key=text,ms=30000){if(notes.some(n=>n.key===key))return;
@@ -1207,7 +1232,7 @@ function renderWset(l){l=l||$('#settings #setlist');const sg=document.createElem
 const _rs=renderSettings;renderSettings=function(){_rs();const l=$('#setlist');return;if(!l||l.querySelector('.texrow'))return;const c=document.createElement('div');c.className='card texrow';c.innerHTML='<div>Texturas (PNG)</div>';
  for(const [t,dir] of [['Pasta',true],['Arquivos',false]]){const b=document.createElement('button');b.textContent=t;const inp=document.createElement('input');inp.type='file';inp.accept='image/png';inp.multiple=true;if(dir)inp.webkitdirectory=true;inp.style.display='none';inp.onchange=()=>texFiles(inp.files);b.onclick=()=>inp.click();c.append(b,inp)}l.appendChild(c)};
 function renderFriends(){const l=$('#friendlist');if(!l)return;l.textContent='';if(!profile.friends.length)l.innerHTML='<small>Nenhum amigo ainda. Troque os códigos.</small>';
- for(const f of profile.friends){const c=document.createElement('div');c.className='card';c.innerHTML='<div class="frow"><img class="av" alt=""><div><div class="fn"></div><small></small></div></div><div class="row"><button class="green">Entrar</button><button>Convidar</button><button class="red">Excluir</button></div>';
+ for(const f of profile.friends){const c=document.createElement('div');c.className='card';c.classList.add('friendcard');c.innerHTML='<div class="frow"><img class="av" alt=""><div><div class="fn"></div><small></small></div></div><div class="row"><button class="green">Entrar</button><button>Convidar</button></div><button class="red trashbtn" title="Excluir amigo" aria-label="Excluir amigo"><svg viewBox="0 0 16 16"><path d="M6 1h4v2h4v2H2V3h4V1zm-2 5h8l-.7 9H4.7L4 6zm2.5 2v5h1V8h-1zm2 0v5h1V8h-1z"/></svg></button>';
   const st=Net.status[f.code]||'';c.querySelector('.fn').textContent=f.name+' ('+f.code+')';c.querySelector('small').textContent=st;const im=c.querySelector('img');if(f.av)im.src=f.av;else im.style.visibility='hidden';const [j,i,x]=c.querySelectorAll('button');j.style.display=st.startsWith('no mundo')&&!(world&&!world.host&&Net.inCode===f.code)?'':'none';i.style.display=world?'':'none';
   j.onclick=()=>Net.join(f.code);i.onclick=()=>Net.invite(f.code);x.onclick=()=>{profile.friends=profile.friends.filter(a=>a!==f);saveProfile();renderFriends()};l.appendChild(c)}}
 $('#addf').onclick=()=>{const code=$('#fcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))return toast('O código tem 6 letras/números');if(code===profile.code)return toast('Esse é o seu código');
@@ -1217,7 +1242,7 @@ $('#mycode').textContent=profile.code;$('#copy').onclick=()=>navigator.clipboard
 
 /* ---------- telas ---------- */
 let screen='title',back='title';
-function go(id){if(id==='voice')Voice.render();screenT=performance.now();$('#itemname').style.display='none';if(screen==='inv'&&id!=='inv')flushInv();if((id==='friends'||id==='settings')&&!['friends','settings','controls'].includes(screen))back=screen;if(id==='settings'&&!['friends','settings','controls'].includes(screen)&&world&&!world.server)tab='Mundo';
+function go(id){if(id==='voice')Voice.render();screenT=performance.now();$('#itemname').style.display='none';if(screen==='inv'&&id!=='inv')flushInv();if((id==='friends'||id==='settings')&&!['friends','settings','controls','auth'].includes(screen))back=screen;if(id==='settings'&&!['friends','settings','controls'].includes(screen)&&world&&!world.server)tab='Mundo';
  screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';$('#tags').style.display=id?'none':'';
  for(const k in held)held[k]=false;joy.x=joy.y=0;$('[data-b=sneak]').classList.remove('lock');press.run=false;$('.tb[data-b=sprint]').classList.remove('lock');
  if(id&&document.pointerLockElement)document.exitPointerLock();
@@ -1494,6 +1519,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  const fwx=Math.sin(yaw),fwz=Math.cos(yaw),vis=[];
  for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2];if(Math.hypot(dx,dz)>far+12||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(cfg.eagle&&!inFrustum(vp,x,z))continue;vis.push([c,chain(vp,T(x,0,z))])}
  for(const [c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.s)}
+ {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec))continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
+  for(const p of Net.players.values())for(const m of p.mobs||[]){const at=local(m.pos),K=MOBS[m.type];if(K&&Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)sh.push([at,Math.min(.7,Math.max(.3,mw(K)*.55))])}
+  for(const m of mobs){const K=MOBS[m.type];if(K)sh.push([m.pos,Math.min(.7,Math.max(.3,mw(K)*.55))])}
+  if(me.cam&&!me.spec)sh.push([me.pos,.38]);drawShadows(vp,sh)}
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)){p.tag.style.display='none';p._tv=false;continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){p.tag.style.display='none';p._tv=false;continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}

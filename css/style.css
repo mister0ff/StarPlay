@@ -277,3 +277,17 @@ body.noglint .slot.ench::after{display:none}
 input[type=password],input[type=email]{font:inherit;width:100%;padding:10px;background:#313233;color:#fff;border:2px solid #1e1e1f;user-select:text;-webkit-user-select:text}
 #capegrid button{position:relative}
 #capegrid .capename{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:11px;padding:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- ajustes 2026-12-20: menu menor, Plugins+Conta dividindo a linha, lixeira quadrada ---- */
+#title .menu{width:min(400px,92vw);gap:10px}
+#title .menu button{min-height:54px;font-size:20px;padding:12px 14px}
+@media (orientation:landscape){#title .menu{width:min(420px,44vw)}#title .menu button{min-height:52px}}
+.menurow{display:flex;gap:10px}
+.menurow button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friendcard{position:relative}
+.friendcard .frow{padding-right:50px}
+.friendcard .row button{min-height:42px}
+.trashbtn{flex:0 0 42px!important;width:42px;height:42px;min-height:42px!important;padding:0!important;display:flex;align-items:center;justify-content:center}
+.trashbtn svg{width:20px;height:20px;fill:#fff;pointer-events:none}
+.friendcard .trashbtn{position:absolute;top:8px;right:8px}
+.reqrow button{min-height:42px}

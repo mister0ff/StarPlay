@@ -20,7 +20,7 @@ const Online = (() => {
 
   function setAuthState(m) { const e = $id('authstate'); if (e) e.textContent = m; }
   function refreshAccountUI() {
-    const label = user ? 'Conta: ' + profile.nick : 'Conta';
+    const label = user ? profile.nick : 'Conta';
     if ($id('accountbtn')) $id('accountbtn').textContent = label;
     if ($id('accountstate')) $id('accountstate').textContent = user ? ('Logado como ' + profile.nick + ' (' + (user.email || '') + ')') : (configured ? 'Sem conta conectada' : 'Firebase não configurado (js/firebase-config.js)');
     if ($id('socialaccount')) $id('socialaccount').textContent = user ? 'Minha conta' : 'Entrar / criar conta';
@@ -50,11 +50,13 @@ const Online = (() => {
     try {
       const ref = db.collection('users').doc(user.uid), snap = await ref.get();
       if (snap.exists) {
-        const d = snap.data();
+        const d = snap.data(), oldCode = profile.code;
         if (validNick(d.nick)) profile.nick = d.nick;
         if (/^[A-Z0-9]{6}$/.test(d.code || '')) profile.code = d.code;
         if (d.capeId !== undefined) profile.capeId = d.capeId || null;
         saveProfile();
+        /* código da conta diferente do local: reabre a presença (Peer) no código certo, senão convites caem no vazio */
+        if (profile.code !== oldCode && typeof Net !== 'undefined') Net.start().then(ok => ok && Net.pingFriends());
       } else {
         /* conta criada fora do jogo (ex.: pelo admin): cria o perfil com o nick atual */
         let nick = validNick(profile.nick) ? profile.nick : 'Jogador';
@@ -104,7 +106,7 @@ const Online = (() => {
         await auth.signInWithEmailAndPassword(email, pass);
         toast('Bem-vindo de volta!');
       }
-      go(authBack || 'title');
+      { const dest = authBack || 'title'; authBack = 'title'; go(dest); }
     } catch (e) {
       const m = { 'auth/email-already-in-use': 'Esse e-mail já tem conta. Use Entrar.', 'auth/invalid-credential': 'E-mail ou senha errados.', 'auth/wrong-password': 'Senha errada.', 'auth/user-not-found': 'Conta não encontrada. Crie uma.', 'auth/weak-password': 'Senha fraca (mínimo 6).', 'nick-taken': 'Esse nick já existe.' }[e.code || e.message] || ('Erro: ' + (e.message || e));
       toast(m); setAuthState(m);
@@ -127,7 +129,7 @@ const Online = (() => {
     unsubs.push(db.collection('friendRequests').where('toUid', '==', user.uid).onSnapshot(s => { window._reqIn = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderRequests(); }, e => console.error(e)));
     unsubs.push(db.collection('friendRequests').where('fromUid', '==', user.uid).onSnapshot(s => {
       window._reqOut = s.docs.map(d => Object.assign({ id: d.id }, d.data()));
-      for (const r of window._reqOut) if (r.status === 'accepted' && r.toCode && !profile.friends.some(f => f.code === r.toCode)) { profile.friends.push({ code: r.toCode, name: cleanNick(r.toNick) || 'Amigo' }); saveProfile(); }
+      for (const r of window._reqOut) if (r.status === 'accepted' && r.toCode) { const ex = profile.friends.find(f => f.code === r.toCode); if (!ex) profile.friends.push({ code: r.toCode, name: cleanNick(r.toNick) || 'Amigo' }); else if (cleanNick(r.toNick)) ex.name = cleanNick(r.toNick); saveProfile(); }
       renderRequests(); renderFriends();
     }, e => console.error(e)));
   }
@@ -216,7 +218,11 @@ const Online = (() => {
     who.innerHTML = '<b></b><br><small></small>';
     who.querySelector('b').textContent = r._nick; who.querySelector('small').textContent = r._sub;
     row.appendChild(who);
-    for (const [label, cls, fn] of actions) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; row.appendChild(b); }
+    for (const [label, cls, fn] of actions) { const b = document.createElement('button'); if (cls) b.className = cls;
+    if (cls === 'red') { b.classList.add('trashbtn'); b.title = label; b.setAttribute('aria-label', label);
+      b.innerHTML = '<svg viewBox="0 0 16 16"><path d="M6 1h4v2h4v2H2V3h4V1zm-2 5h8l-.7 9H4.7L4 6zm2.5 2v5h1V8h-1zm2 0v5h1V8h-1z"/></svg>'; }
+    else b.textContent = label;
+    b.onclick = fn; row.appendChild(b); }
     return row;
   }
   function renderRequests() {
@@ -229,7 +235,7 @@ const Online = (() => {
     for (const r of inc) inBox.appendChild(reqRow({ _nick: cleanNick(r.fromNick) || 'Jogador', _sub: 'Código ' + (r.fromCode || '') }, [
       ['Aceitar', 'green', async () => {
         await db.collection('friendRequests').doc(r.id).update({ status: 'accepted' });
-        if (r.fromCode && !profile.friends.some(f => f.code === r.fromCode)) { profile.friends.push({ code: r.fromCode, name: cleanNick(r.fromNick) || 'Amigo' }); saveProfile(); }
+        if (r.fromCode) { const ex = profile.friends.find(f => f.code === r.fromCode); if (!ex) profile.friends.push({ code: r.fromCode, name: cleanNick(r.fromNick) || 'Amigo' }); else if (cleanNick(r.fromNick)) ex.name = cleanNick(r.fromNick); saveProfile(); }
         renderFriends(); toast('Amigo adicionado!');
       }],
       ['Recusar', 'red', () => db.collection('friendRequests').doc(r.id).update({ status: 'declined' })]
@@ -248,7 +254,8 @@ const Online = (() => {
         const q = await db.collection('users').where('code', '==', code).limit(1).get();
         if (q.empty) return toast('Nenhuma conta com esse código');
         const to = q.docs[0];
-        if (profile.friends.some(f => f.code === code)) return toast('Vocês já são amigos');
+        const jaAmigo = profile.friends.find(f => f.code === code);
+        if (jaAmigo) { if (cleanNick(to.data().nick)) { jaAmigo.name = cleanNick(to.data().nick); saveProfile(); renderFriends(); } return toast('Vocês já são amigos'); }
         await db.collection('friendRequests').doc(user.uid + '_' + to.id).set({
           fromUid: user.uid, fromNick: profile.nick, fromCode: profile.code,
           toUid: to.id, toNick: to.data().nick || '', toCode: code,
@@ -307,7 +314,7 @@ const Online = (() => {
   $id('redeemcode').addEventListener('keydown', e => { if (e.key === 'Enter') redeem(); });
   $id('addf').onclick = addFriend;
   for (const id of ['accountbtn', 'socialaccount']) { const b = $id(id); if (b) b.onclick = () => { authBack = screen || 'title'; go('auth'); }; }
-  const authBackBtn = document.querySelector('#auth .head .x'); if (authBackBtn) authBackBtn.onclick = () => go(authBack || 'title');
+  const authBackBtn = document.querySelector('#auth .head .x'); if (authBackBtn) authBackBtn.onclick = () => { const dest = authBack || 'title'; authBack = 'title'; go(dest); }
   $id('backupbtn').onclick = async () => {
     if (await writeAppFolder()) { toast('Backup salvo em Documentos/Minicraft'); return; }
     const blob = new Blob([JSON.stringify(backupData(), null, 2)], { type: 'application/json' });
