@@ -29,6 +29,10 @@
   {
    "id": "plains",
    "chance": 0.01
+  },
+  {
+   "id": "swamp",
+   "chance": 0.02
   }
  ]
 }

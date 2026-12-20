@@ -1,7 +1,7 @@
 {
  "id": "big_oak_tree",
- "log": "oak_log",
- "leaves": "oak_leaves",
+ "log": "dark_oak_log",
+ "leaves": "dark_oak_leaves",
  "trunk": {
   "width": 2,
   "height": [
@@ -28,6 +28,10 @@
   {
    "id": "forest",
    "chance": 0.008
+  },
+  {
+   "id": "dark_forest",
+   "chance": 0.05
   }
  ]
 }

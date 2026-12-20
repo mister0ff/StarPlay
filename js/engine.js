@@ -637,11 +637,11 @@ function survTick(dt){eatTick(dt);const m=Math.hypot(me.vel[0],me.vel[2]);me.exh
 /* offhand */
 let OFFSWAP=false,hbTap={i:-1,t:0};
 function withOff(fn){if(OFFSWAP)return fn();const A=inv[sel],B=off[0];inv[sel]=B;off[0]=A;OFFSWAP=true;let r;try{r=fn()}finally{OFFSWAP=false;const t=inv[sel];inv[sel]=off[0];off[0]=t;renderHotbar()}return r}
-function swapHand(i=sel){if(me.spec||screen||!world)return;const a=inv[i],b=off[0];if(!a&&!b)return;inv[i]=b;off[0]=a;renderHotbar();itemName()}
+function swapHand(i=sel){if(me.spec||screen||!world)return;const a=inv[i],b=off[0];if(!a&&!b)return;inv[i]=b;off[0]=a;me.eqOId=off[0]?off[0].id:0;me.eqO=1;renderHotbar();itemName()}
 function offUse(auto){if(me.spec||screen||!world||!off[0])return;const id=off[0].id;
  if(tool(id)){withOff(()=>doBreak());mine.off=!!mine.c}else withOff(()=>doPlace(null,!!auto))}
-function drawOffHand(hproj,l,bob){const o=off[0];if(!o||!o.id)return;const id=o.id,it=itemMesh(id),P=VM[isSpr(id)?'fpSprite':'fpBlock'],D=Math.PI/180,p=me.swingO<SWING?me.swingO/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
- gl.uniformMatrix4fv(U.m,false,chain(hproj,T(.4*g-Math.sin(me.phase)*me.amp*.025,.2*Math.sin(sp*2*Math.PI)+bob,-.2*Math.sin(p*Math.PI)),T(-P.px,P.py-.05*me.crouch,P.pz),RY(-(45+Math.sin(p*p*Math.PI)*-20)*D),RZ(g*20*D),RX(g*-80*D),RY(45*D),vmMat(P,D)));gdraw(it.m,isEnch(o),it.tex||atlasTex)}
+function drawOffHand(hproj,l,bob,dt=0){const o=off[0];if(!o||!o.id)return;const id=o.id;if(id!==me.eqOId){me.eqOId=id;me.eqO=0}me.eqO=Math.min(1,(me.eqO??1)+dt*5);const dropO=(1-me.eqO)*.45,it=itemMesh(id),P=VM[isSpr(id)?'fpSprite':'fpBlock'],D=Math.PI/180,p=me.swingO<SWING?me.swingO/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
+ gl.uniformMatrix4fv(U.m,false,chain(hproj,T(.4*g-Math.sin(me.phase)*me.amp*.025,.2*Math.sin(sp*2*Math.PI)+bob-dropO,-.2*Math.sin(p*Math.PI)),T(-P.px,P.py-.05*me.crouch,P.pz),RY(-(45+Math.sin(p*p*Math.PI)*-20)*D),RZ(g*20*D),RX(g*-80*D),RY(45*D),vmMat(P,D)));gdraw(it.m,isEnch(o),it.tex||atlasTex)}
 function eat(ray){if(!surv())return false;const id=heldId();
  const f=FOOD[id];if(!f)return false;if(me.food<20&&!eatS)eatS={t:0,id,b:0,off:OFFSWAP};return true}
 const NOTAGS=new Set();
@@ -1542,7 +1542,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length)MP.apply();loadTick();
  if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),list=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((a,b)=>a[0]-b[0]);
-  for(const [,k,a,b] of list){buildChunk(a,b);dirty.delete(k);if(performance.now()-t0>7)break}}
+  for(const [,k,a,b] of list){buildChunk(a,b);dirty.delete(k);if(performance.now()-t0>4)break}}
  const t=world.time/600;dayNow=Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather)dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),dusk=Math.max(0,1-Math.abs(dayNow-.45)*3.2);
  const col=under?[.05,.15*dayNow+.05,.4*dayNow+.08]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05];
@@ -1580,7 +1580,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(id!==me.eqId){me.eqId=id;me.eq=0}me.eq=Math.min(1,(me.eq??1)+dt*5);me.hy=(me.hy??me.yaw)+wrap(me.yaw-(me.hy??me.yaw))*Math.min(1,dt*14);me.hp2=(me.hp2??me.pitch)+(me.pitch-(me.hp2??me.pitch))*Math.min(1,dt*14);
   const sx=Math.max(-.12,Math.min(.12,wrap(me.yaw-me.hy)*.25)),sy=Math.max(-.1,Math.min(.1,(me.pitch-me.hp2)*.25)),drop=(1-me.eq)*.45;
   const hproj=chain(persp(1.2,cw/ch,.05,10),T(sx,sy-drop,0)),bob=Math.sin(me.phase*2)*me.amp*.018+Math.sin(now/700)*.004,hit=swingAmount(me);
-  gl.uniformMatrix4fv(U.m,false,chain(hproj,T(Math.min(.6,.5*cw/ch)-.2*hit+Math.sin(me.phase)*me.amp*.025,-.66+bob-.05*me.crouch+.09*hit,-.42-.14*hit),RY(.25+.35*hit),RX(1.95-.5*hit),S(.052)));if(!id)draw(m.rarm.mesh);drawHand(hproj,cw,ch,hit,bob,l);drawOffHand(hproj,l,bob)}
+  gl.uniformMatrix4fv(U.m,false,chain(hproj,T(Math.min(.6,.5*cw/ch)-.2*hit+Math.sin(me.phase)*me.amp*.025,-.66+bob-.05*me.crouch+.09*hit,-.42-.14*hit),RY(.25+.35*hit),RX(1.95-.5*hit),S(.052)));if(!id)draw(m.rarm.mesh);drawHand(hproj,cw,ch,hit,bob,l);drawOffHand(hproj,l,bob,dt)}
  if(wantThumb&&!dirty.size&&!lightDirty&&!MP.inflight.size&&!MP.q.length){wantThumb=false;if(world.host&&!world.server)takeThumb()}
  if(screen==='inv')drawInvPlayer(now,cw,ch);
  if(screen==='pause')drawPausePlayer(cw,ch);

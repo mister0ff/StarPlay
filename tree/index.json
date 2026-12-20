@@ -1,5 +1,11 @@
 [
  "oak_tree.json",
  "big_oak_tree.json",
- "pine_tree.json"
+ "pine_tree.json",
+ "birch_tree.json",
+ "jungle_tree.json",
+ "acacia_tree.json",
+ "cherry_tree.json",
+ "poplar_tree.json",
+ "autumn_tree.json"
 ]

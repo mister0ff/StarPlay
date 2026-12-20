@@ -1,0 +1,38 @@
+{
+ "id": "poplar_tree",
+ "log": "poplar_log",
+ "leaves": "poplar_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   8,
+   11
+  ]
+ },
+ "crown": {
+  "shape": "cone",
+  "radius": 1,
+  "height": 7,
+  "offset": -5,
+  "density": 1,
+  "trim_corners": false
+ },
+ "grows_on": [
+  "grass",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "plains",
+   "chance": 0.008
+  },
+  {
+   "id": "forest",
+   "chance": 0.012
+  },
+  {
+   "id": "autumn_forest",
+   "chance": 0.02
+  }
+ ]
+}

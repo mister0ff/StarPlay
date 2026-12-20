@@ -1,0 +1,34 @@
+{
+ "id": "jungle_tree",
+ "log": "jungle_log",
+ "leaves": "jungle_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   8,
+   11
+  ]
+ },
+ "crown": {
+  "shape": "oak",
+  "radius": 2,
+  "height": 4,
+  "offset": -2,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "forest",
+   "chance": 0.012
+  },
+  {
+   "id": "jungle",
+   "chance": 0.045
+  }
+ ]
+}

@@ -1991,74 +1991,6 @@
   "sound": "stone"
  },
  {
-  "id": "granite_stairs",
-  "name": "Escada de granito",
-  "durability": 1.5,
-  "model": "Stairs",
-  "category": "Construction",
-  "stack": 64,
-  "tool": "pickaxe",
-  "requires_tool": true,
-  "textures": {
-   "all": "textures/blocks/granite"
-  },
-  "sounds": {
-   "place": "sounds/blocks/stone_place.ogg",
-   "break": "sounds/blocks/stone_break.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
-   "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
-  },
-  "sound": "stone",
-  "recipe": [
-   {
-    "pattern": [
-     "X  ",
-     "XX ",
-     "XXX"
-    ],
-    "key": {
-     "X": "granite"
-    },
-    "count": 4
-   }
-  ]
- },
- {
-  "id": "diorite_stairs",
-  "name": "Escada de diorito",
-  "durability": 1.5,
-  "model": "Stairs",
-  "category": "Construction",
-  "stack": 64,
-  "tool": "pickaxe",
-  "requires_tool": true,
-  "textures": {
-   "all": "textures/blocks/diorite"
-  },
-  "sounds": {
-   "place": "sounds/blocks/stone_place.ogg",
-   "break": "sounds/blocks/stone_break.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
-   "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
-  },
-  "sound": "stone",
-  "recipe": [
-   {
-    "pattern": [
-     "X  ",
-     "XX ",
-     "XXX"
-    ],
-    "key": {
-     "X": "diorite"
-    },
-    "count": 4
-   }
-  ]
- },
- {
   "id": "andesite_stairs",
   "name": "Escada de andesito",
   "durability": 1.5,
@@ -2389,5 +2321,909 @@
     "count": 6
    }
   ]
+ },
+ {
+  "id": "spruce_log",
+  "name": "Tronco de pinheiro",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_spruce_log",
+  "textures": {
+   "up": "textures/blocks/spruce_log_top",
+   "down": "textures/blocks/spruce_log_top",
+   "sides": "textures/blocks/spruce_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_spruce_log",
+  "name": "Tronco descascado de pinheiro",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_spruce_log_top",
+   "down": "textures/blocks/stripped_spruce_log_top",
+   "sides": "textures/blocks/stripped_spruce_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "spruce_planks",
+  "name": "Tábuas de pinheiro",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/spruce_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "spruce_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "spruce_leaves",
+  "name": "Folhas de pinheiro",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/spruce_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "birch_log",
+  "name": "Tronco de bétula",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_birch_log",
+  "textures": {
+   "up": "textures/blocks/birch_log_top",
+   "down": "textures/blocks/birch_log_top",
+   "sides": "textures/blocks/birch_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_birch_log",
+  "name": "Tronco descascado de bétula",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_birch_log_top",
+   "down": "textures/blocks/stripped_birch_log_top",
+   "sides": "textures/blocks/stripped_birch_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "birch_planks",
+  "name": "Tábuas de bétula",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/birch_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "birch_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "birch_leaves",
+  "name": "Folhas de bétula",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/birch_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "jungle_log",
+  "name": "Tronco de selva",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_jungle_log",
+  "textures": {
+   "up": "textures/blocks/jungle_log_top",
+   "down": "textures/blocks/jungle_log_top",
+   "sides": "textures/blocks/jungle_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_jungle_log",
+  "name": "Tronco descascado de selva",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_jungle_log_top",
+   "down": "textures/blocks/stripped_jungle_log_top",
+   "sides": "textures/blocks/stripped_jungle_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "jungle_planks",
+  "name": "Tábuas de selva",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/jungle_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "jungle_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "jungle_leaves",
+  "name": "Folhas de selva",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/jungle_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "acacia_log",
+  "name": "Tronco de acácia",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_acacia_log",
+  "textures": {
+   "up": "textures/blocks/acacia_log_top",
+   "down": "textures/blocks/acacia_log_top",
+   "sides": "textures/blocks/acacia_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_acacia_log",
+  "name": "Tronco descascado de acácia",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_acacia_log_top",
+   "down": "textures/blocks/stripped_acacia_log_top",
+   "sides": "textures/blocks/stripped_acacia_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "acacia_planks",
+  "name": "Tábuas de acácia",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/acacia_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "acacia_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "acacia_leaves",
+  "name": "Folhas de acácia",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/acacia_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "dark_oak_log",
+  "name": "Tronco de carvalho escuro",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_dark_oak_log",
+  "textures": {
+   "up": "textures/blocks/dark_oak_log_top",
+   "down": "textures/blocks/dark_oak_log_top",
+   "sides": "textures/blocks/dark_oak_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_dark_oak_log",
+  "name": "Tronco descascado de carvalho escuro",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_dark_oak_log_top",
+   "down": "textures/blocks/stripped_dark_oak_log_top",
+   "sides": "textures/blocks/stripped_dark_oak_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "dark_oak_planks",
+  "name": "Tábuas de carvalho escuro",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/dark_oak_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "dark_oak_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "dark_oak_leaves",
+  "name": "Folhas de carvalho escuro",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/dark_oak_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "cherry_log",
+  "name": "Tronco de cerejeira",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_cherry_log",
+  "textures": {
+   "up": "textures/blocks/cherry_log_top",
+   "down": "textures/blocks/cherry_log_top",
+   "sides": "textures/blocks/cherry_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_cherry_log",
+  "name": "Tronco descascado de cerejeira",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_cherry_log_top",
+   "down": "textures/blocks/stripped_cherry_log_top",
+   "sides": "textures/blocks/stripped_cherry_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "cherry_planks",
+  "name": "Tábuas de cerejeira",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/cherry_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "cherry_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "cherry_leaves",
+  "name": "Folhas de cerejeira",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/cherry_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "poplar_log",
+  "name": "Tronco de álamo",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "strip_to": "stripped_poplar_log",
+  "textures": {
+   "up": "textures/blocks/poplar_log_top",
+   "down": "textures/blocks/poplar_log_top",
+   "sides": "textures/blocks/poplar_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_poplar_log",
+  "name": "Tronco descascado de álamo",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "no_rot": true,
+  "textures": {
+   "up": "textures/blocks/stripped_poplar_log_top",
+   "down": "textures/blocks/stripped_poplar_log_top",
+   "sides": "textures/blocks/stripped_poplar_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "poplar_planks",
+  "name": "Tábuas de álamo",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/poplar_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "poplar_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "poplar_leaves",
+  "name": "Folhas de álamo",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/poplar_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "autumn_leaves",
+  "name": "Folhas de outono",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/autumn_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass"
  }
 ]

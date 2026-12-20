@@ -1,0 +1,38 @@
+{
+ "id": "birch_tree",
+ "log": "birch_log",
+ "leaves": "birch_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   5,
+   7
+  ]
+ },
+ "crown": {
+  "shape": "oak",
+  "radius": 2,
+  "height": 4,
+  "offset": -2,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "forest",
+   "chance": 0.03
+  },
+  {
+   "id": "plains",
+   "chance": 0.008
+  },
+  {
+   "id": "birch_forest",
+   "chance": 0.055
+  }
+ ]
+}

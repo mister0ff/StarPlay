@@ -5,5 +5,16 @@
  "desert.json",
  "snowy.json",
  "river.json",
- "cave.json"
+ "cave.json",
+ "savanna.json",
+ "taiga.json",
+ "swamp.json",
+ "jungle.json",
+ "birch_forest.json",
+ "dark_forest.json",
+ "cherry_grove.json",
+ "autumn_forest.json",
+ "badlands.json",
+ "ocean.json",
+ "beach.json"
 ]
