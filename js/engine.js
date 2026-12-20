@@ -168,23 +168,12 @@ function skinBox(u,v,w,h,d,ox,oy,oz,g=0,tw=64,th=64){ // origem = canto mínimo 
  const R=[[u+d+w,v+d,d,h],[u,v+d,d,h],[u+d,v,w,d],[u+d+w,v,w,d],[u+d,v+d,w,h],[u+2*d+w,v+d,w,h]];
  FACES.forEach((f,i)=>{const [x,y,rw,rh]=R[i];quad(out,f.c.map(c=>[ox-g+c[0]*W,oy-g+c[1]*H,oz-g+c[2]*D]),(x+.02)/tw,(y+.02)/th,(x+rw-.02)/tw,(y+rh-.02)/th,1,0,f.s)});return out}
 const modelCache={};
-/* capa 64x32 em 3 faixas (5+5+6) pra ondular; geometria ja virada: desenho em -z (costas),
-   topo da faixa em y=0, z de -1 a 0. UV fatiado das regioes originais da capa (frente 1,1 / verso 12,1). */
-function capeStrip(hs,v0,top,bottom){const out=[],uv=(x,y,w,h)=>[(x+.02)/64,(y+.02)/32,(x+w-.02)/64,(y+h-.02)/32];
- const F=(pts,r,sh)=>quad(out,pts,...uv(...r),1,0,sh);
- F([[5,0,-1],[-5,0,-1],[-5,-hs,-1],[5,-hs,-1]],[1,v0,10,hs],.82);
- F([[-5,0,0],[5,0,0],[5,-hs,0],[-5,-hs,0]],[12,v0,10,hs],.82);
- F([[5,0,0],[5,0,-1],[5,-hs,-1],[5,-hs,0]],[0,v0,1,hs],.66);
- F([[-5,0,-1],[-5,0,0],[-5,-hs,0],[-5,-hs,-1]],[11,v0,1,hs],.66);
- if(top)F([[5,0,0],[-5,0,0],[-5,0,-1],[5,0,-1]],[1,0,10,1],1);
- if(bottom)F([[5,-hs,0],[-5,-hs,0],[-5,-hs,-1],[5,-hs,-1]],[11,0,10,1],.55);
- return mesh(out)}
 function model(slim){const k=slim?'s':'w';if(modelCache[k])return modelCache[k];const a=slim?3:4;
  const part=(px,py,u,v,ou,ov,w,h,d,ox,oy,oz,g)=>({px,py,mesh:mesh([...skinBox(u,v,w,h,d,ox,oy,oz),...skinBox(ou,ov,w,h,d,ox,oy,oz,g)])});
  return modelCache[k]={head:part(0,24,0,0,32,0,8,8,8,-4,0,-4,.5),body:part(0,24,16,16,16,32,8,12,4,-4,-12,-2,.25),
   rarm:part(-5,22,40,16,40,32,a,12,4,1-a,-10,-2,.25),larm:part(5,22,32,48,48,48,a,12,4,-1,-10,-2,.25),
   rleg:part(-2,12,0,16,0,32,4,12,4,-2,-12,-2,.25),lleg:part(2,12,16,48,0,48,4,12,4,-2,-12,-2,.25),
-  cape:[capeStrip(5,1,true,false),capeStrip(5,6,false,false),capeStrip(6,11,false,true)]}}
+  cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))}}
 const defSkinCanvas=defaultSkin();
 function makeLook(){return {tex:texture(defSkinCanvas),cape:null,slim:false}}
 const validPng=s=>typeof s==='string'&&s.startsWith('data:image/png;base64,')&&s.length<150000;
@@ -400,49 +389,6 @@ function playEmote(id){const e=EMOTES[emoteIdx(id)];if(!e)return;
  myEmote={id,t0:performance.now()};if(world&&!me.cam)me.cam=1;emoteChatMsg('me',profile.nick,id)}
 const myEmoteAn=()=>({key:'me',id:myEmote?myEmote.id:null,t:myEmote?(performance.now()-myEmote.t0)/1000:0});
 
-/* ---------- capa: fisica direcional com mola por player ----------
-   fwd = velocidade na direcao que o corpo encara (frente +, costas -), lat = strafe (direita +),
-   vy = velocidade vertical. Andando pra frente esvoaca, correndo sobe bem mais, de costas fica
-   colada nas costas (sem esvoacar), strafe balanca pro lado oposto, caindo sobe, pousando assenta. */
-const capeState=new Map();
-/* velocidade do mundo -> frente/lateral em relacao ao corpo (frente = sin/cos do yaw do corpo) */
-function capeVel(key,vx,vz,vy,body){const sy=Math.sin(body||0),cy=Math.cos(body||0);
- return {key,fwd:vx*sy+vz*cy,lat:-vx*cy+vz*sy,vy}}
-function capeTarget(fwd,lat,vy,cr){
- let lift;
- if(fwd>0)lift=.04+.05*Math.pow(fwd,1.7);
- else lift=Math.max(.015,.05+fwd*.02);
- if(vy<0)lift+=Math.min(.55,-vy*.035);
- else lift-=Math.min(.25,vy*.02);
- lift+=.06*(cr||0);
- return [Math.max(.01,Math.min(1.3,lift)),Math.max(-.5,Math.min(.5,lat*.09))]}
-function capePose(key,fwd,lat,vy,cr,phase,amp,tm){
- const tg=capeTarget(fwd||0,lat||0,vy||0,cr||0);
- let lift=tg[0],side=tg[1];
- if(key){
-  let st=capeState.get(key);
-  if(!st){st={lift:tg[0],liftV:0,side:tg[1],sideV:0,last:tm,vy:vy||0};capeState.set(key,st);
-   if(capeState.size>64)capeState.delete(capeState.keys().next().value)}
-  else{capeState.delete(key);capeState.set(key,st)}
-  let dt=tm-st.last;st.last=tm;
-  if(dt>0&&dt<.5){
-   if(st.vy<-3&&(vy||0)>=-.5)st.liftV+=Math.min(.9,-st.vy*.07);
-   const n=Math.max(1,Math.ceil(dt/.016)),h=Math.min(dt,.05)/n;
-   for(let i=0;i<n;i++){
-    st.liftV+=(55*(tg[0]-st.lift)-11*st.liftV)*h;st.lift+=st.liftV*h;
-    st.sideV+=(40*(tg[1]-st.side)-9*st.sideV)*h;st.side+=st.sideV*h}
-   if(st.lift<-.02){st.lift=-.02;st.liftV=Math.max(0,st.liftV)}
-   if(st.lift>1.35){st.lift=1.35;st.liftV=Math.min(0,st.liftV)}
-   st.side=Math.max(-.65,Math.min(.65,st.side))}
-  else if(dt>=.5){st.lift=tg[0];st.side=tg[1];st.liftV=st.sideV=0}
-  st.vy=vy||0;lift=st.lift;side=st.side}
- const spd=Math.min(1,Math.hypot(fwd||0,lat||0)/6),fl=.012+.05*spd,bob=Math.sin((phase||0)*2)*.035*(amp||0);
- const rx=[],rz=[],dist=[.42,.33,.25];
- for(let i=0;i<3;i++){
-  rx.push(lift*dist[i]+Math.sin(tm*(5.2+spd*4)+i*1.15)*fl*(.4+i*.45)+(i===2?bob:0));
-  rz.push(side*dist[i]+Math.sin(tm*3.7+i*1.4)*fl*.55*(.4+i*.45))}
- return {rx,rz,lift,side}}
-
 function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(look.slim),ep=an.emote?emoteSmooth(an.emote.key,an.emote.id,an.emote.t):null,u=1.8/32,
  base0=ep?chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),T(ep.rootX*u,ep.rootY*u,ep.rootZ*u),RY(ep.rootRY),RX(ep.rootRX),RZ(ep.rootRZ),S(u),new Float32Array([1,0,0,0,0,ep.scaleY,0,0,0,0,1,0,0,0,0,1]))
         :chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),RZ(an.die||0),S(u)),
@@ -462,10 +408,7 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  p(upper,m.rarm,...rrot);p(upper,m.larm,...lrot);
  if(ep){p(legs,m.rleg,RX(ep.legRRX),RZ(ep.legRRZ));p(legs,m.lleg,RX(ep.legLRX),RZ(ep.legLRZ))}
  else{p(legs,m.rleg,RX(-sw));p(legs,m.lleg,RX(sw))}
- if(look.cape){gl.bindTexture(gl.TEXTURE_2D,look.cape);const cp=an.cape||{},po=capePose(cp.key,cp.fwd,cp.lat,cp.vy,cr,phase,amp,tm);
-  /* pivo nos ombros com o topo dentro das costas (z=-1.55: parte de cima encostada no tronco) */
-  let cm=chain(upper,T(0,23.2,-1.55));const ch=[5,5,6];
-  for(let i=0;i<3;i++){cm=chain(cm,RX(po.rx[i]),RZ(po.rz[i]));gl.uniformMatrix4fv(U.m,false,cm);draw(m.cape[i]);cm=chain(cm,T(0,-ch[i],0))}}
+ if(look.cape){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2.3),RX(.3+amp*.38+(an.run||0)*amp*.5),RY(Math.PI)));draw(m.cape)} /* capa de antes: base .3 pra nao ficar reta nas costas parado; correndo (an.run) sobe mais */
  if(an.item){const it=itemMesh(an.item),blk=!isSpr(an.item),VMt=VM[blk?'tpBlock':'tpSprite'];gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
   gl.uniformMatrix4fv(U.m,false,chain(upper,T(m.rarm.px,m.rarm.py,0),...rrot,T(VMt.px,VMt.py,VMt.pz),vmMat(VMt,Math.PI/180)));draw(it.m)}
  if(an.item2){const it=itemMesh(an.item2),blk=!isSpr(an.item2),VMt=VM[blk?'tpBlock':'tpSprite'];gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
@@ -1380,7 +1323,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
   if(!d.a){if(curChest&&curChest===world.chests[d.k])go(null);delete world.chests[d.k];return}
   const clean=cleanSlots(d.a),cur=world.chests[d.k];if(cur){for(let i=0;i<27;i++)cur[i]=clean[i];if(cur===curChest&&screen==='inv')renderInv()}else world.chests[d.k]=clean},
  states(){const row=(id,pos,y,x,sq,c,h,m,f,so,oh,em)=>[id,+pos[0].toFixed(2),+pos[1].toFixed(2),+pos[2].toFixed(2),+(+y).toFixed(2),+(+x).toFixed(2),sq,c?1:0,h,m,f|0,so|0,oh|0,em|0];
-  return [row(profile.code,global_(me.pos),me.yaw,me.pitch,me.swings,held.sneak&&!me.fly,me.hp<=0?-1:heldId()||0,this.myMobs(),(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0),me.swingsO,off[0]?off[0].id:0,myEmote?emoteIdx(myEmote.id)+1:0),...[...this.players.values()].map(p=>row(p.info.id,p.goal,p.yaw,p.pitch,p.seq||0,p.sneak,p.item||0,this.myMobsOf(p),p.flags,p.seqO,p.item2,p.emote||0))]},
+  return [row(profile.code,global_(me.pos),me.yaw,me.pitch,me.swings,held.sneak&&!me.fly,me.hp<=0?-1:heldId()||0,this.myMobs(),(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0),me.swingsO,off[0]?off[0].id:0,myEmote?emoteIdx(myEmote.id)+1:0),...[...this.players.values()].map(p=>row(p.info.id,p.goal,p.yaw,p.pitch,p.seq||0,p.sneak,p.item||0,this.myMobsOf(p),p.flags,p.seqO,p.item2,p.emote||0))]},
 myMobsOf:p=>p.rows||[],
  ents(){const g=p=>{const a=global_(p);return [+a[0].toFixed(2),+a[1].toFixed(2),+a[2].toFixed(2)]};
   return {t:'ent',m:mobs.slice(0,60).map(m=>[m.mid,Math.max(0,mobList().indexOf(m.type)),...g(m.pos),+m.yaw.toFixed(2),m.hp<=0?0:1,m.ht>0?1:0,m.die?+m.die.toFixed(2):0,m.mv?1:0]),
@@ -1832,10 +1775,9 @@ function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(
  else if(wo('cycle'))world.time=(world.time+dt)%600;
  acc.net+=dt;if(acc.net>.05){acc.net=0;
   if(world.host){if(Net.conns.size){Net.broadcast({t:'states',l:Net.states()});if(!world.server)Net.broadcast(Net.ents());if(world.server){const now=performance.now();for(const [k,c] of Net.conns){const p=Net.players.get(k);if(p&&now-p.seen>12000){c.close();Net.drop(k)}}}}}
-  else{Net.send({t:'pos',p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0),so:me.swingsO,oh:off[0]?off[0].id:0,em:myEmote?emoteIdx(myEmote.id)+1:0});
+  else{Net.send({t:'pos',p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0),so:me.swingsO,oh:off[0]?off[0].id:0,em:myEmote?emoteIdx(myEmote.id)+1:0});
    if(world.server){if(Net.host&&performance.now()-Net.lastHost>7000)Net.migrate();acc.save+=.1;if(acc.save>20){acc.save=0;saveWorld()}}}}
- for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz),ox=p.pos[0],oy=p.pos[1],oz=p.pos[2];for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*Math.min(1,dt*12);p.amp+=((sp>.05?.8:0)-p.amp)*Math.min(1,dt*10);p.phase+=dt*8;
-  if(dt>0){const k=Math.min(1,dt*10),cl=(v,a,b)=>Math.max(a,Math.min(b,v));p.cvx=(p.cvx||0)+(cl((p.pos[0]-ox)/dt,-25,25)-(p.cvx||0))*k;p.cvz=(p.cvz||0)+(cl((p.pos[2]-oz)/dt,-25,25)-(p.cvz||0))*k;p.cvy=(p.cvy||0)+(cl((p.pos[1]-oy)/dt,-30,15)-(p.cvy||0))*k}
+ for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz);for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*Math.min(1,dt*12);p.amp+=((sp>.05?.8:0)-p.amp)*Math.min(1,dt*10);p.rk=(p.rk||0)+(((p.flags&8)?1:0)-(p.rk||0))*Math.min(1,dt*10);p.phase+=dt*8;
   {const k=Math.min(1,dt*20);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.crouch=p.sneak?1:0}}
 function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(p[2]);return [skyAt(x,y,z)/15,blkAt(x,y,z)/15]}
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
@@ -1850,7 +1792,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   if(screen==='wardrobe'){if(land)w=.45;else{y=.5;h=.5}}else if(land){w=.5;h=.8}else{y=.34;h=.52}
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
   const z=screen==='wardrobe'?preZoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
-  drawPlayer(vp,myLook,[0,0,0],preYaw,0,now/180,0,1,0,{cape:{key:'ward',fwd:0,lat:0,vy:0},emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});return}
+  drawPlayer(vp,myLook,[0,0,0],preYaw,0,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});return}
  const dead=screen==='death';
  if(!screen)physics(dt);else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};physics(dt);Object.assign(held,keep)}
  if(myEmote&&(held.jump||Math.hypot(me.vel[0],me.vel[2])>.7||Math.hypot(joy.x,joy.y)>.35))stopEmote();me.swingT+=dt;me.swingO+=dt;me.crouch=held.sneak&&!me.fly?1:0;$('#joy').classList.toggle('sneaking',!!held.sneak);bodyTurn(me,me.yaw,Math.hypot(me.vel[0],me.vel[2])>.1,dt,me.vel[0],me.vel[2]);me.cc=(me.cc||0)+(me.crouch-(me.cc||0))*Math.min(1,dt*14);{const py=me.pos[1];if(me.sy===undefined||!me.ground||me.fly||me.cam||Math.abs(py-me.sy)>1.5)me.sy=py;else me.sy+=(py-me.sy)*Math.min(1,dt*12)}
@@ -1882,13 +1824,13 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)){p.tag.style.display='none';p._tv=false;continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){p.tag.style.display='none';p._tv=false;continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}
-  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),cape:capeVel('r'+p.info.id,p.cvx||0,p.cvz||0,p.cvy||0,p.body??p.yaw),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0}});gl.uniform3f(U.tint,1,1,1);
+  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0}});gl.uniform3f(U.tint,1,1,1);
   const q=[at[0],at[1]+2.15,at[2],1],c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
   if(p._vc!==p.vc){p._vc=p.vc;vcTag(p)}{const vis=c[3]>0,tx=Math.round((c[0]/c[3]+1)*VW()/2),ty=Math.round((1-c[1]/c[3])*VH()/2);if(vis!==p._tv){p._tv=vis;p.tag.style.display=vis?'':'none'}if(vis&&(tx!==p._tx||ty!==p._ty)){p._tx=tx;p._ty=ty;p.tag.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-100%)'}}}
  for(const p of Net.players.values())for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03})}
  for(const m of mobs)drawMob(vp,m);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);
- if(me.cam)drawPlayer(vp,myLook,me.pos,me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,cape:capeVel('me',me.vel[0],me.vel[2],me.ground?0:me.vel[1],me.body),emote:myEmoteAn()});
+ if(me.cam)drawPlayer(vp,myLook,me.pos,me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,emote:myEmoteAn()});
  drawParts(vp,yaw,pitch);curVP=vp;drawOutline(vp);
  if(cfg.clouds&&!under)drawClouds(vp);
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);

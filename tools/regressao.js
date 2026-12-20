@@ -51,12 +51,9 @@ const checks=[
  ['gravar: sem replay (removido)',!rc.includes('minicraft-replay')&&!ht.includes('replaybar')&&!e.includes('world.replay')],
  ['gravar: fps estavel resolucao travada',rc.includes('window.REC_SIZE=[w,h]')&&e.includes('if(window.REC_SIZE){frame._lowT=0')&&e.includes('window.REC_SIZE?window.REC_SIZE[0]')],
  ['gravar: desligado sem timer',!rc.includes('setInterval(sample')&&rc.includes('mr.start(2000)')],
- ['capa: 3 faixas UV fatiado 64x32',e.includes('capeStrip(5,1,true,false)')&&e.includes('capeStrip(5,6,false,false)')&&e.includes('capeStrip(6,11,false,true)')],
- ['capa: topo encostado dentro das costas (pivo ombros)',e.includes('T(0,23.2,-1.55)')&&!e.includes('T(0,24,-2.3)')],
- ['capa: velocidade com sinal frente/costas',e.includes('function capeVel(key,vx,vz,vy,body)')&&e.includes('fwd:vx*sy+vz*cy')&&e.includes('lat:-vx*cy+vz*sy')],
- ['capa: de costas colada, correr sobe mais',e.includes('lift=Math.max(.015,.05+fwd*.02)')&&e.includes('lift=.04+.05*Math.pow(fwd,1.7)')&&e.includes('Math.min(1.3,lift)')],
- ['capa: mola por player com teto, sem vazar',e.includes('const capeState=new Map()')&&e.includes('capeState.size>64')&&e.includes('55*(tg[0]-st.lift)-11*st.liftV')],
- ['capa: local+remoto+vestiario alimentam velocidade',e.includes("capeVel('me',me.vel[0],me.vel[2]")&&e.includes("capeVel('r'+p.info.id,p.cvx||0")&&e.includes("cape:{key:'ward'")],
+ ['capa: de antes, plano unico sem fisica',e.includes('cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))')&&e.includes('T(0,24,-2.3)')&&!e.includes('capeVel')&&!e.includes('capePose')&&!e.includes('capeState')&&!e.includes('capeStrip')],
+ ['capa: parado nao reta nas costas (base .3)',e.includes('RX(.3+amp*.38+(an.run||0)*amp*.5)')&&!e.includes('RX(.12+amp*.6)')],
+ ['capa: correndo sobe mais (local fk + remoto bit 8)',e.includes('run:me.fk||0')&&e.includes('run:p.rk||0')&&e.includes('p.flags&8')&&e.includes('>4.5?8:0')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
