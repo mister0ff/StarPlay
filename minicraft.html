@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cubolândia</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1797772000">
+<link rel="stylesheet" href="css/style.css?v=1797773000">
 </head>
 <body>
 <canvas id="c"></canvas><div id="rotate">⟳<br>Gire o aparelho para jogar deitado</div>
@@ -40,9 +40,9 @@
 </div>
 
 <div class="screen" id="wardrobe"><div class="panel">
-  <div class="head"><button class="x" data-go="title">‹</button><b>Vestiário</b><button class="x" data-go="title">✕</button></div>
+  <div class="head"><button class="x" id="wardback">‹</button><b>Vestiário</b><button class="x" id="wardx">✕</button></div>
   <div class="body">
-    <div class="row" style="flex:none;gap:4px"><button id="wtskin" class="sel" style="flex:1">Skin</button><button id="wtcape" style="flex:1">Capas</button></div>
+    <div class="row" style="flex:none;gap:4px"><button id="wtskin" class="sel" style="flex:1">Skin</button><button id="wtcape" style="flex:1">Capas</button><button id="wtemote" style="flex:1">Emotes</button></div>
     <small>Arraste o boneco para girar. Use a roda do mouse ou dois dedos para zoom.</small>
     <div id="wskinbox" style="display:flex;flex-direction:column;gap:8px">
       <label class="btn" for="fskin">📁 Carregar skin (.png)</label><input type="file" id="fskin" accept="image/png">
@@ -54,6 +54,19 @@
       <small id="capestate">As capas vêm da sua conta no Firebase. Nenhuma capa fica fixa no jogo.</small>
       <div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Código da capa" autocomplete="off"><button class="green" id="redeembtn" style="flex:0 0 120px">Resgatar</button></div>
     </div>
+    <div id="wemotebox" style="display:none;flex-direction:column;gap:8px">
+      <small>Toque num emote liberado pra ver no boneco. Os com 🔒 ainda estão bloqueados.</small>
+      <div class="emgrid" id="wardemotegrid"></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="screen dim" id="emotes"><div class="panel" style="width:min(560px,100%)">
+  <div class="head"><span style="width:36px"></span><b>Emotes 🕺</b><button class="x" data-close>✕</button></div>
+  <div class="body">
+    <div class="emgrid" id="emotegrid"></div>
+    <small>Tecla <b>B</b> abre/fecha. Andar, pular ou atacar para o emote. Os com 🔒 estão bloqueados.</small>
+    <button data-go="wardrobe">Vestiário</button>
   </div>
 </div></div>
 
@@ -138,7 +151,7 @@
   <div class="head"><button class="x" id="assistx">‹</button><b>Botões Assistentes</b><span style="width:36px"></span></div>
   <div class="body">
     <div id="assistpreview" style="position:relative;height:84px;background:linear-gradient(#7db3e8 55%,#5da33c 55%);border:2px solid #000"></div>
-    <small>Segure o botão ✦ e arraste pro lado ou pra baixo, igual interruptor. Toque num item abaixo pra trocar a função (F1 a F6).</small>
+    <small>Segure o botão ✦ e arraste pro lado ou pra baixo, igual interruptor. Toque num item abaixo pra trocar a função (F1 a F7).</small>
     <div id="assistlist"></div>
     <button class="green" id="assistok">Confirmar</button>
   </div>
@@ -186,6 +199,8 @@
   <div class="head"><span style="width:36px"></span><b>Pausa</b><button class="x" id="resume">✕</button></div>
   <div class="body">
     <button class="green" id="resume2">Voltar ao jogo</button>
+    <button data-go="wardrobe">Vestiário</button>
+    <button data-go="emotes">Emotes 🕺</button>
     <button data-go="settings">Configurações</button>
     <button class="red" id="quit">Salvar e sair</button>
   </div>
@@ -213,16 +228,16 @@
 <div id="toast"></div>
 
 <script src="js/firebase-config.js"></script>
-<script src="js/engine.js?v=1797772000"></script>
-<script src="js/audio.js?v=1797772000"></script>
-<script src="js/worldgen.js?v=1797772000"></script>
-<script src="js/textures.js?v=1797772000"></script>
-<script src="js/geometry.js?v=1797772000"></script>
-<script src="js/data.js?v=1797772000"></script>
-<script src="js/minipack.js?v=1797772000"></script>
-<script src="js/commands.js?v=1797772000"></script>
-<script src="js/font.js?v=1797772000"></script>
-<script src="js/main.js?v=1797772000"></script>
-<script src="js/online.js?v=1797772000"></script>
+<script src="js/engine.js?v=1797773000"></script>
+<script src="js/audio.js?v=1797773000"></script>
+<script src="js/worldgen.js?v=1797773000"></script>
+<script src="js/textures.js?v=1797773000"></script>
+<script src="js/geometry.js?v=1797773000"></script>
+<script src="js/data.js?v=1797773000"></script>
+<script src="js/minipack.js?v=1797773000"></script>
+<script src="js/commands.js?v=1797773000"></script>
+<script src="js/font.js?v=1797773000"></script>
+<script src="js/main.js?v=1797773000"></script>
+<script src="js/online.js?v=1797773000"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>

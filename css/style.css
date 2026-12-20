@@ -323,3 +323,11 @@ input[type=password],input[type=email]{font:inherit;width:100%;padding:10px;back
 body.nohud #hud>*:not(#touch){display:none!important}
 body.nohud #touch .tb:not(.assist){display:none!important}
 #info{max-width:92vw}
+
+/* emotes: slots hexagonais estilo Bedrock */
+.emgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.emoteslot{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:rgba(90,140,200,.55);border:none;box-shadow:none;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;padding:6px 12px}
+.emoteslot .emicon{font-size:26px;line-height:1}
+.emoteslot small{font-size:11px;color:#fff;text-shadow:1px 1px #000}
+.emoteslot.locked{background:rgba(70,70,70,.55);opacity:.75}
+.emoteslot:active{background:rgba(60,133,39,.8)}

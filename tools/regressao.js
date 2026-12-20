@@ -19,6 +19,12 @@ const checks=[
  ['offhand sem hotbar por quadro nem maos trocadas',e.includes('hbDirty=true')&&e.includes('if(hbDirty){hbDirty=false;renderHotbar()}')],
  ['icone de bloco em cache',e.includes('iconCache[id]=iconRaw(id)')],
  ['mascara de encantado em cache',e.includes('gmaskCache[id]=u')],
+ ['emotes: 20 com basicos liberados',e.includes("['dancar','Dançar','💃',1]")&&e.includes("['sentar','Sentar','🪑',1]")&&e.includes("['headspin','Headspin','🤸',0]")],
+ ['emotes: tecla B e painel',e.includes("e.code==='KeyB'")&&fs.readFileSync('minicraft.html','utf8').includes('id="emotegrid"')],
+ ['emotes: F7 nos assistentes',e.includes("F7:'Emotes")&&e.includes('%7+1')],
+ ['emotes: sync multiplayer',e.includes('em:myEmote?emoteIdx(myEmote.id)+1:0')&&e.includes('p.emote=em')],
+ ['emotes: vestiario no mundo volta pra pausa',e.includes("go(world?'pause':'title')")&&fs.readFileSync('minicraft.html','utf8').includes('id="wardemotegrid"')],
+ ['emotes: para ao andar/pular/atacar',e.includes('held.jump||Math.hypot(me.vel[0]')&&e.includes('const swing=()=>{stopEmote();')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
