@@ -371,13 +371,13 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
   const cap=this.ws.length*2;if(this.inflight.size>=cap)return true;
-  const list=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((a,b)=>a[0]-b[0]);
+  const list=dirtySorted();
   for(const [,k,a,b] of list){if(this.inflight.size>=cap)break;if(this.inflight.has(k))continue;dirty.delete(k);
    const j=this.pack(a,b);j.id=++this.jid;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
   return true},
  msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
- apply(){const t0=performance.now();while(this.q.length&&performance.now()-t0<4){const m=this.q.shift();if(!world||m.id<this.minId)continue;
+ apply(){const t0=performance.now(),budget=screen==='loadscr'?10:4;while(this.q.length&&performance.now()-t0<budget){const m=this.q.shift();if(!world||m.id<this.minId)continue;
    const X0=m.cx*CS,Z0=m.cz*CS;let solid=m.solid;
    if(m.shapes.length){const ex=[];for(let i=0;i<m.shapes.length;i+=4){const x=m.shapes[i],y=m.shapes[i+1],z=m.shapes[i+2];meshShape(ex,m.shapes[i+3],x,y,z,x-X0,z-Z0)}
     if(ex.length){const a=new Float32Array(solid.length+ex.length);a.set(solid);a.set(ex,solid.length);solid=a}}
@@ -389,6 +389,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
 let _lastData=null;
 function commitChunk(cx,cz,solid,water,fx){const gx=(world.ox||0)/CS+cx,gz=(world.oz||0)/CS+cz,key=gx+','+gz,old=chunks.get(key)||{};chunks.set(key,{gx,gz,fx,s:mesh(solid,old.s),w:mesh(water,old.w)})}
 const freeChunk=(c,k)=>{gl.deleteBuffer(c.s.buf);gl.deleteBuffer(c.w.buf);chunks.delete(k)};
+let _dsCache=null,_dsKey='';function dirtySorted(){const key=dirty.size+'|'+(me.pos[0]>>4)+'|'+(me.pos[2]>>4)+'|'+MEPOCH;if(_dsCache&&key===_dsKey)return _dsCache;_dsKey=key;return _dsCache=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0])}
 const markAll=()=>{for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)};
 function markAround(x,z,r){for(let cx=Math.max(0,(x-r)/CS|0);cx<=Math.min(W/CS-1,(x+r)/CS|0);cx++)for(let cz=Math.max(0,(z-r)/CS|0);cz<=Math.min(D/CS-1,(z+r)/CS|0);cz++)dirty.add(cx+','+cz)}
 function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inb(x+a,y+b,z+c)){const i=idx(x+a,y+b,z+c);sandQ.add(i);waterQ.add(i)}}
@@ -1539,14 +1540,13 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  const dead=screen==='death';
  if(!screen)physics(dt);else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};physics(dt);Object.assign(held,keep)}
  me.swingT+=dt;me.swingO+=dt;me.crouch=held.sneak&&!me.fly?1:0;$('#joy').classList.toggle('sneaking',!!held.sneak);bodyTurn(me,me.yaw,Math.hypot(me.vel[0],me.vel[2])>.1,dt,me.vel[0],me.vel[2]);me.cc=(me.cc||0)+(me.crouch-(me.cc||0))*Math.min(1,dt*14);{const py=me.pos[1];if(me.sy===undefined||!me.ground||me.fly||me.cam||Math.abs(py-me.sy)>1.5)me.sy=py;else me.sy+=(py-me.sy)*Math.min(1,dt*12)}
- const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))tickWorld(dt);if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(surv()&&(!screen||FW()||GW())){dropTick(dt);orbTick(dt)}
+ const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))tickWorld(dt);if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
  if(lightDirty)lightUpdate();
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length)MP.apply();loadTick();
- if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),list=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((a,b)=>a[0]-b[0]);
-  for(const [,k,a,b] of list){buildChunk(a,b);dirty.delete(k);if(performance.now()-t0>4)break}}
+ if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:4;for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);if(performance.now()-t0>budget)break}}
  const t=world.time/600;dayNow=Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather)dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),dusk=Math.max(0,1-Math.abs(dayNow-.45)*3.2);
  const col=under?[.05,.15*dayNow+.05,.4*dayNow+.08]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05];
