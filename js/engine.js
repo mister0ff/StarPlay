@@ -1518,13 +1518,13 @@ function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))ret
  const w=bb[3]-bb[0]+.004,h=bb[4]-bb[1]+.004,dd=bb[5]-bb[2]+.004;
  gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.002,y+bb[1]-.002,z+bb[2]-.002),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
  gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);gl.drawArrays(gl.LINES,0,24)}
-let infoText='',stepN=0;
+let infoText='',stepN=0;const PERF={},LAGLOG=[];function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
 let last=performance.now(),acc={sand:0,water:0,net:0,save:0,time:0},fps=60,dayNow=1;
 function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW())remoteTick(dt);
  if(world.host){if(wo('cycle')){if(world.time+dt>=600)world.days++;world.time=(world.time+dt)%600}acc.sand+=dt;acc.water+=dt;acc.save+=dt;acc.time+=dt;
-  fallTick(dt);if(acc.sand>.1){acc.sand=0;sandTick()}if(acc.water>.25){acc.water=0;waterTick()}if(acc.save>6){acc.save=0;saveWorld()}
+  fallTick(dt);if(acc.sand>.1){acc.sand=0;sandTick()}if(acc.water>.25){acc.water=0;waterTick()}if(acc.save>6){acc.save=0;setTimeout(saveWorld,0)}
   if(acc.time>3){acc.time=0;Net.broadcast({t:'time',v:world.time,days:world.days,w:world.weather|0})}
   if(netBatch.length){Net.broadcast({t:'sets',l:netBatch});netBatch=[]}}
  else if(wo('cycle'))world.time=(world.time+dt)%600;
@@ -1535,7 +1535,9 @@ function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(
  for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz);for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*Math.min(1,dt*12);p.amp+=((sp>.05?.8:0)-p.amp)*Math.min(1,dt*10);p.phase+=dt*8;
   {const k=Math.min(1,dt*20);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.crouch=p.sneak?1:0}}
 function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(p[2]);return [skyAt(x,y,z)/15,blkAt(x,y,z)/15]}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
+function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
+ if(world&&rawDt>.034&&last>0){const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'-'+Math.round(rawDt*1000)+'ms Render/GPU'));if(LAGLOG.length>6)LAGLOG.length=6}
+ for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
  const dpr=Math.min(devicePixelRatio||1,1.5)*cfg.res,cw=Math.round(VW()*dpr),ch=Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
@@ -1552,9 +1554,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))tickWorld(dt);if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
- if(lightDirty)lightUpdate();flushUrgent();
+ if(lightDirty)timed('Luz',lightUpdate);timed('Chunks',flushUrgent);
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
- if(MP.q.length)MP.apply();loadTick();
+ if(MP.q.length)timed('Chunks',()=>MP.apply());loadTick();
  if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:4;for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
  const t=world.time/600;dayNow=Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather)dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),dusk=Math.max(0,1-Math.abs(dayNow-.45)*3.2);
@@ -1599,7 +1601,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  if(screen==='pause')drawPausePlayer(cw,ch);
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${gp.map(v=>v.toFixed(3)).join(' / ')}`,`Bloco: ${gp.map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${global_(hit.hit).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.hit),blkAt(...hit.hit))} (${skyAt(...hit.hit)} céu, ${blkAt(...hit.hit)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${gp.map(v=>v.toFixed(3)).join(' / ')}`,`Bloco: ${gp.map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${global_(hit.hit).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.hit),blkAt(...hit.hit))} (${skyAt(...hit.hit)} céu, ${blkAt(...hit.hit)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else info=[[wo('coords')?`Posição: ${global_(me.pos).map(Math.floor).join(', ')}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''].filter(Boolean).join('\n');
  if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='minicraft.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}
