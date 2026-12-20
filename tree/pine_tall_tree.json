@@ -1,0 +1,31 @@
+{
+ "id": "pine_tall_tree",
+ "log": "spruce_log",
+ "leaves": "spruce_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   9,
+   12
+  ]
+ },
+ "crown": {
+  "shape": "spruce",
+  "radius": 2,
+  "height": 5,
+  "offset": -2,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt",
+  "snow"
+ ],
+ "biomes": [
+  {
+   "id": "taiga",
+   "chance": 0.02
+  }
+ ]
+}

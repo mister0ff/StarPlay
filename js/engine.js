@@ -103,7 +103,7 @@ function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.comp
 const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[64];varying vec2 vt;varying vec3 col;varying float d,opq;varying vec3 vtc;
 void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:l.x;float b=ov.x>.5?ov.z:l.y;
-float sl=pow(s,1.6)*day;float bl=pow(b,1.4);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float oq=floor(l.z/128.+.001);opq=oq;float lz=l.z-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;col=min(vec3(1.),c+br*(1.-c)*.6+.04)*sh;vtc=vec3(1.);for(int i=0;i<64;i++){if(float(i)==ti)vtc=tp[i];}}`));
+float sl=pow(s,1.6)*day;float bl=pow(b,1.4);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float oq=floor(l.z/128.+.001);opq=oq;float lz=l.z-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;col=min(vec3(1.),c+br*(1.-c)*.6+.04)*sh;vtc=vec3(1.);}`));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;varying vec3 vtc;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk;uniform vec4 gv;
 void main(){vec4 c=texture2D(s,vt);if(opq<.5&&c.a<.1)discard;vec3 tc=col;{float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));if(mx-mn<.09)tc*=vtc;}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*tc*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a)*al);}`));
 gl.linkProgram(prog);gl.useProgram(prog);

@@ -7,5 +7,9 @@
  "acacia_tree.json",
  "cherry_tree.json",
  "poplar_tree.json",
- "autumn_tree.json"
+ "autumn_tree.json",
+ "pine_tall_tree.json",
+ "mega_spruce_tree.json",
+ "mega_jungle_tree.json",
+ "fancy_oak_tree.json"
 ]
