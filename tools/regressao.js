@@ -13,6 +13,9 @@ const checks=[
  ['areia visual do convidado',e.includes('vis:1')],
  ['tela atualizacao pendente',fs.readFileSync('minicraft.html','utf8').includes('updpend')],
  ['log de lag no F3',e.includes('LAGLOG')],
+ ['save convidado por mundo (wid persistente)',e.includes('wid:world.wid')&&e.includes("const wid='w'")],
+ ['luz em regioes separadas (sem caixa gigante)',e.includes('LBS.push([a,b,c,d])')],
+ ['resolucao dinamica sem piscar',e.includes('frame._hiT')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
