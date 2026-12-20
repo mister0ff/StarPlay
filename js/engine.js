@@ -478,7 +478,7 @@ const flowVec=(x,y,z)=>{const c=get(x,y,z);if(!isWater(c))return null;const L=le
 const inWater=dy=>isWater(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+dy),Math.floor(me.pos[2])));
 function physics(dt){if(surv()&&me.fly)me.fly=false;
  let f=(held.forward?1:0)-(held.back?1:0)-joy.y, s=(held.right?1:0)-(held.left?1:0)+joy.x;const len=Math.hypot(f,s);if(len>1){f/=len;s/=len}
- const wat=inWater(.4),swim=wat&&!me.fly&&held.sprint&&f>0&&inWater(.9),speed=me.fly?(held.sprint?21.58:10.79):swim?4.6:wat?2.6:held.sneak?1.295:held.sprint?5.612:4.317; /* velocidades reais: andar 4.317, correr 5.612, agachar 1.295, voar 10.79, voar correndo 21.58 */
+ const wat=inWater(.4),swim=wat&&!me.fly&&held.sprint&&f>0&&inWater(.9),speed=me.fly?(held.sprint?21.58:10.79):swim?4.6:wat?2.6:held.sneak?1.295:held.sprint?5.0:3.9; /* velocidades reais: andar 4.317, correr 5.612, agachar 1.295, voar 10.79, voar correndo 21.58 */
  const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw);{const tx=(sy*f-cy*s)*speed,tz=(cy*f+sy*s)*speed,k=Math.min(1,dt*(me.fly?10:wat?6:me.ground?14:2.5));me.vel[0]+=(tx-me.vel[0])*k;me.vel[2]+=(tz-me.vel[2])*k}
  if(wat&&!me.fly){const fv=flowVec(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]));if(fv){me.vel[0]+=fv[0]*dt*9;me.vel[2]+=fv[1]*dt*9}}
  if(me.fly)me.vel[1]=((held.jump?1:0)-(held.sneak?1:0))*(held.sprint?21.58:10.79)*.8;
@@ -668,10 +668,10 @@ function breakSurv0(c,id){if(isFurn(id)&&world.furn){const k=ck(c),f=world.furn[
 /* drops: entradas sem chance sempre caem; com chance, um sorteio só escolhe no máximo uma delas */
 const rcr=new Map();
 function remoteCrack(id,a){if(!world||a.length<4)return;if(a[3]<0){rcr.delete(id);return}const l=local([a[0],a[1],a[2]]);rcr.set(id,{c:l,st:Math.max(0,Math.min(9,a[3]|0)),t:performance.now(),m:null,k:''})}
-function drawRemoteCracks(){if(!rcr.size)return;const now=performance.now();for(const [id,r] of rcr){if(now-r.t>900){rcr.delete(id);continue}const [cx,cy,cz]=r.c,cid=get(cx,cy,cz);if(!cid||isWater(cid))continue;const k=r.st+','+cid;if(r.k!==k){r.k=k;const o=[];let bx=[[0,0,0,1,1,1]];if(isSmall(cid))bx=smallBoxes(cid);else if(isShape(cid))bx=shapeBoxes(cid,cx,cy,cz,false);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>40+r.st,()=>true,()=>[1,0]);r.m=mesh(o,r.m)}
+function drawRemoteCracks(){if(!rcr.size)return;const now=performance.now();for(const [id,r] of rcr){if(now-r.t>450){rcr.delete(id);continue}const [cx,cy,cz]=r.c,cid=get(cx,cy,cz);if(!cid||isWater(cid))continue;const k=r.st+','+cid;if(r.k!==k){r.k=k;const o=[];let bx=[[0,0,0,1,1,1]];if(isSmall(cid))bx=smallBoxes(cid);else if(isShape(cid))bx=shapeBoxes(cid,cx,cy,cz,false);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>40+r.st,()=>true,()=>[1,0]);r.m=mesh(o,r.m)}
  gl.uniform3f(U.ov,1,1,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,curVP);draw(r.m)}}
 function rollDrops(rule){const out=[],r=Math.random();let acc=0,done=false;for(const x of rule||[]){if(x.c!=null){if(done)continue;acc+=x.c;if(r>=acc)continue;done=true}const a=x.min??1,b=x.max??a,n=a+(Math.random()*(b-a+1)|0);if(n>0)out.push([x.id,n])}return out}
-function mineTick(dt){if(!mine.c)return;if(performance.now()-mine.at>420){mine.c=null;return}const id=get(...mine.c);if(!id||isWater(id)){mine.c=null;return}
+function mineTick(dt){if(!mine.c){if(mine.lc){mine.lc=null;mine.ls=-1;if(world&&(world.server||Net.conns.size||Net.host))Net.sendCrk([0,0,0],-1)}return}if(performance.now()-mine.at>420){mine.c=null;return}const id=get(...mine.c);if(!id||isWater(id)){mine.c=null;return}
  mine.p+=dt/mineTime(id);{const st=Math.min(9,Math.floor(mine.p*10));if((world.server||Net.conns.size||Net.host)&&(st!==mine.ls||mine.lc!==mine.c.join()||performance.now()-(mine.lt||0)>400)){mine.lt=performance.now();mine.ls=st;mine.lc=mine.c.join();Net.sendCrk(global_(mine.c),st)}}mine.s=(mine.s||0)+dt;if(mine.s>.42){mine.s=0;swing();snd(id,'hit',.5);burst(mine.c,id,2)}if(mine.p>=1){snd(id,'break');breakSurv(mine.c,id);mine.c=null}}
 function drawCrack(){if(!surv()||!mine.c||mine.p<=0)return;const st=Math.min(9,Math.floor(mine.p*10)),key=mine.c.join()+st;
  if(crackKey!==key){crackKey=key;const t=40+st,o=[],[cx,cy,cz]=mine.c,cid=get(cx,cy,cz);let bx=[[0,0,0,1,1,1]];if(isSmall(cid))bx=smallBoxes(cid);else if(isShape(cid))bx=shapeBoxes(cid,cx,cy,cz,false);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>t,()=>true,()=>[1,0]);crackM=mesh(o,crackM)}
@@ -791,7 +791,7 @@ function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue
   nudge(a.m,a.K,nx*ov*res,nz*ov*res);
   const back=(1-res)*ov+ov*.15;let q=me.pos.slice();q[0]-=nx*back;if(!collides(q))me.pos=q;q=me.pos.slice();q[2]-=nz*back;if(!collides(q))me.pos=q}}
 function spawnBase(){if(!FW())return me.pos;const l=[me.pos];for(const p of Net.players.values())l.push(local(p.goal||p.pos));return l[Math.random()*l.length|0]}
-function remoteTick(dt){const k=Math.min(1,dt*12);for(const m of mobs){if(m.goal)for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k;if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt}}
+function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(m.goal)for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k;if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt}}
 function mobTick(dt){spT-=dt;
  if(spT<=0){spT=3;if(wo('mobs')&&mobs.length<(world.server?4:10+(FW()?Net.players.size*5:0))){const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
   if(inb(x,0,z)){let y=H-2;while(y>0&&!isSolid(get(x,y,z))&&!isWater(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;if(type)mobs.push({mid:Math.random()*1e9|0,type,pos:[x+.5,y+1.01,z+.5],vel:[0,0,0],yaw:0,hp:MOBS[type].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0})}}}}
@@ -1527,7 +1527,7 @@ function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(
   if(acc.time>3){acc.time=0;Net.broadcast({t:'time',v:world.time,days:world.days,w:world.weather|0})}
   if(netBatch.length){Net.broadcast({t:'sets',l:netBatch});netBatch=[]}}
  else if(wo('cycle'))world.time=(world.time+dt)%600;
- acc.net+=dt;if(acc.net>.1){acc.net=0;
+ acc.net+=dt;if(acc.net>.05){acc.net=0;
   if(world.host){if(Net.conns.size){Net.broadcast({t:'states',l:Net.states()});if(!world.server)Net.broadcast(Net.ents());if(world.server){const now=performance.now();for(const [k,c] of Net.conns){const p=Net.players.get(k);if(p&&now-p.seen>12000){c.close();Net.drop(k)}}}}}
   else{Net.send({t:'pos',p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0),so:me.swingsO,oh:off[0]?off[0].id:0});
    if(world.server){if(Net.host&&performance.now()-Net.lastHost>7000)Net.migrate();acc.save+=.1;if(acc.save>20){acc.save=0;saveWorld()}}}}
@@ -1681,3 +1681,8 @@ const VMPanel={el:null,key(){const id=heldId(),sp=id&&isSpr(id);return (me.cam?'
   bt('Fechar painel',()=>{this.el.style.display='none'});
   const ta=document.createElement('textarea');ta.readOnly=true;ta.style.display='none';d.appendChild(ta)},
  save(){try{localStorage.setItem('mc_vm',JSON.stringify(VM))}catch{}}};
+
+/* tela de Atualização Pendente: compara a versão publicada com a carregada */
+const CURV=(document.querySelector('script[src*="engine.js"]')?.src.match(/v=(\d+)/)||[])[1]||'0';
+async function checkUpdate(){try{const r=await fetch('minicraft.html?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/engine\.js\?v=(\d+)/);if(m&&+m[1]>+CURV){const el=document.getElementById('updpend');if(el)el.style.display='flex'}}catch{}}
+setTimeout(checkUpdate,4000);setInterval(checkUpdate,180000);
