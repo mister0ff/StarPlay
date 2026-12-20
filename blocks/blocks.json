@@ -16,7 +16,7 @@
   "numeric_id": 1,
   "tint": {
    "up": "grass",
-   "sides": "#ffffff",
+   "sides": "grass",
    "down": "#ffffff"
   },
   "starter": true,
