@@ -233,7 +233,7 @@ function computeLight(){sky.fill(0);blkL.fill(0);const b=world.blocks,WD=W*D;let
  spread(sky,LIM);spread(blkL,LIM);lightDirty=false;LB=null;if(world.mY!==undefined)markAll()}
 /* luz incremental: só recalcula a região afetada (±15 blocos) em vez do mundo inteiro */
 let LB=null;
-function lightMark(x,z){const a=x-15,b=x+15,c=z-15,d=z+15;if(!lightDirty||!LB){LB=[a,b,c,d];lightDirty=true}else{if(a<LB[0])LB[0]=a;if(b>LB[1])LB[1]=b;if(c<LB[2])LB[2]=c;if(d>LB[3])LB[3]=d}}
+function lightMark(x,z){const a=x-12,b=x+12,c=z-12,d=z+12;if(!lightDirty||!LB){LB=[a,b,c,d];lightDirty=true}else{if(a<LB[0])LB[0]=a;if(b>LB[1])LB[1]=b;if(c<LB[2])LB[2]=c;if(d>LB[3])LB[3]=d}}
 function spreadRegion(L,x0,x1,z0,z1,YT){const b=world.blocks,WD=W*D;let head=0,tail=0;
  for(let y=0;y<YT;y++)for(let z=Math.max(0,z0-1);z<=Math.min(D-1,z1+1);z++){let i=idx(Math.max(0,x0-1),y,z);for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++,i++)if(L[i]>1&&tail<queue.length)queue[tail++]=i}
  while(head<tail){const i=queue[head++],v=L[i],x=i%W,z=(i/W|0)%D,y=i/WD|0;
@@ -408,7 +408,7 @@ function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.m
 const validId=id=>Number.isInteger(id)&&(id===AIR||VALID[id]===1||isFurn(id)||isWater(id)||(id>=128&&id<SEND));
 /* mudança que veio da rede: pode estar fora da minha janela */
 function applyNet(gx,y,gz,id){if(![gx,y,gz].every(Number.isInteger)||y<1||y>=H||!validId(id))return;const x=gx-(world.ox||0),z=gz-(world.oz||0);
- if(inb(x,y,z)){const old=get(x,y,z);if(!world.host&&id===AIR&&CFALL[old])fall.push({id:old,gx:gx+.5,y,gz:gz+.5,vy:0,vis:1});if(old!==id&&Math.hypot(x-me.pos[0],z-me.pos[2])<40){if(id===AIR&&old!==AIR&&!isWater(old)&&!CFALL[old]){burst([x,y,z],old,7);snd(old,'break',.8)}else if(old===AIR&&id!==AIR&&!isWater(id)&&!isFlow(id)&&!CFALL[id])snd(id,'place',.8)}setBlock(x,y,z,id)}else if(world.inf){record(gx,y,gz,id,AIR);if(world.host)netBatch.push(gx,y,gz,id)}}
+ if(inb(x,y,z)){const old=get(x,y,z);if(!world.host&&Math.hypot(x-me.pos[0],z-me.pos[2])>48){world.blocks[idx(x,y,z)]=id;if(world.inf)record(gx,y,gz,id,old);return}if(!world.host&&id===AIR&&CFALL[old])fall.push({id:old,gx:gx+.5,y,gz:gz+.5,vy:0,vis:1});if(!world.host&&CFALL[id]&&old!==id){let bi=-1,bd=1e9;for(let i=0;i<fall.length;i++){const f=fall[i];if(f.vis&&Math.floor(f.gx)===gx&&Math.floor(f.gz)===gz&&Math.abs(f.y-y)<bd){bd=Math.abs(f.y-y);bi=i}}if(bi>=0)fall.splice(bi,1)}if(old!==id&&Math.hypot(x-me.pos[0],z-me.pos[2])<40){if(id===AIR&&old!==AIR&&!isWater(old)&&!CFALL[old]){burst([x,y,z],old,7);snd(old,'break',.8)}else if(old===AIR&&id!==AIR&&!isWater(id)&&!isFlow(id)&&!CFALL[id])snd(id,'place',.8)}setBlock(x,y,z,id)}else if(world.inf){record(gx,y,gz,id,AIR);if(world.host)netBatch.push(gx,y,gz,id)}}
 function wakeWater(){for(let i=0;i<N;i++)if(isFlow(world.blocks[i]))waterQ.add(i);if(world.inf)for(const [k,id] of world.edits){if(id!==WATER)continue;const p=k.split(',');const x=p[0]-world.ox,z=p[2]-world.oz;if(inb(x,+p[1],z))wake(x,+p[1],z)}}
 const xyz=i=>[i%W,i/(W*D)|0,(i/W|0)%D];
 const solidCube=n=>isSolid(n)&&!isShape(n);
@@ -443,7 +443,7 @@ const fall=[];
 function fallTick(dt){for(let i=fall.length;i--;){const f=fall[i],x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));f.vy=Math.max(f.vy-26*dt,-30);let ny=f.y+f.vy*dt;const fy=Math.floor(ny-.001);
    const u=fy<0?BEDROCK:get(x,fy,z);if(fy<0||isSolid(u)||isShape(u)){const ly=Math.max(1,fy+1);fall.splice(i,1);if(f.vis)continue;if(inb(x,ly,z)){const c=get(x,ly,z);if(!isSolid(c))setBlock(x,ly,z,f.id);else if(inb(x,ly+1,z))setBlock(x,ly+1,z,f.id)}sandQ.add(idx(x,Math.min(H-1,ly+1),z));continue}
    f.y=ny;if(isWater(u))f.vy*=.9}}
-function settleFall(){while(fall.length){const f=fall.pop(),x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));let y=Math.max(1,Math.floor(f.y));while(y>1&&!isSolid(get(x,y-1,z)))y--;if(inb(x,y,z)&&!isSolid(get(x,y,z)))setBlock(x,y,z,f.id)}}
+function settleFall(){while(fall.length){const f=fall.pop();if(f.vis)continue;const x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));let y=Math.max(1,Math.floor(f.y));while(y>1&&!isSolid(get(x,y-1,z)))y--;if(inb(x,y,z)&&!isSolid(get(x,y,z)))setBlock(x,y,z,f.id)}}
 function drawFall(vp,f){const it=itemMesh(f.id),p=[f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)],l=lightFor(p);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,chain(vp,T(p[0],p[1],p[2]),S(.98)));draw(it.m);gl.uniform3f(U.ov,0,0,0)}
 const SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
 function waterTick(){const list=[...waterQ];waterQ.clear();const changes=[];
@@ -791,7 +791,7 @@ function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue
   nudge(a.m,a.K,nx*ov*res,nz*ov*res);
   const back=(1-res)*ov+ov*.15;let q=me.pos.slice();q[0]-=nx*back;if(!collides(q))me.pos=q;q=me.pos.slice();q[2]-=nz*back;if(!collides(q))me.pos=q}}
 function spawnBase(){if(!FW())return me.pos;const l=[me.pos];for(const p of Net.players.values())l.push(local(p.goal||p.pos));return l[Math.random()*l.length|0]}
-function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(m.goal)for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k;if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt}}
+function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(m.goal){if(Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2])>6)m.pos=m.goal.slice();else for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k}if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt}}
 function mobTick(dt){spT-=dt;
  if(spT<=0){spT=3;if(wo('mobs')&&mobs.length<(world.server?4:10+(FW()?Net.players.size*5:0))){const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
   if(inb(x,0,z)){let y=H-2;while(y>0&&!isSolid(get(x,y,z))&&!isWater(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;if(type)mobs.push({mid:Math.random()*1e9|0,type,pos:[x+.5,y+1.01,z+.5],vel:[0,0,0],yaw:0,hp:MOBS[type].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0})}}}}
@@ -916,7 +916,7 @@ const flatEdits=()=>{const o=[];for(const [k,id] of world.edits){const p=k.split
 function fillWindow(){const g=world.gen,b=world.blocks,ox=world.ox,oz=world.oz;b.fill(0);generateWindow(g,b,ox,oz,false);applyEdits()}
 function applyEdits(){const b=world.blocks,ox=world.ox,oz=world.oz;
  for(const map of [world.edits,world.flow])for(const [k,id] of map){const p=k.split(','),x=p[0]-ox,y=+p[1],z=p[2]-oz;if(inb(x,y,z))b[idx(x,y,z)]=id}}
-function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.mY=0;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;
+function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.mY=0;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
  if(pre){world.blocks.set(pre);applyEdits()}else fillWindow();computeLight();sandQ.clear();waterQ.clear();dirtyClear();
  for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;if(a<0||b<0||a>=W/CS||b>=D/CS)freeChunk(c,k)}
  markAll();if(world.host)wakeWater()} // os chunks antigos continuam na tela até serem refeitos
@@ -1538,7 +1538,7 @@ function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
  if(world&&rawDt>.034&&last>0){const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'-'+Math.round(rawDt*1000)+'ms Render/GPU'));if(LAGLOG.length>6)LAGLOG.length=6}
  for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
- const dpr=Math.min(devicePixelRatio||1,1.5)*cfg.res,cw=Math.round(VW()*dpr),ch=Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+ const dpr=Math.min(devicePixelRatio||1,1.25)*cfg.res*(fps<35?.85:1),cw=Math.round(VW()*dpr),ch=Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
   gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1570,7 +1570,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(!under)drawSky(rot,t);
  gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  const fwx=Math.sin(yaw),fwz=Math.cos(yaw),vis=[];
- for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2];if(Math.hypot(dx,dz)>far+12||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(cfg.eagle&&!inFrustum(vp,x,z))continue;vis.push([c,chain(vp,T(x,0,z))])}
+ for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2];if(Math.hypot(dx,dz)>far+12||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(!inFrustum(vp,x,z))continue;vis.push([c,chain(vp,T(x,0,z))])}
  for(const [c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.s)}
  {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec))continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
   for(const p of Net.players.values())for(const m of p.mobs||[]){const at=local(m.pos),K=MOBS[m.type];if(K&&Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)sh.push([at,Math.min(.7,Math.max(.3,mw(K)*.55))])}
