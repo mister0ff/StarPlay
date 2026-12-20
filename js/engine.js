@@ -375,7 +375,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
   for(const [,k,a,b] of list){if(this.inflight.size>=cap)break;if(this.inflight.has(k))continue;dirty.delete(k);
    const j=this.pack(a,b);j.id=++this.jid;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
   return true},
- msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
+ msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
  apply(){const t0=performance.now(),budget=screen==='loadscr'?10:4;while(this.q.length&&performance.now()-t0<budget){const m=this.q.shift();if(!world||m.id<this.minId)continue;
    const X0=m.cx*CS,Z0=m.cz*CS;let solid=m.solid;
@@ -383,7 +383,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
     if(ex.length){const a=new Float32Array(solid.length+ex.length);a.set(solid);a.set(ex,solid.length);solid=a}}
    const fx=[];for(let i=0;i<m.fx.length;i+=3)fx.push([m.fx[i],m.fx[i+1],m.fx[i+2]]);
    commitChunk(m.cx,m.cz,solid,m.water,fx)}},
- minId:0,
+ minId:0,invalid:new Map(),
  reset(){this.minId=this.jid+1;this.q.length=0;this.inflight.clear();this.stale=true}};
 
 let _lastData=null;
@@ -501,7 +501,11 @@ function raycast(o,d,max=surv()?6:12){let c=o.map(Math.floor),prev=c.slice();con
    if(isShape(id)||isSmall(id)){const hb=rayBoxes(o,d,c,isSmall(id)?smallBoxes(id):shapeBoxes(id,c[0],c[1],c[2],false),max);if(hb){const pv=c.slice();pv[hb.ax]+=hb.sg;return {hit:c.slice(),prev:pv,id,p:o.map((v,i)=>v+d[i]*hb.t)}}}
    else return {hit:c.slice(),prev,id,p:o.map((v,i)=>v+d[i]*te)}}
   const a=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);if(t[a]>max)break;prev=c.slice();c[a]+=step[a];te=t[a];t[a]+=del[a]}return null}
-function edit(x,y,z,id){if(world.host)setBlock(x,y,z,id);else Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id})}
+function edit(x,y,z,id){if(world.host){setBlock(x,y,z,id);
+  /* remontagem imediata do chunk editado: sem bloco fantasma/invisivel esperando a fila */
+  if(Math.hypot(x-me.pos[0],z-me.pos[2])<48){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
+   for(const cx of cxs)for(const cz of czs){if(cx<0||cz<0||cx>=W/CS||cz>=D/CS)continue;const k=cx+','+cz;if(MP.inflight.has(k))MP.invalid.set(k,MP.inflight.get(k));buildChunk(cx,cz);dirty.delete(k)}}}
+ else Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id})}
 const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
 function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||CUNBREAK[ray.id])){if(surv()){mine.c=null;mine.p=0}return}
  if(surv()){mine.at=performance.now();if(!mine.c||mine.c.join()!==ray.hit.join()){mine.c=ray.hit;mine.p=0}return}
