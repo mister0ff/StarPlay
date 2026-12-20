@@ -40,7 +40,7 @@ function build(job){
      pts=f.c.map(c=>[rx+c[0],y+(i===2?top:i===3?0:(c[1]?yt:yb)),rz+c[2]]),
      va=side?(tv+.02+(1-yt)*15.96)/128:(tv+.02)/128,vb=side?(tv+.02+(1-yb)*15.96)/128:(tv+15.98)/128;
     quad(water,pts,(tu+.02)/128,va,(tu+15.98)/128,vb,skyAt(lx2,ly2,lz2)/15,Math.max(EM[id],blkAt(lx2,ly2,lz2))/15,f.s);continue}
-   if(ny<0||OPQ[nb]===1)continue;if(w&&WTR[nb]===1)continue;if(CTR[id]&&nb===id&&!CALLF[id])continue;
+   if(ny<0||OPQ[nb]===1)continue;if(w&&WTR[nb]===1)continue;if(CTR[id]&&nb===id&&!CALLF[id])continue;if(CALLF[id]&&CTR[id]&&CTR[nb]&&CALLF[nb]&&(nx<x||ny<y||nz<z))continue;
    const t=FT[id*6+i],u=(t%8)*16,v=(t/8|0)*16,own=OPQ[nb]===1,lx=own?x:nx,ly=own?y:ny,lz=own?z:nz;
    const u0=(u+.02)/128,v0=(v+.02)/128,u1=(u+15.98)/128,v1=(v+15.98)/128,e=EM[id];
    const pts=f.c.map(c=>[rx+c[0],y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TK[id*6+i]&&!w?2*tint(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
