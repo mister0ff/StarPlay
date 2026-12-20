@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minicraft — Admin (Firebase)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1d2733;color:#fff;font:500 15px system-ui,sans-serif;padding:16px}
+h1{margin:0 0 4px;font-size:26px}h2{margin:0 0 10px;font-size:18px}
+.card{background:#313233;border:2px solid #1e1e1f;box-shadow:inset 2px 2px 0 #4a4b4d;padding:14px;margin:14px 0}
+label{display:block;font-size:13px;color:#c6c6c6;margin:8px 0 3px}
+input,select,textarea{width:100%;padding:10px;background:#1e1e1f;color:#fff;border:2px solid #555;font:inherit}
+button{font:inherit;cursor:pointer;background:#d0d1d4;color:#111;border:2px solid #1e1e1f;padding:10px 14px;box-shadow:inset 0 -4px 0 #58585a,inset 2px 2px 0 #ecedee}
+button.green{background:#3c8527;color:#fff;box-shadow:inset 0 -4px 0 #1d4d13,inset 2px 2px 0 #6cc349}
+button.red{background:#c33636;color:#fff;box-shadow:inset 0 -4px 0 #741b1b,inset 2px 2px 0 #e66}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:150px}.row>button{flex:0 0 auto}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #555;padding:7px;text-align:left;vertical-align:middle;word-break:break-all}
+th{background:#48494a}small{color:#c6c6c6}code{background:#1e1e1f;padding:1px 5px}
+img.prev{width:30px;height:48px;image-rendering:pixelated;background:#4a4b1c}
+#msg{position:sticky;top:0;background:#1e1e1f;border:2px solid #5fd35f;padding:10px;display:none;z-index:5}
+.grid{display:grid;grid-template-columns:1fr;gap:0}@media(min-width:900px){.grid{grid-template-columns:1fr 1fr;gap:14px}.grid .card{margin:0 0 14px}}
+</style>
+</head>
+<body>
+<h1>Minicraft — Admin</h1>
+<small>Controla o Firebase do jogo: capas, códigos de resgate (redeem) e usuários. Não compartilhe este arquivo logado.</small>
+<div id="msg"></div>
+
+<div class="card" id="cfgcard">
+  <h2>1. Config do Firebase</h2>
+  <small>Se este admin.html estiver na mesma pasta do jogo, ele lê <code>js/firebase-config.js</code> sozinho. Se abriu o arquivo sozinho, cole aqui a config do console do Firebase (pode colar o bloco inteiro <code>const firebaseConfig = {...}</code>) e salve — fica guardado só neste navegador.</small>
+  <label>Config</label><textarea id="cfgtext" rows="6" placeholder='apiKey: "...", authDomain: "...", projectId: "...", ...'></textarea>
+  <div class="row" style="margin-top:8px"><button class="green" id="cfgsave">Salvar config e conectar</button></div>
+  <small id="cfgstate"></small>
+</div>
+
+<div class="card" id="logincard">
+  <h2>2. Login do admin</h2>
+  <div class="row">
+    <div><label>E-mail</label><input id="email" type="email" autocomplete="email"></div>
+    <div><label>Senha</label><input id="pass" type="password" autocomplete="current-password"></div>
+    <button class="green" id="login">Entrar</button>
+    <button id="logout" style="display:none">Sair</button>
+  </div>
+  <small id="loginstate">Crie sua conta no jogo (ou no console: Authentication) e depois, no Firestore, crie o documento <code>admins/SEU_UID</code> com <code>{ admin: true }</code>. Sem isso as regras bloqueiam o painel.</small>
+</div>
+
+<div id="panel" style="display:none">
+  <div class="card"><h2>Resumo</h2><div id="stats">Carregando...</div></div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Capas (catálogo)</h2>
+        <small>Documento <code>capes/{id}</code> com <code>nome</code>, <code>id</code> e <code>textura</code>. A textura é o caminho no jogo, ex.: <code>textures/capes/rei.png</code> (PNG 64x32 dentro da pasta do jogo/APK), ou uma URL https.</small>
+        <label>Nome</label><input id="capenome" placeholder="Capa Rei">
+        <label>Id (só letras, números, - e _)</label><input id="capeid" placeholder="rei">
+        <label>Textura</label><input id="capetex" placeholder="textures/capes/rei.png">
+        <label><input type="checkbox" id="capeativo" checked style="width:auto"> Ativa (aparece no vestiário de quem tem)</label>
+        <div class="row" style="margin-top:8px"><button class="green" id="capesave">Salvar capa</button><button id="capeclear">Limpar</button></div>
+        <table><thead><tr><th></th><th>Nome / id</th><th>Textura</th><th>Ativa</th><th></th></tr></thead><tbody id="capelist"></tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Códigos de resgate (redeem)</h2>
+        <small>Documento <code>redeemCodes/{CODIGO}</code>. O jogador digita no Vestiário &gt; Capas e ganha a capa. Cada conta resgata um código uma vez só.</small>
+        <label>Código (vazio = gerar automático)</label><input id="codecode" placeholder="REI2026">
+        <label>Capa que o código dá</label><select id="codecape"></select>
+        <div class="row">
+          <div><label>Usos máximos</label><input id="codemax" type="number" min="1" value="1"></div>
+          <div><label>Validade (opcional)</label><input id="codeexp" type="date"></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="green" id="codecreate">Criar código</button></div>
+        <table><thead><tr><th>Código</th><th>Capa</th><th>Usos</th><th>Ativo</th><th></th></tr></thead><tbody id="codelist"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Usuários — dar / tirar capa</h2>
+        <label>Usuário</label><select id="usersel"></select>
+        <label>Capa</label><select id="usercape"></select>
+        <div class="row" style="margin-top:8px"><button class="green" id="givecape">Dar capa</button><button class="red" id="takecape">Tirar capa</button></div>
+        <div id="usercapes" style="margin-top:10px"><small>Selecione um usuário.</small></div>
+        <table><thead><tr><th>Nick</th><th>Código</th><th>E-mail</th><th>UID</th></tr></thead><tbody id="userlist"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let db=null,auth=null,user=null,capes=[],codes=[],users=[];
+function msg(m){const e=$('msg');e.textContent=m;e.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>e.style.display='none',4500)}
+function parseConfig(text){
+  const out={};
+  for(const k of ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId']){
+    const m=text.match(new RegExp(k+'\\s*:\\s*["\']([^"\']+)["\']')); if(m)out[k]=m[1];
+  }
+  return out;
+}
+function getConfig(){
+  try{const saved=JSON.parse(localStorage.getItem('minicraft_admin_fbconfig')||'null');if(saved&&saved.apiKey)return saved}catch(e){}
+  const c=window.MINICRAFT_FIREBASE_CONFIG||{};
+  return (c.apiKey&&!String(c.apiKey).includes('COLE_AQUI'))?c:null;
+}
+function connect(){
+  const cfg=getConfig();
+  if(!cfg){$('cfgstate').textContent='Sem config ainda: cole acima ou preencha js/firebase-config.js.';return}
+  $('cfgstate').textContent='Projeto: '+(cfg.projectId||'?');
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  auth=firebase.auth();db=firebase.firestore();
+  auth.onAuthStateChanged(async u=>{
+    user=u;$('logout').style.display=u?'':'none';
+    if(!u){$('panel').style.display='none';$('loginstate').textContent='Faça login com a conta admin.';return}
+    $('loginstate').textContent='Logado: '+u.email+' · UID: '+u.uid;
+    try{
+      const adm=await db.collection('admins').doc(u.uid).get();
+      if(!adm.exists){$('panel').style.display='none';msg('Você ainda não é admin: no Firestore crie admins/'+u.uid+' com {admin:true} e recarregue.');return}
+      $('panel').style.display='';listen();
+    }catch(e){msg('Erro ao checar admin: '+(e.message||e)+' (publicou as regras do firestore.rules?)')}
+  });
+}
+$('cfgsave').onclick=()=>{
+  const cfg=parseConfig($('cfgtext').value);
+  if(!cfg.apiKey||!cfg.projectId)return msg('Config incompleta: preciso pelo menos apiKey e projectId.');
+  localStorage.setItem('minicraft_admin_fbconfig',JSON.stringify(cfg));
+  msg('Config salva. Recarregando para conectar...');setTimeout(()=>location.reload(),600);
+};
+$('login').onclick=async()=>{
+  if(!auth)return msg('Conecte a config primeiro.');
+  try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('pass').value)}
+  catch(e){msg('Login falhou: '+(e.message||e))}
+};
+$('logout').onclick=()=>auth&&auth.signOut();
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function listen(){
+  db.collection('capes').onSnapshot(s=>{capes=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()},e=>msg(e.message));
+  db.collection('redeemCodes').onSnapshot(s=>{codes=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()},e=>msg(e.message));
+  db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>Object.assign({uid:d.id},d.data()));render()},e=>msg(e.message));
+}
+function render(){
+  $('stats').innerHTML='<b>'+users.length+'</b> usuários · <b>'+capes.length+'</b> capas no catálogo · <b>'+codes.length+'</b> códigos de resgate';
+  $('capelist').innerHTML=capes.map(c=>'<tr><td><img class="prev" src="'+esc(c.textura||c.texture||'')+'" alt=""></td><td><b>'+esc(c.nome||c.name||c.id)+'</b><br><small>'+esc(c.id)+'</small></td><td><code>'+esc(c.textura||c.texture||'')+'</code></td><td>'+(c.ativo===false||c.active===false?'não':'sim')+'</td><td><button data-edit="'+esc(c.id)+'">Editar</button> <button class="red" data-delcape="'+esc(c.id)+'">Apagar</button></td></tr>').join('')||'<tr><td colspan="5">Nenhuma capa ainda. Crie a primeira acima.</td></tr>';
+  const capeOpts=capes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome||c.name||c.id)+' ('+esc(c.id)+')</option>').join('');
+  $('codecape').innerHTML=capeOpts;$('usercape').innerHTML=capeOpts;
+  $('codelist').innerHTML=codes.map(c=>'<tr><td><code>'+esc(c.id)+'</code></td><td>'+esc(c.capeId||'')+'</td><td>'+(c.uses||0)+'/'+(c.maxUses==null?1:c.maxUses)+'</td><td>'+(c.active===false?'não':'sim')+'</td><td><button data-copy="'+esc(c.id)+'">Copiar</button> <button data-toggle="'+esc(c.id)+'">'+(c.active===false?'Ativar':'Desativar')+'</button> <button class="red" data-delcode="'+esc(c.id)+'">Apagar</button></td></tr>').join('')||'<tr><td colspan="5">Nenhum código ainda.</td></tr>';
+  const prev=$('usersel').value;
+  $('usersel').innerHTML=users.map(u=>'<option value="'+esc(u.uid)+'">'+esc(u.nick||'?')+' ('+esc(u.code||'')+')</option>').join('');
+  if(prev)$('usersel').value=prev;
+  $('userlist').innerHTML=users.map(u=>'<tr><td><b>'+esc(u.nick||'')+'</b></td><td>'+esc(u.code||'')+'</td><td>'+esc(u.email||'')+'</td><td><small>'+esc(u.uid)+'</small></td></tr>').join('')||'<tr><td colspan="4">Nenhum usuário ainda.</td></tr>';
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const c=capes.find(x=>x.id===b.dataset.edit);if(!c)return;$('capenome').value=c.nome||c.name||'';$('capeid').value=c.id;$('capetex').value=c.textura||c.texture||'';$('capeativo').checked=!(c.ativo===false||c.active===false);window.scrollTo({top:0,behavior:'smooth'})});
+  document.querySelectorAll('[data-delcape]').forEach(b=>b.onclick=async()=>{if(confirm('Apagar a capa '+b.dataset.delcape+' do catálogo? Quem já tem perde o acesso no vestiário.')){await db.collection('capes').doc(b.dataset.delcape).delete();msg('Capa apagada.')}});
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy).then(()=>msg('Código copiado: '+b.dataset.copy)));
+  document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{const c=codes.find(x=>x.id===b.dataset.toggle);await db.collection('redeemCodes').doc(b.dataset.toggle).update({active:c.active===false});});
+  document.querySelectorAll('[data-delcode]').forEach(b=>b.onclick=async()=>{if(confirm('Apagar o código '+b.dataset.delcode+'?')){await db.collection('redeemCodes').doc(b.dataset.delcode).delete();msg('Código apagado.')}});
+  renderUserCapes();
+}
+async function renderUserCapes(){
+  const uid=$('usersel').value;if(!uid||!db)return;
+  try{const s=await db.collection('users').doc(uid).collection('capes').get();
+    $('usercapes').innerHTML='<small>Capas deste usuário: '+(s.empty?'nenhuma':s.docs.map(d=>'<code>'+esc(d.id)+'</code>').join(' '))+'</small>';
+  }catch(e){$('usercapes').innerHTML='<small>'+esc(e.message||e)+'</small>'}
+}
+$('usersel').onchange=renderUserCapes;
+$('capeclear').onclick=()=>{$('capenome').value='';$('capeid').value='';$('capetex').value='';$('capeativo').checked=true};
+$('capesave').onclick=async()=>{
+  const nome=$('capenome').value.trim(),id=$('capeid').value.trim(),textura=$('capetex').value.trim();
+  if(!nome||!id||!textura)return msg('Preencha nome, id e textura da capa.');
+  if(!/^[A-Za-z0-9_-]+$/.test(id))return msg('Id da capa: só letras, números, - e _.');
+  await db.collection('capes').doc(id).set({nome,id,textura,ativo:$('capeativo').checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  msg('Capa salva: '+nome+' ('+id+') → '+textura);
+};
+$('codecreate').onclick=async()=>{
+  const capeId=$('codecape').value;
+  if(!capeId)return msg('Crie uma capa primeiro.');
+  let code=$('codecode').value.trim().toUpperCase().replace(/\s+/g,'');
+  if(!code){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';code=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>A[b%32]).join('')}
+  if(!/^[A-Z0-9_-]+$/.test(code))return msg('Código: só letras, números, - e _.');
+  const data={capeId,uses:0,maxUses:Math.max(1,parseInt($('codemax').value,10)||1),active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:user?user.uid:''};
+  if($('codeexp').value)data.expiresAt=new Date($('codeexp').value+'T23:59:59').getTime();
+  const ref=db.collection('redeemCodes').doc(code);
+  if((await ref.get()).exists)return msg('Esse código já existe.');
+  await ref.set(data);$('codecode').value='';msg('Código criado: '+code+' (dá a capa '+capeId+')');
+};
+$('givecape').onclick=async()=>{
+  const uid=$('usersel').value,capeId=$('usercape').value;
+  if(!uid||!capeId)return msg('Selecione usuário e capa.');
+  await db.collection('users').doc(uid).collection('capes').doc(capeId).set({capeId,via:'admin',redeemedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  msg('Capa '+capeId+' entregue.');renderUserCapes();
+};
+$('takecape').onclick=async()=>{
+  const uid=$('usersel').value,capeId=$('usercape').value;
+  if(!uid||!capeId)return msg('Selecione usuário e capa.');
+  await db.collection('users').doc(uid).collection('capes').doc(capeId).delete();
+  msg('Capa '+capeId+' removida do usuário.');renderUserCapes();
+};
+connect();
+</script>
+</body>
+</html>

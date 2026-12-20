@@ -1,1552 +1,430 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>StarPlay</title>
-<link rel="icon" type="image/jpeg" href="https://cdn.discordapp.com/attachments/1462160007893356677/1579938538881949859/d3002b1f4632b18e77e723e5644e0224.jpg?ex=6b19a7ed&is=6b18566d&hm=a1833698fc1d519d624014bb4630383a6d9c085bcd88c0669a45acec2b8985a5&">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-<style>
-:root{
-  --font-cartoon:'Fredoka',sans-serif;
-  --font-pixel:'Press Start 2P',monospace;
-
-  --bg:#0b0d10;
-  --panel:#171c24;
-  --panel2:#11151b;
-  --line:#090b0e;
-
-  --btn-green-bg:#8CE02C;
-  --btn-green-inner:#66BE18;
-  --btn-green-border:#1E690E;
-  --btn-green-icon:#1E690E;
-
-  --btn-blue-bg:#38BDF8;
-  --btn-blue-inner:#0284C7;
-  --btn-blue-border:#0C4A6E;
-  --btn-blue-icon:#0C4A6E;
-
-  --btn-gold-bg:#FBBF24;
-  --btn-gold-inner:#D97706;
-  --btn-gold-border:#78350F;
-  --btn-gold-icon:#78350F;
-
-  --btn-red-bg:#F87171;
-  --btn-red-inner:#DC2626;
-  --btn-red-border:#7F1D1D;
-  --btn-red-icon:#7F1D1D;
-
-  --select-red:#ff3b3b;
-  --select-red-glow:rgba(255,59,59,.42);
-  --header-h:112px;
-}
-
-*{box-sizing:border-box}
-
-body{
-  margin:0;
-  font-family:var(--font-cartoon);
-  background:
-    radial-gradient(circle at 20% 0%, rgba(56,189,248,.14), transparent 45%),
-    radial-gradient(circle at 80% 10%, rgba(140,224,44,.08), transparent 40%),
-    linear-gradient(180deg,#0e1218 0%,#090c10 65%,#06080b 100%);
-  color:#f8fafc;
-  min-height:100vh;
-  overflow-x:hidden;
-}
-
-button,input,select{font-family:var(--font-cartoon)}
-button{cursor:pointer}
-
-/* ==========================================================================
-   BOTÕES CARTOON 3D
-   ========================================================================== */
-.c-btn{
-  --bg:var(--btn-green-bg);
-  --inner:var(--btn-green-inner);
-  --border:var(--btn-green-border);
-  --fg:var(--btn-green-icon);
-
-  position:relative;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  background-color:var(--bg);
-  border:3.5px solid var(--border);
-  border-radius:16px;
-  color:var(--fg);
-  font-weight:700;
-  letter-spacing:.03em;
-  user-select:none;
-  -webkit-tap-highlight-color:transparent;
-  box-shadow:
-    inset 0 -5px 0 var(--inner),
-    0 5px 0 var(--border),
-    0 8px 14px rgba(0,0,0,.35);
-  transition:transform .08s cubic-bezier(0.34,1.56,0.64,1),box-shadow .08s ease,filter .15s ease;
-}
-
-.c-btn::before{
-  content:'';
-  position:absolute;
-  top:4px;
-  left:5px;
-  width:10px;
-  height:10px;
-  border-top:3.5px solid rgba(255,255,255,.92);
-  border-left:3.5px solid rgba(255,255,255,.92);
-  border-top-left-radius:7px;
-  pointer-events:none;
-  z-index:2;
-}
-
-.c-btn::after{
-  content:'';
-  position:absolute;
-  top:4px;
-  left:18px;
-  width:4px;
-  height:3.5px;
-  background-color:rgba(255,255,255,.92);
-  border-radius:999px;
-  pointer-events:none;
-  z-index:2;
-}
-
-.c-btn--blue{
-  --bg:var(--btn-blue-bg);
-  --inner:var(--btn-blue-inner);
-  --border:var(--btn-blue-border);
-  --fg:var(--btn-blue-icon);
-}
-
-.c-btn--gold{
-  --bg:var(--btn-gold-bg);
-  --inner:var(--btn-gold-inner);
-  --border:var(--btn-gold-border);
-  --fg:var(--btn-gold-icon);
-}
-
-.c-btn--red{
-  --bg:var(--btn-red-bg);
-  --inner:var(--btn-red-inner);
-  --border:var(--btn-red-border);
-  --fg:#ffffff;
-}
-
-.c-btn--white{
-  --bg:#ffffff;
-  --inner:#cbd5e1;
-  --border:#1e293b;
-  --fg:#0f172a;
-}
-
-.c-btn--dark{
-  --bg:#1e293b;
-  --inner:#0f172a;
-  --border:#090b0e;
-  --fg:#e2e8f0;
-}
-
-.c-btn:hover:not(:disabled){
-  filter:brightness(1.06);
-  transform:translateY(-2px);
-  box-shadow:
-    inset 0 -5px 0 var(--inner),
-    0 7px 0 var(--border),
-    0 11px 18px rgba(0,0,0,.45);
-}
-
-.c-btn:active:not(:disabled){
-  transform:translateY(4px);
-  box-shadow:
-    inset 0 -2px 0 var(--inner),
-    0 1px 0 var(--border),
-    0 3px 6px rgba(0,0,0,.3);
-}
-
-.c-btn:disabled{
-  filter:grayscale(.85) opacity(.65);
-  cursor:not-allowed;
-  transform:translateY(2px);
-  box-shadow:
-    inset 0 -3px 0 var(--inner),
-    0 2px 0 var(--border);
-}
-
-.text-stroke-green{
-  color:#ffffff;
-  text-shadow:
-    -1.5px -1.5px 0 var(--border),
-     1.5px -1.5px 0 var(--border),
-    -1.5px  1.5px 0 var(--border),
-     1.5px  1.5px 0 var(--border),
-     0px    2.5px 0 var(--border);
-}
-
-/* ==========================================================================
-   HEADER CARTOON (PRETO / DEGRADÊ CINZA)
-   ========================================================================== */
-.top{
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  height:var(--header-h);
-  background:linear-gradient(180deg,#1d222b 0%,#12161c 55%,#090b0e 100%);
-  color:#ffffff;
-  display:grid;
-  grid-template-columns:1fr auto 1fr;
-  align-items:center;
-  padding:0 24px;
-  border-bottom:4px solid #060709;
-  box-shadow:0 6px 20px rgba(0,0,0,.75);
-  gap:14px;
-  z-index:20;
-}
-
-.top-spacer{justify-self:start}
-
-.brand{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  white-space:nowrap;
-  justify-self:center;
-  text-align:center;
-  padding:4px 14px;
-  max-height:98px;
-}
-
-.brand-img{
-  display:block;
-  height:76px;
-  width:auto;
-  max-width:350px;
-  object-fit:contain;
-  filter:drop-shadow(0 3px 8px rgba(0,0,0,.7));
-}
-
-.top-right{display:flex;align-items:center;gap:10px;flex-shrink:0;justify-self:end}
-
-.enter-square-btn{
-  min-width:96px;
-  height:52px;
-  border-radius:16px;
-  padding:0 16px;
-  font-size:14px;
-}
-
-.profile-chip{
-  height:74px;
-  border-radius:18px;
-  border:3.5px solid #090b0e;
-  box-shadow:inset 0 -4px 0 #0f172a,0 5px 0 #090b0e,0 8px 14px rgba(0,0,0,.45);
-  background:#1e293b;
-  color:#fff;
-  padding:6px 14px 6px 8px;
-  font-size:12px;
-  font-weight:700;
-  display:inline-flex;
-  align-items:center;
-  gap:12px;
-  max-width:340px;
-  transition:transform .08s ease,border-color .15s ease,background .15s ease;
-}
-
-.profile-chip:hover{border-color:#FBBF24;background:#273549;transform:translateY(-2px)}
-.profile-chip:active{transform:translateY(3px)}
-
-.profile-mini-ava{
-  width:54px;
-  height:54px;
-  border-radius:12px;
-  border:3px solid #FBBF24;
-  object-fit:cover;
-  flex-shrink:0;
-  background:#090b0e;
-}
-
-.profile-info-col{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:4px;
-  overflow:hidden;
-}
-
-.profile-nick{
-  font-size:14px;
-  font-weight:700;
-  color:#fff;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  max-width:210px;
-}
-
-.profile-subrow{display:flex;align-items:center;gap:6px}
-
-.role-badge{
-  padding:2px 8px;
-  font-size:10px;
-  border-radius:999px;
-  border:2px solid #090b0e;
-  background:#FBBF24;
-  color:#1e1b4b;
-  font-weight:700;
-  flex-shrink:0;
-}
-
-.role-badge.dono{
-  background:linear-gradient(180deg,#ff6b6b,#dc2626);
-  color:#fff;
-}
-
-.role-badge.adm{
-  background:#38BDF8;
-  color:#0c4a6e;
-}
-
-.logout-btn{
-  height:50px;
-  border-radius:15px;
-  padding:0 14px;
-  font-size:12px;
-}
-
-/* ==========================================================================
-   CONTEÚDO PRINCIPAL, BUSCA, FILTROS E CARDS
-   ========================================================================== */
-main{
-  max-width:1400px;
-  margin:auto;
-  padding:calc(var(--header-h) + 28px) 24px 80px;
-  position:relative;
-  z-index:3;
-}
-
-.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
-
-.search{
-  flex:1;
-  min-width:200px;
-  background:#151a22;
-  border:3.5px solid #2b3544;
-  border-radius:16px;
-  color:#fff;
-  padding:12px 16px;
-  font-size:14px;
-  font-weight:600;
-  box-shadow:0 4px 0 #090b0e;
-  outline:none;
-  transition:border-color .15s,box-shadow .15s;
-}
-
-.search::placeholder{color:#8b98a9}
-
-.search:focus{
-  border-color:var(--select-red);
-  box-shadow:0 0 0 2px var(--select-red),0 0 16px var(--select-red-glow),0 4px 0 #090b0e;
-}
-
-.filters{display:flex;gap:8px;flex-wrap:wrap}
-
-.filter{
-  position:relative;
-  background:#1c232e;
-  color:#dce4ee;
-  border:3px solid #090b0e;
-  border-radius:14px;
-  padding:9px 15px;
-  font-size:13px;
-  font-weight:700;
-  box-shadow:inset 0 -3px 0 #0f131a,0 4px 0 #090b0e;
-  transition:transform .08s ease,border-color .15s,background .15s,color .15s,box-shadow .15s;
-}
-
-.filter:hover{
-  transform:translateY(-2px);
-  border-color:#ff7b7b;
-}
-
-.filter:active{
-  transform:translateY(2px);
-  box-shadow:inset 0 -1px 0 #0f131a,0 1px 0 #090b0e;
-}
-
-.filter.active{
-  background:var(--select-red);
-  color:#ffffff;
-  border-color:#090b0e;
-  box-shadow:inset 0 -4px 0 #b91c1c,0 4px 0 #090b0e,0 0 16px var(--select-red-glow);
-}
-
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0 14px}
-.section-head h2{font:14px var(--font-pixel);line-height:1.7;color:#f8fafc;text-shadow:2px 2px 0 #090b0e;margin:0}
-.count{font-size:12px;font-weight:700;color:#94a3b8;background:#151a22;border:2px solid #26303e;padding:4px 10px;border-radius:999px}
-
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-
-.game-item{
-  background:#161b24;
-  border:3.5px solid #26303e;
-  border-radius:20px;
-  box-shadow:0 6px 0 #090b0e,0 12px 20px rgba(0,0,0,.35);
-  min-width:0;
-  transition:transform .12s cubic-bezier(0.34,1.56,0.64,1),border-color .15s,box-shadow .15s;
-  position:relative;
-  isolation:isolate;
-  z-index:1;
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
-  outline:none;
-}
-
-.game-item:hover{transform:translateY(-4px);border-color:#38BDF8}
-
-.game-item.selected,
-.game-item:focus-within{
-  transform:translateY(-4px);
-  border-color:var(--select-red);
-  box-shadow:0 0 0 2px var(--select-red),0 0 22px var(--select-red-glow),0 6px 0 #090b0e;
-}
-
-.game-item.selected .cover,
-.game-item:focus-within .cover{border-bottom-color:var(--select-red)}
-
-.game-item.selected .item-title,
-.game-item:focus-within .item-title{color:#ff7b7b}
-
-@keyframes flamePulse{
-  0%{transform:scale(0.98) translateY(1px);opacity:.82}
-  100%{transform:scale(1.03) translateY(-3px);opacity:1}
-}
-
-.cover{
-  height:205px;
-  position:relative;
-  overflow:hidden;
-  background:#12161c;
-  flex-shrink:0;
-  border-bottom:3px solid #26303e;
-}
-
-.cover:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.65));z-index:1;pointer-events:none}
-.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.art-forest{background:linear-gradient(180deg,#80b9e8 0 38%,#477b36 39% 65%,#284b28 66%),linear-gradient(90deg,#254b26,#719c42)}
-.art-dungeon{background:radial-gradient(circle at 65% 30%,#e6a44b,#6a3825 30%,#171c20 75%)}
-.art-space{background:radial-gradient(circle at 50% 40%,#5265a4,#16182d 65%,#090a16)}
-.art-race{background:linear-gradient(145deg,#78b6d5,#4b5e62 42%,#262b2b 43%,#151718)}
-.art-ocean{background:linear-gradient(180deg,#7fc5e8 0 40%,#167da2 41% 72%,#07506e)}
-.art-sky{background:linear-gradient(180deg,#92c8f1,#d7e7e6 55%,#6e9b55 56%)}
-
-.tag{
-  position:absolute;
-  left:10px;
-  bottom:10px;
-  background:#151a22;
-  color:#fff;
-  border:2.5px solid #090b0e;
-  border-radius:10px;
-  padding:4px 9px;
-  font-size:11px;
-  font-weight:700;
-  box-shadow:0 3px 0 #090b0e;
-  z-index:2;
-  pointer-events:none;
-}
-
-.tag.green{background:#8CE02C;color:#1E690E}
-.tag.yellow{background:#FBBF24;color:#78350F}
-
-.item-body{padding:12px 13px 14px;display:flex;flex-direction:column;flex:1}
-.item-title{font-size:15px;font-weight:700;margin-bottom:4px;line-height:1.25;color:#fff}
-.desc{font-size:12px;color:#b2bcc8;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}
-.meta{display:flex;justify-content:space-between;color:#94a3b8;font-size:11px;font-weight:600;margin:8px 0 10px}
-
-.item-actions{display:flex;gap:8px;margin-top:auto}
-.item-actions button{flex:1;padding:8px 6px;font-size:12px;border-radius:13px}
-.item-actions button:focus-visible{
-  outline:2px solid var(--select-red);
-  box-shadow:0 0 0 2px var(--select-red),inset 0 -4px 0 var(--inner),0 4px 0 var(--border);
-}
-
-.empty{
-  display:none;
-  padding:32px;
-  text-align:center;
-  background:#151a22;
-  border:3px solid #26303e;
-  border-radius:20px;
-  color:#b2bcc8;
-  font-weight:600;
-}
-
-/* ==========================================================================
-   FOOTER CARTOON (PRETO / DEGRADÊ CINZA)
-   ========================================================================== */
-.footer{
-  position:fixed;
-  bottom:0;left:0;right:0;
-  background:linear-gradient(180deg,#1d222b 0%,#12161c 55%,#090b0e 100%);
-  border-top:4px solid #060709;
-  padding:10px 20px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  font-size:12px;
-  font-weight:700;
-  color:#e2e8f0;
-  box-shadow:0 -6px 20px rgba(0,0,0,.75);
-  z-index:20;
-}
-
-.key{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  background:#FBBF24;
-  color:#78350F;
-  border:2.5px solid #090b0e;
-  border-radius:8px;
-  padding:2px 8px;
-  margin-right:6px;
-  font-weight:700;
-  box-shadow:inset 0 -2px 0 #D97706,0 2px 0 #090b0e;
-}
-
-/* ==========================================================================
-   MODAIS E PAINEIS
-   ========================================================================== */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px;z-index:40}
-.modal.show{display:flex}
-
-.dialog{
-  width:min(540px,100%);
-  background:#161b24;
-  border:4px solid #38BDF8;
-  border-radius:24px;
-  box-shadow:0 8px 0 #090b0e,0 18px 32px rgba(0,0,0,.65);
-  padding:22px;
-  position:relative;
-  z-index:1;
-  max-height:90vh;
-  overflow-y:auto;
-}
-
-.dialog h2{font:15px var(--font-pixel);line-height:1.8;margin:0 0 12px;color:#7dd3fc}
-.dialog p{color:#cbd5e1;font-size:14px;line-height:1.55}
-.dialog-actions{display:flex;gap:10px;margin-top:18px}
-.dialog-actions button{flex:1;padding:11px 14px;font-size:13px;border-radius:15px}
-.statline{display:flex;justify-content:space-between;border-bottom:1px solid #26303e;padding:9px 0;font-size:13px}
-.statline strong{color:#8CE02C}
-
-.fire-dialog{
-  width:min(460px,100%);
-  background:linear-gradient(180deg,#242933 0%,#141820 100%);
-  border:4px solid #FBBF24;
-  border-radius:24px;
-  box-shadow:0 0 32px rgba(255,136,0,.55),0 8px 0 #090b0e;
-  padding:24px;
-  position:relative;
-  isolation:isolate;
-  z-index:1;
-  max-height:90vh;
-  overflow-y:auto;
-}
-
-.fire-dialog::before{
-  content:"";
-  position:absolute;
-  inset:-14px -10px -8px -10px;
-  z-index:-1;
-  pointer-events:none;
-  background:
-    radial-gradient(ellipse at 18% 100%, rgba(255,69,0,.9), rgba(255,153,0,.45) 45%, transparent 72%),
-    radial-gradient(ellipse at 50% 100%, rgba(255,230,0,.95), rgba(255,85,0,.6) 48%, transparent 75%),
-    radial-gradient(ellipse at 82% 100%, rgba(255,69,0,.9), rgba(255,153,0,.45) 45%, transparent 72%);
-  filter:blur(9px);
-  animation:flamePulse 1.1s infinite alternate ease-in-out;
-}
-
-.login-sub{font-size:12px;font-weight:700;color:#FBBF24;margin-top:4px;margin-bottom:14px;letter-spacing:.04em}
-
-.auth-tabs{display:flex;gap:8px;margin-bottom:16px}
-.auth-tab{
-  flex:1;
-  padding:10px;
-  background:#1e2530;
-  color:#cbd5e1;
-  border:3px solid #090b0e;
-  border-radius:14px;
-  font-weight:700;
-  font-size:13px;
-  box-shadow:inset 0 -3px 0 #0f131a,0 3px 0 #090b0e;
-}
-.auth-tab.active{
-  background:#38BDF8;
-  color:#0c4a6e;
-  box-shadow:inset 0 -4px 0 #0284C7,0 4px 0 #090b0e;
-}
-
-.field{margin-bottom:12px}
-.field label{display:block;font-size:12px;color:#e2e8f0;margin-bottom:5px;font-weight:700}
-.field input,.field select{
-  width:100%;
-  background:#0e1218;
-  border:2.5px solid #2b3544;
-  border-radius:12px;
-  color:#fff;
-  padding:10px 12px;
-  font-size:13px;
-  outline:none;
-}
-.field input:focus,.field select:focus{border-color:#38BDF8}
-
-.auth-msg{font-size:12px;font-weight:600;min-height:18px;margin-top:10px;color:#fde047;text-align:center}
-.auth-msg.ok{color:#8CE02C}
-.auth-msg.err{color:#ff7b7b}
-
-.avatar-grid{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:10px;
-  margin:14px 0;
-}
-
-.avatar-option{
-  background:#11161d;
-  border:3px solid #26303e;
-  border-radius:14px;
-  padding:6px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:5px;
-  color:#e2e8f0;
-  font-size:11px;
-  font-weight:700;
-  transition:transform .08s ease,border-color .15s ease;
-}
-
-.avatar-option:hover{border-color:#38BDF8;transform:translateY(-2px)}
-.avatar-option.selected{
-  border-color:#FBBF24;
-  box-shadow:0 0 0 2px rgba(251,191,36,.35);
-  background:#1d2532;
-}
-
-.avatar-option img{
-  width:100%;
-  aspect-ratio:1/1;
-  object-fit:cover;
-  display:block;
-  border-radius:10px;
-  border:2px solid #090b0e;
-  background:#090b0e;
-}
-
-.profile-card-box{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  background:#10151c;
-  border:3px solid #26303e;
-  border-radius:18px;
-  padding:14px;
-  margin-bottom:14px;
-}
-
-.profile-big-ava{
-  width:82px;
-  height:82px;
-  border-radius:16px;
-  object-fit:cover;
-  border:3px solid #FBBF24;
-  background:#090b0e;
-  flex-shrink:0;
-}
-
-.admin-box{
-  margin-top:16px;
-  padding-top:14px;
-  border-top:2px solid #283242;
-}
-
-.admin-title{
-  font-size:13px;
-  font-weight:700;
-  color:#FBBF24;
-  margin-bottom:10px;
-}
-
-@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cover{height:185px}}
-@media(max-width:620px){
-  :root{--header-h:96px}
-  .top{padding:0 12px}
-  .brand{padding:2px 6px;max-height:84px}
-  .brand-img{height:58px;max-width:170px}
-  .enter-square-btn{min-width:74px;height:42px;font-size:11px;padding:0 10px;border-radius:13px}
-  .profile-chip{height:64px;padding:4px 8px 4px 5px;font-size:10px;max-width:210px;gap:8px;border-radius:15px}
-  .profile-mini-ava{width:46px;height:46px;border-radius:10px}
-  .profile-nick{font-size:12px;max-width:125px}
-  .logout-btn{height:42px;font-size:11px;padding:0 10px;border-radius:13px}
-  main{padding:calc(var(--header-h) + 24px) 12px 80px}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .cover{height:155px}
-  .item-body{padding:9px 10px 11px}
-  .item-title{font-size:13px}
-  .desc{font-size:11px;min-height:28px}
-  .item-actions button{font-size:11px;padding:7px 4px}
-  .section-head h2{font-size:11px}
-  .footer{padding:9px 12px;font-size:11px}
-  .avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-@media(max-width:360px){.grid{grid-template-columns:1fr}.cover{height:190px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StarCat Studios — Minicraft</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --splash-bg: #EF323D;
+      --load-bg: #1D181E;
+      --load-card-glow: rgba(239, 50, 61, 0.08);
+      --bar-fill: #FFFFFF;
+      --bar-border: #D9D5DC;
+      --text-white: #FFFFFF;
+      --text-muted: rgba(255, 255, 255, 0.72);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--splash-bg);
+      font-family: 'Fredoka', sans-serif;
+      user-select: none;
+      transition: background-color 0.45s ease;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease, transform 0.45s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(1.02);
+    }
+
+    /* ================= TELA 1: STARCAT STUDIOS ================= */
+    #splash-screen {
+      background: radial-gradient(circle at center, #FF4752 0%, var(--splash-bg) 72%);
+      z-index: 20;
+      padding: 4vw;
+      cursor: pointer;
+    }
+
+    .splash-img {
+      max-width: min(92vw, 860px);
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.24));
+    }
+
+    .fallback-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text-white);
+      gap: 10px;
+    }
+
+    .fallback-box.active {
+      display: flex;
+    }
+
+    .fallback-brand {
+      font-size: clamp(32px, 8vw, 72px);
+      font-weight: 700;
+      letter-spacing: 6px;
+      line-height: 1;
+      text-transform: uppercase;
+      text-shadow: 0 4px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .fallback-sub {
+      font-size: clamp(13px, 2.5vw, 24px);
+      font-weight: 600;
+      letter-spacing: 10px;
+      text-transform: uppercase;
+      opacity: 0.92;
+    }
+
+    /* ================= TELA 2: MINICRAFT ================= */
+    #loading-screen {
+      background:
+        radial-gradient(circle at 50% 22%, var(--load-card-glow) 0%, transparent 58%),
+        var(--load-bg);
+      z-index: 10;
+      justify-content: space-between;
+      padding: 6vh 6vw 7.5vh 6vw;
+    }
+
+    .logo-area {
+      flex: 1;
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1vh 0;
+    }
+
+    .minicraft-img {
+      max-width: 100%;
+      max-height: 44vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+    }
+
+    .minicraft-fallback {
+      font-size: clamp(34px, 8.5vw, 78px);
+      font-weight: 700;
+      letter-spacing: 5px;
+      color: #D5D1CE;
+      text-shadow: 0 5px 0 #0B080C;
+      text-transform: uppercase;
+    }
+
+    .progress-area {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 2vh;
+    }
+
+    .spinner-canvas {
+      width: 32px;
+      height: 32px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      margin-bottom: 2px;
+    }
+
+    .status-text {
+      color: var(--text-muted);
+      font-size: clamp(12px, 1.7vw, 15px);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    .progress-frame {
+      width: 100%;
+      height: 20px;
+      border: 2px solid var(--bar-border);
+      border-radius: 4px;
+      background-color: rgba(255, 255, 255, 0.04);
+      padding: 2px;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #ECE8F0 100%);
+      box-shadow: inset 0 -2px 0 rgba(29, 24, 30, 0.18);
+      transition: width 0.06s linear;
+    }
+
+    .progress-label {
+      color: var(--text-white);
+      font-size: clamp(15px, 2.1vw, 19px);
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      line-height: 1;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .home-indicator {
+      position: fixed;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(35vw, 155px);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body>
-<header class="top">
-  <div class="top-spacer"></div>
-  <div class="brand">
-    <img class="brand-img" src="https://cdn.discordapp.com/attachments/1462160007893356677/1580205887883051089/file_3.png?ex=6b1aa0ea&is=6b194f6a&hm=1fcf7a883b1aef3224a43fc6687cf9544c9e1a1953fe2ce94cb664f5d58bca29&" alt="StarPlay">
-  </div>
-  <div class="top-right">
-    <button class="c-btn c-btn--gold enter-square-btn" id="accountBtn" type="button">ENTRAR</button>
-    <div id="profileArea" style="display:none;align-items:center;gap:8px">
-      <button class="profile-chip" id="profileBtn" type="button">
-        <img class="profile-mini-ava" id="headerAvatar" src="" alt="Avatar">
-        <span class="profile-info-col">
-          <span class="profile-nick" id="headerName"></span>
-          <span class="profile-subrow">
-            <span class="role-badge" id="headerTag"></span>
-          </span>
-        </span>
-      </button>
-      <button class="c-btn c-btn--red logout-btn" id="logoutBtn" type="button">SAIR</button>
+
+  <!-- TELA 1: STARCAT STUDIOS -->
+  <section id="splash-screen" class="screen" aria-label="StarCat Studios">
+    <img
+      id="splash-img"
+      class="splash-img"
+      src="463619_2.jpg"
+      alt="STARCAT STUDIOS"
+    />
+    <div id="splash-fallback" class="fallback-box">
+      <div class="fallback-brand">STARCAT</div>
+      <div class="fallback-sub">STUDIOS</div>
     </div>
-  </div>
-</header>
+  </section>
 
-<main>
-  <div class="toolbar">
-    <input id="search" class="search" type="search" placeholder="⌕  Buscar jogos..." aria-label="Buscar jogos">
-    <div class="filters">
-      <button class="filter active" data-category="Todos">Todos</button>
-      <button class="filter" data-category="Aventura">Aventura</button>
-      <button class="filter" data-category="Sobrevivência">Sobrevivência</button>
-      <button class="filter" data-category="Ação">Ação</button>
-      <button class="filter" data-category="Corrida">Corrida</button>
-    </div>
-  </div>
-  <div class="section-head">
-    <h2>JOGOS</h2>
-    <span class="count" id="shownCount">07 JOGOS</span>
-  </div>
-  <section class="grid" id="gameGrid"></section>
-  <div class="empty" id="empty">Nenhum jogo encontrado. Tente outra busca.</div>
-</main>
-
-<footer class="footer">
-  <span><span class="key">B</span> Voltar</span>
-  <span><span class="key">A</span> Selecionar</span>
-</footer>
-
-<!-- Modal Detalhes do Jogo -->
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <div class="dialog">
-    <h2 id="modalTitle">JOGO</h2>
-    <p id="modalDesc"></p>
-    <div class="statline"><span>Categoria</span><strong id="modalCategory"></strong></div>
-    <div class="statline"><span>Modo</span><strong id="modalMode"></strong></div>
-    <div class="statline"><span>Jogadas</span><strong id="modalPlays">0</strong></div>
-    <div class="dialog-actions">
-      <button class="c-btn c-btn--white" id="closeModal" type="button">FECHAR</button>
-      <button class="c-btn text-stroke-green" id="launchGame" type="button">▶ INICIAR</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Login / Criar Conta -->
-<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="fire-dialog">
-    <h2 id="authTitle">STARPLAY</h2>
-    <div class="login-sub">ACESSO & CONTA</div>
-
-    <div class="auth-tabs">
-      <button class="auth-tab active" id="tabLogin" type="button">LOGIN</button>
-      <button class="auth-tab" id="tabRegister" type="button">CRIAR CONTA</button>
-    </div>
-
-    <form id="loginForm">
-      <div class="field">
-        <label for="loginUser">Nome:</label>
-        <input id="loginUser" type="text" autocomplete="username" required placeholder="Digite seu Nome">
-      </div>
-      <div class="field">
-        <label for="loginPass">Senha:</label>
-        <input id="loginPass" type="password" autocomplete="current-password" required placeholder="Digite sua Senha">
-      </div>
-      <div class="dialog-actions">
-        <button class="c-btn c-btn--white" id="closeAuth1" type="button">FECHAR</button>
-        <button class="c-btn text-stroke-green" type="submit">ENTRAR</button>
-      </div>
-    </form>
-
-    <form id="registerForm" style="display:none">
-      <div class="field">
-        <label for="regUser">Nome:</label>
-        <input id="regUser" type="text" autocomplete="username" minlength="2" maxlength="24" required placeholder="Digite seu Nome">
-      </div>
-      <div class="field">
-        <label for="regPass">Senha:</label>
-        <input id="regPass" type="password" autocomplete="new-password" minlength="3" required placeholder="Digite sua Senha">
-      </div>
-      <div class="field">
-        <label for="regConfirm">Senha:</label>
-        <input id="regConfirm" type="password" autocomplete="new-password" minlength="3" required placeholder="Repita sua Senha">
-      </div>
-      <div class="dialog-actions">
-        <button class="c-btn c-btn--white" id="closeAuth2" type="button">FECHAR</button>
-        <button class="c-btn text-stroke-green" type="submit">PRÓXIMO: AVATAR</button>
-      </div>
-    </form>
-
-    <div class="auth-msg" id="authMsg"></div>
-  </div>
-</div>
-
-<!-- Tela de Escolha de Avatar -->
-<div class="modal" id="avatarModal" role="dialog" aria-modal="true" aria-labelledby="avatarTitle">
-  <div class="dialog">
-    <h2 id="avatarTitle">AVATAR</h2>
-    <p>Escolha um avatar para o seu perfil:</p>
-
-    <div class="avatar-grid" id="avatarGrid"></div>
-
-    <div class="auth-msg" id="avatarMsg"></div>
-    <div class="dialog-actions">
-      <button class="c-btn c-btn--white" id="closeAvatarModal" type="button">CANCELAR</button>
-      <button class="c-btn text-stroke-green" id="saveAvatarBtn" type="button">SALVAR AVATAR</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal do Perfil & Painel DONO/ADM -->
-<div class="modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
-  <div class="dialog">
-    <h2 id="profileModalTitle">PERFIL</h2>
-
-    <div class="profile-card-box">
-      <img class="profile-big-ava" id="modalProfileAva" src="" alt="Avatar">
-      <div>
-        <div style="font-size:17px;font-weight:700;color:#fff" id="modalProfileName">-</div>
-        <div style="margin-top:6px"><span class="role-badge" id="modalProfileTag">MEMBRO</span></div>
-        <div style="margin-top:6px;font-size:12px;color:#94a3b8" id="modalProfileRoleDesc">Conta ativa no Firebase</div>
+  <!-- TELA 2: MINICRAFT -->
+  <main id="loading-screen" class="screen hidden" aria-label="Carregando Minicraft">
+    <div class="logo-area">
+      <img
+        id="minicraft-img"
+        class="minicraft-img"
+        src="463618_2.jpg"
+        alt="MINICRAFT"
+      />
+      <div id="minicraft-fallback" class="fallback-box minicraft-fallback">
+        MINICRAFT
       </div>
     </div>
 
-    <div class="dialog-actions" style="margin-top:10px">
-      <button class="c-btn c-btn--blue" id="openChangeAvatarBtn" type="button">TROCAR AVATAR</button>
-      <button class="c-btn text-stroke-green" id="closeProfileModal" type="button">FECHAR</button>
+    <div class="progress-area">
+      <canvas id="pixel-spinner" class="spinner-canvas" width="16" height="16" aria-hidden="true"></canvas>
+
+      <div id="status-text" class="status-text">Inicializando...</div>
+
+      <div class="progress-frame" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div id="progress-label" class="progress-label">0%</div>
     </div>
 
-    <div class="admin-box" id="adminPanel" style="display:none">
-      <div class="admin-title">⚙ PAINEL DONO / ADM — TAGS & IMAGEM DE PERFIL</div>
+    <div class="home-indicator"></div>
+  </main>
 
-      <div class="field">
-        <label for="targetUserSelect">Usuário alvo:</label>
-        <select id="targetUserSelect"></select>
-      </div>
+  <script>
+    (function () {
+      const splashScreen = document.getElementById("splash-screen");
+      const loadingScreen = document.getElementById("loading-screen");
+      const splashImg = document.getElementById("splash-img");
+      const splashFallback = document.getElementById("splash-fallback");
+      const minicraftImg = document.getElementById("minicraft-img");
+      const minicraftFallback = document.getElementById("minicraft-fallback");
+      const statusText = document.getElementById("status-text");
+      const progressFill = document.getElementById("progress-fill");
+      const progressLabel = document.getElementById("progress-label");
+      const progressBar = document.querySelector(".progress-frame");
+      const spinnerCanvas = document.getElementById("pixel-spinner");
+      const sCtx = spinnerCanvas.getContext("2d");
 
-      <div class="field">
-        <label for="targetTagInput">Dar / Alterar Tag:</label>
-        <input id="targetTagInput" type="text" maxlength="16" placeholder="Ex: DONO, ADM, VIP, PRO">
-      </div>
+      const SPLASH_DURATION = 2400;
+      const LOAD_DURATION = 3400;
 
-      <div class="field">
-        <label for="targetImgUrl">Imagem de Perfil (URL):</label>
-        <input id="targetImgUrl" type="url" placeholder="https://...">
-      </div>
+      // Página que abre quando o carregamento chega em 100%
+      const NEXT_PAGE = "minicraft.html";
 
-      <div class="field">
-        <label for="targetImgFile">Ou Upar Imagem do Dispositivo:</label>
-        <input id="targetImgFile" type="file" accept="image/*">
-      </div>
+      const loadingSteps = [
+        { min: 0,  text: "Preparando StarCat Studios..." },
+        { min: 20, text: "Carregando recursos do Minicraft..." },
+        { min: 48, text: "Montando interface e texturas..." },
+        { min: 76, text: "Finalizando dados do mundo..." },
+        { min: 98, text: "Carregamento concluído" }
+      ];
 
-      <div class="auth-msg" id="adminMsg"></div>
-      <div class="dialog-actions">
-        <button class="c-btn text-stroke-green" id="applyAdminChangesBtn" type="button">APLICAR TAG & IMAGEM</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js";
-import { getDatabase, ref, get, set, child } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyD7e_jzxdwysOWzZ8RgUDYZsH2Wd6U9Tv8",
-  authDomain: "jogos-468c5.firebaseapp.com",
-  databaseURL: "https://jogos-468c5-default-rtdb.firebaseio.com",
-  projectId: "jogos-468c5",
-  storageBucket: "jogos-468c5.firebasestorage.app",
-  messagingSenderId: "707655679439",
-  appId: "1:707655679439:web:4090d4f9f453e8769d66ba",
-  measurementId: "G-02Q9MZ50DX"
-};
-
-const app = initializeApp(firebaseConfig);
-try { getAnalytics(app); } catch (_) {}
-const db = getDatabase(app);
-
-const SOM_GOL = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579966135833723074/gol-torcida.mp3?ex=6b19c1a1&is=6b187021&hm=247f14ec284c565bece6be5be3fdfffb075936495d456166d94cd14158d8c0c4&';
-const SOM_APITO = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579966083920691311/som-apito-do-juiz_50k.mp3?ex=6b19c194&is=6b187014&hm=cb2b53e35a4ea29043f12ad8af959b9439ea400a1edd6c8ac415b52b572db38c&';
-
-const SOUNDS = {
-  gol: SOM_GOL,
-  apito: SOM_APITO
-};
-
-function playSound(name, volume = 0.85) {
-  const src = SOUNDS[name];
-  if (!src) return null;
-  try {
-    const audio = new Audio(src);
-    audio.volume = Math.max(0, Math.min(1, volume));
-    audio.play().catch(() => {});
-    return audio;
-  } catch (_) {
-    return null;
-  }
-}
-
-window.SOM_GOL = SOM_GOL;
-window.SOM_APITO = SOM_APITO;
-window.playStarPlaySound = playSound;
-
-const MINICRAFT_ICON = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579895958022529165/Screenshot_20261208_132200_Opera.jpg?ex=6b198045&is=6b182ec5&hm=d1d070bf4ed8b3fabad43e9e0265f75a426174aec3cf2fbdc70c04aa4a9984df&';
-const FREEFIRE_ICON = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579896735826968646/ed37bfeb5dcd70f991c43497f3b1ac83.jpg?ex=6b1980fe&is=6b182f7e&hm=2a75b0decc882c46036878fc0e020e2e23e2c097f8c52f3e4fbb6357fac6e50d&';
-const VOLLEYPOU_ICON = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579906622535503949/Screenshot_20261208_140403_Opera.jpg?ex=6b198a34&is=6b1838b4&hm=aa743282d7c90d2021bf463401d45f4f9b68c3c863a4e602421ed8b31ce38e04&';
-const SNAKEIO_ICON = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579912724979126312/Screenshot_20261208_142734_Acode.jpg?ex=6b198fe2&is=6b183e62&hm=f1706233140411915b0df9222f57a0e1d77f7b4e6d1aa572eccc21fc6c712468&';
-const MINIBOL_ICON = 'https://cdn.discordapp.com/attachments/1462160007893356677/1579966568962461818/Screenshot_20261208_175734_Google.jpg?ex=6b19c208&is=6b187088&hm=efc9c6e4e049b4063fb3fda0d5c41b69e8173ddffa2b482c6cf1dc566e45f2cb&';
-const APPLESNAKE_ICON = 'https://cdn.discordapp.com/attachments/1462160007893356677/1580368068754935818/d6a52e87f82c822627e11126ddf94f00.jpg?ex=6b1b37f5&is=6b19e675&hm=bd99f3dbc74518116e3c3f23d3b954830069a77a83caaa0bf68130e5e82263bd&';
-
-const games = [
-  {id:'minicraft',name:'MiniCraft',desc:'Explore, colete recursos e construa seu mundo em blocos.',category:'Sobrevivência',mode:'Sandbox',img:MINICRAFT_ICON,skin:'forest',tag:'MINECRAFT',tagClass:'green',url:'minicraft.html',ready:true},
-  {id:'freefire',name:'Free Fire',desc:'Entre na arena, sobreviva ao confronto e garanta o booyah.',category:'Ação',mode:'Battle Royale',img:FREEFIRE_ICON,skin:'race',tag:'ACTION',tagClass:'yellow',url:'free_fire.html',ready:true},
-  {id:'volleypou',name:'Volley Pou',desc:'Rebata a bola e vença partidas rápidas de vôlei.',category:'Ação',mode:'Arcade',img:VOLLEYPOU_ICON,skin:'sky',tag:'VOLLEY',tagClass:'green',url:'volley.html',ready:true},
-  {id:'snakeio',name:'Snake.io',desc:'Cresça devorando energia e cerque rivais na arena.',category:'Ação',mode:'Arcade',img:SNAKEIO_ICON,skin:'space',tag:'SNAKE',tagClass:'green',url:'snake.html',ready:true},
-  {id:'minibol',name:'MiniBol',desc:'Entre em campo, faça gols e vença a partida.',category:'Ação',mode:'Futebol',img:MINIBOL_ICON,skin:'forest',tag:'FUT',tagClass:'yellow',url:'fut.html',ready:true},
-  {id:'applesnake',name:'Apple Snake',desc:'Coma maçãs, cresça sem bater e domine o tabuleiro.',category:'Ação',mode:'Arcade',img:APPLESNAKE_ICON,skin:'forest',tag:'SNAKE',tagClass:'green',url:'apple_snake.html',ready:true},
-  {id:'skylands',name:'Sky Lands',desc:'Construa sua base em ilhas acima das nuvens.',category:'Sobrevivência',mode:'Creative',skin:'sky',tag:'CREATIVE',ready:false}
-];
-
-function svgAva(bg, fg, accent) {
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
-      <rect width="64" height="64" fill="${bg}"/>
-      <rect x="14" y="14" width="36" height="36" fill="${fg}"/>
-      <rect x="20" y="24" width="6" height="6" fill="${accent}"/>
-      <rect x="38" y="24" width="6" height="6" fill="${accent}"/>
-      <rect x="22" y="38" width="20" height="5" fill="${accent}"/>
-    </svg>`
-  );
-}
-
-const AVATARS = [
-  {id:'ava1',name:'Ruby',src:svgAva('#1b1215','#c82829','#ffd84d')},
-  {id:'ava2',name:'Sky',src:svgAva('#101b26','#2b78c5','#eef7ff')},
-  {id:'ava3',name:'Emerald',src:svgAva('#102116','#2b7a34','#8ce06c')},
-  {id:'ava4',name:'Gold',src:svgAva('#241d0c','#d49617','#fff2b2')},
-  {id:'ava5',name:'Violet',src:svgAva('#1b1228','#7c3aed','#e9d5ff')},
-  {id:'ava6',name:'Flame',src:svgAva('#26120c','#ea580c','#fde047')},
-  {id:'ava7',name:'Cyan',src:svgAva('#0d2226','#0891b2','#cffafe')},
-  {id:'ava8',name:'Shadow',src:svgAva('#0f1115','#374151','#f9fafb')}
-];
-
-const OWNER_ACCOUNT = {
-  key: 'xeduhhx',
-  username: 'xEDUHHx',
-  password: 'A7v-72fd9-019',
-  tag: 'DONO',
-  avatar: AVATARS[0].src
-};
-
-const $ = s => document.querySelector(s);
-const SESSION_KEY = 'starplay_session_user';
-const SESSION_CACHE_KEY = 'starplay_session_cache';
-const GUEST_PLAYS_KEY = 'starplay_guest_plays';
-
-let category = 'Todos';
-let selected = null;
-let activeGameId = null;
-let currentUser = null;
-let playCounts = {};
-let chosenAvatarUrl = AVATARS[0].src;
-let uploadedAdminDataUrl = '';
-let sessionVersion = 0;
-
-function sanitizeUser(u) {
-  return u.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-}
-function normalizePlays(raw) {
-  if (!raw || typeof raw !== 'object') return {};
-  const clean = {};
-  for (const g of games) {
-    const val = Number(raw[g.id]);
-    if (Number.isFinite(val) && val > 0) {
-      clean[g.id] = Math.floor(val);
-    }
-  }
-  return clean;
-}
-function getGuestPlays() {
-  try { return normalizePlays(JSON.parse(localStorage.getItem(GUEST_PLAYS_KEY) || '{}')); } catch (_) { return {}; }
-}
-function saveGuestPlays(obj) {
-  localStorage.setItem(GUEST_PLAYS_KEY, JSON.stringify(normalizePlays(obj)));
-}
-function saveSessionCache(userObj) {
-  if (!userObj) {
-    localStorage.removeItem(SESSION_CACHE_KEY);
-    return;
-  }
-  try {
-    localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({
-      key: userObj.key,
-      username: userObj.username,
-      tag: userObj.tag,
-      avatar: userObj.avatar
-    }));
-  } catch (_) {}
-}
-function readSessionCache() {
-  try { return JSON.parse(localStorage.getItem(SESSION_CACHE_KEY) || 'null'); } catch (_) { return null; }
-}
-async function readUserFromDb(cleanUser) {
-  const snap = await get(child(ref(db), 'starplay/users/' + cleanUser));
-  return snap.exists() ? snap.val() : null;
-}
-async function writeUserToDb(cleanUser, data) {
-  await set(ref(db, 'starplay/users/' + cleanUser), data);
-}
-async function readAllUsersFromDb() {
-  const snap = await get(child(ref(db), 'starplay/users'));
-  return snap.exists() ? snap.val() : {};
-}
-
-async function ensureOwnerAccountExists() {
-  try {
-    const existing = await readUserFromDb(OWNER_ACCOUNT.key);
-    if (!existing) {
-      await writeUserToDb(OWNER_ACCOUNT.key, {
-        username: OWNER_ACCOUNT.username,
-        password: OWNER_ACCOUNT.password,
-        tag: OWNER_ACCOUNT.tag,
-        avatar: OWNER_ACCOUNT.avatar,
-        plays: {},
-        createdAt: Date.now()
+      splashImg.addEventListener("error", () => {
+        splashImg.style.display = "none";
+        splashFallback.classList.add("active");
       });
-    } else if (existing.tag !== 'DONO') {
-      await writeUserToDb(OWNER_ACCOUNT.key, { ...existing, tag: 'DONO' });
-    }
-  } catch (_) {}
-}
 
-function canManageUsers(userObj) {
-  const t = (userObj?.tag || '').trim().toUpperCase();
-  return t === 'DONO' || t === 'ADM' || t === 'ADMIN';
-}
+      minicraftImg.addEventListener("error", () => {
+        minicraftImg.style.display = "none";
+        minicraftFallback.classList.add("active");
+      });
 
-function applyBadgeStyle(el, tagText) {
-  const upper = (tagText || 'MEMBRO').toUpperCase();
-  el.textContent = upper;
-  el.classList.remove('dono', 'adm');
-  if (upper === 'DONO') el.classList.add('dono');
-  else if (upper === 'ADM' || upper === 'ADMIN') el.classList.add('adm');
-}
+      const spinnerRingCoords = [
+        [7, 1], [8, 1],
+        [10, 2], [11, 2],
+        [12, 4], [13, 5],
+        [14, 7], [14, 8],
+        [13, 10], [12, 11],
+        [11, 12], [10, 13],
+        [8, 14], [7, 14],
+        [5, 13], [4, 12],
+        [2, 11], [2, 10],
+        [1, 8], [1, 7],
+        [2, 5], [2, 4],
+        [4, 2], [5, 2]
+      ];
 
-function bindInstantImgFallback(imgEl, fallbackSrc) {
-  imgEl.onerror = () => {
-    if (imgEl.src !== fallbackSrc) imgEl.src = fallbackSrc;
-  };
-}
-bindInstantImgFallback($('#headerAvatar'), AVATARS[0].src);
-bindInstantImgFallback($('#modalProfileAva'), AVATARS[0].src);
+      let spinnerPhase = 0;
+      let spinnerTimer = null;
+      let splashTimeout = null;
+      let loadStarted = false;
+      let loadFinished = false;
 
-function updateHeaderUI() {
-  const enterBtn = $('#accountBtn');
-  const profileArea = $('#profileArea');
-  if (currentUser) {
-    enterBtn.style.display = 'none';
-    profileArea.style.display = 'inline-flex';
-    const avaSrc = currentUser.avatar || AVATARS[0].src;
-    if ($('#headerAvatar').getAttribute('src') !== avaSrc) {
-      $('#headerAvatar').src = avaSrc;
-    }
-    $('#headerName').textContent = currentUser.username;
-    applyBadgeStyle($('#headerTag'), currentUser.tag || 'MEMBRO');
-  } else {
-    enterBtn.style.display = 'inline-flex';
-    profileArea.style.display = 'none';
-  }
-}
+      function drawPixelSpinner(phase) {
+        sCtx.clearRect(0, 0, 16, 16);
+        const total = spinnerRingCoords.length;
+        const tailLen = 9;
 
-function setAuthMsg(text, type = '') {
-  const el = $('#authMsg');
-  el.textContent = text;
-  el.className = 'auth-msg' + (type ? ' ' + type : '');
-}
-
-function openAuthModal(tab = 'login') {
-  setAuthMsg('');
-  const isLogin = tab === 'login';
-  $('#tabLogin').classList.toggle('active', isLogin);
-  $('#tabRegister').classList.toggle('active', !isLogin);
-  $('#loginForm').style.display = isLogin ? '' : 'none';
-  $('#registerForm').style.display = isLogin ? 'none' : '';
-  $('#authModal').classList.add('show');
-}
-
-function renderAvatarGrid() {
-  const currentAva = currentUser?.avatar || AVATARS[0].src;
-  chosenAvatarUrl = AVATARS.some(a => a.src === currentAva) ? currentAva : AVATARS[0].src;
-  $('#avatarMsg').textContent = '';
-  $('#avatarMsg').className = 'auth-msg';
-  $('#avatarGrid').innerHTML = AVATARS.map(a => `
-    <button type="button" class="avatar-option${a.src === chosenAvatarUrl ? ' selected' : ''}" data-ava-src="${a.src}">
-      <img src="${a.src}" alt="${a.name}">
-      <span>${a.name}</span>
-    </button>
-  `).join('');
-}
-
-function openAvatarModal() {
-  renderAvatarGrid();
-  $('#avatarModal').classList.add('show');
-}
-
-async function loginAccount(rawUser, pass, silent = false) {
-  const clean = sanitizeUser(rawUser);
-  if (!clean || !pass) return false;
-
-  let record = null;
-  try { record = await readUserFromDb(clean); } catch (_) {}
-
-  if (!record && clean === OWNER_ACCOUNT.key && pass === OWNER_ACCOUNT.password) {
-    record = {
-      username: OWNER_ACCOUNT.username,
-      password: OWNER_ACCOUNT.password,
-      tag: OWNER_ACCOUNT.tag,
-      avatar: OWNER_ACCOUNT.avatar,
-      plays: {}
-    };
-    try { await writeUserToDb(clean, record); } catch (_) {}
-  }
-
-  if (!record) {
-    if (!silent) setAuthMsg('Conta não encontrada.', 'err');
-    return false;
-  }
-  if (record.password !== pass) {
-    if (!silent) setAuthMsg('Senha incorreta.', 'err');
-    return false;
-  }
-
-  sessionVersion += 1;
-  const effectiveTag = clean === OWNER_ACCOUNT.key ? 'DONO' : (record.tag || 'MEMBRO');
-  currentUser = {
-    key: clean,
-    username: record.username || rawUser.trim(),
-    tag: effectiveTag,
-    avatar: record.avatar || AVATARS[0].src
-  };
-  playCounts = normalizePlays(record.plays);
-  localStorage.setItem(SESSION_KEY, clean);
-  saveSessionCache(currentUser);
-
-  updateHeaderUI();
-  render();
-  if (!silent) {
-    setAuthMsg('Logado com sucesso!', 'ok');
-    setTimeout(() => $('#authModal').classList.remove('show'), 250);
-  }
-  return true;
-}
-
-async function registerAccount(rawUser, pass, confirmPass) {
-  const trimmed = rawUser.trim();
-  const clean = sanitizeUser(trimmed);
-  if (clean.length < 2) {
-    setAuthMsg('Nome deve ter pelo menos 2 caracteres.', 'err');
-    return;
-  }
-  if (pass.length < 3) {
-    setAuthMsg('Senha deve ter pelo menos 3 caracteres.', 'err');
-    return;
-  }
-  if (pass !== confirmPass) {
-    setAuthMsg('As senhas não conferem.', 'err');
-    return;
-  }
-
-  let existing = null;
-  try { existing = await readUserFromDb(clean); } catch (_) {}
-  if (existing || clean === OWNER_ACCOUNT.key) {
-    setAuthMsg('Esse Nome já existe.', 'err');
-    return;
-  }
-
-  const newUser = {
-    username: trimmed,
-    password: pass,
-    tag: 'MEMBRO',
-    avatar: AVATARS[0].src,
-    plays: {},
-    createdAt: Date.now()
-  };
-
-  try {
-    await writeUserToDb(clean, newUser);
-  } catch (_) {
-    setAuthMsg('Erro ao salvar conta no Firebase.', 'err');
-    return;
-  }
-
-  sessionVersion += 1;
-  localStorage.setItem(SESSION_KEY, clean);
-  currentUser = {
-    key: clean,
-    username: trimmed,
-    tag: 'MEMBRO',
-    avatar: AVATARS[0].src
-  };
-  saveSessionCache(currentUser);
-  playCounts = {};
-  updateHeaderUI();
-  render();
-  $('#authModal').classList.remove('show');
-  openAvatarModal();
-}
-
-function saveSelectedAvatar() {
-  if (!currentUser) return;
-  currentUser.avatar = chosenAvatarUrl;
-  saveSessionCache(currentUser);
-  updateHeaderUI();
-  $('#avatarModal').classList.remove('show');
-  set(ref(db, `starplay/users/${currentUser.key}/avatar`), chosenAvatarUrl).catch(() => {});
-}
-
-async function openProfileModal() {
-  if (!currentUser) return;
-  $('#modalProfileAva').src = currentUser.avatar || AVATARS[0].src;
-  $('#modalProfileName').textContent = currentUser.username;
-  applyBadgeStyle($('#modalProfileTag'), currentUser.tag || 'MEMBRO');
-  $('#modalProfileRoleDesc').textContent = `ID: ${currentUser.key} • Tag atual: ${currentUser.tag || 'MEMBRO'}`;
-  $('#adminMsg').textContent = '';
-  $('#targetImgUrl').value = '';
-  $('#targetImgFile').value = '';
-  uploadedAdminDataUrl = '';
-
-  const isStaff = canManageUsers(currentUser);
-  $('#adminPanel').style.display = isStaff ? 'block' : 'none';
-
-  if (isStaff) {
-    try {
-      const usersObj = await readAllUsersFromDb();
-      const entries = Object.entries(usersObj);
-      const select = $('#targetUserSelect');
-      select.innerHTML = entries.map(([uid, u]) =>
-        `<option value="${uid}">${u.username || uid} [${u.tag || 'MEMBRO'}]</option>`
-      ).join('');
-      if (entries.length) {
-        const firstVal = entries[0][1];
-        $('#targetTagInput').value = firstVal.tag || 'MEMBRO';
-        $('#targetImgUrl').value = firstVal.avatar || '';
+        for (let i = 0; i < tailLen; i++) {
+          const idx = (phase - i + total) % total;
+          const [x, y] = spinnerRingCoords[idx];
+          const alpha = Math.max(0.15, 1 - i / tailLen);
+          sCtx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+          sCtx.fillRect(x, y, 1, 1);
+        }
       }
-    } catch (_) {
-      $('#adminMsg').textContent = 'Não foi possível carregar usuários agora.';
-      $('#adminMsg').className = 'auth-msg err';
-    }
-  }
 
-  $('#profileModal').classList.add('show');
-}
+      function startSpinner() {
+        drawPixelSpinner(spinnerPhase);
+        spinnerTimer = setInterval(() => {
+          spinnerPhase = (spinnerPhase + 2) % spinnerRingCoords.length;
+          drawPixelSpinner(spinnerPhase);
+        }, 70);
+      }
 
-async function recordPlay(gameId) {
-  if (!gameId) return;
-  playCounts[gameId] = (Number(playCounts[gameId]) || 0) + 1;
-  playCounts = normalizePlays(playCounts);
-  if (currentUser) {
-    try { await set(ref(db, `starplay/users/${currentUser.key}/plays`), playCounts); } catch (_) {}
-  } else {
-    saveGuestPlays(playCounts);
-  }
-  render();
-}
+      function stopSpinnerAtFull() {
+        if (spinnerTimer) {
+          clearInterval(spinnerTimer);
+          spinnerTimer = null;
+        }
+        drawPixelSpinner(spinnerPhase);
+      }
 
-function setSelectedGame(gameId) {
-  activeGameId = gameId || null;
-  document.querySelectorAll('.game-item').forEach(el => {
-    el.classList.toggle('selected', Boolean(activeGameId) && el.dataset.gameId === activeGameId);
-  });
-}
+      function updateStatusForProgress(pct) {
+        let currentMsg = loadingSteps[0].text;
+        for (let i = 0; i < loadingSteps.length; i++) {
+          if (pct >= loadingSteps[i].min) {
+            currentMsg = loadingSteps[i].text;
+          }
+        }
+        statusText.textContent = currentMsg;
+      }
 
-function renderCover(g) {
-  if (g.img) return `<img class="cover-img" src="${g.img}" alt="Ícone de ${g.name}" onerror="this.remove()">`;
-  return '';
-}
+      function setProgress(value) {
+        const clamped = Math.max(0, Math.min(100, Math.round(value)));
+        progressFill.style.width = `${clamped}%`;
+        progressLabel.textContent = `${clamped}%`;
+        progressBar.setAttribute("aria-valuenow", String(clamped));
+        updateStatusForProgress(clamped);
+      }
 
-function renderActions(g) {
-  if (g.ready) {
-    return `<button class="c-btn text-stroke-green" data-play="${g.id}">JOGAR</button><button class="c-btn c-btn--white" data-details="${g.id}">INFO</button>`;
-  }
-  return `<button class="c-btn c-btn--dark" data-play="${g.id}">JOGAR</button><button class="c-btn c-btn--dark" type="button" disabled>EM BREVE</button>`;
-}
+      function openGame() {
+        window.location.replace(NEXT_PAGE);
+      }
 
-function render() {
-  const q = $('#search').value.toLowerCase().trim();
-  const list = games.filter(g =>
-    (category === 'Todos' || g.category === category) &&
-    (g.name + ' ' + g.desc + ' ' + g.category + ' ' + g.mode).toLowerCase().includes(q)
-  );
+      function startLoadingSequence() {
+        if (loadStarted) return;
+        loadStarted = true;
 
-  if (activeGameId && !list.some(g => g.id === activeGameId)) {
-    activeGameId = null;
-  }
+        if (splashTimeout) {
+          clearTimeout(splashTimeout);
+          splashTimeout = null;
+        }
 
-  $('#gameGrid').innerHTML = list.map(g => {
-    const plays = Number(playCounts[g.id]) || 0;
-    const isSel = g.id === activeGameId;
-    return `<div class="game-item${isSel ? ' selected' : ''}" data-game-id="${g.id}">
-      <div class="cover art-${g.skin}">${renderCover(g)}<span class="tag ${g.tagClass || ''}">${g.tag}</span></div>
-      <div class="item-body">
-        <div class="item-title">${g.name}</div>
-        <div class="desc">${g.desc}</div>
-        <div class="meta"><span>${g.category}</span><span>● ${plays > 0 ? plays + 'x' : (g.ready ? 'PLAY' : 'SOON')}</span></div>
-        <div class="item-actions">${renderActions(g)}</div>
-      </div>
-    </div>`;
-  }).join('');
+        splashScreen.classList.add("hidden");
+        document.body.style.backgroundColor = "#1D181E";
+        loadingScreen.classList.remove("hidden");
+        setProgress(0);
+        startSpinner();
 
-  $('#empty').style.display = list.length ? 'none' : 'block';
-  $('#shownCount').textContent = String(list.length).padStart(2, '0') + ' JOGOS';
-}
+        const startTime = performance.now();
 
-function openGame(id) {
-  setSelectedGame(id);
-  selected = games.find(g => g.id === id);
-  if (!selected) return;
-  $('#modalTitle').textContent = selected.name;
-  $('#modalDesc').textContent = selected.desc;
-  $('#modalCategory').textContent = selected.category;
-  $('#modalMode').textContent = selected.mode;
-  $('#modalPlays').textContent = String(Number(playCounts[selected.id]) || 0);
-  $('#modal').classList.add('show');
-}
+        function tick(now) {
+          const elapsed = now - startTime;
+          const rawRatio = Math.min(1, elapsed / LOAD_DURATION);
 
-async function launchGame(game) {
-  if (!game) return;
-  setSelectedGame(game.id);
-  await recordPlay(game.id);
-  if (game.url) {
-    window.location.href = game.url;
-    return;
-  }
-  alert('"' + game.name + '" estará disponível em breve.');
-}
+          let easedProgress;
+          if (rawRatio < 0.72) {
+            easedProgress = (rawRatio / 0.72) * 75;
+          } else {
+            const restRatio = (rawRatio - 0.72) / 0.28;
+            easedProgress = 75 + restRatio * 25;
+          }
 
-$('#gameGrid').addEventListener('click', async e => {
-  const card = e.target.closest('.game-item');
-  if (card) setSelectedGame(card.dataset.gameId);
+          setProgress(easedProgress);
 
-  const play = e.target.closest('[data-play]');
-  if (play) {
-    const g = games.find(x => x.id === play.dataset.play);
-    await launchGame(g);
-    return;
-  }
-  const info = e.target.closest('[data-details]');
-  if (info) openGame(info.dataset.details);
-});
+          if (rawRatio < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            setProgress(100);
+            stopSpinnerAtFull();
+            if (!loadFinished) {
+              loadFinished = true;
+              window.dispatchEvent(new CustomEvent("minicraft:loaded"));
+            }
+          }
+        }
 
-$('#gameGrid').addEventListener('focusin', e => {
-  const card = e.target.closest('.game-item');
-  if (card) setSelectedGame(card.dataset.gameId);
-});
+        requestAnimationFrame(tick);
+      }
 
-document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.filter').forEach(x => x.classList.toggle('active', x === b));
-  category = b.dataset.category;
-  render();
-}));
+      // Ao completar o carregamento, abre o minicraft.html
+      window.addEventListener("minicraft:loaded", () => {
+        setTimeout(openGame, 400);
+      });
 
-$('#search').addEventListener('input', render);
-$('#closeModal').onclick = () => $('#modal').classList.remove('show');
-$('#launchGame').onclick = () => launchGame(selected);
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.remove('show'); });
+      splashScreen.addEventListener("click", startLoadingSequence);
 
-$('#accountBtn').addEventListener('click', () => openAuthModal('login'));
-$('#profileBtn').addEventListener('click', openProfileModal);
-$('#tabLogin').addEventListener('click', () => openAuthModal('login'));
-$('#tabRegister').addEventListener('click', () => openAuthModal('register'));
-$('#closeAuth1').addEventListener('click', () => $('#authModal').classList.remove('show'));
-$('#closeAuth2').addEventListener('click', () => $('#authModal').classList.remove('show'));
-$('#authModal').addEventListener('click', e => { if (e.target.id === 'authModal') $('#authModal').classList.remove('show'); });
-
-$('#avatarGrid').addEventListener('click', e => {
-  const opt = e.target.closest('.avatar-option');
-  if (!opt) return;
-  chosenAvatarUrl = opt.dataset.avaSrc;
-  document.querySelectorAll('.avatar-option').forEach(x => x.classList.toggle('selected', x === opt));
-  if (currentUser) {
-    currentUser.avatar = chosenAvatarUrl;
-    saveSessionCache(currentUser);
-    updateHeaderUI();
-  }
-});
-$('#saveAvatarBtn').addEventListener('click', saveSelectedAvatar);
-$('#closeAvatarModal').addEventListener('click', () => $('#avatarModal').classList.remove('show'));
-$('#openChangeAvatarBtn').addEventListener('click', () => {
-  $('#profileModal').classList.remove('show');
-  openAvatarModal();
-});
-$('#closeProfileModal').addEventListener('click', () => $('#profileModal').classList.remove('show'));
-
-$('#targetUserSelect').addEventListener('change', async () => {
-  const uid = $('#targetUserSelect').value;
-  const u = await readUserFromDb(uid);
-  if (u) {
-    $('#targetTagInput').value = u.tag || 'MEMBRO';
-    $('#targetImgUrl').value = u.avatar || '';
-    uploadedAdminDataUrl = '';
-  }
-});
-
-$('#targetImgFile').addEventListener('change', e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    uploadedAdminDataUrl = String(reader.result || '');
-    $('#targetImgUrl').value = uploadedAdminDataUrl;
-  };
-  reader.readAsDataURL(file);
-});
-
-$('#applyAdminChangesBtn').addEventListener('click', async () => {
-  if (!currentUser || !canManageUsers(currentUser)) return;
-  const uid = $('#targetUserSelect').value;
-  const newTag = ($('#targetTagInput').value || 'MEMBRO').trim().toUpperCase();
-  const newAva = (uploadedAdminDataUrl || $('#targetImgUrl').value || '').trim();
-  const targetData = await readUserFromDb(uid);
-  if (!targetData) {
-    $('#adminMsg').textContent = 'Usuário não encontrado.';
-    $('#adminMsg').className = 'auth-msg err';
-    return;
-  }
-  const updated = {
-    ...targetData,
-    tag: newTag,
-    avatar: newAva || targetData.avatar || AVATARS[0].src
-  };
-  await writeUserToDb(uid, updated);
-  if (currentUser.key === uid) {
-    currentUser.tag = updated.tag;
-    currentUser.avatar = updated.avatar;
-    saveSessionCache(currentUser);
-    updateHeaderUI();
-    $('#modalProfileAva').src = currentUser.avatar;
-    applyBadgeStyle($('#modalProfileTag'), currentUser.tag);
-  }
-  $('#adminMsg').textContent = `Atualizado: ${updated.username} [${updated.tag}]`;
-  $('#adminMsg').className = 'auth-msg ok';
-});
-
-$('#loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  await loginAccount($('#loginUser').value, $('#loginPass').value, false);
-});
-
-$('#registerForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  await registerAccount($('#regUser').value, $('#regPass').value, $('#regConfirm').value);
-});
-
-$('#logoutBtn').addEventListener('click', () => {
-  sessionVersion += 1;
-  localStorage.removeItem(SESSION_KEY);
-  saveSessionCache(null);
-  currentUser = null;
-  playCounts = getGuestPlays();
-  updateHeaderUI();
-  render();
-});
-
-document.addEventListener('keydown', async e => {
-  const tagName = (document.activeElement?.tagName || '').toLowerCase();
-  const isTyping = tagName === 'input' || tagName === 'textarea' || tagName === 'select';
-
-  if (e.key === 'Escape') {
-    $('#modal').classList.remove('show');
-    $('#authModal').classList.remove('show');
-    $('#avatarModal').classList.remove('show');
-    $('#profileModal').classList.remove('show');
-  }
-  if (!isTyping && e.key.toLowerCase() === 'a' && !$('#modal').classList.contains('show') && !$('#authModal').classList.contains('show') && !$('#avatarModal').classList.contains('show') && !$('#profileModal').classList.contains('show')) {
-    const targetCard = activeGameId ? $(`.game-item[data-game-id="${activeGameId}"] [data-play]`) : null;
-    const first = targetCard || $('#gameGrid [data-play]');
-    if (first) {
-      const g = games.find(x => x.id === first.dataset.play);
-      if (g) setSelectedGame(g.id);
-      await launchGame(g);
-    }
-  }
-});
-
-playCounts = getGuestPlays();
-const cachedSession = readSessionCache();
-const savedKey = localStorage.getItem(SESSION_KEY);
-if (savedKey && cachedSession && cachedSession.key === savedKey) {
-  currentUser = {
-    key: cachedSession.key,
-    username: cachedSession.username || savedKey,
-    tag: savedKey === OWNER_ACCOUNT.key ? 'DONO' : (cachedSession.tag || 'MEMBRO'),
-    avatar: cachedSession.avatar || AVATARS[0].src
-  };
-}
-updateHeaderUI();
-render();
-
-(async function initSession() {
-  const startVersion = sessionVersion;
-  await ensureOwnerAccountExists();
-  if (!savedKey || startVersion !== sessionVersion) return;
-  try {
-    const rec = await readUserFromDb(savedKey);
-    if (rec && startVersion === sessionVersion && localStorage.getItem(SESSION_KEY) === savedKey) {
-      currentUser = {
-        key: savedKey,
-        username: rec.username || savedKey,
-        tag: savedKey === OWNER_ACCOUNT.key ? 'DONO' : (rec.tag || 'MEMBRO'),
-        avatar: rec.avatar || (currentUser?.avatar || AVATARS[0].src)
-      };
-      playCounts = normalizePlays(rec.plays);
-      saveSessionCache(currentUser);
-      updateHeaderUI();
-      render();
-    }
-  } catch (_) {}
-})();
-</script>
+      splashTimeout = setTimeout(() => {
+        startLoadingSequence();
+      }, SPLASH_DURATION);
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,14 @@
+<!-- Cole o atributo android:hasFragileUserData="true" na tag <application>
+     do android/app/src/main/AndroidManifest.xml do seu projeto Capacitor/APK.
+     É isso que faz o Android perguntar se quer manter os arquivos/dados
+     (mundos etc.) ao desinstalar o app. Veja APK-LEIA-ME.md. -->
+<application
+    android:hasFragileUserData="true"
+    android:label="Minicraft"
+    android:icon="@mipmap/ic_launcher"
+    android:roundIcon="@mipmap/ic_launcher_round"
+    android:allowBackup="true"
+    android:supportsRtl="true"
+    android:theme="@style/AppTheme">
+    <!-- ... suas activities continuam aqui, sem mexer ... -->
+</application>

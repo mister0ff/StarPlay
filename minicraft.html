@@ -36,6 +36,7 @@
     <button data-go="wardrobe">Vestiário</button>
     <button data-go="friends">Amigos</button>
     <button data-go="plugins">+ Plugins</button>
+    <button data-go="auth" id="accountbtn">Conta</button>
   </div>
 </div>
 
@@ -49,9 +50,10 @@
       <div class="row"><button id="slim">Braços</button><button class="red" id="noskin">Skin padrão</button></div>
     </div>
     <div id="wcapebox" style="display:none;flex-direction:column;gap:8px">
-      <button id="nocape">Nenhum</button>
+      <button id="nocape">Nenhuma capa</button>
       <div class="grid" id="capegrid" style="grid-template-columns:repeat(4,1fr)"></div>
-      <label class="btn" for="fcape">🧥 Carregar capa (.png)</label><input type="file" id="fcape" accept="image/png">
+      <small id="capestate">As capas vêm da sua conta no Firebase. Nenhuma capa fica fixa no jogo.</small>
+      <div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Código da capa" autocomplete="off"><button class="green" id="redeembtn" style="flex:0 0 120px">Resgatar</button></div>
     </div>
   </div>
 </div></div>
@@ -102,6 +104,7 @@
     <div class="card"><div>Plugins (.minipack)</div></div><div id="wemods"></div>
     <small>Blocos, itens e mobs de um plugin desligado somem do mundo (voltam se você ligar de novo).</small>
     <button class="green" id="wesave">Salvar</button>
+    <button class="red" id="wedel">Apagar mundo</button>
   </div>
 </div></div>
 
@@ -128,13 +131,39 @@
 </div></div>
 
 <div class="screen dim" id="friends"><div class="panel">
-  <div class="head"><button class="x" id="friendsx">‹</button><b>Amigos</b><span style="width:36px"></span></div>
+  <div class="head"><button class="x" id="friendsx">‹</button><b>Social</b><span style="width:36px"></span></div>
+  <div class="body socialbody">
+    <div class="socialcol">
+      <div class="card"><small>Conta</small><div id="accountstate">Sem conta conectada</div><button data-go="auth" id="socialaccount">Entrar / criar conta</button></div>
+      <div class="card"><small>Seu nick (só letras e números, até 10)</small><input type="text" id="nick" maxlength="10" pattern="[A-Za-z0-9]{3,10}" autocomplete="off">
+        <small>Seu código (mande para o amigo)</small><div class="row"><div id="mycode" style="font-size:20px;user-select:text"></div><button id="copy">Copiar</button></div>
+        <small id="netstate"></small></div>
+      <div class="card"><small>Adicionar amigo pelo código</small>
+        <div class="row"><input type="text" id="fcode" maxlength="6" placeholder="Código do amigo" autocomplete="off"><button class="green" id="addf" style="flex:0 0 120px">Solicitar</button></div>
+        <small>Logado no Firebase, isso manda uma solicitação de amizade de verdade.</small></div>
+      <div class="card"><small>Backup dos mundos (APK / aparelho)</small>
+        <div class="row"><button id="backupbtn">Exportar</button><button id="restorebtn">Importar</button></div>
+        <input type="file" id="restorefile" accept="application/json,.json" hidden>
+        <small id="backupstate">No APK, os mundos também são copiados para a pasta Minicraft quando o plugin de arquivos está ativo.</small></div>
+    </div>
+    <div class="socialcol">
+      <div class="card"><b>Solicitações recebidas</b><div id="friendrequests"><small>Nenhuma solicitação.</small></div></div>
+      <div class="card"><b>Solicitações enviadas</b><div id="friendsent"><small>Nenhuma solicitação enviada.</small></div></div>
+      <div class="card"><b>Amigos</b><div id="friendlist" class="body" style="padding:0;overflow:visible"></div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="screen dim" id="auth"><div class="panel authpanel">
+  <div class="head"><button class="x" data-go="title">‹</button><b>Conta</b><span style="width:36px"></span></div>
   <div class="body">
-    <div class="card"><small>Seu apelido</small><input type="text" id="nick" maxlength="16">
-      <small>Seu código (mande para o amigo)</small><div class="row"><div id="mycode" style="font-size:20px;user-select:text"></div><button id="copy">Copiar</button></div>
-      <small id="netstate"></small></div>
-    <div class="row"><input type="text" id="fcode" maxlength="6" placeholder="Código do amigo"><button class="green" id="addf" style="flex:0 0 110px">Adicionar</button></div>
-    <div id="friendlist" class="body" style="padding:0;overflow:visible"></div>
+    <div class="row" style="flex:none;gap:4px"><button id="authtablogin" class="sel" style="flex:1">Entrar</button><button id="authtabregister" style="flex:1">Criar conta</button></div>
+    <div class="card" id="authnickbox" style="display:none"><small>Nick (só letras e números, 3 a 10 caracteres, sem emoji)</small><input type="text" id="authnick" maxlength="10" pattern="[A-Za-z0-9]{3,10}" placeholder="Ex.: xEDUHHx" autocomplete="username"></div>
+    <div class="card"><small>E-mail</small><input type="text" id="authemail" placeholder="voce@email.com" autocomplete="email" inputmode="email"></div>
+    <div class="card"><small>Senha</small><input type="password" id="authpass" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></div>
+    <button class="green" id="authsubmit">Entrar</button>
+    <button id="authlogout" style="display:none">Sair da conta</button>
+    <small id="authstate">Conta serve para amigos, capas e códigos de resgate.</small>
   </div>
 </div></div>
 
@@ -174,6 +203,7 @@
 <div class="screen" id="death"><h1>Você morreu!</h1><button id="respawn">Renascer</button><button id="deathquit">Tela inicial</button></div>
 <div id="toast"></div>
 
+<script src="js/firebase-config.js"></script>
 <script src="js/engine.js?v=1797725686"></script>
 <script src="js/audio.js?v=1797725686"></script>
 <script src="js/worldgen.js?v=1797725686"></script>
@@ -184,5 +214,6 @@
 <script src="js/commands.js?v=1797725686"></script>
 <script src="js/font.js?v=1797725686"></script>
 <script src="js/main.js?v=1797725686"></script>
+<script src="js/online.js"></script>
 </body>
 </html>

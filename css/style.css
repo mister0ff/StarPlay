@@ -248,3 +248,32 @@ body.noglint .slot.ench::after{display:none}
 #slottip{text-align:left;line-height:1.25;max-width:min(300px,92vw);white-space:normal}
 #slottip .ptn{font-weight:bold}#slottip .ptn.pen{color:#5ff}#slottip .pte{color:#aaa}#slottip .ptg{color:#aaa;min-height:4px}#slottip .ptb{color:#55f}#slottip .ptd{color:#aaa;font-size:.9em}
 .slot.grp{outline:2px dashed #fc0;outline-offset:-4px}.gback{grid-column:1/-1;padding:6px;font-size:14px}
+
+/* ---- ajustes 2026-12-19: botões maiores, social largo, nick fixo, card sem estourar ---- */
+/* nick do player: tamanho FIXO, não muda com distância nem com escala da HUD */
+#tags div{font-size:14px!important;line-height:1.25!important;padding:2px 7px!important;zoom:1!important;transform-origin:50% 100%}
+#title .menu{width:min(440px,92vw);gap:12px}
+#title .menu button{min-height:62px;font-size:22px;padding:14px 16px}
+@media (orientation:landscape){#title .menu{width:min(460px,46vw)}#title .menu button{min-height:60px}}
+/* mundos: só Editar no card, nada sai da tela */
+.worlds{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.world{min-width:0;overflow:hidden}
+.world .meta{min-width:0}
+.world .meta>div:first-child{flex:1;min-width:0}
+.world .meta>div:first-child>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world .meta .edit{flex:0 0 auto;min-width:92px;min-height:42px;padding:8px 12px;font-size:15px}
+.world>.green{min-height:48px;font-size:17px}
+#newworld{min-height:54px;font-size:17px}
+/* social / amigos bem mais largo */
+#friends{padding:0}
+#friends .panel{width:100%;height:100%}
+.socialbody{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+.socialcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+@media (orientation:landscape){.socialbody{grid-template-columns:minmax(300px,420px) 1fr}}
+.frow{min-width:0}.frow>div{min-width:0}.fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reqrow{display:flex;gap:8px;align-items:center;background:#3b3c3d;border:2px solid #1e1e1f;padding:8px;margin-top:6px}
+.reqrow .who{flex:1;min-width:0}.reqrow button{flex:0 0 auto;min-height:40px;padding:6px 12px}
+.authpanel{width:min(520px,100%)}
+input[type=password],input[type=email]{font:inherit;width:100%;padding:10px;background:#313233;color:#fff;border:2px solid #1e1e1f;user-select:text;-webkit-user-select:text}
+#capegrid button{position:relative}
+#capegrid .capename{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:11px;padding:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

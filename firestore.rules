@@ -1,0 +1,92 @@
+rules_version = '2';
+// Minicraft — cole em: Console do Firebase > Firestore Database > Regras > Publicar
+// Admin = documento admins/{uid} criado por você no console. Ninguém vira admin pelo jogo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function validNick(n) { return n is string && n.matches('^[A-Za-z0-9]{3,10}$'); }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false; // só pelo console do Firebase
+    }
+
+    // nick único: usernames/{nickMinusculo} = { uid, nick }
+    match /usernames/{nickLower} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && validNick(request.resource.data.nick)
+                    && nickLower == request.resource.data.nick.lower();
+      allow update, delete: if isAdmin();
+    }
+
+    match /users/{uid} {
+      // leitura logada: precisa para achar amigo pelo código e ver nick/capa
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid && validNick(request.resource.data.nick);
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+                    && validNick(request.resource.data.nick));
+      allow delete: if isAdmin();
+
+      // capas que a conta tem: users/{uid}/capes/{capeId}
+      // Jogador só cria via redeem (código válido, uso incrementado na mesma transação).
+      match /capes/{capeId} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if isAdmin() || (
+          signedIn() && request.auth.uid == uid
+          && request.resource.data.code is string
+          && get(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.capeId == capeId
+          && getAfter(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)/redeemedBy/$(uid)).data.uid == uid
+          && getAfter(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.uses
+             == get(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.uses + 1
+          && getAfter(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.uses
+             <= get(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.maxUses
+        );
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // catálogo: capes/{id} = { nome, id, textura: "textures/capes/xxx.png", ativo }
+    match /capes/{capeId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // redeemCodes/{CODIGO} = { capeId, uses, maxUses, active, expiresAt? }
+    match /redeemCodes/{code} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      // jogador só pode incrementar "uses" de 1 em 1, sem passar do máximo
+      allow update: if isAdmin() || (
+        signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+        && request.resource.data.uses == resource.data.uses + 1
+        && request.resource.data.uses <= resource.data.maxUses
+        && resource.data.active == true
+      );
+      match /redeemedBy/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if signedIn() && request.auth.uid == uid
+                      && get(/databases/$(database)/documents/redeemCodes/$(code)).data.active == true;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // friendRequests/{fromUid_toUid}
+    match /friendRequests/{id} {
+      allow read: if signedIn() && (resource.data.fromUid == request.auth.uid
+                                   || resource.data.toUid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.fromUid == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && validNick(request.resource.data.fromNick);
+      // quem recebeu aceita/recusa; quem enviou pode cancelar (delete)
+      allow update: if signedIn() && resource.data.toUid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    && request.resource.data.status in ['accepted', 'declined'];
+      allow delete: if isAdmin() || (signedIn() && resource.data.fromUid == request.auth.uid);
+    }
+  }
+}

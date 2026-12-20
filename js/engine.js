@@ -4,7 +4,8 @@ const store={get(k,d){try{const v=localStorage.getItem('cubo.'+k);return v?JSON.
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3200)}
 const rand6=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...crypto.getRandomValues(new Uint8Array(6))].map(b=>A[b%32]).join('')};
 
-const profile=Object.assign({code:rand6(),nick:'Jogador',skin:null,cape:null,slim:false,friends:[]},store.get('profile',{}));
+const cleanNick=v=>String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
+const profile=Object.assign({code:rand6(),nick:'Jogador',skin:null,cape:null,capeId:null,uid:null,slim:false,friends:[]},store.get('profile',{}));profile.nick=cleanNick(profile.nick)||'Jogador';if(!profile.capeId)profile.cape=null; /* nenhuma capa fixa no jogo: só capa do Firebase (capeId) */
 const saveProfile=()=>{if(!store.set('profile',profile))toast('Sem espaço para salvar')};saveProfile();
 const DEF={gon:true,gsp:1,gstr:.8,bob:true,clouds:true,particles:true,ao:true,eagle:false,full:true,chat:true,skins:true,res:1,sens:1,fov:75,dist:4,bright:0.1,vol:0.5,invert:false,autojump:true,time:'ciclo',info:true,fps:false,move:'joystick',scale:{},touch:'auto',tmode:'toque',bsize:1,bopac:0.8,hud:1,lefty:false,
  keys:{drop:'KeyQ',forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sneak:'ShiftLeft',sprint:'ControlLeft',inventory:'KeyE',camera:'KeyV',chat:'KeyT',fly:'KeyH',offhand:'KeyF',offuse:'KeyX',voice:'KeyG'},layout:{}};
@@ -972,18 +973,18 @@ function setCreateDef(){const sv=!!$('#wmode').value;$('#o_cheats').classList.to
 const MAXW=5;
 function renderWorlds(){const l=$('#worldlist');l.textContent='';let free=-1,count=0;
  for(let s=0;s<MAXW;s++){const w=store.get('world'+s);if(!w){if(free<0)free=s;continue}count++;
-  const c=document.createElement('div');c.className='world';c.innerHTML='<div class="thumb"><span class="badge">Criativo</span></div><div class="meta"><div><div></div><small></small></div><button class="edit" title="Editar mundo">✎</button><button class="red">Apagar</button></div><button class="green">Jogar</button>';
+  const c=document.createElement('div');c.className='world';c.innerHTML='<div class="thumb"><span class="badge">Criativo</span></div><div class="meta"><div><div></div><small></small></div><button class="edit" title="Editar mundo">✎ Editar</button></div><button class="green">Jogar</button>';
   const th=store.get('thumb'+s);if(typeof th==='string'&&th.startsWith('data:image/jpeg'))c.firstChild.style.backgroundImage=`url(${th})`;
   c.querySelector('.meta div div').textContent=w.name;c.querySelector('.badge').textContent=w.survival?'Sobrevivência':'Criativo';c.querySelector('small').textContent=w.date?new Date(w.date).toLocaleDateString('pt-BR'):'';
-  const del=c.querySelector('.red');c.querySelector('.green').onclick=c.firstChild.onclick=()=>openWorld(s);c.querySelector('.edit').onclick=()=>editWorld(s);
-  del.onclick=()=>{if(del.dataset.sure){try{localStorage.removeItem('cubo.world'+s);localStorage.removeItem('cubo.thumb'+s)}catch{}renderWorlds()}else{del.dataset.sure=1;del.textContent='Confirmar?'}};l.appendChild(c)}
+  c.querySelector('.green').onclick=c.firstChild.onclick=()=>openWorld(s);c.querySelector('.edit').onclick=()=>editWorld(s);l.appendChild(c)}
  const b=$('#newworld');b.disabled=free<0;b.textContent=free<0?`Limite de ${MAXW} mundos atingido`:`Criar novo mundo (${count}/${MAXW})`;
  b.onclick=()=>{$('#wname').value='Mundo '+(free+1);$('#wseed').value='';setCreateDef();try{Minipack.ready.then(()=>{createMods=modPicker($('#o_mods'),[])})}catch(er){createMods=()=>[]};go('create')};$('#docreate').onclick=()=>createWorld(free,$('#wname').value.trim()||'Mundo',$('#wtype').value==='1',!!$('#wmode').value,$('#wtype').value==='inf',$('#wseed').value,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#o_'+k).classList.contains('on')])),createMods())}
 let createMods=()=>[];
 $('#doimport').onclick=()=>toast('Importar: em breve');
 /* editar mundo (✎): nome e plugins */
-function editWorld(slot){const s=store.get('world'+slot);if(!s)return;Minipack.ready.then(()=>{$('#wename').value=s.name||'Mundo';const get=modPicker($('#wemods'),s.mods||[]);$('#wemode').value=s.survival?'1':'';const o0=s.o||{};for(const k of ['cheats','coords','days','cycle','mobs'])$('#we_'+k).classList.toggle('on',o0[k]!==undefined?!!o0[k]:k!=='cheats');$('#weinfo').textContent='Seed: '+(s.seed??s.ws??'?');
+let editSlot=-1;function editWorld(slot){editSlot=slot;const del=$('#wedel');if(del){delete del.dataset.sure;del.textContent='Apagar mundo'}const s=store.get('world'+slot);if(!s)return;Minipack.ready.then(()=>{$('#wename').value=s.name||'Mundo';const get=modPicker($('#wemods'),s.mods||[]);$('#wemode').value=s.survival?'1':'';const o0=s.o||{};for(const k of ['cheats','coords','days','cycle','mobs'])$('#we_'+k).classList.toggle('on',o0[k]!==undefined?!!o0[k]:k!=='cheats');$('#weinfo').textContent='Seed: '+(s.seed??s.ws??'?');
  $('#wesave').onclick=()=>{const w=store.get('world'+slot);if(!w)return go('worlds');w.name=$('#wename').value.trim().slice(0,20)||'Mundo';w.mods=get();w.survival=!!$('#wemode').value;w.o=Object.assign({},w.o,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#we_'+k).classList.contains('on')])));if(!store.set('world'+slot,w))toast('Sem espaço para salvar');renderWorlds();go('worlds')};go('wedit')})}
+{const del=$('#wedel');if(del)del.onclick=()=>{if(editSlot<0)return;if(del.dataset.sure){try{localStorage.removeItem('cubo.world'+editSlot);localStorage.removeItem('cubo.thumb'+editSlot)}catch{}delete del.dataset.sure;del.textContent='Apagar mundo';editSlot=-1;renderWorlds();go('worlds');toast('Mundo apagado')}else{del.dataset.sure=1;del.textContent='Confirmar apagar? Toque de novo'}}} 
 ['cheats','coords','days','cycle','mobs'].forEach(k=>$('#we_'+k).onclick=e=>e.currentTarget.classList.toggle('on'));
 let wantThumb=false;
 function takeThumb(){const t=document.createElement('canvas');t.width=256;t.height=144;const h=Math.min(cv.height,cv.width*9/16),w=h*16/9;
@@ -1012,17 +1013,17 @@ const Net={srv:0,room:null,lastHost:0,peer:null,state:'off',conns:new Map(),host
  codeOf:c=>c.peer.slice(PREFIX.length),
  nameOf(code){const f=profile.friends.find(f=>f.code===code);return f?f.name:code},
  async oneShot(code,msg,onReply){if(!await this.start())return;const c=this.peer.connect(PREFIX+code,{reliable:true});c.on('open',()=>c.send(msg));c.on('data',d=>{onReply&&onReply(d);c.close()});setTimeout(()=>c.close(),8000)},
- pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=String(d.name).slice(0,16)}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,4000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}})}renderFriends()},
+ pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=cleanNick(d.name)||f.name}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,4000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}})}renderFriends()},
  incoming(c){const code=this.codeOf(c);
   c.on('data',d=>{if(!d||typeof d!=='object')return;
    if(this.conns.get(code)===c)return this.fromGuest(code,d);
    if(d.t==='modsneed'&&c._modwait)return NetMods.send(c,d.u,world&&world.mods||[]);
    if(d.t==='modsok'&&c._modwait){const f=c._modwait;c._modwait=null;return f()}
    if(d.t==='ping')c.send({t:'pong',name:profile.nick,av:myAvatar(),world:world&&world.host&&world.open&&!world.server?world.name:null});
-   else if(d.t==='invite'){const n=String(d.name||code).slice(0,16);c.send({t:'ok'});Notif.invite(n,code);ask(`${n} convidou você para o mundo dele`,()=>this.join(code),null,'inv'+code)}
+   else if(d.t==='invite'){const n=cleanNick(d.name)||code;c.send({t:'ok'});Notif.invite(n,code);ask(`${n} convidou você para o mundo dele`,()=>this.join(code),null,'inv'+code)}
    else if(d.t==='join'){if(!world||!world.host||!world.open||world.server){c.send({t:'deny',why:'O dono não está com o mundo aberto'});return}
     const accept=()=>this.accept(code,c,d);if(this.invited.has(code)||profile.friends.some(f=>f.code===code))accept();
-    else ask(`${String(d.name).slice(0,16)} (${code}) quer entrar no seu mundo`,accept,()=>c.send({t:'deny',why:'Entrada recusada'}),'join'+code,18000)}});
+    else ask(`${cleanNick(d.name)||code} (${code}) quer entrar no seu mundo`,accept,()=>c.send({t:'deny',why:'Entrada recusada'}),'join'+code,18000)}});
   c.on('close',()=>{if(this.conns.get(code)===c)this.drop(code)})},
  accept(code,c,d){if(!world||!world.host||!c.open)return;
   if(world.mods&&world.mods.length&&!c._modsDone&&typeof NetMods!=='undefined'){c._modwait=()=>{c._modsDone=true;this.accept(code,c,d)};c.send(NetMods.offerMsg(world.mods));return}
@@ -1030,7 +1031,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,state:'off',conns:new Map(),host
   if(!old&&this.conns.size>=(world.server?ROOM_MAX-1:7)){c.send({t:'deny',why:'Mundo cheio',full:true});return}
   this.conns.set(code,c);if(old)old.close();
   const spawn=world.server?spawnGlobal():global_(spawnNear(me.pos));
-  const info={id:code,name:String(d.name||'Jogador').slice(0,16),skin:validPng(d.skin)?d.skin:null,cape:validPng(d.cape)?d.cape:null,slim:!!d.slim,pos:spawn};
+  const info={id:code,name:cleanNick(d.name)||'Jogador',skin:validPng(d.skin)?d.skin:null,cape:validPng(d.cape)?d.cape:null,slim:!!d.slim,pos:spawn};
   c.send({t:'welcome',name:world.name,time:world.time,days:world.days,server:world.server||0,sv:world.survival?1:0,wo:world.o||{},spawn,...(world.server?{chests:world.chests||{}}:{}),
    ...(world.inf?{inf:1,seed:world.seed,edits:flatEdits(),flow:[...world.flow].flatMap(([k,id])=>[...k.split(',').map(Number),id])}:{blocks:pack(world.blocks)}),
    players:[{id:profile.code,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim,pos:global_(me.pos)},...[...this.players.values()].map(p=>({...p.info,pos:p.goal}))]});
@@ -1136,7 +1137,7 @@ myMobsOf:p=>p.rows||[],
   else if(d.t==='add')this.addPlayer(d.p);else if(d.t==='remove')this.removePlayer(d.id);
   else if(d.t==='cmd')Cmd.recv(d);else if(d.t==='chat')this.showChat(String(d.m).slice(0,130));else if(d.t==='time'){world.time=+d.v||0;world.days=+d.days||0;world.weather=+d.w||0}},
  send(m){if(this.host&&this.host.open)this.host.send(m)},
- addPlayer(info){if(!info||typeof info.id!=='string'||info.id===profile.code||!Array.isArray(info.pos)||!info.pos.every(Number.isFinite))return;this.removePlayer(info.id);const tag=document.createElement('div');mcFmt(tag,String(info.name).slice(0,24));$('#tags').appendChild(tag);
+ addPlayer(info){if(!info||typeof info.id!=='string'||info.id===profile.code||!Array.isArray(info.pos)||!info.pos.every(Number.isFinite))return;this.removePlayer(info.id);const tag=document.createElement('div');tag.textContent=cleanNick(info.name)||'Jogador';$('#tags').appendChild(tag);
   const p={info,tag,look:makeLook(),pos:info.pos.slice(),goal:info.pos.slice(),yaw:0,pitch:0,phase:0,amp:0,crouch:0,swingT:9,swingO:9};const show=!(world&&world.server&&!cfg.skins);setLook(p.look,show?info.skin:null,show?info.cape:null,info.slim);this.players.set(info.id,p)},
  move(p,d){if(world&&world.server&&d.m!==undefined)this.setMobs(p,d.m);p.goal=d.p.slice();p.info.pos=p.goal;if(p.gyaw===undefined){p.yaw=+d.y||0;p.pitch=+d.x||0}p.gyaw=+d.y||0;p.gpitch=+d.x||0;p.sneak=!!d.c;p.dead=d.h===-1;p.item=ALL.includes(d.h)?d.h:0;p.flags=d.f|0;if(p.seq!==undefined&&d.s!==p.seq)p.swingT=0;p.seq=d.s;if(p.seqO!==undefined&&d.so!==p.seqO)p.swingO=0;p.seqO=d.so;p.item2=ALL.includes(d.oh)?d.oh:0},
  removePlayer(id){Voice.drop(id);const p=this.players.get(id);if(p){p.tag.remove();this.players.delete(id)}},
@@ -1211,7 +1212,7 @@ function renderFriends(){const l=$('#friendlist');if(!l)return;l.textContent='';
   j.onclick=()=>Net.join(f.code);i.onclick=()=>Net.invite(f.code);x.onclick=()=>{profile.friends=profile.friends.filter(a=>a!==f);saveProfile();renderFriends()};l.appendChild(c)}}
 $('#addf').onclick=()=>{const code=$('#fcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))return toast('O código tem 6 letras/números');if(code===profile.code)return toast('Esse é o seu código');
  if(!profile.friends.some(f=>f.code===code)){profile.friends.push({code,name:'Amigo'});saveProfile()}$('#fcode').value='';renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())};
-$('#nick').value=profile.nick;$('#nick').onchange=e=>{profile.nick=e.target.value.trim()||'Jogador';saveProfile()};
+$('#nick').value=profile.nick;$('#nick').addEventListener('input',e=>{e.target.value=cleanNick(e.target.value)});$('#nick').onchange=e=>{const n=cleanNick(e.target.value);if(n.length<3){e.target.value=profile.nick;return toast('Nick: só letras e números, de 3 a 10')}profile.nick=n;e.target.value=n;saveProfile();if(window.Online)Online.syncProfile()};
 $('#mycode').textContent=profile.code;$('#copy').onclick=()=>navigator.clipboard?.writeText(profile.code).then(()=>toast('Código copiado'),()=>toast(profile.code));
 
 /* ---------- telas ---------- */
@@ -1238,19 +1239,13 @@ function upload(input,kind){input.onchange=async()=>{const file=input.files[0];i
   if(kind==='skin'){if(!(img.width===64&&(img.height===64||img.height===32)))return toast('A skin precisa ser 64x64 ou 64x32');const c=normalizeSkin(img);profile.slim=img.height===64&&c.getContext('2d').getImageData(54,20,1,1).data[3]===0}
   else if(!(img.width===64&&img.height===32))return toast('A capa precisa ser 64x32');
   profile[kind]=url;saveProfile();await setLook(myLook,profile.skin,profile.cape,profile.slim);updateWardrobe();toast(kind==='skin'?'Skin aplicada':'Capa aplicada');if(kind==='cape')renderCapes()}}
-upload($('#fskin'),'skin');upload($('#fcape'),'cape');
+upload($('#fskin'),'skin');/* capa: só pelo Firebase (js/online.js), sem upload e sem capa fixa */
 const relook=()=>{saveProfile();setLook(myLook,profile.skin,profile.cape,profile.slim);updateWardrobe()};
-const CAPES=[['Vermelha','#a8141b','#e8c040','cross'],['Azul','#1b4fa8','#9fd6ff','bars'],['Verde','#2f7a2f','#b8e36b','diamond'],['Roxa','#6a2aa8','#e0a0ff','diamond'],['Dourada','#c9a227','#fff1a0','bars'],['Preta','#202024','#ff6a2a','cross'],['Rosa','#d86fa4','#ffe0ef','diamond'],['Ciano','#1aa3b8','#d8ffff','cross']],capeCache={};
-function capeData(i){if(capeCache[i])return capeCache[i];const [,bg,fg,ty]=CAPES[i],c=document.createElement('canvas');c.width=64;c.height=32;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,64,32);
- g.fillStyle='rgba(0,0,0,.28)';g.fillRect(1,1,10,1);g.fillRect(1,16,10,1);g.fillRect(1,1,1,16);g.fillRect(10,1,1,16);g.fillStyle=fg;
- if(ty==='cross'){g.fillRect(5,4,2,10);g.fillRect(3,7,6,2)}else if(ty==='bars'){g.fillRect(2,4,8,2);g.fillRect(2,8,8,2);g.fillRect(2,12,8,2)}else{for(let k=0;k<5;k++){g.fillRect(6-k,5+k,k*2+2,1);g.fillRect(6-k,13-k,k*2+2,1)}}
- return capeCache[i]=c.toDataURL('image/png')}
-function renderCapes(){const g=$('#capegrid');g.textContent='';$('#nocape').style.outline=profile.cape?'':'3px solid #5fd35f';
- CAPES.forEach((c,i)=>{const d=capeData(i),b=document.createElement('button');b.title=c[0];b.style.cssText='padding:4px;min-height:84px;display:flex;align-items:center;justify-content:center;background:#4a4b1c;'+(profile.cape===d?'outline:3px solid #5fd35f':'');
-  const cv=document.createElement('canvas');cv.width=10;cv.height=16;const x=cv.getContext('2d'),im=new Image();im.onload=()=>x.drawImage(im,1,1,10,16,0,0,10,16);im.src=d;cv.style.cssText='width:40px;height:64px;image-rendering:pixelated';b.appendChild(cv);b.onclick=()=>{profile.cape=d;relook();renderCapes()};g.appendChild(b)})}
+/* nenhuma capa fixa no jogo: renderCapes real vem de js/online.js (Firebase) */
+function renderCapes(){const g=$('#capegrid');if(g)g.textContent='';const st=$('#capestate');if(st)st.textContent='As capas vêm da sua conta no Firebase.'}
 function wTab(i){$('#wskinbox').style.display=i?'none':'flex';$('#wcapebox').style.display=i?'flex':'none';$('#wtskin').classList.toggle('sel',!i);$('#wtcape').classList.toggle('sel',!!i);if(i)renderCapes()}
 $('#wtskin').onclick=()=>wTab(0);$('#wtcape').onclick=()=>wTab(1);
-$('#nocape').onclick=()=>{profile.cape=null;relook();renderCapes()};$('#noskin').onclick=()=>{profile.skin=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
+$('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
 
 /* ícones em pixel 12x12 */
 function pix(rows){let d='';rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')d+=`M${x} ${y}h1v1h-1z`}));return `<svg viewBox="0 0 12 12"><path d="${d}"/></svg>`}
