@@ -1071,7 +1071,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
   this.conns.set(code,c);c._remap=buildRemap(d.ids);if(old)old.close();
   const spawn=world.server?spawnGlobal():global_(spawnNear(me.pos));
   const info={id:code,name:cleanNick(d.name)||'Jogador',skin:validPng(d.skin)?d.skin:null,cape:validPng(d.cape)?d.cape:null,slim:!!d.slim,pos:spawn};
-  c.send({t:'welcome',ids:ID,name:world.name,time:world.time,days:world.days,server:world.server||0,sv:world.survival?1:0,wo:world.o||{},spawn,...(world.server?{chests:world.chests||{}}:{}),
+  c.send({t:'welcome',ids:ID,wid:(world.slot??'s')+'-'+(world.seed||0)+'-'+world.name,name:world.name,time:world.time,days:world.days,server:world.server||0,sv:world.survival?1:0,wo:world.o||{},spawn,...(world.server?{chests:world.chests||{}}:{}),
    ...(world.inf?{inf:1,seed:world.seed,edits:flatEdits(),flow:[...world.flow].flatMap(([k,id])=>[...k.split(',').map(Number),id])}:{blocks:pack(world.blocks)}),
    players:[{id:profile.code,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim,pos:global_(me.pos)},...[...this.players.values()].map(p=>({...p.info,pos:p.goal}))]});
   this.broadcast({t:'add',p:info},code);this.addPlayer(info);this.players.get(code).remap=c._remap;this.players.get(code).seen=performance.now();chat(info.name+' entrou no mundo')},
@@ -1163,9 +1163,9 @@ myMobsOf:p=>p.rows||[],
   if(d.t==='deny'){toast(String(d.why));this.leave()}
   else if(d.t==='mods'){if(typeof NetMods!=='undefined'&&this.host)NetMods.offer(this.host,d);else{toast('Este mundo usa plugins');this.leave()}}
   else if(d.t==='modchunk'){if(typeof NetMods!=='undefined')NetMods.chunk(d)}
-  else if(d.t==='welcome'){this.joining=null;REMAP=buildRemap(d.ids);if(typeof NetMods!=='undefined')NetMods.done();this.clearPlayers();const n=d.server|0,same=n&&world&&world.server===n,gs=!n&&this.inCode?store.get('guest'+this.inCode,{}):{},at=same?global_(me.pos):(n&&savedG())||(Array.isArray(gs.pos)?gs.pos:null)||d.spawn;
+  else if(d.t==='welcome'){this.joining=null;REMAP=buildRemap(d.ids);if(typeof NetMods!=='undefined')NetMods.done();this.clearPlayers();const n=d.server|0,same=n&&world&&world.server===n,gs=!n&&this.inCode?store.get('guest'+this.inCode+'-'+(d.wid||''),{}):{},at=same?global_(me.pos):(n&&savedG())||(Array.isArray(gs.pos)?gs.pos:null)||d.spawn;
    if(same)saveWorld();const w=n?serverWorld(n,[],false,d.chests):{name:String(d.name).slice(0,30),host:false,blocks:d.inf?new Uint8Array(N):(()=>{const b=unpack(d.blocks);if(REMAP)for(let i=0;i<b.length;i++)b[i]=rmap(REMAP,b[i]);return b})(),...(d.inf?{inf:true,seed:d.seed|0,gen:mkGen(d.seed|0),ox:0,oz:0}:{})};
-   w.time=+d.time||0;w.days=+d.days||0;if(!n){w.survival=!!d.sv;w.o=Object.assign({},d.wo&&typeof d.wo==='object'?d.wo:{});w.guestCode=this.inCode;Object.assign(w,{inv:gs.inv,arm:gs.arm,off:gs.off,hp:gs.hp,food:gs.food,xp:gs.xp,yaw:gs.yaw,pitch:gs.pitch})}if(w.inf){const cv=a=>{if(!REMAP||!Array.isArray(a))return a;const o=a.slice();for(let i=3;i<o.length;i+=4)o[i]=rmap(REMAP,o[i]);return o};w.edits=loadEdits(cv(d.edits));w.flow=loadEdits(cv(d.flow))}
+   w.time=+d.time||0;w.days=+d.days||0;if(!n){w.survival=!!d.sv;w.o=Object.assign({},d.wo&&typeof d.wo==='object'?d.wo:{});w.guestCode=this.inCode+'-'+(d.wid||'');Object.assign(w,{inv:gs.inv,arm:gs.arm,off:gs.off,hp:gs.hp,food:gs.food,xp:gs.xp,yaw:gs.yaw,pitch:gs.pitch})}if(w.inf){const cv=a=>{if(!REMAP||!Array.isArray(a))return a;const o=a.slice();for(let i=3;i<o.length;i+=4)o[i]=rmap(REMAP,o[i]);return o};w.edits=loadEdits(cv(d.edits));w.flow=loadEdits(cv(d.flow))}
    enterWorld(w,at);(Array.isArray(d.players)?d.players:[]).slice(0,ROOM_MAX).forEach(p=>this.addPlayer(p));toast((same?'Conectado de novo: ':'Você entrou em ')+w.name)}
   else if(!world||world.host)return;
   else if(d.t==='vc'&&(d.v>=0&&d.v<=3)){const pl=this.players.get(String(d.f));if(pl)pl.vc=d.v}
@@ -1539,7 +1539,7 @@ function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
  if(world&&rawDt>.034&&last>0){const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'-'+Math.round(rawDt*1000)+'ms Render/GPU'));if(LAGLOG.length>6)LAGLOG.length=6}
  for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
- const dpr=Math.min(devicePixelRatio||1,1.25)*cfg.res*(fps<35?.85:1),cw=Math.round(VW()*dpr),ch=Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+ if(fps<32){frame._lowT=(frame._lowT||0)+dt;if(frame._lowT>2)frame._lowRes=true}else if(fps>50){frame._lowT=0;frame._lowRes=false}const dpr=Math.min(devicePixelRatio||1,1.25)*cfg.res*(frame._lowRes?.85:1),cw=Math.round(VW()*dpr),ch=Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
   gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1555,7 +1555,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))tickWorld(dt);if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
- if(lightDirty)timed('Luz',lightUpdate);timed('Chunks',flushUrgent);
+ if(lightDirty&&now-(frame._lt||0)>60){frame._lt=now;timed('Luz',lightUpdate)}timed('Chunks',flushUrgent);
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length)timed('Chunks',()=>MP.apply());loadTick();
  if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:4;for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
