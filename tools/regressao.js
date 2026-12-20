@@ -1,5 +1,5 @@
 // Trava contra bugs antigos voltarem: roda antes de entregar zip
-const fs=require('fs');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8');
+const fs=require('fs');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8'),on=fs.readFileSync('js/online.js','utf8'),ad=fs.readFileSync('admin.html','utf8'),ru=fs.readFileSync('firestore.rules','utf8'),ht=fs.readFileSync('minicraft.html','utf8');
 const checks=[
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
  ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
@@ -20,11 +20,23 @@ const checks=[
  ['icone de bloco em cache',e.includes('iconCache[id]=iconRaw(id)')],
  ['mascara de encantado em cache',e.includes('gmaskCache[id]=u')],
  ['emotes: 20 com basicos liberados',e.includes("['dancar','Dançar','💃',1]")&&e.includes("['sentar','Sentar','🪑',1]")&&e.includes("['headspin','Headspin','🤸',0]")],
- ['emotes: tecla B e painel',e.includes("e.code==='KeyB'")&&fs.readFileSync('minicraft.html','utf8').includes('id="emotegrid"')],
+ ['emotes: tecla B e painel',e.includes("e.code==='KeyB'")&&fs.readFileSync('minicraft.html','utf8').includes('id="emwheel"')],
  ['emotes: F7 nos assistentes',e.includes("F7:'Emotes")&&e.includes('%7+1')],
  ['emotes: sync multiplayer',e.includes('em:myEmote?emoteIdx(myEmote.id)+1:0')&&e.includes('p.emote=em')],
  ['emotes: vestiario no mundo volta pra pausa',e.includes("go(world?'pause':'title')")&&fs.readFileSync('minicraft.html','utf8').includes('id="wardemotegrid"')],
  ['emotes: para ao andar/pular/atacar',e.includes('held.jump||Math.hypot(me.vel[0]')&&e.includes('const swing=()=>{stopEmote();')],
+ ['emotes redeem: desbloqueio por conta+cache',e.includes('emoteUnlocked=e=>')&&e.includes("store.get('emotesCache'")&&e.includes('setOwnedEmotes')],
+ ['emotes redeem: listener users/emotes',on.includes("collection('emotes').onSnapshot")&&on.includes('setOwnedEmotes([...ownedEmotes], user.uid)')],
+ ['redeem capa OU emote (codigo antigo ok)',on.includes('capeId = d.capeId || null; emoteId = d.emoteId || null;')&&on.includes("collection('emotes').doc(emoteId)")],
+ ['redeem no vestiario emotes',ht.includes('id="emotereedeemcode"')&&on.includes("redeemFrom('emotereedeemcode', 'emotereedeembtn')")],
+ ['admin emotes: lista+dar/tirar+codigo emote',ad.includes('id="emotelist"')&&ad.includes("collection('emotes').doc(emoteId)")&&ad.includes('id="codetype"')&&ad.includes('emoteId?esc(emoteName(c.emoteId))')],
+ ['rules emotes via redeem',ru.includes('match /emotes/{emoteId}')&&ru.includes('data.emoteId == emoteId')],
+ ['emotes: poses fluidas do html (EMOTE_FN+suavizacao)',e.includes('const EMOTE_FN={')&&e.includes('1-Math.exp(-dt*16)')&&e.includes('ep.rootRZ')&&e.includes("key:'me'")],
+ ['emotes: headspin/deitar/flexao com raiz do html',e.includes('p.rootRZ=Math.PI; p.rootY=33.5')&&e.includes('p.rootRX=-Math.PI/2+0.04')&&e.includes('p.rootRX=1.22')],
+ ['roda emotes identica: 7 hexagonos+CHANGE EMOTES',ht.includes('id="emwheel"')&&ht.includes('CHANGE EMOTES')&&e.includes("b.className='hexslot p'+i")&&e.includes('<span class="no">⊘</span>')],
+ ['roda emotes: slots equipados na config',e.includes('cfg.emoteSlots=a;saveCfg()')&&e.includes("a=['dancar','acenar','pular','coracao','sentar',null,null]")],
+ ['roda emotes: CHANGE abre vestiario emotes',e.includes("$('#changeemotes').onclick=()=>{go('wardrobe');wTab(2)}")],
+ ['roda emotes: toque fora fecha',e.includes("if(e.target.id==='emotes')go(null)")],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);

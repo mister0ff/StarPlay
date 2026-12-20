@@ -12,7 +12,7 @@ const Online = (() => {
   const cfg = window.MINICRAFT_FIREBASE_CONFIG || {};
   const configured = !!(cfg.apiKey && !String(cfg.apiKey).includes('COLE_AQUI') && cfg.projectId && !String(cfg.projectId).includes('COLE_AQUI'));
   let auth = null, db = null, user = null, mode = 'login', authBack = 'title';
-  let catalog = new Map(), owned = new Set(), capesLoaded = false, unsubs = [];
+  let catalog = new Map(), owned = new Set(), capesLoaded = false, unsubs = [], ownedEmotes = new Set();
   const $id = id => document.getElementById(id);
   const validNick = n => /^[A-Za-z0-9]{3,10}$/.test(n || '');
   const capeName = c => c.nome || c.name || c.id;
@@ -41,7 +41,7 @@ const Online = (() => {
       await loadScript(base + 'firebase-firestore-compat.js');
       if (!firebase.apps.length) firebase.initializeApp(cfg);
       auth = firebase.auth(); db = firebase.firestore();
-      auth.onAuthStateChanged(async u => { user = u; profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); if (u) { await loadAccount(); startListeners(); } refreshAccountUI(); renderCapes(); renderRequests([], []); });
+      auth.onAuthStateChanged(async u => { user = u; profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); if (!u && typeof setOwnedEmotes === 'function') setOwnedEmotes([], null); if (u) { await loadAccount(); startListeners(); } refreshAccountUI(); renderCapes(); if (typeof renderWardEmotes === 'function') renderWardEmotes(); renderRequests([], []); });
     } catch (e) { console.error(e); setAuthState('Não consegui carregar o Firebase. Confira a internet e a config.'); }
   }
 
@@ -114,7 +114,7 @@ const Online = (() => {
   }
 
   /* ---------- capas (só do Firebase) ---------- */
-  function stopListeners() { unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; catalog = new Map(); owned = new Set(); capesLoaded = false; }
+  function stopListeners() { unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; catalog = new Map(); owned = new Set(); ownedEmotes = new Set(); capesLoaded = false; }
   function startListeners() {
     unsubs.push(db.collection('capes').onSnapshot(s => {
       catalog = new Map();
@@ -125,6 +125,10 @@ const Online = (() => {
       owned = new Set(); s.forEach(d => owned.add(d.id));
       if (profile.capeId && capesLoaded && !owned.has(profile.capeId)) { profile.cape = null; profile.capeId = null; saveProfile(); relook(); }
       renderCapes();
+    }, e => console.error(e)));
+    unsubs.push(db.collection('users').doc(user.uid).collection('emotes').onSnapshot(s => {
+      ownedEmotes = new Set(); s.forEach(d => ownedEmotes.add(d.id));
+      if (typeof setOwnedEmotes === 'function') setOwnedEmotes([...ownedEmotes], user.uid);
     }, e => console.error(e)));
     unsubs.push(db.collection('friendRequests').where('toUid', '==', user.uid).onSnapshot(s => { window._reqIn = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderRequests(); }, e => console.error(e)));
     unsubs.push(db.collection('friendRequests').where('fromUid', '==', user.uid).onSnapshot(s => {
@@ -174,15 +178,15 @@ const Online = (() => {
     }
   };
 
-  /* ---------- redeem ---------- */
-  async function redeem() {
-    const code = $id('redeemcode').value.trim().toUpperCase().replace(/\s+/g, '');
+  /* ---------- redeem (capa OU emote) ---------- */
+  async function redeemFrom(inputId, btnId) {
+    const code = $id(inputId).value.trim().toUpperCase().replace(/\s+/g, '');
     if (!configured) return toast('Firebase não configurado ainda');
     if (!user) { toast('Entre na conta para resgatar'); go('auth'); return; }
     if (!code) return toast('Digite o código');
-    const btn = $id('redeembtn'); btn.disabled = true;
+    const btn = $id(btnId); btn.disabled = true;
     try {
-      let capeId = null;
+      let capeId = null, emoteId = null;
       await db.runTransaction(async tx => {
         const codeRef = db.collection('redeemCodes').doc(code);
         const snap = await tx.get(codeRef);
@@ -193,23 +197,35 @@ const Online = (() => {
         if (exp && Date.now() > exp) throw new Error('Esse código expirou');
         const max = d.maxUses == null ? 1 : d.maxUses, uses = d.uses || 0;
         if (uses >= max) throw new Error('Esse código já foi usado');
-        capeId = d.capeId;
-        if (!capeId) throw new Error('Código sem capa (avisa o admin)');
-        const mineRef = db.collection('users').doc(user.uid).collection('capes').doc(capeId);
-        if ((await tx.get(mineRef)).exists) throw new Error('Você já tem essa capa');
+        capeId = d.capeId || null; emoteId = d.emoteId || null;
+        if (!capeId && !emoteId) throw new Error('Código sem capa nem emote (avisa o admin)');
+        if (emoteId && typeof EMOTES !== 'undefined' && !EMOTES.some(e => e[0] === emoteId)) throw new Error('Emote desse código não existe (avisa o admin)');
+        const mineRef = capeId
+          ? db.collection('users').doc(user.uid).collection('capes').doc(capeId)
+          : db.collection('users').doc(user.uid).collection('emotes').doc(emoteId);
+        if ((await tx.get(mineRef)).exists) throw new Error(capeId ? 'Você já tem essa capa' : 'Você já tem esse emote');
         const byRef = codeRef.collection('redeemedBy').doc(user.uid);
         if ((await tx.get(byRef)).exists) throw new Error('Você já resgatou esse código');
         tx.set(byRef, { uid: user.uid, nick: profile.nick, at: firebase.firestore.FieldValue.serverTimestamp() });
         tx.update(codeRef, { uses: uses + 1 });
-        tx.set(mineRef, { capeId, code, via: 'redeem', redeemedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        tx.set(mineRef, capeId
+          ? { capeId, code, via: 'redeem', redeemedAt: firebase.firestore.FieldValue.serverTimestamp() }
+          : { emoteId, code, via: 'redeem', redeemedAt: firebase.firestore.FieldValue.serverTimestamp() });
       });
-      $id('redeemcode').value = '';
-      const c = catalog.get(capeId);
-      toast('Capa resgatada' + (c ? ': ' + capeName(c) : '') + '!');
-      if (c) equipCape(c);
+      $id(inputId).value = '';
+      if (emoteId) {
+        const e = (typeof EMOTES !== 'undefined') ? EMOTES.find(x => x[0] === emoteId) : null;
+        toast('Emote resgatado' + (e ? ': ' + e[2] + ' ' + e[1] : '') + '!');
+        if (typeof renderWardEmotes === 'function') renderWardEmotes();
+      } else {
+        const c = catalog.get(capeId);
+        toast('Capa resgatada' + (c ? ': ' + capeName(c) : '') + '!');
+        if (c) equipCape(c);
+      }
     } catch (e) { toast(e.message || 'Erro ao resgatar'); }
     finally { btn.disabled = false; }
   }
+  const redeem = () => redeemFrom('redeemcode', 'redeembtn');
 
   /* ---------- solicitações de amizade ---------- */
   function reqRow(r, actions) {
@@ -312,6 +328,8 @@ const Online = (() => {
   for (const id of ['authemail', 'authpass', 'authnick']) $id(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
   $id('redeembtn').onclick = redeem;
   $id('redeemcode').addEventListener('keydown', e => { if (e.key === 'Enter') redeem(); });
+  if ($id('emotereedeembtn')) $id('emotereedeembtn').onclick = () => redeemFrom('emotereedeemcode', 'emotereedeembtn');
+  if ($id('emotereedeemcode')) $id('emotereedeemcode').addEventListener('keydown', e => { if (e.key === 'Enter') redeemFrom('emotereedeemcode', 'emotereedeembtn'); });
   $id('addf').onclick = addFriend;
   for (const id of ['accountbtn', 'socialaccount']) { const b = $id(id); if (b) b.onclick = () => { authBack = screen || 'title'; go('auth'); }; }
   const authBackBtn = document.querySelector('#auth .head .x'); if (authBackBtn) authBackBtn.onclick = () => { const dest = authBack || 'title'; authBack = 'title'; go(dest); }

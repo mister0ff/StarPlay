@@ -203,49 +203,154 @@ const EMOTES=[
  ['flexao','Flexão','💪',0],['rir','Rir','😂',0],['chorar','Chorar','😭',0],['zumbi','Zumbi','🧟',0],
  ['robo','Robô','🤖',0],['dab','Dab','😎',0],['headspin','Headspin','🤸',0],['vitoria','Vitória','🏆',0]];
 const emoteIdx=id=>EMOTES.findIndex(e=>e[0]===id);
-/* pose: aR/aL=[rx,rz] bracos, lR/lL rx pernas, head=[ry,rx], body rx tronco, y altura, spin giro, lie deitado */
-function emotePose(id,t){const S=Math.sin,C=Math.cos;
- switch(id){
-  case 'dancar':return{aR:[S(t*6)*1.2,-.4],aL:[-S(t*6)*1.2,.4],lR:S(t*6)*.5,lL:-S(t*6)*.5,head:[S(t*6)*.3,0],y:Math.abs(S(t*6))*.18};
-  case 'acenar':return{aR:[-2.7,-.5+S(t*10)*.45],aL:[.1,.08]};
-  case 'pular':return{y:Math.abs(S(t*5))*.55,aR:[-2.8,-.3],aL:[-2.8,.3],lR:.35,lL:-.35};
-  case 'girar':return{spin:t*7,aR:[-1.5,-.9],aL:[-1.5,.9]};
-  case 'aplaudir':return{aR:[-1.35,-.25+S(t*12)*.3],aL:[-1.35,.25-S(t*12)*.3]};
-  case 'coracao':return{aR:[-2.9,-.55+S(t*4)*.12],aL:[-2.9,.55-S(t*4)*.12],y:Math.abs(S(t*4))*.1,head:[0,-.15]};
-  case 'soco':return{aR:[-1.5+S(t*7)*.9,0],aL:[.5,.2],body:.15,head:[.3,0]};
-  case 'chute':return{lR:-1.4+Math.max(0,S(t*5))*1.2,aR:[.8,-.5],aL:[-.8,.5],body:-.15};
-  case 'correr':return{aR:[S(t*11)*1.3,0],aL:[-S(t*11)*1.3,0],lR:-S(t*11)*1.1,lL:S(t*11)*1.1,body:.22};
-  case 'agachar':return{y:-.42,lR:-1.9,lL:-1.9,body:.55,aR:[-.5,0],aL:[-.5,0]};
-  case 'sentar':return{y:-.48,lR:-1.5,lL:-1.5,aR:[.15,-.08],aL:[.15,.08]};
-  case 'deitar':return{lie:1,y:.28,aR:[.1,-.15],aL:[.1,.15]};
-  case 'flexao':return{lie:1,y:.28+Math.abs(S(t*4))*.22,aR:[-1.4,-.5],aL:[-1.4,.5]};
-  case 'rir':return{body:.35+S(t*9)*.12,head:[0,.45],aR:[-.9,-.4],aL:[-.9,.4],y:Math.abs(S(t*9))*.05};
-  case 'chorar':return{head:[0,.55],aR:[-2.5,-.35+S(t*8)*.15],aL:[-2.5,.35-S(t*8)*.15],body:.2};
-  case 'zumbi':return{aR:[-1.5+S(t*2)*.12,-.1],aL:[-1.5-S(t*2)*.12,.1],head:[S(t*1.7)*.25,.3],body:.18,lR:S(t*3)*.3,lL:-S(t*3)*.3};
-  case 'robo':{const q=Math.floor(t*3)%4;return{aR:[[-1.5,0,0,-3][q],0],aL:[[0,-1.5,-3,0][q],0],head:[(q%2?.6:-.6),0],body:0};}
-  case 'dab':return{head:[.7,.35],aR:[-2.9,-.8],aL:[.9,.7],body:.25};
-  case 'headspin':return{spin:t*9,lie:2,y:1.05,lR:-.7,lL:.7,aR:[-.4,-.9],aL:[-.4,.9]};
-  case 'vitoria':return{y:Math.abs(S(t*7))*.4,aR:[-3,-.35],aL:[-3,.35+S(t*14)*.25]};
- }return{}}
+/* emotes da conta (users/{uid}/emotes no Firebase, via js/online.js); basicos e[3]=1 sempre liberados.
+   Cache local por uid pra nao piscar bloqueado ao abrir; sem conta so os basicos. */
+let ownedEmotes=new Set();
+try{const c=store.get('emotesCache',null);if(c&&profile.uid&&c.uid===profile.uid&&Array.isArray(c.ids))ownedEmotes=new Set(c.ids)}catch(e){}
+const emoteUnlocked=e=>!!(e&&(e[3]||ownedEmotes.has(e[0])));
+function setOwnedEmotes(ids,uid){ownedEmotes=new Set(ids||[]);try{if(uid)store.set('emotesCache',{uid,ids:[...ownedEmotes]});else store.set('emotesCache',null)}catch(e){}
+ if(typeof renderWardEmotes==='function')renderWardEmotes();if(typeof renderEmotePanel==='function')renderEmotePanel()}
+/* poses portadas do html de emotes (mais animadas/fluidas): fn(t,p) escreve na pose alvo,
+   unidades do modelo (32 = altura do player), rotacoes iguais as do html.
+   Suavizacao: pose atual persegue o alvo com k=1-exp(-dt*16), igual ao html. */
+const EP0=()=>({rootX:0,rootY:0,rootZ:0,rootRX:0,rootRY:0,rootRZ:0,scaleY:1,
+ torsoRX:0,torsoRY:0,torsoRZ:0,headRX:0,headRY:0,headRZ:0,
+ armLRX:0,armLRY:0,armLRZ:.06,armRRX:0,armRRY:0,armRRZ:-.06,
+ legLRX:0,legLRZ:.02,legRRX:0,legRRZ:-.02});
+const EMOTE_FN={
+ dancar:(t,p)=>{var b=Math.sin(t*6);
+   p.rootY=Math.abs(Math.sin(t*6))*2.4; p.torsoRZ=Math.sin(t*3)*0.16; p.torsoRY=Math.sin(t*3)*0.35;
+   p.armLRZ=2.3+Math.sin(t*6)*0.7; p.armRRZ=-2.3+Math.sin(t*6+Math.PI)*0.7;
+   p.armLRX=Math.sin(t*3)*0.5; p.armRRX=-Math.sin(t*3)*0.5;
+   p.legLRX=Math.sin(t*6)*0.55; p.legRRX=-Math.sin(t*6)*0.55; p.headRZ=Math.sin(t*3)*0.22; p.headRY=Math.sin(t*1.5)*0.4;},
+ acenar:(t,p)=>{p.armRRZ=-2.95+Math.sin(t*10)*0.38; p.armRRX=-0.15;
+   p.armLRZ=0.15+Math.sin(t*2)*0.08; p.headRZ=-0.18; p.headRY=Math.sin(t*2)*0.15;
+   p.rootY=Math.abs(Math.sin(t*5))*0.7; p.torsoRZ=Math.sin(t*5)*0.04;},
+ pular:(t,p)=>{var air=Math.abs(Math.sin(t*4.2));
+   p.rootY=air*8; p.scaleY=1-(1-air)*0.10;
+   p.armLRZ=0.2+air*2.5; p.armRRZ=-0.2-air*2.5;
+   p.legLRX=air*0.5; p.legRRX=-air*0.5; p.headRX=-air*0.25;},
+ girar:(t,p)=>{p.rootRY=t*5.2; p.rootY=Math.abs(Math.sin(t*7))*1.6;
+   p.armLRZ=1.45; p.armRRZ=-1.45; p.headRX=-0.15;
+   p.legLRZ=0.18; p.legRRZ=-0.18;},
+ aplaudir:(t,p)=>{var cl=Math.sin(t*11);
+   p.armLRX=-1.35; p.armRRX=-1.35;
+   p.armLRZ=-0.62-cl*0.34; p.armRRZ=0.62+cl*0.34;
+   p.rootY=Math.abs(Math.sin(t*5.5))*1.1; p.headRZ=Math.sin(t*5.5)*0.12; p.torsoRX=0.12;},
+ coracao:(t,p)=>{p.armLRZ=2.72+Math.sin(t*4)*0.1; p.armRRZ=-2.72-Math.sin(t*4)*0.1;
+   p.armLRX=-0.25; p.armRRX=-0.25;
+   p.rootY=Math.abs(Math.sin(t*4))*1.8; p.headRZ=Math.sin(t*2)*0.16; p.torsoRZ=Math.sin(t*2)*0.07;},
+ soco:(t,p)=>{var a=Math.pow(Math.max(0,Math.sin(t*5)),0.6), b=Math.pow(Math.max(0,-Math.sin(t*5)),0.6);
+   p.armRRX=-0.4-a*1.25; p.armLRX=-0.4-b*1.25;
+   p.armRRZ=-0.25+a*0.2; p.armLRZ=0.25-b*0.2;
+   p.torsoRY=(a-b)*0.55; p.torsoRX=0.22; p.headRY=(a-b)*0.3;
+   p.legLRX=0.35; p.legRRX=-0.35; p.rootY=Math.abs(Math.sin(t*10))*0.5; p.rootZ=(a+b)*0.8;},
+ chute:(t,p)=>{var a=Math.pow(Math.max(0,Math.sin(t*3.4)),0.7), b=Math.pow(Math.max(0,-Math.sin(t*3.4)),0.7);
+   p.legRRX=-a*1.95; p.legLRX=-b*1.95;
+   p.torsoRX=-0.28*(a+b); p.torsoRY=(a-b)*0.4;
+   p.armLRX=a*0.9-b*0.4; p.armRRX=b*0.9-a*0.4;
+   p.armLRZ=0.7; p.armRRZ=-0.7; p.rootY=(a+b)*1.6;},
+ correr:(t,p)=>{var s=Math.sin(t*10);
+   p.legLRX=s*1.05; p.legRRX=-s*1.05;
+   p.armLRX=-s*1.0-0.3; p.armRRX=s*1.0-0.3;
+   p.armLRZ=0.25; p.armRRZ=-0.25;
+   p.torsoRX=0.38; p.headRX=-0.3; p.rootY=Math.abs(Math.cos(t*10))*1.7;},
+ agachar:(t,p)=>{var d=(Math.sin(t*7)*0.5+0.5);
+   p.rootY=-1.2-d*3.2; p.torsoRX=0.35+d*0.3; p.headRX=-0.35;
+   p.armLRX=0.55; p.armRRX=0.55; p.legLRX=0.25; p.legRRX=0.25;
+   },
+ sentar:(t,p)=>{p.rootY=-8.2; p.legLRX=-Math.PI/2+Math.sin(t*3)*0.13; p.legRRX=-Math.PI/2-Math.sin(t*3)*0.13;
+   p.legLRZ=0.14; p.legRRZ=-0.14;
+   p.armLRX=0.35; p.armRRX=0.35; p.armLRZ=0.32; p.armRRZ=-0.32;
+   p.torsoRX=0.08+Math.sin(t*1.6)*0.04; p.headRY=Math.sin(t*0.9)*0.55; p.headRZ=Math.sin(t*1.8)*0.1;},
+ deitar:(t,p)=>{p.rootRX=-Math.PI/2+0.04; p.rootY=2.6; p.rootZ=13; p.armLRZ=0.5; p.armRRZ=-0.5; p.armLRX=Math.sin(t*1.4)*0.08; p.armRRX=-Math.sin(t*1.4)*0.08;
+   p.legLRZ=0.1; p.legRRZ=-0.1; p.headRZ=0.22;
+   p.torsoRX=Math.sin(t*1.4)*0.03;},
+ flexao:(t,p)=>{var d=Math.sin(t*3.6)*0.5+0.5;
+   p.rootRX=1.22; p.rootZ=-13; p.rootY=3.4-d*2.6; p.armLRX=-1.22+d*0.55; p.armRRX=-1.22+d*0.55;
+   p.armLRZ=0.38; p.armRRZ=-0.38;
+   p.headRX=-0.5; p.legLRZ=0.06; p.legRRZ=-0.06;},
+ rir:(t,p)=>{p.torsoRX=0.55+Math.sin(t*13)*0.09; p.headRX=-0.35+Math.sin(t*13)*0.06;
+   p.armLRX=-0.75; p.armRRX=-0.75; p.armLRZ=-0.35; p.armRRZ=0.35;
+   p.rootY=Math.abs(Math.sin(t*6.5))*1.0; p.legLRX=0.18; p.legRRX=0.18;},
+ chorar:(t,p)=>{p.headRX=0.6; p.torsoRX=0.32+Math.sin(t*15)*0.03;
+   p.armLRX=-2.25+Math.sin(t*9)*0.16; p.armRRX=-2.25-Math.sin(t*9)*0.16;
+   p.armLRZ=-0.3; p.armRRZ=0.3; p.rootY=-0.8;},
+ zumbi:(t,p)=>{p.armLRX=-1.5+Math.sin(t*2.2)*0.12; p.armRRX=-1.5-Math.sin(t*2.2)*0.12;
+   p.armLRZ=0.22; p.armRRZ=-0.22;
+   p.torsoRX=0.26; p.torsoRZ=Math.sin(t*1.6)*0.1;
+   p.headRZ=0.38; p.headRY=Math.sin(t*0.8)*0.3;
+   p.rootX=Math.sin(t*1.6)*2.2; p.legLRX=Math.sin(t*3.2)*0.4; p.legRRX=-Math.sin(t*3.2)*0.4;
+   p.rootY=Math.abs(Math.sin(t*3.2))*0.6;},
+ robo:(t,p)=>{function q(v){ return Math.round(v*2)/2; }
+   var s=q(Math.sin(t*3.4)), s2=q(Math.cos(t*3.4));
+   p.armLRX=s*1.5; p.armRRX=-s*1.5;
+   p.armLRZ=0.3+Math.abs(s2)*1.2; p.armRRZ=-0.3-Math.abs(s)*1.2;
+   p.headRY=q(Math.sin(t*1.7))*0.7; p.torsoRY=q(Math.sin(t*3.4))*0.3;
+   p.legLRX=s2*0.4; p.legRRX=-s2*0.4; p.rootY=Math.abs(q(Math.sin(t*6.8)))*0.8;},
+ dab:(t,p)=>{var b=Math.abs(Math.sin(t*4.5));
+   p.armRRZ=-2.5; p.armRRX=-0.4;
+   p.armLRX=-1.9; p.armLRZ=-0.9;
+   p.headRX=0.55; p.headRZ=0.45; p.torsoRY=0.45; p.torsoRX=0.2;
+   p.rootY=b*1.6; p.legLRX=0.3; p.legRRX=-0.2;},
+ headspin:(t,p)=>{p.rootRZ=Math.PI; p.rootY=33.5; p.rootRY=t*6.5; p.legLRZ=0.75+Math.sin(t*6.5)*0.25; p.legRRZ=-0.75+Math.cos(t*6.5)*0.25;
+   p.legLRX=Math.sin(t*13)*0.5; p.legRRX=-Math.sin(t*13)*0.5;
+   p.armLRZ=0.9; p.armRRZ=-0.9; p.armLRX=2.6; p.armRRX=2.6;},
+ vitoria:(t,p)=>{var b=Math.abs(Math.sin(t*5));
+   p.armLRZ=2.55+Math.sin(t*10)*0.14; p.armRRZ=-2.55-Math.sin(t*10)*0.14;
+   p.rootY=b*3.2; p.headRX=-0.3; p.torsoRZ=Math.sin(t*5)*0.08;
+   p.legLRX=b*0.4; p.legRRX=-b*0.4;}};
+function emotePose(id,t){const p=EP0(),f=EMOTE_FN[id];if(f)f(t,p);return p}
+/* estado da pose suavizada por player (me/remoto/vestiario); sem emote e sem estado = custo zero.
+   Ao parar, a pose volta pro neutro suavizando e o estado e apagado. */
+const epState=new Map();
+function emoteSmooth(key,id,t){
+ if(!key)return id?emotePose(id,t):null;
+ let st=epState.get(key);
+ if(!id&&!st)return null;
+ const now=performance.now();
+ if(!st){st={pose:EP0(),last:now,id:null};epState.set(key,st)}
+ const dt=Math.min(.05,Math.max(0,(now-st.last)/1000));st.last=now;
+ if(id!==st.id&&(id==='girar'||id==='headspin'))st.pose.rootRY=0;
+ st.id=id;
+ const target=id?emotePose(id,t):EP0(),k=1-Math.exp(-dt*16);
+ for(const key2 in target){
+  if(key2==='rootRY'&&(id==='girar'||id==='headspin')){st.pose.rootRY=target.rootRY;continue}
+  if(key2==='rootRY'&&!id)continue;
+  st.pose[key2]+=(target[key2]-st.pose[key2])*k;
+ }
+ if(!id){st.pose.rootRY*=Math.exp(-dt*6);
+  if(Math.abs(st.pose.rootRY)<.02)st.pose.rootRY=Math.round(st.pose.rootRY/(Math.PI*2))*Math.PI*2;
+  let mx=0;for(const key2 in target)mx=Math.max(mx,Math.abs(st.pose[key2]-target[key2]));
+  if(mx<.01&&Math.abs(st.pose.rootRY-Math.round(st.pose.rootRY/(Math.PI*2))*Math.PI*2)<.01){epState.delete(key);return null}}
+ return st.pose}
 let myEmote=null,wardEmote=null,wardEmoteT0=0;
 function stopEmote(){myEmote=null}
 function playEmote(id){const e=EMOTES[emoteIdx(id)];if(!e)return;
- if(!e[3]){toast('🔒 '+e[1]+' bloqueado');return}
+ if(!emoteUnlocked(e)){toast('🔒 '+e[1]+' bloqueado — resgate um código no Vestiário > Emotes');return}
  if(myEmote&&myEmote.id===id){stopEmote();return}
  myEmote={id,t0:performance.now()};if(world&&!me.cam)me.cam=1;toast(e[2]+' '+e[1])}
-const myEmoteAn=()=>myEmote?{id:myEmote.id,t:(performance.now()-myEmote.t0)/1000}:null;
+const myEmoteAn=()=>({key:'me',id:myEmote?myEmote.id:null,t:myEmote?(performance.now()-myEmote.t0)/1000:0});
 
-function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(look.slim),ep=an.emote?emotePose(an.emote.id,an.emote.t):null,base0=chain(vp,T(pos[0],pos[1]+(ep?ep.y||0:0),pos[2]),RY(yaw+(ep?ep.spin||0:0)),ep&&ep.lie?RX(ep.lie===2?Math.PI:-1.45):RZ(an.die||0),S(1.8/32)),sa=an.swim||0,base=sa>.02?chain(base0,T(0,12,0),RX(sa*1.3),T(0,-12,0)):base0;
+function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(look.slim),ep=an.emote?emoteSmooth(an.emote.key,an.emote.id,an.emote.t):null,u=1.8/32,
+ base0=ep?chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),T(ep.rootX*u,ep.rootY*u,ep.rootZ*u),RY(ep.rootRY),RX(ep.rootRX),RZ(ep.rootRZ),S(u),new Float32Array([1,0,0,0,0,ep.scaleY,0,0,0,0,1,0,0,0,0,1]))
+        :chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),RZ(an.die||0),S(u)),
+ sa=an.swim||0,base=sa>.02?chain(base0,T(0,12,0),RX(sa*1.3),T(0,-12,0)):base0;
  const sw=Math.sin(phase)*amp,cr=an.crouch||0,hit=an.hit||0,head=an.head||0,tm=performance.now()/1000;
  const rz=Math.cos(tm*1.8)*.045+.05,ix=Math.sin(tm*1.34)*.045,hold=an.item?-.3:0;
- const upper=chain(base,T(0,12-cr,-4*cr),RX(.5*cr+(ep?ep.body||0:0)),T(0,-12,0)),legs=chain(base,T(0,0,-4*cr));
+ const upper=ep?chain(base,T(0,12-cr,-4*cr),RX(.5*cr+ep.torsoRX),RY(ep.torsoRY),RZ(ep.torsoRZ),T(0,-12,0))
+               :chain(base,T(0,12-cr,-4*cr),RX(.5*cr),T(0,-12,0)),legs=chain(base,T(0,0,-4*cr));
  gl.uniform3f(U.ov,1,sk,bk);gl.bindTexture(gl.TEXTURE_2D,look.tex);
  const p=(from,part,...rot)=>{gl.uniformMatrix4fv(U.m,false,chain(from,T(part.px,part.py,0),...rot));draw(part.mesh)};
  const neck=[0,12-cr+12*Math.cos(.5*cr),-4*cr+12*Math.sin(.5*cr)];
- gl.uniformMatrix4fv(U.m,false,chain(base,T(...neck),RY(head+(ep&&ep.head?ep.head[0]:0)),RX(pitch+(ep&&ep.head?ep.head[1]:0))));if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
- const zm=an.zom,rrot=ep&&ep.aR?[RY(0),RZ(ep.aR[1]),RX(ep.aR[0])]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)];
- const ho=an.hitO||0,lrot=ep&&ep.aL?[RY(0),RZ(ep.aL[1]),RX(ep.aL[0])]:[RY(-ho*.4),RZ(rz),RX(zm?-1.5-ix*.3:-sw-ix-ho*1.7)];
- p(upper,m.rarm,...rrot);p(upper,m.larm,...lrot);p(legs,m.rleg,RX(ep&&ep.lR!==undefined?ep.lR:-sw));p(legs,m.lleg,RX(ep&&ep.lL!==undefined?ep.lL:sw));
+ gl.uniformMatrix4fv(U.m,false,ep?chain(upper,T(0,24,0),RX(pitch+ep.headRX),RY(head+ep.headRY),RZ(ep.headRZ))
+                                  :chain(base,T(...neck),RY(head),RX(pitch)));
+ if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
+ const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)];
+ const ho=an.hitO||0,lrot=ep?[RX(ep.armLRX),RY(ep.armLRY),RZ(ep.armLRZ)]:[RY(-ho*.4),RZ(rz),RX(zm?-1.5-ix*.3:-sw-ix-ho*1.7)];
+ p(upper,m.rarm,...rrot);p(upper,m.larm,...lrot);
+ if(ep){p(legs,m.rleg,RX(ep.legRRX),RZ(ep.legRRZ));p(legs,m.lleg,RX(ep.legLRX),RZ(ep.legLRZ))}
+ else{p(legs,m.rleg,RX(-sw));p(legs,m.lleg,RX(sw))}
  if(look.cape){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2.3),RX(.12+amp*.6),RY(Math.PI)));draw(m.cape)}
  if(an.item){const it=itemMesh(an.item),blk=!isSpr(an.item),VMt=VM[blk?'tpBlock':'tpSprite'];gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
   gl.uniformMatrix4fv(U.m,false,chain(upper,T(m.rarm.px,m.rarm.py,0),...rrot,T(VMt.px,VMt.py,VMt.pz),vmMat(VMt,Math.PI/180)));draw(it.m)}
@@ -1229,7 +1334,7 @@ myMobsOf:p=>p.rows||[],
  addPlayer(info){if(!info||typeof info.id!=='string'||info.id===profile.code||!Array.isArray(info.pos)||!info.pos.every(Number.isFinite))return;this.removePlayer(info.id);const tag=document.createElement('div');tag.textContent=cleanNick(info.name)||'Jogador';$('#tags').appendChild(tag);
   const p={info,tag,look:makeLook(),pos:info.pos.slice(),goal:info.pos.slice(),yaw:0,pitch:0,phase:0,amp:0,crouch:0,swingT:9,swingO:9};const show=!(world&&world.server&&!cfg.skins);setLook(p.look,show?info.skin:null,show?info.cape:null,info.slim);this.players.set(info.id,p)},
  move(p,d){if(world&&world.server&&d.m!==undefined)this.setMobs(p,d.m);p.goal=d.p.slice();p.info.pos=p.goal;if(p.gyaw===undefined){p.yaw=+d.y||0;p.pitch=+d.x||0}p.gyaw=+d.y||0;p.gpitch=+d.x||0;p.sneak=!!d.c;p.dead=d.h===-1;p.item=ALL.includes(rmap(REMAP,d.h))?rmap(REMAP,d.h):0;p.flags=d.f|0;if(p.seq!==undefined&&d.s!==p.seq)p.swingT=0;p.seq=d.s;if(p.seqO!==undefined&&d.so!==p.seqO)p.swingO=0;p.seqO=d.so;p.item2=ALL.includes(rmap(REMAP,d.oh))?rmap(REMAP,d.oh):0;const em=d.em|0;if(em!==(p.emote||0)){p.emote=em;p.emoteT0=performance.now()}},
- removePlayer(id){Voice.drop(id);const p=this.players.get(id);if(p){p.tag.remove();this.players.delete(id)}},
+ removePlayer(id){Voice.drop(id);epState.delete('r'+id);const p=this.players.get(id);if(p){p.tag.remove();this.players.delete(id)}},
  clearPlayers(){[...this.players.keys()].forEach(k=>this.removePlayer(k))},
  leave(){this.joining=null;this.inCode=null;if(typeof NetMods!=='undefined')NetMods.cancel();this.srv++;this.noPeer=null;const h=this.host;this.host=null;if(h)h.close();const cs=[...this.conns.values()];this.conns.clear();cs.forEach(c=>c.close());if(this.room){this.room.destroy();this.room=null}this.clearPlayers();this.invited.clear()},
  async invite(code){if(!world||!world.host||world.server){toast('Abra um mundo seu para convidar');return}world.open=true;this.invited.add(code);let ok=false;
@@ -1338,9 +1443,31 @@ const relook=()=>{saveProfile();setLook(myLook,profile.skin,profile.cape,profile
 /* nenhuma capa fixa no jogo: renderCapes real vem de js/online.js (Firebase) */
 function renderCapes(){const g=$('#capegrid');if(g)g.textContent='';const st=$('#capestate');if(st)st.textContent='As capas vêm da sua conta no Firebase.'}
 function wTab(i){$('#wskinbox').style.display=i===0?'flex':'none';$('#wcapebox').style.display=i===1?'flex':'none';$('#wemotebox').style.display=i===2?'flex':'none';$('#wtskin').classList.toggle('sel',i===0);$('#wtcape').classList.toggle('sel',i===1);$('#wtemote').classList.toggle('sel',i===2);if(i===1)renderCapes();if(i===2)renderWardEmotes()}
-function emoteBtn(e,fn){const b=document.createElement('button');b.className='emoteslot'+(e[3]?'':' locked');b.innerHTML='<span class="emicon">'+e[2]+'</span><small>'+e[1]+(e[3]?'':' 🔒')+'</small>';b.onclick=()=>fn(e);return b}
-function renderEmotePanel(){const g=$('#emotegrid');if(!g)return;g.textContent='';for(const e of EMOTES)g.appendChild(emoteBtn(e,ev=>{if(!ev[3])return toast('🔒 '+ev[1]+' bloqueado');go(null);playEmote(ev[0])}))}
-function renderWardEmotes(){const g=$('#wardemotegrid');if(!g)return;g.textContent='';for(const e of EMOTES)g.appendChild(emoteBtn(e,ev=>{if(!ev[3])return toast('🔒 '+ev[1]+' bloqueado');wardEmote=ev[0];wardEmoteT0=performance.now();if(world)playEmote(ev[0]);toast(ev[2]+' '+ev[1])}))}
+function emoteBtn(e,fn){const un=emoteUnlocked(e),b=document.createElement('button');b.className='emoteslot'+(un?'':' locked');b.innerHTML='<span class="emicon">'+e[2]+'</span><small>'+e[1]+(un?'':' 🔒')+'</small>';b.onclick=()=>fn(e);return b}
+/* 7 slots equipados da roda (config local); padrao = basicos liberados + 2 vazios */
+function emoteSlots(){let a=Array.isArray(cfg.emoteSlots)?cfg.emoteSlots.slice(0,7):[];
+ while(a.length<7)a.push(null);
+ a=a.map(id=>{const e=EMOTES[emoteIdx(id)];return e&&emoteUnlocked(e)?id:null});
+ if(!a.some(Boolean))a=['dancar','acenar','pular','coracao','sentar',null,null];
+ cfg.emoteSlots=a;return a}
+function renderEmotePanel(){const g=$('#emwheel');if(!g)return;g.textContent='';
+ emoteSlots().forEach((id,i)=>{const e=id?EMOTES[emoteIdx(id)]:null,b=document.createElement('button');
+  b.className='hexslot p'+i;b.title=e?e[1]:'Slot vazio';
+  b.innerHTML='<span class="hexin">'+(e?'<span class="emicon">'+e[2]+'</span><small>'+e[1]+'</small>':'<span class="no">⊘</span>')+'</span>';
+  b.onclick=ev=>{ev.stopPropagation();if(!e)return toast('Slot vazio — equipa em CHANGE EMOTES');go(null);playEmote(e[0])};
+  g.appendChild(b)})}
+$('#emotes').onclick=e=>{if(e.target.id==='emotes')go(null)};
+$('#changeemotes').onclick=()=>{go('wardrobe');wTab(2)};
+function renderWardEmotes(){const g=$('#wardemotegrid');if(!g)return;g.textContent='';const slots=emoteSlots();
+ for(const e of EMOTES){const b=emoteBtn(e,ev=>{if(!emoteUnlocked(ev))return toast('🔒 '+ev[1]+' bloqueado — resgate um código aqui embaixo');
+   wardEmote=ev[0];wardEmoteT0=performance.now();if(world)playEmote(ev[0]);
+   const a=emoteSlots(),at=a.indexOf(ev[0]);
+   if(at>=0){a[at]=null;toast(ev[2]+' '+ev[1]+' saiu do slot '+(at+1))}
+   else{const empty=a.indexOf(null);if(empty<0)return toast('Roda cheia (7) — toca num equipado pra tirar');a[empty]=ev[0];toast(ev[2]+' '+ev[1]+' no slot '+(empty+1)+' da roda')}
+   cfg.emoteSlots=a;saveCfg();renderWardEmotes()});
+  const at=slots.indexOf(e[0]);if(at>=0){const n=document.createElement('span');n.className='slotn';n.textContent=at+1;b.appendChild(n)}
+  g.appendChild(b)}
+ const st=$('#emotestate');if(st)st.textContent='Toca num emote liberado pra equipar na roda de 7 (B) e ver no boneco; toca de novo pra tirar. Os 🔒 liberam com código aqui embaixo.'}
 $('#wtskin').onclick=()=>wTab(0);$('#wtcape').onclick=()=>wTab(1);$('#wtemote').onclick=()=>wTab(2);$('#wardback').onclick=$('#wardx').onclick=()=>go(world?'pause':'title');
 $('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
 
@@ -1602,7 +1729,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   if(screen==='wardrobe'){if(land)w=.45;else{y=.5;h=.5}}else if(land){w=.5;h=.8}else{y=.34;h=.52}
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
   const z=screen==='wardrobe'?preZoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
-  drawPlayer(vp,myLook,[0,0,0],preYaw,0,now/180,0,1,0,{emote:wardEmote?{id:wardEmote,t:(now-wardEmoteT0)/1000}:null});return}
+  drawPlayer(vp,myLook,[0,0,0],preYaw,0,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});return}
  const dead=screen==='death';
  if(!screen)physics(dt);else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};physics(dt);Object.assign(held,keep)}
  if(myEmote&&(held.jump||Math.hypot(me.vel[0],me.vel[2])>.7||Math.hypot(joy.x,joy.y)>.35))stopEmote();me.swingT+=dt;me.swingO+=dt;me.crouch=held.sneak&&!me.fly?1:0;$('#joy').classList.toggle('sneaking',!!held.sneak);bodyTurn(me,me.yaw,Math.hypot(me.vel[0],me.vel[2])>.1,dt,me.vel[0],me.vel[2]);me.cc=(me.cc||0)+(me.crouch-(me.cc||0))*Math.min(1,dt*14);{const py=me.pos[1];if(me.sy===undefined||!me.ground||me.fly||me.cam||Math.abs(py-me.sy)>1.5)me.sy=py;else me.sy+=(py-me.sy)*Math.min(1,dt*12)}
@@ -1634,7 +1761,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)){p.tag.style.display='none';p._tv=false;continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){p.tag.style.display='none';p._tv=false;continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}
-  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:p.emote&&EMOTES[p.emote-1]?{id:EMOTES[p.emote-1][0],t:(performance.now()-(p.emoteT0||performance.now()))/1000}:null});gl.uniform3f(U.tint,1,1,1);
+  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0}});gl.uniform3f(U.tint,1,1,1);
   const q=[at[0],at[1]+2.15,at[2],1],c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
   if(p._vc!==p.vc){p._vc=p.vc;vcTag(p)}{const vis=c[3]>0,tx=Math.round((c[0]/c[3]+1)*VW()/2),ty=Math.round((1-c[1]/c[3])*VH()/2);if(vis!==p._tv){p._tv=vis;p.tag.style.display=vis?'':'none'}if(vis&&(tx!==p._tx||ty!==p._ty)){p._tx=tx;p._ty=ty;p.tag.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-100%)'}}}
  for(const p of Net.players.values())for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
