@@ -215,7 +215,7 @@ const Online = (() => {
       $id(inputId).value = '';
       if (emoteId) {
         const e = (typeof EMOTES !== 'undefined') ? EMOTES.find(x => x[0] === emoteId) : null;
-        toast('Emote resgatado' + (e ? ': ' + e[2] + ' ' + e[1] : '') + '!');
+        toast('Emote resgatado' + (e ? ': ' + e[1] : '') + '!');
         if (typeof renderWardEmotes === 'function') renderWardEmotes();
       } else {
         const c = catalog.get(capeId);

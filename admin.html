@@ -24,7 +24,7 @@ img.prev{width:30px;height:48px;image-rendering:pixelated;background:#4a4b1c}
 </head>
 <body>
 <h1>Minicraft — Admin</h1>
-<small>Controla o Firebase do jogo: capas, códigos de resgate (redeem) e usuários. Não compartilhe este arquivo logado.</small>
+<small>Controla o Firebase do jogo: capas, emotes, códigos de resgate (redeem) e usuários. Não compartilhe este arquivo logado.</small>
 <div id="msg"></div>
 
 <div class="card" id="logincard">
@@ -57,22 +57,32 @@ img.prev{width:30px;height:48px;image-rendering:pixelated;background:#4a4b1c}
     <div>
       <div class="card">
         <h2>Códigos de resgate (redeem)</h2>
-        <small>Documento <code>redeemCodes/{CODIGO}</code>. O jogador digita no Vestiário &gt; Capas e ganha a capa. Cada conta resgata um código uma vez só.</small>
+        <small>Documento <code>redeemCodes/{CODIGO}</code>. O jogador digita no Vestiário (Capas ou Emotes) e ganha a capa ou o emote. Cada conta resgata um código uma vez só.</small>
         <label>Código (vazio = gerar automático)</label><input id="codecode" placeholder="REI2026">
-        <label>Capa que o código dá</label><select id="codecape"></select>
+        <label>O código dá</label><select id="codetype"><option value="cape">Capa</option><option value="emote">Emote</option></select>
+        <label id="codecapelabel">Capa que o código dá</label><select id="codecape"></select>
+        <label id="codeemotelabel" style="display:none">Emote que o código dá</label><select id="codeemote" style="display:none"></select>
         <div class="row">
           <div><label>Usos máximos</label><input id="codemax" type="number" min="1" value="1"></div>
           <div><label>Validade (opcional)</label><input id="codeexp" type="date"></div>
         </div>
         <div class="row" style="margin-top:8px"><button class="green" id="codecreate">Criar código</button></div>
-        <table><thead><tr><th>Código</th><th>Capa</th><th>Usos</th><th>Ativo</th><th></th></tr></thead><tbody id="codelist"></tbody></table>
+        <table><thead><tr><th>Código</th><th>Dá</th><th>Usos</th><th>Ativo</th><th></th></tr></thead><tbody id="codelist"></tbody></table>
       </div>
       <div class="card">
-        <h2>Usuários — dar / tirar capa</h2>
+        <h2>Emotes</h2>
+        <small>Os 28 emotes do jogo. Nenhum vem liberado: todos liberam por código redeem ou dando direto pro usuário abaixo. Documento <code>users/{uid}/emotes/{emoteId}</code>.</small>
+        <table><thead><tr><th>Emote</th><th>Id</th><th>Padrão</th></tr></thead><tbody id="emotelist"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Usuários — dar / tirar capa e emote</h2>
         <label>Usuário</label><select id="usersel"></select>
         <label>Capa</label><select id="usercape"></select>
         <div class="row" style="margin-top:8px"><button class="green" id="givecape">Dar capa</button><button class="red" id="takecape">Tirar capa</button></div>
         <div id="usercapes" style="margin-top:10px"><small>Selecione um usuário.</small></div>
+        <label>Emote</label><select id="useremote"></select>
+        <div class="row" style="margin-top:8px"><button class="green" id="giveemote">Dar emote</button><button class="red" id="takeemote">Tirar emote</button></div>
+        <div id="useremotes" style="margin-top:10px"><small>Selecione um usuário.</small></div>
         <table><thead><tr><th>Nick</th><th>Código</th><th>E-mail</th><th>UID</th></tr></thead><tbody id="userlist"></tbody></table>
       </div>
     </div>
@@ -100,7 +110,18 @@ window.MINICRAFT_FIREBASE_CONFIG = {
 'use strict';
 const $=id=>document.getElementById(id);
 let db=null,auth=null,user=null,capes=[],codes=[],users=[];
-function msg(m){const e=$('msg');e.textContent=m;e.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>e.style.display='none',4500)}
+const EMOTES=[['dancar','Dançar'],['acenar','Acenar'],['pular','Pular'],['girar','Girar'],['aplaudir','Aplaudir'],['coracao','Coração'],['soco','Soco'],['chute','Chute'],['correr','Correr'],['agachar','Agachar'],['sentar','Sentar'],['deitar','Deitar'],['flexao','Flexão'],['rir','Rir'],['chorar','Chorar'],['zumbi','Zumbi'],['robo','Robô'],['dab','Dab'],['headspin','Headspin'],['vitoria','Vitória'],['abraco','Abraço'],['magica','Mágica'],['bateria','Bateria'],['guitarra','Guitarra'],['bananeira','Bananeira'],['nadar','Nadar'],['voar','Voar'],['trend-hum-hum','Trend Hum Hum']];
+const emoteName=id=>{const e=EMOTES.find(x=>x[0]===id);return e?e[1]:id};
+function msg(m,fica){const e=$('msg');e.textContent=m;e.style.display='block';clearTimeout(msg.t);if(!fica)msg.t=setTimeout(()=>e.style.display='none',8000)}
+function erroAuth(e){
+  const c=(e&&e.code)||'';
+  if(c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('invalid-login-credentials'))return 'Senha errada pra esse e-mail. Se não lembra, aperta "Esqueci a senha".';
+  if(c.includes('user-not-found'))return 'Não existe conta com esse e-mail. Confere o e-mail da conta do jogo.';
+  if(c.includes('invalid-email'))return 'E-mail inválido.';
+  if(c.includes('too-many-requests'))return 'Muitas tentativas seguidas — espera uns minutos e tenta de novo.';
+  if(c.includes('network'))return 'Sem conexão com o Firebase — confere a internet e tenta de novo.';
+  return (e&&e.message)||String(e);
+}
 function parseConfig(text){
   const out={};
   for(const k of ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId']){
@@ -118,21 +139,26 @@ function connect(){
   auth.onAuthStateChanged(async u=>{
     user=u;$('logout').style.display=u?'':'none';
     if(!u){$('panel').style.display='none';$('loginstate').textContent='Faça login com a conta admin.';return}
-    $('loginstate').textContent='Logado: '+u.email+' · UID: '+u.uid;
+    $('loginstate').textContent='Logado: '+u.email+' · UID: '+u.uid+' — checando admin...';
     try{
-      const adm=await db.collection('admins').doc(u.uid).get();
-      if(!adm.exists){$('panel').style.display='none';msg('Você ainda não é admin: no Firestore crie admins/'+u.uid+' com {admin:true} e recarregue.');return}
+      const adm=await Promise.race([db.collection('admins').doc(u.uid).get(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou demais pra checar o admin — confere a internet e recarrega')),12000))]);
+      if(!adm.exists){$('panel').style.display='none';$('loginstate').textContent='Logado: '+u.email+' · UID: '+u.uid+' — ainda NÃO é admin.';msg('Você ainda não é admin: no Firestore crie admins/'+u.uid+' com {admin:true} e recarregue.',true);return}
+      $('loginstate').textContent='Logado: '+u.email+' · admin liberado 👑';
       $('panel').style.display='';listen();
-    }catch(e){msg('Erro ao checar admin: '+(e.message||e)+' (publicou as regras do firestore.rules?)')}
+    }catch(e){$('loginstate').textContent='Logado: '+u.email+' — erro ao checar admin.';msg('Erro ao checar admin: '+(e.message||e),true)}
   });
 }
 $('login').onclick=async()=>{
   if(!auth)connect();
-  msg('Entrando...');try{await Promise.race([auth.signInWithEmailAndPassword($('email').value.trim(),$('pass').value),new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou demais — abre o painel pelo site (https), não pelo arquivo baixado')),12000))]);msg('Login feito!')} 
-  catch(e){msg('Login falhou: '+(e.message||e))}
+  if(!$('pass').value){msg('Digita a senha primeiro — ou aperta "Esqueci a senha".',true);$('loginstate').textContent='Falta digitar a senha.';return}
+  $('login').disabled=true;
+  msg('Entrando...',true);$('loginstate').textContent='Entrando...';
+  try{await Promise.race([auth.signInWithEmailAndPassword($('email').value.trim(),$('pass').value),new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou demais — abre o painel pelo site mister0ff.github.io/StarPlay/admin.html, não pelo arquivo baixado')),12000))]);msg('Login feito!',true)}
+  catch(e){const t='Login falhou: '+erroAuth(e);msg(t,true);$('loginstate').textContent=t}
+  finally{$('login').disabled=false}
 };
 $('logout').onclick=()=>auth&&auth.signOut();
-$('resetpass').onclick=async()=>{if(!auth)connect();try{await auth.sendPasswordResetEmail($('email').value.trim());msg('E-mail de redefinir senha enviado pra '+$('email').value.trim()+' — abre ele, cria senha nova e volta aqui.')}catch(e){msg('Não consegui enviar: '+(e.message||e))}};
+$('resetpass').onclick=async()=>{if(!auth)connect();msg('Enviando e-mail de senha nova...',true);try{await Promise.race([auth.sendPasswordResetEmail($('email').value.trim()),new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou demais — abre o painel pelo site, não pelo arquivo baixado')),12000))]);const t='E-mail de redefinir senha enviado pra '+$('email').value.trim()+' — abre ele (confere spam), cria senha nova e volta aqui.';msg(t,true);$('loginstate').textContent=t}catch(e){const t='Não consegui enviar: '+erroAuth(e);msg(t,true);$('loginstate').textContent=t}};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function listen(){
@@ -141,11 +167,17 @@ function listen(){
   db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>Object.assign({uid:d.id},d.data()));render()},e=>msg(e.message));
 }
 function render(){
-  $('stats').innerHTML='<b>'+users.length+'</b> usuários · <b>'+capes.length+'</b> capas no catálogo · <b>'+codes.length+'</b> códigos de resgate';
+  $('stats').innerHTML='<b>'+users.length+'</b> usuários · <b>'+capes.length+'</b> capas no catálogo · <b>'+EMOTES.length+'</b> emotes · <b>'+codes.length+'</b> códigos de resgate';
   $('capelist').innerHTML=capes.map(c=>'<tr><td><img class="prev" src="'+esc(c.textura||c.texture||'')+'" alt=""></td><td><b>'+esc(c.nome||c.name||c.id)+'</b><br><small>'+esc(c.id)+'</small></td><td><code>'+esc(c.textura||c.texture||'')+'</code></td><td>'+(c.ativo===false||c.active===false?'não':'sim')+'</td><td><button data-edit="'+esc(c.id)+'">Editar</button> <button class="red" data-delcape="'+esc(c.id)+'">Apagar</button></td></tr>').join('')||'<tr><td colspan="5">Nenhuma capa ainda. Crie a primeira acima.</td></tr>';
   const capeOpts=capes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome||c.name||c.id)+' ('+esc(c.id)+')</option>').join('');
+  const prevCape=$('codecape').value,prevUserCape=$('usercape').value,prevEmote=$('codeemote').value,prevUserEmote=$('useremote').value;
   $('codecape').innerHTML=capeOpts;$('usercape').innerHTML=capeOpts;
-  $('codelist').innerHTML=codes.map(c=>'<tr><td><code>'+esc(c.id)+'</code></td><td>'+esc(c.capeId||'')+'</td><td>'+(c.uses||0)+'/'+(c.maxUses==null?1:c.maxUses)+'</td><td>'+(c.active===false?'não':'sim')+'</td><td><button data-copy="'+esc(c.id)+'">Copiar</button> <button data-toggle="'+esc(c.id)+'">'+(c.active===false?'Ativar':'Desativar')+'</button> <button class="red" data-delcode="'+esc(c.id)+'">Apagar</button></td></tr>').join('')||'<tr><td colspan="5">Nenhum código ainda.</td></tr>';
+  if(prevCape)$('codecape').value=prevCape;if(prevUserCape)$('usercape').value=prevUserCape;
+  const emoteOpts=EMOTES.map(e=>'<option value="'+e[0]+'">'+e[1]+' ('+e[0]+')</option>').join('');
+  $('codeemote').innerHTML=emoteOpts;$('useremote').innerHTML=emoteOpts;
+  if(prevEmote)$('codeemote').value=prevEmote;if(prevUserEmote)$('useremote').value=prevUserEmote;
+  $('emotelist').innerHTML=EMOTES.map(e=>'<tr><td><b>'+e[1]+'</b></td><td><code>'+e[0]+'</code></td><td>Bloqueado — código/admin</td></tr>').join('');
+  $('codelist').innerHTML=codes.map(c=>'<tr><td><code>'+esc(c.id)+'</code></td><td>'+(c.emoteId?esc(emoteName(c.emoteId))+' <small>(emote)</small>':esc(c.capeId||'')+' <small>(capa)</small>')+'</td><td>'+(c.uses||0)+'/'+(c.maxUses==null?1:c.maxUses)+'</td><td>'+(c.active===false?'não':'sim')+'</td><td><button data-copy="'+esc(c.id)+'">Copiar</button> <button data-toggle="'+esc(c.id)+'">'+(c.active===false?'Ativar':'Desativar')+'</button> <button class="red" data-delcode="'+esc(c.id)+'">Apagar</button></td></tr>').join('')||'<tr><td colspan="5">Nenhum código ainda.</td></tr>';
   const prev=$('usersel').value;
   $('usersel').innerHTML=users.map(u=>'<option value="'+esc(u.uid)+'">'+esc(u.nick||'?')+' ('+esc(u.code||'')+')</option>').join('');
   if(prev)$('usersel').value=prev;
@@ -161,9 +193,12 @@ async function renderUserCapes(){
   const uid=$('usersel').value;if(!uid||!db)return;
   try{const s=await db.collection('users').doc(uid).collection('capes').get();
     $('usercapes').innerHTML='<small>Capas deste usuário: '+(s.empty?'nenhuma':s.docs.map(d=>'<code>'+esc(d.id)+'</code>').join(' '))+'</small>';
+    const se=await db.collection('users').doc(uid).collection('emotes').get();
+    $('useremotes').innerHTML='<small>Emotes deste usuário: '+(se.empty?'nenhum':se.docs.map(d=>esc(emoteName(d.id))).join(' · '))+'</small>';
   }catch(e){$('usercapes').innerHTML='<small>'+esc(e.message||e)+'</small>'}
 }
 $('usersel').onchange=renderUserCapes;
+$('codetype').onchange=()=>{const em=$('codetype').value==='emote';$('codecape').style.display=em?'none':'';$('codecapelabel').style.display=em?'none':'';$('codeemote').style.display=em?'':'none';$('codeemotelabel').style.display=em?'':'none'};
 $('capeclear').onclick=()=>{$('capenome').value='';$('capeid').value='';$('capetex').value='';$('capeativo').checked=true};
 $('capesave').onclick=async()=>{
   const nome=$('capenome').value.trim(),id=$('capeid').value.trim(),textura=$('capetex').value.trim();
@@ -173,16 +208,17 @@ $('capesave').onclick=async()=>{
   msg('Capa salva: '+nome+' ('+id+') → '+textura);
 };
 $('codecreate').onclick=async()=>{
-  const capeId=$('codecape').value;
-  if(!capeId)return msg('Crie uma capa primeiro.');
+  const isEmote=$('codetype').value==='emote',capeId=$('codecape').value,emoteId=$('codeemote').value;
+  if(!isEmote&&!capeId)return msg('Crie uma capa primeiro.');
+  if(isEmote&&!emoteId)return msg('Selecione o emote.');
   let code=$('codecode').value.trim().toUpperCase().replace(/\s+/g,'');
   if(!code){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';code=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>A[b%32]).join('')}
   if(!/^[A-Z0-9_-]+$/.test(code))return msg('Código: só letras, números, - e _.');
-  const data={capeId,uses:0,maxUses:Math.max(1,parseInt($('codemax').value,10)||1),active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:user?user.uid:''};
+  const data={...(isEmote?{emoteId}:{capeId}),uses:0,maxUses:Math.max(1,parseInt($('codemax').value,10)||1),active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:user?user.uid:''};
   if($('codeexp').value)data.expiresAt=new Date($('codeexp').value+'T23:59:59').getTime();
   const ref=db.collection('redeemCodes').doc(code);
   if((await ref.get()).exists)return msg('Esse código já existe.');
-  await ref.set(data);$('codecode').value='';msg('Código criado: '+code+' (dá a capa '+capeId+')');
+  await ref.set(data);$('codecode').value='';msg('Código criado: '+code+' (dá '+(isEmote?'o emote '+emoteName(emoteId):'a capa '+capeId)+')');
 };
 $('givecape').onclick=async()=>{
   const uid=$('usersel').value,capeId=$('usercape').value;
@@ -195,6 +231,18 @@ $('takecape').onclick=async()=>{
   if(!uid||!capeId)return msg('Selecione usuário e capa.');
   await db.collection('users').doc(uid).collection('capes').doc(capeId).delete();
   msg('Capa '+capeId+' removida do usuário.');renderUserCapes();
+};
+$('giveemote').onclick=async()=>{
+  const uid=$('usersel').value,emoteId=$('useremote').value;
+  if(!uid||!emoteId)return msg('Selecione usuário e emote.');
+  await db.collection('users').doc(uid).collection('emotes').doc(emoteId).set({emoteId,via:'admin',redeemedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  msg('Emote '+emoteName(emoteId)+' entregue.');renderUserCapes();
+};
+$('takeemote').onclick=async()=>{
+  const uid=$('usersel').value,emoteId=$('useremote').value;
+  if(!uid||!emoteId)return msg('Selecione usuário e emote.');
+  await db.collection('users').doc(uid).collection('emotes').doc(emoteId).delete();
+  msg('Emote '+emoteName(emoteId)+' removido do usuário.');renderUserCapes();
 };
 connect();
 </script>

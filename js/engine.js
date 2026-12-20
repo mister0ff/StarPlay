@@ -196,20 +196,21 @@ const SWING=.38; // duração do golpe em segundos
 const swingAmount=e=>e.swingT<SWING?Math.sin(Math.sqrt(e.swingT/SWING)*Math.PI):0;
 
 /* ---------- emotes ---------- */
+/* [id, nome (sem emoji), frase do chat]; NENHUM vem liberado: so por codigo redeem/admin na conta */
 const EMOTES=[
- ['dancar','Dançar','💃',1],['acenar','Acenar','👋',1],['pular','Pular','🦘',1],['girar','Girar','🌀',0],
- ['aplaudir','Aplaudir','👏',0],['coracao','Coração','❤️',1],['soco','Soco','👊',0],['chute','Chute','🦵',0],
- ['correr','Correr','🏃',0],['agachar','Agachar','🧎',0],['sentar','Sentar','🪑',1],['deitar','Deitar','🛌',0],
- ['flexao','Flexão','💪',0],['rir','Rir','😂',0],['chorar','Chorar','😭',0],['zumbi','Zumbi','🧟',0],
- ['robo','Robô','🤖',0],['dab','Dab','😎',0],['headspin','Headspin','🤸',0],['vitoria','Vitória','🏆',0],
- ['abraco','Abraço','🤗',1],['magica','Mágica','🪄',1],['bateria','Bateria','🥁',1],['guitarra','Guitarra','🎸',1],
- ['bananeira','Bananeira','🤸',1],['nadar','Nadar','🏊',1],['voar','Voar','🦸',1],['trend-hum-hum','Trend Hum Hum','✨',1]];
+ ['dancar','Dançar','Está dançando!'],['acenar','Acenar','Está dando tchau!'],['pular','Pular','Está pulando!'],['girar','Girar','Está girando!'],
+ ['aplaudir','Aplaudir','Está aplaudindo!'],['coracao','Coração','Está fazendo coração!'],['soco','Soco','Está dando socos!'],['chute','Chute','Está dando chutes!'],
+ ['correr','Correr','Está correndo!'],['agachar','Agachar','Está agachando!'],['sentar','Sentar','Está sentado!'],['deitar','Deitar','Está deitado!'],
+ ['flexao','Flexão','Está fazendo flexão!'],['rir','Rir','Está rindo!'],['chorar','Chorar','Está chorando!'],['zumbi','Zumbi','Está imitando um zumbi!'],
+ ['robo','Robô','Está dançando como um robô!'],['dab','Dab','Está fazendo dab!'],['headspin','Headspin','Está girando de cabeça pra baixo!'],['vitoria','Vitória','Está comemorando a vitória!'],
+ ['abraco','Abraço','Está dando um abraço!'],['magica','Mágica','Está fazendo mágica!'],['bateria','Bateria','Está tocando bateria!'],['guitarra','Guitarra','Está tocando guitarra!'],
+ ['bananeira','Bananeira','Está fazendo bananeira!'],['nadar','Nadar','Está nadando!'],['voar','Voar','Está voando!'],['trend-hum-hum','Trend Hum Hum','Está fazendo hum hum!']];
 const emoteIdx=id=>EMOTES.findIndex(e=>e[0]===id);
-/* emotes da conta (users/{uid}/emotes no Firebase, via js/online.js); basicos e[3]=1 sempre liberados.
-   Cache local por uid pra nao piscar bloqueado ao abrir; sem conta so os basicos. */
+/* emotes da conta (users/{uid}/emotes no Firebase, via js/online.js); nenhum vem liberado.
+   Cache local por uid pra nao piscar bloqueado ao abrir; sem conta, nenhum utilizavel. */
 let ownedEmotes=new Set();
 try{const c=store.get('emotesCache',null);if(c&&profile.uid&&c.uid===profile.uid&&Array.isArray(c.ids))ownedEmotes=new Set(c.ids)}catch(e){}
-const emoteUnlocked=e=>!!(e&&(e[3]||ownedEmotes.has(e[0])));
+const emoteUnlocked=e=>!!(e&&ownedEmotes.has(e[0]));
 function setOwnedEmotes(ids,uid){ownedEmotes=new Set(ids||[]);try{if(uid)store.set('emotesCache',{uid,ids:[...ownedEmotes]});else store.set('emotesCache',null)}catch(e){}
  if(typeof renderWardEmotes==='function')renderWardEmotes();if(typeof renderEmotePanel==='function')renderEmotePanel()}
 /* poses portadas do html de emotes (mais animadas/fluidas): fn(t,p) escreve na pose alvo,
@@ -374,10 +375,18 @@ function emoteSmooth(key,id,t){
  return st.pose}
 let myEmote=null,wardEmote=null,wardEmoteT0=0;
 function stopEmote(){myEmote=null}
+/* aviso do emote vai SO pro chat: <nick> \u00a7a<frase> (o chat ja interpreta \u00a7 via mcFmt).
+   Gerado localmente por quem ve (local e remoto), nunca vai pela rede. */
+const emoteMsgAt=new Map();
+function emoteChatMsg(key,nick,id){const e=EMOTES[emoteIdx(id)];if(!e)return false;
+ const now=performance.now();if(now-(emoteMsgAt.get(key)||-1e9)<7000)return false;
+ emoteMsgAt.set(key,now);
+ const name=String(nick||'Jogador').replace(/[\u00a7&][0-9a-fk-or]/gi,'').replace(/[\u00a7<>]/g,'')||'Jogador';
+ chat('<'+name+'> \u00a7a'+e[2]);return true}
 function playEmote(id){const e=EMOTES[emoteIdx(id)];if(!e)return;
- if(!emoteUnlocked(e)){toast('🔒 '+e[1]+' bloqueado — resgate um código no Vestiário > Emotes');return}
+ if(!emoteUnlocked(e)){toast('Bloqueado — resgate um código no Vestiário > Emotes');return}
  if(myEmote&&myEmote.id===id){stopEmote();return}
- myEmote={id,t0:performance.now()};if(world&&!me.cam)me.cam=1;toast(e[2]+' '+e[1])}
+ myEmote={id,t0:performance.now()};if(world&&!me.cam)me.cam=1;emoteChatMsg('me',profile.nick,id)}
 const myEmoteAn=()=>({key:'me',id:myEmote?myEmote.id:null,t:myEmote?(performance.now()-myEmote.t0)/1000:0});
 
 function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(look.slim),ep=an.emote?emoteSmooth(an.emote.key,an.emote.id,an.emote.t):null,u=1.8/32,
@@ -1381,7 +1390,7 @@ myMobsOf:p=>p.rows||[],
  send(m){if(this.host&&this.host.open)this.host.send(m)},
  addPlayer(info){if(!info||typeof info.id!=='string'||info.id===profile.code||!Array.isArray(info.pos)||!info.pos.every(Number.isFinite))return;this.removePlayer(info.id);const tag=document.createElement('div');tag.textContent=cleanNick(info.name)||'Jogador';$('#tags').appendChild(tag);
   const p={info,tag,look:makeLook(),pos:info.pos.slice(),goal:info.pos.slice(),yaw:0,pitch:0,phase:0,amp:0,crouch:0,swingT:9,swingO:9};const show=!(world&&world.server&&!cfg.skins);setLook(p.look,show?info.skin:null,show?info.cape:null,info.slim);this.players.set(info.id,p)},
- move(p,d){if(world&&world.server&&d.m!==undefined)this.setMobs(p,d.m);p.goal=d.p.slice();p.info.pos=p.goal;if(p.gyaw===undefined){p.yaw=+d.y||0;p.pitch=+d.x||0}p.gyaw=+d.y||0;p.gpitch=+d.x||0;p.sneak=!!d.c;p.dead=d.h===-1;p.item=ALL.includes(rmap(REMAP,d.h))?rmap(REMAP,d.h):0;p.flags=d.f|0;if(p.seq!==undefined&&d.s!==p.seq)p.swingT=0;p.seq=d.s;if(p.seqO!==undefined&&d.so!==p.seqO)p.swingO=0;p.seqO=d.so;p.item2=ALL.includes(rmap(REMAP,d.oh))?rmap(REMAP,d.oh):0;const em=d.em|0;if(em!==(p.emote||0)){p.emote=em;p.emoteT0=performance.now()}},
+ move(p,d){if(world&&world.server&&d.m!==undefined)this.setMobs(p,d.m);p.goal=d.p.slice();p.info.pos=p.goal;if(p.gyaw===undefined){p.yaw=+d.y||0;p.pitch=+d.x||0}p.gyaw=+d.y||0;p.gpitch=+d.x||0;p.sneak=!!d.c;p.dead=d.h===-1;p.item=ALL.includes(rmap(REMAP,d.h))?rmap(REMAP,d.h):0;p.flags=d.f|0;if(p.seq!==undefined&&d.s!==p.seq)p.swingT=0;p.seq=d.s;if(p.seqO!==undefined&&d.so!==p.seqO)p.swingO=0;p.seqO=d.so;p.item2=ALL.includes(rmap(REMAP,d.oh))?rmap(REMAP,d.oh):0;const em=d.em|0;if(em!==(p.emote||0)){p.emote=em;p.emoteT0=performance.now();if(em&&EMOTES[em-1])emoteChatMsg('r'+p.info.id,p.info.name,EMOTES[em-1][0])}},
  removePlayer(id){Voice.drop(id);epState.delete('r'+id);const p=this.players.get(id);if(p){p.tag.remove();this.players.delete(id)}},
  clearPlayers(){[...this.players.keys()].forEach(k=>this.removePlayer(k))},
  leave(){this.joining=null;this.inCode=null;if(typeof NetMods!=='undefined')NetMods.cancel();this.srv++;this.noPeer=null;const h=this.host;this.host=null;if(h)h.close();const cs=[...this.conns.values()];this.conns.clear();cs.forEach(c=>c.close());if(this.room){this.room.destroy();this.room=null}this.clearPlayers();this.invited.clear()},
@@ -1491,31 +1500,31 @@ const relook=()=>{saveProfile();setLook(myLook,profile.skin,profile.cape,profile
 /* nenhuma capa fixa no jogo: renderCapes real vem de js/online.js (Firebase) */
 function renderCapes(){const g=$('#capegrid');if(g)g.textContent='';const st=$('#capestate');if(st)st.textContent='As capas vêm da sua conta no Firebase.'}
 function wTab(i){$('#wskinbox').style.display=i===0?'flex':'none';$('#wcapebox').style.display=i===1?'flex':'none';$('#wemotebox').style.display=i===2?'flex':'none';$('#wtskin').classList.toggle('sel',i===0);$('#wtcape').classList.toggle('sel',i===1);$('#wtemote').classList.toggle('sel',i===2);if(i===1)renderCapes();if(i===2)renderWardEmotes()}
-function emoteBtn(e,fn){const un=emoteUnlocked(e),b=document.createElement('button');b.className='emoteslot'+(un?'':' locked');b.innerHTML='<span class="emicon">'+e[2]+'</span><small>'+e[1]+(un?'':' 🔒')+'</small>';b.onclick=()=>fn(e);return b}
-/* 7 slots equipados da roda (config local); padrao = basicos liberados + 2 vazios */
+function emoteBtn(e,fn){const un=emoteUnlocked(e),b=document.createElement('button');b.className='emoteslot'+(un?'':' locked');const nm=document.createElement('small');nm.className='emname';nm.textContent=e[1];b.appendChild(nm);if(!un){const lk=document.createElement('small');lk.className='emlock';lk.textContent='Bloqueado';b.appendChild(lk)}b.onclick=()=>fn(e);return b}
+/* 7 slots equipados da roda (config local); nenhum emote vem liberado, slot com bloqueado esvazia */
 function emoteSlots(){let a=Array.isArray(cfg.emoteSlots)?cfg.emoteSlots.slice(0,7):[];
  while(a.length<7)a.push(null);
  a=a.map(id=>{const e=EMOTES[emoteIdx(id)];return e&&emoteUnlocked(e)?id:null});
- if(!a.some(Boolean))a=['dancar','acenar','pular','coracao','sentar',null,null];
  cfg.emoteSlots=a;return a}
 function renderEmotePanel(){const g=$('#emwheel');if(!g)return;g.textContent='';
  emoteSlots().forEach((id,i)=>{const e=id?EMOTES[emoteIdx(id)]:null,b=document.createElement('button');
   b.className='hexslot p'+i;b.title=e?e[1]:'Slot vazio';
-  b.innerHTML='<span class="hexin">'+(e?'<span class="emicon">'+e[2]+'</span><small>'+e[1]+'</small>':'<span class="no">⊘</span>')+'</span>';
+  b.innerHTML='<span class="hexin">'+(e?'<small class="emname"></small>':'<span class="no">⊘</span>')+'</span>';if(e)b.querySelector('.emname').textContent=e[1];
   b.onclick=ev=>{ev.stopPropagation();if(!e)return toast('Slot vazio — equipa em CHANGE EMOTES');go(null);playEmote(e[0])};
   g.appendChild(b)})}
 $('#emotes').onclick=e=>{if(e.target.id==='emotes')go(null)};
 $('#changeemotes').onclick=()=>{go('wardrobe');wTab(2)};
 function renderWardEmotes(){const g=$('#wardemotegrid');if(!g)return;g.textContent='';const slots=emoteSlots();
- for(const e of EMOTES){const b=emoteBtn(e,ev=>{if(!emoteUnlocked(ev))return toast('🔒 '+ev[1]+' bloqueado — resgate um código aqui embaixo');
-   wardEmote=ev[0];wardEmoteT0=performance.now();if(world)playEmote(ev[0]);
+ for(const e of EMOTES){const b=emoteBtn(e,ev=>{wardEmote=ev[0];wardEmoteT0=performance.now();
+   if(!emoteUnlocked(ev))return toast('Bloqueado — resgate um código aqui embaixo');
+   if(world)playEmote(ev[0]);
    const a=emoteSlots(),at=a.indexOf(ev[0]);
-   if(at>=0){a[at]=null;toast(ev[2]+' '+ev[1]+' saiu do slot '+(at+1))}
-   else{const empty=a.indexOf(null);if(empty<0)return toast('Roda cheia (7) — toca num equipado pra tirar');a[empty]=ev[0];toast(ev[2]+' '+ev[1]+' no slot '+(empty+1)+' da roda')}
+   if(at>=0){a[at]=null;toast(ev[1]+' saiu do slot '+(at+1))}
+   else{const empty=a.indexOf(null);if(empty<0)return toast('Roda cheia (7) — toca num equipado pra tirar');a[empty]=ev[0];toast(ev[1]+' no slot '+(empty+1)+' da roda')}
    cfg.emoteSlots=a;saveCfg();renderWardEmotes()});
   const at=slots.indexOf(e[0]);if(at>=0){const n=document.createElement('span');n.className='slotn';n.textContent=at+1;b.appendChild(n)}
   g.appendChild(b)}
- const st=$('#emotestate');if(st)st.textContent='Toca num emote liberado pra equipar na roda de 7 (B) e ver no boneco; toca de novo pra tirar. Os 🔒 liberam com código aqui embaixo.'}
+ const st=$('#emotestate');if(st)st.textContent='Toca num emote pra ver no boneco. Liberado, toca pra equipar na roda de 7 (B); toca de novo pra tirar. Bloqueado libera com código aqui embaixo.'}
 $('#wtskin').onclick=()=>wTab(0);$('#wtcape').onclick=()=>wTab(1);$('#wtemote').onclick=()=>wTab(2);$('#wardback').onclick=$('#wardx').onclick=()=>go(world?'pause':'title');
 $('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
 
@@ -1609,7 +1618,7 @@ $('#editdone').onclick=()=>{endEdit();go('settings')};
 
 /* ---------- botões assistentes (F1-F6) ---------- */
 let shotNext=false;
-const FDESC={F1:'Esconder/mostrar HUD',F2:'Print da tela',F3:'Menu Dev',F4:'Espectador',F5:'Perspectiva',F6:'Voice Chat',F7:'Emotes 🕺'};
+const FDESC={F1:'Esconder/mostrar HUD',F2:'Print da tela',F3:'Menu Dev',F4:'Espectador',F5:'Perspectiva',F6:'Voice Chat',F7:'Emotes'};
 function fAction(f){if(!world)return;
  if(f==='F1')document.body.classList.toggle('nohud');
  else if(f==='F2')shotNext=true;
@@ -1700,9 +1709,13 @@ const tileUV=(t,sub)=>{const u=(t%8)/8,v=(t/8|0)/8;if(!sub)return [u+.002,v+.002
 function addPart(pos,vel,life,uv,size,g,lit){if(cfg.particles&&parts.length<250)parts.push({pos,vel,life,uv,size,g,lit})}
 function burst(c,id,n=18){const t=FACE_TILES(id,4);if(t===undefined)return;for(let i=0;i<n;i++)addPart([c[0]+Math.random(),c[1]+Math.random(),c[2]+Math.random()],[(Math.random()-.5)*2.5,Math.random()*2.5,(Math.random()-.5)*2.5],.4+Math.random()*.5,tileUV(t,true),.07,14)}
 function poof(p){for(let i=0;i<16;i++)addPart([p[0]+Math.random()-.5,p[1]+Math.random(),p[2]+Math.random()-.5],[(Math.random()-.5),Math.random(),(Math.random()-.5)],.6,tileUV(35),.1,-1)}
-let fxT=0;function fxTick(dt){fxT+=dt;if(fxT>.22){fxT=0;
-  if(myEmote){const eh={abraco:1.5,magica:1.6,bateria:1.1,guitarra:1.2,nadar:.7,'trend-hum-hum':.15}[myEmote.id];
-   if(eh!==undefined)for(let i=0;i<2;i++)addPart([me.pos[0]+(Math.random()-.5)*.9,me.pos[1]+eh+Math.random()*.4,me.pos[2]+(Math.random()-.5)*.9],[(Math.random()-.5)*.4,.55+Math.random()*.4,(Math.random()-.5)*.4],.55,tileUV(Math.random()<.5?33:34),.04,0,true)}for(const c of chunks.values())for(const f of c.fx){const x=c.gx*CS-(world.ox||0)+f[0],z=c.gz*CS-(world.oz||0)+f[2];if(Math.hypot(x-me.pos[0],z-me.pos[2])>14||Math.random()>.35)continue;
+let fxT=0,trendFxC=0;function fxTick(dt){
+ /* particula de emote SO na Trend Hum Hum: brilhinhos no baque da pisada */
+ if(myEmote&&myEmote.id==='trend-hum-hum'){const c=((performance.now()-myEmote.t0)/1000)%1.8;
+  if(trendFxC<.85&&c>=.85)for(let i=0;i<6;i++)addPart([me.pos[0]+(Math.random()-.5)*.8,me.pos[1]+.08+Math.random()*.15,me.pos[2]+(Math.random()-.5)*.8],[(Math.random()-.5)*.9,.7+Math.random()*.7,(Math.random()-.5)*.9],.5,tileUV(Math.random()<.5?33:34),.04,0,true);
+  trendFxC=c}else trendFxC=0;
+ fxT+=dt;if(fxT>.22){fxT=0;
+  for(const c of chunks.values())for(const f of c.fx){const x=c.gx*CS-(world.ox||0)+f[0],z=c.gz*CS-(world.oz||0)+f[2];if(Math.hypot(x-me.pos[0],z-me.pos[2])>14||Math.random()>.35)continue;
    addPart([x,f[1],z],[0,.25,0],.5,tileUV(33),.035,0,true);if(Math.random()<.5)addPart([x,f[1]+.1,z],[0,.6,0],.9,tileUV(34),.05,0)}}
  for(let i=parts.length;i--;){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.vel[1]-=p.g*dt;const q=[p.pos[0]+p.vel[0]*dt,p.pos[1]+p.vel[1]*dt,p.pos[2]+p.vel[2]*dt];
   if(p.g>0&&isSolid(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2]))))p.vel=[0,0,0];else p.pos=q}}
