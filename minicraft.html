@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cubolândia</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1797781000">
+<link rel="stylesheet" href="css/style.css?v=1797779000">
 </head>
 <body>
 <canvas id="c"></canvas><div id="rotate">⟳<br>Gire o aparelho para jogar deitado</div>
@@ -36,7 +36,7 @@
     <button data-go="wardrobe">Vestiário</button>
     <button data-go="friends">Amigos</button>
     <div class="menurow"><button data-go="plugins">Plugins</button><button id="accountbtn">Conta</button></div>
-    <button data-go="record">🔴 Gravar</button>
+    <button data-go="record">🔴 Gravar / Replay</button>
   </div>
 </div>
 
@@ -69,17 +69,24 @@
 </div>
 
 <div class="screen dim" id="record"><div class="panel">
-  <div class="head"><button class="x" id="recback">‹</button><b>🔴 Gravar</b><span style="width:36px"></span></div>
+  <div class="head"><button class="x" id="recback">‹</button><b>🔴 Gravar / Replay</b><span style="width:36px"></span></div>
   <div class="body">
-    <small><b>Experimental.</b> Desligado não pesa nada no FPS. 4K pode travar aparelho fraco. Gravando, a resolução fica travada pra FPS não oscilar.</small>
+    <small><b>Experimental.</b> Desligado não pesa nada no FPS. 4K pode travar aparelho fraco; replay guarda até 30 min.</small>
     <label>Qualidade do vídeo</label>
-    <select id="recq"><option value="480">480p (muito leve)</option><option value="720">720p (leve)</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K (2160p — pesado!)</option></select>
+    <select id="recq"><option value="720">720p (leve)</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K (2160p — pesado!)</option></select>
     <label>FPS da gravação</label>
     <select id="recfps"><option value="24">24</option><option value="30">30</option><option value="60">60</option></select>
     <label>Áudio</label>
     <select id="recaudio"><option value="interno">Interno (sons do jogo)</option><option value="externo">Externo (microfone)</option><option value="ambos">Interno + microfone</option><option value="mudo">Mudo</option></select>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="recreplay" checked style="width:auto"> Gravar Replay junto (mundo 3D no replayer)</label>
     <button class="green" id="recstart">🔴 Iniciar vídeo</button>
+    <button id="recrepstart">🎬 Iniciar só o Replay</button>
     <small id="recstate"></small>
+    <hr>
+    <b>🎬 Replayer</b>
+    <button id="recopen">Abrir último replay salvo</button>
+    <label class="btn" for="recfile">📁 Abrir arquivo de replay (.json)</label><input type="file" id="recfile" accept=".json,application/json">
+    <small>No replayer: play/pause, barra de tempo, velocidade e câmera livre (arrasta pra olhar, WASD/joystick pra voar) ou seguindo o player.</small>
   </div>
 </div></div>
 
@@ -214,7 +221,7 @@
     <button class="green" id="resume2">Voltar ao jogo</button>
     <button data-go="wardrobe">Vestiário</button>
     <button data-go="emotes">Emotes 🕺</button>
-    <button data-go="record">🔴 Gravar</button>
+    <button data-go="record">🔴 Gravar / Replay</button>
     <button data-go="settings">Configurações</button>
     <button class="red" id="quit">Salvar e sair</button>
   </div>
@@ -241,19 +248,27 @@
 <div class="screen" id="death"><h1>Você morreu!</h1><button id="respawn">Renascer</button><button id="deathquit">Tela inicial</button></div>
 <div id="toast"></div>
 <div id="recind" style="display:none"></div>
+<div id="replaybar" style="display:none">
+  <button id="rpplay">⏸</button>
+  <input type="range" id="rpseek" min="0" max="0" step="0.1" value="0">
+  <span id="rptime">0:00 / 0:00</span>
+  <select id="rpspeed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
+  <select id="rpcam"><option value="follow">🎥 Seguir player</option><option value="first">👀 1ª pessoa</option><option value="free">🕊️ Câmera livre</option></select>
+  <button id="rpexit">✕ Sair</button>
+</div>
 
 <script src="js/firebase-config.js"></script>
-<script src="js/engine.js?v=1797781000"></script>
-<script src="js/audio.js?v=1797781000"></script>
-<script src="js/worldgen.js?v=1797781000"></script>
-<script src="js/textures.js?v=1797781000"></script>
-<script src="js/geometry.js?v=1797781000"></script>
-<script src="js/data.js?v=1797781000"></script>
-<script src="js/minipack.js?v=1797781000"></script>
-<script src="js/commands.js?v=1797781000"></script>
-<script src="js/font.js?v=1797781000"></script>
-<script src="js/main.js?v=1797781000"></script>
-<script src="js/online.js?v=1797781000"></script>
-<script src="js/recorder.js?v=1797781000"></script>
+<script src="js/engine.js?v=1797779000"></script>
+<script src="js/audio.js?v=1797779000"></script>
+<script src="js/worldgen.js?v=1797779000"></script>
+<script src="js/textures.js?v=1797779000"></script>
+<script src="js/geometry.js?v=1797779000"></script>
+<script src="js/data.js?v=1797779000"></script>
+<script src="js/minipack.js?v=1797779000"></script>
+<script src="js/commands.js?v=1797779000"></script>
+<script src="js/font.js?v=1797779000"></script>
+<script src="js/main.js?v=1797779000"></script>
+<script src="js/online.js?v=1797779000"></script>
+<script src="js/recorder.js?v=1797779000"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>

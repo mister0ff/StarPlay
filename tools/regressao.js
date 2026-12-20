@@ -40,9 +40,10 @@ const checks=[
  ['gravar: botao tela inicial+menu qualidade ate 4k',ht.includes('data-go="record"')&&ht.includes('value="2160"')&&ht.includes('id="recaudio"')&&ht.includes('Experimental')],
  ['gravar: video captureStream+MediaRecorder+REC',rc.includes('cv.captureStream(fps)')&&rc.includes('new MediaRecorder')&&ht.includes('id="recind"')&&e.includes('window.REC_DPR')],
  ['gravar: audio interno pelo master',au.includes('function recAudioDest')&&au.includes('.connect(audioDest(a))')&&rc.includes("mode==='externo'")],
- ['gravar: sem replay (removido)',!rc.includes('minicraft-replay')&&!ht.includes('replaybar')&&!e.includes('world.replay')],
- ['gravar: fps estavel resolucao travada',rc.includes('window.REC_SIZE=[w,h]')&&e.includes('if(window.REC_SIZE){frame._lowT=0')&&e.includes('window.REC_SIZE?window.REC_SIZE[0]')],
- ['gravar: desligado sem timer',!rc.includes('setInterval(sample')&&rc.includes('mr.start(2000)')],
+ ['replay: snapshot+amostras+edits com tempo',rc.includes("kind:'minicraft-replay'")&&rc.includes('setInterval(sample,100)')&&rc.includes('rep.data.blockEdits.push')],
+ ['replay: replayer play/seek/velocidade/camera livre',ht.includes('id="replaybar"')&&rc.includes('function seek(t)')&&rc.includes("play.cam==='free'")&&e.includes('Recorder.playTick(dt)')],
+ ['replay: nao salva mundo do replayer',e.includes('if(!world||world.replay)return;')&&e.includes('world.host&&!world.replay')],
+ ['gravar/replay: desligado sem timer',!rc.includes('setInterval(sample,100);sample')&&rc.includes('rep={t0:performance.now(),data:snapshot(),timer:setInterval(sample,100)}')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>APK — pasta do app, mundos e “manter arquivos” ao desinstalar | StarPlay</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="APK — pasta do app, mundos e “manter arquivos” ao desinstalar" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://mister0ff.github.io/StarPlay/APK-LEIA-ME.html" />
+<meta property="og:url" content="https://mister0ff.github.io/StarPlay/APK-LEIA-ME.html" />
+<meta property="og:site_name" content="StarPlay" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="APK — pasta do app, mundos e “manter arquivos” ao desinstalar" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"APK — pasta do app, mundos e “manter arquivos” ao desinstalar","url":"https://mister0ff.github.io/StarPlay/APK-LEIA-ME.html"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="/StarPlay/assets/css/style.css?v=e91012dc986c29ace7b8cb5902d0ab7174ccac15">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/StarPlay/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://mister0ff.github.io/StarPlay/">StarPlay</a></h1>
+      
+
+      <h1 id="apk--pasta-do-app-mundos-e-manter-arquivos-ao-desinstalar">APK — pasta do app, mundos e “manter arquivos” ao desinstalar</h1>
+
+<p>No zip só veio a pasta <code class="language-plaintext highlighter-rouge">www</code> (o jogo web), sem o projeto Android. Então:</p>
+
+<h2 id="o-que-já-está-no-jogo-www">O que já está no jogo (www)</h2>
+<ul>
+  <li><strong>Backup/exportar/importar</strong> no painel <strong>Social</strong>: baixa um
+<code class="language-plaintext highlighter-rouge">minicraft-backup.json</code> com mundos, perfil e configs, e importa de volta.</li>
+  <li>Se o APK usar <strong>Capacitor</strong> com o plugin <code class="language-plaintext highlighter-rouge">@capacitor/filesystem</code>, o jogo
+copia sozinho (a cada minuto e ao minimizar) para:
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">Documentos/Minicraft/backup.json</code></li>
+      <li><code class="language-plaintext highlighter-rouge">Documentos/Minicraft/mundos/mundo-1.json</code> … <code class="language-plaintext highlighter-rouge">mundo-5.json</code></li>
+    </ul>
+
+    <p>Instale o plugin no projeto do APK: <code class="language-plaintext highlighter-rouge">npm i @capacitor/filesystem</code> e
+<code class="language-plaintext highlighter-rouge">npx cap sync</code>. Sem o plugin, essa cópia simplesmente não acontece
+(o exportar manual continua funcionando).</p>
+  </li>
+</ul>
+
+<h2 id="perguntar-manter-arquivos-ao-apagar-o-app">Perguntar “manter arquivos?” ao apagar o app</h2>
+<p>Isso é do <strong>Android</strong>, não do HTML. Quem faz o sistema perguntar se quer
+manter os dados ao desinstalar é este atributo no <code class="language-plaintext highlighter-rouge">AndroidManifest.xml</code>
+(Android 10+):</p>
+
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;application</span>
+    <span class="na">android:hasFragileUserData=</span><span class="s">"true"</span>
+    <span class="err">...</span> <span class="nt">&gt;</span>
+</code></pre></div></div>
+
+<p>Veja <code class="language-plaintext highlighter-rouge">android/AndroidManifest-trecho.xml</code>. Com ele, ao desinstalar o Android
+mostra a opção de manter os dados do app; se a pessoa manter e reinstalar,
+os mundos (localStorage/WebView) voltam.</p>
+
+<p>Observações honestas:</p>
+<ul>
+  <li>A pergunta é do sistema e aparece na desinstalação pela tela de apps;
+nenhum código do jogo consegue forçar essa tela.</li>
+  <li>Arquivos em <code class="language-plaintext highlighter-rouge">Documentos/Minicraft/</code> (plugin Filesystem) ficam no aparelho
+mesmo desinstalando, porque estão fora da pasta privada do app.</li>
+  <li>Se o APK for gerado por algum conversor de site (WebView wrapper), procure
+nas configurações dele a opção de editar o AndroidManifest ou
+“hasFragileUserData”; sem acesso ao manifest, não dá para ligar isso.</li>
+</ul>
+
+
+      
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/anchor-js/4.1.0/anchor.min.js" integrity="sha256-lZaRhKri35AyJSypXXs4o6OPFTbTmUoltBbDCbdzegg=" crossorigin="anonymous"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>
