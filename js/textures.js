@@ -31,7 +31,7 @@ const regI=(name,id)=>{const a=REG_I[name]||(REG_I[name]=[]);if(!a.includes(id))
 function loadTex(kind,path){const k=kind+'|'+path;if(imgReq.has(k))return;imgReq.add(k);texLoadSrc(kind,baseName(path),texSrc(path),texDone)}
 function texApplyItem(id,img){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,0,0,img.width,Math.min(img.height,img.width),0,0,16,16);extItem[id]=c;delete itemMeshes[id]}
 function texApplyEntity(name,img){const k=Object.hasOwn(ENT,name)?ENT[name]:name;if(Object.hasOwn(MOBS,k))applyMobTex(MOBS[k],img)}
-function texFinish(){texture(atlas,atlasTex);for(const k in itemMeshes)if(!isItem(+k))delete itemMeshes[k];renderHotbar();if(screen==='inv')renderInv()}
+function texFinish(){for(const k in iconCache)delete iconCache[k];for(const k in gmaskCache)delete gmaskCache[k];texture(atlas,atlasTex);for(const k in itemMeshes)if(!isItem(+k))delete itemMeshes[k];renderHotbar();if(screen==='inv')renderInv()}
 function texLoadSrc(kind,name,src,done){const im=new Image();im.onload=()=>{try{
   if(kind==='b')for(const [t,role] of REG_B[name]||[])applyTile(t,role,im);
   else if(kind==='i')for(const id of REG_I[name]||[])texApplyItem(id,im);

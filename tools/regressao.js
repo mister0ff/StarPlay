@@ -16,6 +16,9 @@ const checks=[
  ['save convidado por mundo (wid persistente)',e.includes('wid:world.wid')&&e.includes("const wid='w'")],
  ['luz em regioes separadas (sem caixa gigante)',e.includes('LBS.push([a,b,c,d])')],
  ['resolucao dinamica sem piscar',e.includes('frame._hiT')],
+ ['offhand sem hotbar por quadro nem maos trocadas',e.includes('hbDirty=true')&&e.includes('if(hbDirty){hbDirty=false;renderHotbar()}')],
+ ['icone de bloco em cache',e.includes('iconCache[id]=iconRaw(id)')],
+ ['mascara de encantado em cache',e.includes('gmaskCache[id]=u')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);

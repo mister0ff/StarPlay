@@ -94,7 +94,9 @@ function isoBoxIcon(id){const bx=(GEO[id]!==undefined&&GEO[id].boxes&&GEO[id].bo
   o=P(x0,y1,z1);face(tl,[14/16,7/16,0,14/16,o[0],o[1]],x0*16,(1-y1)*16,w,h,[P(x0,y1,z1),P(x1,y1,z1),P(x1,y0,z1),P(x0,y0,z1)],.22);
   o=P(x1,y1,z1);face(tr===undefined?tl:tr,[14/16,-7/16,0,14/16,o[0],o[1]],(1-z1)*16,(1-y1)*16,d,h,[P(x1,y1,z1),P(x1,y1,z0),P(x1,y0,z0),P(x1,y0,z1)],.38)}
  return c}
-function icon(id){if(isItem(id))return itemIcon(id);if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
+const iconCache={};function iconRaw(id){if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
+/* icone de bloco em cache: reconstruir a hotbar nao refaz o desenho iso (limpo em texFinish) */
+function icon(id){if(isItem(id))return itemIcon(id);const c0=iconCache[id]||(iconCache[id]=iconRaw(id));const c=document.createElement('canvas');c.width=c0.width;c.height=c0.height;c.getContext('2d').drawImage(c0,0,0);return c}
 
 /* ---------- WebGL ---------- */
 const cv=$('#c'), gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:false});
@@ -615,9 +617,9 @@ function groupOfId(id){return GROUPOF[id]||null}
 const tool=id=>TOOLS[id]||null;
 var extItem={};
 function itemIcon(id){if(extItem[id]){const c=document.createElement('canvas');c.width=c.height=16;c.getContext('2d').drawImage(extItem[id],0,0);return c}return mkChecker(16,16)}
-function gmask(cv){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv,0,0,64,64);return 'url('+c.toDataURL()+')'}
+const gmaskCache={};function gmask(cv,id){if(id&&gmaskCache[id])return gmaskCache[id];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv,0,0,64,64);const u='url('+c.toDataURL()+')';if(id)gmaskCache[id]=u;return u}
 function slotEl(id,n,st){const s=document.createElement('div');s.className='slot';if(id){s._id=id;const ic=icon(id);s.appendChild(ic);if(n>1){const b=document.createElement('b');b.className='cnt';b.textContent=n;s.appendChild(b)}
-  if(st&&typeof st==='object'){s._st=st;if(isEnch(st)){s.classList.add('ench');try{s.style.setProperty('--gm',gmask(ic))}catch{}}
+  if(st&&typeof st==='object'){s._st=st;if(isEnch(st)){s.classList.add('ench');try{s.style.setProperty('--gm',gmask(ic,id))}catch{}}
    const mx=DURA[id];if(mx&&st.d>0){const f=Math.max(0,1-st.d/mx),b=document.createElement('div');b.className='dbar';const i=document.createElement('i');i.style.width=f*100+'%';i.style.background=`hsl(${Math.round(f*120)} 90% 45%)`;b.appendChild(i);s.appendChild(b)}}}return s}
 var maxS=id=>STACK[id]??64;
 function takeItem(id,n,x){const o=off[0];if(!x&&o&&!o.e&&!o.d&&o.id===id&&o.n<maxS(id)){const m=Math.min(n,maxS(id)-o.n);o.n+=m;n-=m;renderHotbar();if(n<=0)return 0}return addItem(id,n,x)}
@@ -647,8 +649,11 @@ function survTick(dt){eatTick(dt);const m=Math.hypot(me.vel[0],me.vel[2]);me.exh
  {const ey=eye();if(suffoc(ey)){me.sfT=(me.sfT||0)+dt;if(me.sfT>=.5){me.sfT=0;me.invT=0;hurt(1,'wall')}}else me.sfT=0}
  const sig=me.hp+','+me.food+','+me.xp+','+Math.ceil(me.air/1.5);if(sig!==hudSig){hudSig=sig;renderStats()}}
 /* offhand */
-let OFFSWAP=false,hbTap={i:-1,t:0};
-function withOff(fn){if(OFFSWAP)return fn();const A=inv[sel],B=off[0];inv[sel]=B;off[0]=A;OFFSWAP=true;let r;try{r=fn()}finally{OFFSWAP=false;const t=inv[sel];inv[sel]=off[0];off[0]=t}return r}
+let OFFSWAP=false,hbTap={i:-1,t:0},hbDirty=false,invDirty=false;
+/* durante o swap da offhand, renderHotbar/renderInv sao adiados: sem reconstruir a
+   hotbar todo quadro minerando, e sem mostrar as maos trocadas quando a ferramenta
+   desgasta/quebra ou o bloco e colocado (renderiza 1x, ja destrocado) */
+function withOff(fn){if(OFFSWAP)return fn();const A=inv[sel],B=off[0];inv[sel]=B;off[0]=A;OFFSWAP=true;let r;try{r=fn()}finally{OFFSWAP=false;const t=inv[sel];inv[sel]=off[0];off[0]=t;if(hbDirty){hbDirty=false;renderHotbar()}if(invDirty){invDirty=false;renderInv()}}return r}
 function swapHand(i=sel){if(me.spec||screen||!world)return;const a=inv[i],b=off[0];if(!a&&!b)return;inv[i]=b;off[0]=a;me.eqOId=off[0]?off[0].id:0;me.eqO=1;renderHotbar();itemName()}
 function offUse(auto){if(me.spec||screen||!world||!off[0])return;const id=off[0].id;
  if(tool(id)){withOff(()=>doBreak());mine.off=!!mine.c}else withOff(()=>doPlace(null,!!auto))}
@@ -719,7 +724,7 @@ const holdEnd=()=>{const h=hold;if(!h)return;if(!h.dist&&!h.committed)holdCommit
 addEventListener('pointerup',holdEnd);addEventListener('pointercancel',holdEnd);
 function fitInv(){const p=$('#inv .panel');if(!p||screen!=='inv')return;p.style.zoom=1;p.style.maxHeight='none';const bd=p.querySelector('.body'),need=p.querySelector('.head').offsetHeight+bd.scrollHeight+8,av=VH()-8;p.style.zoom=need>av?Math.max(.4,av/need):1}
 addEventListener('resize',fitInv);
-function renderInv(){renderInv0();fitInv()}
+function renderInv(){if(OFFSWAP){invDirty=true;return}renderInv0();fitInv()}
 let rtab=0;const catOf=id=>CAT[bs(id)]??CAT[id]??(isItem(id)?3:1),catIcon=c=>ALL.find(id=>catOf(id)===c)||0;
 function renderLeft(){const tb=$('#rtabs');tb.textContent='';[0,1,2,3].map(catIcon).forEach((id,i)=>{const b=document.createElement('button');b.appendChild(icon(id));b.title=['Natureza','Construção','Equipamento','Itens'][i];b.className=i===rtab?'sel':'';b.onclick=()=>{rtab=i;renderInv()};tb.appendChild(b)});
  const rp=$('#rpanel');rp.textContent='';
@@ -1314,7 +1319,7 @@ for(const k of ['jump','sneak','sprint','break','place'])$(`.tb[data-b=${k}]`).i
 
 /* hotbar e inventário */
 let itemT,screenT=0;function itemName(){const n=$('#itemname');if(screen||performance.now()-screenT<600){n.style.display='none';return}n.textContent=NAMES[heldId()]||'';n.style.color=isEnch(inv[sel])?'#5ff':'';if(!heldId())return;n.style.display='block';clearTimeout(itemT);itemT=setTimeout(()=>n.style.display='none',1500)}
-function renderHotbar(){const h=$('#hotbar');h.textContent='';for(let i=0;i<9;i++){const it=inv[i],id=it&&it.id,s=slotEl(id,it&&it.n,it);s.classList.toggle('sel',i===sel);if(id)s.title=NAMES[id]||'';s.onpointerdown=e=>{e.preventDefault();const tn=performance.now();if(hbTap.i===i&&tn-hbTap.t<350&&(inv[i]||off[0])&&!screen&&!me.spec){hbTap={i:-1,t:0};swapHand(i);return}hbTap={i,t:tn};sel=i;renderHotbar();itemName()};h.appendChild(s)}
+function renderHotbar(){if(OFFSWAP){hbDirty=true;return}const h=$('#hotbar');h.textContent='';for(let i=0;i<9;i++){const it=inv[i],id=it&&it.id,s=slotEl(id,it&&it.n,it);s.classList.toggle('sel',i===sel);if(id)s.title=NAMES[id]||'';s.onpointerdown=e=>{e.preventDefault();const tn=performance.now();if(hbTap.i===i&&tn-hbTap.t<350&&(inv[i]||off[0])&&!screen&&!me.spec){hbTap={i:-1,t:0};swapHand(i);return}hbTap={i,t:tn};sel=i;renderHotbar();itemName()};h.appendChild(s)}
  if(off[0]){const o=slotEl(off[0].id,off[0].n,off[0]);o.classList.add('offslot');o.title='Offhand';o.onpointerdown=e=>{e.preventDefault();swapHand()};h.prepend(o)}
  const ib=slotEl(0,0);ib.classList.add('invslot');ib.innerHTML='<svg viewBox="0 0 16 16" width="26" height="26" fill="#fff"><path d="M5 4V2h6v2h3v10H2V4zm2 0h2V3H7zM4 7v2h8V7z"/></svg>';ib.onpointerdown=e=>{e.preventDefault();if(!screen&&world){csize=2;go('inv')}};h.appendChild(ib)}
 
