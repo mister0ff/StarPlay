@@ -5,8 +5,8 @@
  "weight": 1.5,
  "temperature": 0.45,
  "humidity": 0.6,
- "grass_color": "#7fb85c",
- "leaves_color": "#5da33a",
+ "grass_color": "#97d46b",
+ "leaves_color": "#78c44a",
  "height": {
   "base": 10,
   "variation": 9,
