@@ -2,7 +2,7 @@
 const fs=require('fs');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8');
 const checks=[
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
- ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local, nunca flutua')],
+ ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
  ['bate em mob no criativo',e.includes('swing();if(hitMob())return;')],
  ['shader original (sem vtc)',!e.includes('vtc')&&e.includes('col*=tp[int(ti)]')],
  ['grama tint original',b.includes('"#9dff00"')],

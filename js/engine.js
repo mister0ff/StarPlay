@@ -859,8 +859,8 @@ function throwItem(id,n,x){swing();const o=eye(),d=dirOf(me.yaw,me.pitch);dropIt
 const solidAt=p=>{const x=Math.floor(p[0]),y=Math.floor(p[1]),z=Math.floor(p[2]);if(x<0||z<0||x>=W||z>=D)return true;const id=get(x,y,z);if(!isSolid(id))return false;
  if(isShape(id)||isDoor(id)||isTrap(id)){const fx=p[0]-x,fy=p[1]-y,fz=p[2]-z;return shapeBoxes(id,x,y,z,true).some(b=>fx>=b[0]&&fx<=b[3]&&fy>=b[1]&&fy<=b[4]&&fz>=b[2]&&fz<=b[5])}return true};
 function dropTick(dt){
- if(GW()){const k=Math.min(1,dt*12),now=performance.now();for(const d of drops){if(d.goal&&now-(d.lastEnt||0)<300)for(let a=0;a<3;a++)d.pos[a]+=(d.goal[a]-d.pos[a])*k;
-   else{/* sem update do host: gravidade local, nunca flutua */d.vel=d.vel||[0,0,0];d.vel[1]=Math.max(d.vel[1]-20*dt,-20);const np=[d.pos[0],d.pos[1]+d.vel[1]*dt,d.pos[2]];if(!solidAt(np))d.pos=np;else d.vel[1]=0}
+ if(GW()){const k=Math.min(1,dt*12),now=performance.now();for(const d of drops){if(d.goal&&now-(d.lastEnt||0)<300){d.pos[0]+=(d.goal[0]-d.pos[0])*k;d.pos[2]+=(d.goal[2]-d.pos[2])*k;if(Math.abs(d.goal[1]-d.pos[1])>3)d.pos[1]=d.goal[1]}
+   /* gravidade local sempre: longe do host o drop nao flutua esperando update */d.vel=d.vel||[0,0,0];d.vel[1]=Math.max(d.vel[1]-20*dt,-20);const np=[d.pos[0],d.pos[1]+d.vel[1]*dt,d.pos[2]];if(!solidAt(np))d.pos=np;else d.vel[1]=0
    if(d.age>0&&surv()&&me.hp>0&&now-(d.req||0)>900&&Math.hypot(me.pos[0]-d.pos[0],me.pos[1]+.7-d.pos[1],me.pos[2]-d.pos[2])<1.2&&inv.some(s=>!s||(!d.x&&!s.e&&!s.d&&s.id===d.id&&s.n<maxS(d.id)))){d.req=now;Net.send({t:'pick',i:d.did})}}return}
  const canTake=d=>d.x?inv.some(q=>!q):(inv.some(q=>!q||(!q.e&&!q.d&&q.id===d.id&&q.n<maxS(d.id)))||(off[0]&&!off[0].e&&!off[0].d&&off[0].id===d.id&&off[0].n<maxS(d.id)));
  for(let i=drops.length;i--;){const d=drops[i];d.age+=dt;
