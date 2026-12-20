@@ -201,7 +201,9 @@ const EMOTES=[
  ['aplaudir','Aplaudir','👏',0],['coracao','Coração','❤️',1],['soco','Soco','👊',0],['chute','Chute','🦵',0],
  ['correr','Correr','🏃',0],['agachar','Agachar','🧎',0],['sentar','Sentar','🪑',1],['deitar','Deitar','🛌',0],
  ['flexao','Flexão','💪',0],['rir','Rir','😂',0],['chorar','Chorar','😭',0],['zumbi','Zumbi','🧟',0],
- ['robo','Robô','🤖',0],['dab','Dab','😎',0],['headspin','Headspin','🤸',0],['vitoria','Vitória','🏆',0]];
+ ['robo','Robô','🤖',0],['dab','Dab','😎',0],['headspin','Headspin','🤸',0],['vitoria','Vitória','🏆',0],
+ ['abraco','Abraço','🤗',1],['magica','Mágica','🪄',1],['bateria','Bateria','🥁',1],['guitarra','Guitarra','🎸',1],
+ ['bananeira','Bananeira','🤸',1],['nadar','Nadar','🏊',1],['voar','Voar','🦸',1],['trend-hum-hum','Trend Hum Hum','✨',1]];
 const emoteIdx=id=>EMOTES.findIndex(e=>e[0]===id);
 /* emotes da conta (users/{uid}/emotes no Firebase, via js/online.js); basicos e[3]=1 sempre liberados.
    Cache local por uid pra nao piscar bloqueado ao abrir; sem conta so os basicos. */
@@ -217,6 +219,7 @@ const EP0=()=>({rootX:0,rootY:0,rootZ:0,rootRX:0,rootRY:0,rootRZ:0,scaleY:1,
  torsoRX:0,torsoRY:0,torsoRZ:0,headRX:0,headRY:0,headRZ:0,
  armLRX:0,armLRY:0,armLRZ:.06,armRRX:0,armRRY:0,armRRZ:-.06,
  legLRX:0,legLRZ:.02,legRRX:0,legRRZ:-.02});
+const eS=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},eL=(a,b,k)=>a+(b-a)*k;
 const EMOTE_FN={
  dancar:(t,p)=>{var b=Math.sin(t*6);
    p.rootY=Math.abs(Math.sin(t*6))*2.4; p.torsoRZ=Math.sin(t*3)*0.16; p.torsoRY=Math.sin(t*3)*0.35;
@@ -299,7 +302,51 @@ const EMOTE_FN={
  vitoria:(t,p)=>{var b=Math.abs(Math.sin(t*5));
    p.armLRZ=2.55+Math.sin(t*10)*0.14; p.armRRZ=-2.55-Math.sin(t*10)*0.14;
    p.rootY=b*3.2; p.headRX=-0.3; p.torsoRZ=Math.sin(t*5)*0.08;
-   p.legLRX=b*0.4; p.legRRX=-b*0.4;}};
+   p.legLRX=b*0.4; p.legRRX=-b*0.4;},
+ abraco:(t,p)=>{var c=t%2.6,k=eS((c-0.7)/0.5)-eS((c-2.0)/0.5);
+   p.armLRX=eL(-1.32,-1.05,k); p.armRRX=p.armLRX;
+   p.armLRZ=eL(1.28,-0.62,k); p.armRRZ=eL(-1.28,0.62,k);
+   p.torsoRZ=Math.sin(t*3)*0.08*k; p.torsoRX=0.14*k; p.headRZ=Math.sin(t*3)*0.16*k; p.headRX=0.12*k;
+   p.rootY=Math.abs(Math.sin(t*4))*0.7*(1-k)+Math.sin(t*3)*0.35*k;},
+ magica:(t,p)=>{var c=t%2.8,f=eS((c-2.05)/0.35)-eS((c-2.55)/0.25);
+   p.armRRX=eL(-1.9+Math.sin(t*7)*0.45,-0.35,f); p.armRRZ=eL(-0.55+Math.cos(t*7)*0.45,-2.45,f);
+   p.armLRX=eL(-1.15+Math.cos(t*7)*0.3,-0.35,f); p.armLRZ=eL(0.45+Math.sin(t*7)*0.3,2.45,f);
+   p.torsoRY=Math.sin(t*3.5)*0.3*(1-f); p.headRY=Math.sin(t*7)*0.3*(1-f); p.headRX=-0.2*f;
+   p.rootY=Math.abs(Math.sin(t*7))*0.5+f*2.2; p.legLRX=f*0.35; p.legRRX=-f*0.35;},
+ bateria:(t,p)=>{var c=t%2.4,cr=eS((c-1.95)/0.18)-eS((c-2.25)/0.15),a=Math.sin(t*9);
+   p.rootY=-7.5+Math.abs(Math.cos(t*9))*0.5; p.legLRX=-1.28; p.legRRX=-1.28; p.legLRZ=0.38; p.legRRZ=-0.38;
+   p.armLRX=-0.8-Math.max(0,a)*0.85; p.armLRZ=0.58;
+   p.armRRX=eL(-0.8-Math.max(0,-a)*0.85,-2.7,cr); p.armRRZ=eL(-0.58,-2.5,cr);
+   p.torsoRX=0.24+Math.sin(t*18)*0.045; p.torsoRY=a*0.14; p.headRX=0.16+Math.sin(t*18)*0.08; p.headRZ=a*0.09;},
+ guitarra:(t,p)=>{var b=Math.sin(t*5.5);
+   p.armLRX=-1.08; p.armLRZ=0.98; p.armRRX=-0.88+Math.sin(t*11)*0.52; p.armRRZ=-0.38;
+   p.torsoRY=-0.36; p.torsoRZ=b*0.11; p.torsoRX=0.16+b*0.07;
+   p.headRX=0.28+b*0.2; p.headRZ=b*0.1;
+   p.rootY=-1.7+Math.abs(b)*1.5; p.legLRZ=0.24; p.legRRZ=-0.24; p.legLRX=0.2+b*0.14; p.legRRX=-0.12-b*0.14;},
+ bananeira:(t,p)=>{p.rootRZ=Math.PI+Math.sin(t*2.2)*0.055; p.rootY=34+Math.sin(t*4.4)*0.35;
+   p.armLRZ=2.95; p.armRRZ=-2.95; p.armLRX=Math.sin(t*2.2)*0.08; p.armRRX=-Math.sin(t*2.2)*0.08;
+   p.legLRZ=0.74+Math.sin(t*2.2)*0.15; p.legRRZ=-0.74+Math.cos(t*2.2)*0.15;
+   p.legLRX=Math.sin(t*3.1)*0.24; p.legRRX=-Math.sin(t*3.1)*0.24; p.headRX=-0.28;},
+ nadar:(t,p)=>{var a=Math.sin(t*5);
+   p.rootRX=1.38+a*0.05; p.rootY=9+Math.sin(t*5+1)*0.8; p.rootZ=-15;
+   p.armLRX=-1.5+a*1.35; p.armRRX=-1.5-a*1.35;
+   p.armLRZ=0.38+Math.cos(t*5)*0.26; p.armRRZ=-0.38+Math.cos(t*5)*0.26;
+   p.legLRX=Math.sin(t*10)*0.4; p.legRRX=-Math.sin(t*10)*0.4; p.legLRZ=0.08; p.legRRZ=-0.08;
+   p.headRX=-0.55; p.torsoRZ=a*0.1;},
+ voar:(t,p)=>{var b=Math.sin(t*2.4);
+   p.rootRX=1.22+b*0.05; p.rootY=13.5+b*1.3; p.rootZ=-11;
+   p.armRRX=2.95; p.armRRZ=-0.08; p.armLRX=0.28; p.armLRZ=0.2;
+   p.legLRZ=0.05; p.legRRZ=-0.05; p.legLRX=b*0.07; p.legRRX=-b*0.07;
+   p.headRX=-1.05; p.torsoRZ=b*0.045;},
+ 'trend-hum-hum':(t,p)=>{var c=t%1.8,rep=Math.floor(t/1.8),side=rep%2?-1:1;
+   var k=eS((c-0.35)/0.3)-eS((c-1.25)/0.3);
+   p.armLRX=eL(-0.98,0.3,k); p.armRRX=p.armLRX;
+   p.armLRZ=eL(-0.62,0.9,k); p.armRRZ=eL(0.62,-0.9,k);
+   var s=Math.max(0,Math.min(1,(c-0.45)/0.4)),lift=s<0.5?eS(s*2):1-eS((s-0.5)*2);
+   if(rep%2)p.legLRX=-0.92*lift;else p.legRRX=-0.92*lift;
+   var hit=Math.exp(-Math.pow(c-0.85,2)/0.0025);
+   p.headRY=side*(0.84*k+0.13*hit); p.headRZ=side*0.09*k; p.torsoRY=side*0.13*k;
+   p.rootY=-0.38*hit;}};
 function emotePose(id,t){const p=EP0(),f=EMOTE_FN[id];if(f)f(t,p);return p}
 /* estado da pose suavizada por player (me/remoto/vestiario); sem emote e sem estado = custo zero.
    Ao parar, a pose volta pro neutro suavizando e o estado e apagado. */
@@ -312,6 +359,7 @@ function emoteSmooth(key,id,t){
  if(!st){st={pose:EP0(),last:now,id:null};epState.set(key,st)}
  const dt=Math.min(.05,Math.max(0,(now-st.last)/1000));st.last=now;
  if(id!==st.id&&(id==='girar'||id==='headspin'))st.pose.rootRY=0;
+ if(id!==st.id&&id==='trend-hum-hum')st.pose=emotePose(id,t);
  st.id=id;
  const target=id?emotePose(id,t):EP0(),k=1-Math.exp(-dt*16);
  for(const key2 in target){
@@ -1652,7 +1700,9 @@ const tileUV=(t,sub)=>{const u=(t%8)/8,v=(t/8|0)/8;if(!sub)return [u+.002,v+.002
 function addPart(pos,vel,life,uv,size,g,lit){if(cfg.particles&&parts.length<250)parts.push({pos,vel,life,uv,size,g,lit})}
 function burst(c,id,n=18){const t=FACE_TILES(id,4);if(t===undefined)return;for(let i=0;i<n;i++)addPart([c[0]+Math.random(),c[1]+Math.random(),c[2]+Math.random()],[(Math.random()-.5)*2.5,Math.random()*2.5,(Math.random()-.5)*2.5],.4+Math.random()*.5,tileUV(t,true),.07,14)}
 function poof(p){for(let i=0;i<16;i++)addPart([p[0]+Math.random()-.5,p[1]+Math.random(),p[2]+Math.random()-.5],[(Math.random()-.5),Math.random(),(Math.random()-.5)],.6,tileUV(35),.1,-1)}
-let fxT=0;function fxTick(dt){fxT+=dt;if(fxT>.22){fxT=0;for(const c of chunks.values())for(const f of c.fx){const x=c.gx*CS-(world.ox||0)+f[0],z=c.gz*CS-(world.oz||0)+f[2];if(Math.hypot(x-me.pos[0],z-me.pos[2])>14||Math.random()>.35)continue;
+let fxT=0;function fxTick(dt){fxT+=dt;if(fxT>.22){fxT=0;
+  if(myEmote){const eh={abraco:1.5,magica:1.6,bateria:1.1,guitarra:1.2,nadar:.7,'trend-hum-hum':.15}[myEmote.id];
+   if(eh!==undefined)for(let i=0;i<2;i++)addPart([me.pos[0]+(Math.random()-.5)*.9,me.pos[1]+eh+Math.random()*.4,me.pos[2]+(Math.random()-.5)*.9],[(Math.random()-.5)*.4,.55+Math.random()*.4,(Math.random()-.5)*.4],.55,tileUV(Math.random()<.5?33:34),.04,0,true)}for(const c of chunks.values())for(const f of c.fx){const x=c.gx*CS-(world.ox||0)+f[0],z=c.gz*CS-(world.oz||0)+f[2];if(Math.hypot(x-me.pos[0],z-me.pos[2])>14||Math.random()>.35)continue;
    addPart([x,f[1],z],[0,.25,0],.5,tileUV(33),.035,0,true);if(Math.random()<.5)addPart([x,f[1]+.1,z],[0,.6,0],.9,tileUV(34),.05,0)}}
  for(let i=parts.length;i--;){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.vel[1]-=p.g*dt;const q=[p.pos[0]+p.vel[0]*dt,p.pos[1]+p.vel[1]*dt,p.pos[2]+p.vel[2]*dt];
   if(p.g>0&&isSolid(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2]))))p.vel=[0,0,0];else p.pos=q}}
