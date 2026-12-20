@@ -1,16 +1,12 @@
-/* ============================================================
-   COLE AQUI a config do SEU Firebase
-   Console do Firebase > Configurações do projeto > Seus apps > Web (</>)
-   Troque os "COLE_AQUI" pelos valores reais. Sem isso o jogo abre
-   normal (offline/local), mas conta, capas, redeem e solicitações
-   de amizade ficam desligados.
-   Passo a passo completo: FIREBASE-SETUP.md
-   ============================================================ */
+/* Minicraft — Firebase (projeto reaproveitado: StarPlay / jogos-468c5,
+   app Web "Site StarPlay", configurado em 2026-12-19) */
 window.MINICRAFT_FIREBASE_CONFIG = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI.firebaseapp.com",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI.appspot.com",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyD7e_jzxdwysOWzZ8RgUDYZsH2Wd6U9Tv8",
+  authDomain: "jogos-468c5.firebaseapp.com",
+  databaseURL: "https://jogos-468c5-default-rtdb.firebaseio.com",
+  projectId: "jogos-468c5",
+  storageBucket: "jogos-468c5.firebasestorage.app",
+  messagingSenderId: "707655679439",
+  appId: "1:707655679439:web:4090d4f9f453e8769d66ba",
+  measurementId: "G-02Q9MZ50DX"
 };
