@@ -503,7 +503,7 @@ function raycast(o,d,max=surv()?6:12){let c=o.map(Math.floor),prev=c.slice();con
   const a=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);if(t[a]>max)break;prev=c.slice();c[a]+=step[a];te=t[a];t[a]+=del[a]}return null}
 function edit(x,y,z,id){if(world.host)setBlock(x,y,z,id);else Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id})}
 const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
-function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(surv()&&hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||CUNBREAK[ray.id])){if(surv()){mine.c=null;mine.p=0}return}
+function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||CUNBREAK[ray.id])){if(surv()){mine.c=null;mine.p=0}return}
  if(surv()){mine.at=performance.now();if(!mine.c||mine.c.join()!==ray.hit.join()){mine.c=ray.hit;mine.p=0}return}
  burst(ray.hit,ray.id);snd(ray.id,'break');edit(...ray.hit,AIR)}
 function occupied(c){const hit=p=>p[0]+.3>c[0]&&p[0]-.3<c[0]+1&&p[1]+1.8>c[1]&&p[1]<c[1]+1&&p[2]+.3>c[2]&&p[2]-.3<c[2]+1;return hit(me.pos)||[...Net.players.values()].some(p=>hit(local(p.pos)))}
@@ -806,14 +806,14 @@ function nearest(p){const meOk=!!(surv()&&!me.spec&&me.hp>0);let best={pos:me.po
 function damageMob(m,dmg,from,kb=0,fire=0){const l=Math.hypot(m.pos[0]-from[0],m.pos[2]-from[2])||1,ks=7+kb*5;m.hp-=dmg;m.ht=.35;m.kx=(m.pos[0]-from[0])/l*ks;m.kz=(m.pos[2]-from[2])/l*ks;if(fire>0)m.burn=Math.max(m.burn||0,fire*4);m.vel[1]=5;mobSnd(m.type,m.hp<=0?'death':'hit',m.pos);return m.hp<=0}
 function loot(type,p,lo=0){const K=MOBS[type];if(!K)return;for(const [id,n0] of rollDrops(K.drops)){const n=n0+(lo>0?Math.floor(Math.random()*(lo+1)):0);dropItem(id,n,[p[0],p[1]+.4,p[2]])}spawnOrb([p[0],p[1]+.4,p[2]],K.xp||0)}
 let atkLast=0;
-function hitMob(){if(me.spec)return false;const o=eye(),d=dirOf(me.yaw,me.pitch);let best=null,owner=null,bt=3.6;
+function hitMob(){if(me.spec)return false;const o=eye(),d=dirOf(me.yaw,me.pitch);let best=null,owner=null,bt=surv()?3.6:6;
  {const rb=raycast(o,d);if(rb&&rb.p){const wt=Math.hypot(rb.p[0]-o[0],rb.p[1]-o[1],rb.p[2]-o[2]);if(wt<bt)bt=wt}}
  const nowT=performance.now();
  const test=(m,pos,who)=>{if(m.hp<=0||m.die||nowT-(m._hit||0)<380)return;const K=MOBS[m.type]||{h:1},h=K.h,hw=mw(K)/2+.04,t=rayBox(o,d,[pos[0]-hw,pos[1]-.02,pos[2]-hw],[pos[0]+hw,pos[1]+h+.02,pos[2]+hw]);if(t==null||t>bt)return;best=m;owner=who;bt=t};
  for(const m of mobs)test(m,m.pos,null);for(const p of Net.players.values())for(const m of p.mobs||[])test(m,local(m.pos),p.info.id);
  let pv=null;if(world.survival)for(const p of Net.players.values()){if(p.dead||nowT-(p._hit||0)<380)continue;if(p.flags&4)continue;const q=local(p.pos),t=rayBox(o,d,[q[0]-.34,q[1]-.02,q[2]-.34],[q[0]+.34,q[1]+1.82,q[2]+.34]);if(t==null||t>bt)continue;pv=p;bt=t;best=null}
  const hS=inv[sel],t=tool(heldId()),base=baseDmg(heldId());
- const cdn=t&&t.k===0?625:500,chg=Math.min(1,(nowT-atkLast)/cdn);let dmg=base*(.2+.8*chg*chg);if(chg>.9&&!me.ground&&!me.fly&&me.vel[1]<-.5){dmg*=1.5;sfx('soft',1)}
+ const cdn=t&&t.k===0?625:500,chg=Math.min(1,(nowT-atkLast)/cdn);let dmg=surv()?base*(.2+.8*chg*chg):999;if(chg>.9&&!me.ground&&!me.fly&&me.vel[1]<-.5){dmg*=1.5;sfx('soft',1)}
  {const sh=eLv(hS,'sharpness'),sm=eLv(hS,'smite'),ba=eLv(hS,'bane_of_arthropods'),ty=best?best.type||'':'';let b2=0;if(sh)b2+=.5*sh+.5;if(sm&&UNDEAD.test(ty))b2+=2.5*sm;if(ba&&ARTHRO.test(ty))b2+=2.5*ba;dmg+=b2*(.2+.8*chg*chg)}
  const kbL=eLv(hS,'knockback'),faL=eLv(hS,'fire_aspect'),loL=eLv(hS,'looting'),swL=eLv(hS,'sweeping_edge');
  if(pv||best)atkLast=nowT;
