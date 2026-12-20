@@ -1,0 +1,18 @@
+// Trava contra bugs antigos voltarem: roda antes de entregar zip
+const fs=require('fs');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8');
+const checks=[
+ ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
+ ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local, nunca flutua')],
+ ['bate em mob no criativo',e.includes('swing();if(hitMob())return;')],
+ ['shader original (sem vtc)',!e.includes('vtc')&&e.includes('col*=tp[int(ti)]')],
+ ['grama tint original',b.includes('"#9dff00"')],
+ ['crack some ao parar',e.includes("Net.sendCrk([0,0,0],-1)")],
+ ['remap de IDs multiplayer',e.includes('buildRemap')],
+ ['save do convidado',e.includes("store.set('guest'")],
+ ['goal desloca no rebase',e.includes('if(e.goal){e.goal[0]-=dx')],
+ ['areia visual do convidado',e.includes('vis:1')],
+ ['tela atualizacao pendente',fs.readFileSync('minicraft.html','utf8').includes('updpend')],
+ ['log de lag no F3',e.includes('LAGLOG')],
+];
+let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
+process.exit(fail?1:0);
