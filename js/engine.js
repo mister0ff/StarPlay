@@ -1340,7 +1340,7 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 const touchOn=()=>cfg.touch==='sim'||(cfg.touch==='auto'&&coarse);
 /* posição: [x a partir da lateral, y a partir de baixo, lado] ; lado r = direita */
 const POS={joy:[24,90,'l'],jump:[24,120,'r'],sneak:[24,56,'r'],break:[92,150,'r'],place:[92,86,'r'],fly:[24,184,'r'],sprint:[92,214,'r'],pause:[8,-8,'r'],chat:[72,-8,'r'],camera:[136,-8,'r'],voice:[104,-8,'r'],assist1:[200,-8,'r'],assist2:[8,-8,'r'],drop:[160,150,'r'],offuse:[160,86,'r']};
-const TOPL=()=>[...(cfg.assist?['assist1']:[]),'camera','chat',...(document.body.classList.contains('vcon')?['voice']:[]),'pause',...(cfg.assist?['assist2']:[])],TOPC=new Proxy({},{has:(t,k)=>TOPL().includes(k),get:(t,k)=>{const l=TOPL(),i=l.indexOf(k);return (i-(l.length-1)/2)*34}});
+const TOPL=()=>[...(cfg.assist?['assist2']:[]),'camera','chat',...(document.body.classList.contains('vcon')?['voice']:[]),'pause',...(cfg.assist?['assist1']:[])],TOPC=new Proxy({},{has:(t,k)=>TOPL().includes(k),get:(t,k)=>{const l=TOPL(),i=l.indexOf(k);return (i-(l.length-1)/2)*34}});
 const BNAME={assist1:'Assistente',assist2:'Assistente',joy:'Movimento',sprint:'Correr',jump:'Pular',sneak:'Agachar',break:'Quebrar',place:'Colocar',fly:'Voar',camera:'Câmera',chat:'Chat',voice:'Voice Chat',pause:'Pausa',drop:'Soltar (Q)'};
 let editing=false,picked=null;
 function applyCfg(){applyGlint();$('#touch').style.display=touchOn()||editing?'block':'none';$('#hotbar').style.zoom=$('#stats').style.zoom=$('#xp').style.zoom=cfg.hud;$('#joy').classList.toggle('dpad',cfg.move==='setas');
@@ -1348,7 +1348,7 @@ function applyCfg(){applyGlint();$('#touch').style.display=touchOn()||editing?'b
   st.left=st.right=st.top=st.bottom='';const ghost=editing&&pct<30;st.opacity=ghost?.35:cfg.bopac;st.visibility=pct===0&&!editing?'hidden':'';
   const k=ghost?.3:pct/100;el.classList.toggle('picked',editing&&picked===id);
   if(custom){st.left=custom[0]+'%';st.top=custom[1]+'%';st.transformOrigin='center';st.transform=`translate(-50%,-50%) scale(${k})`;continue}
-  if(id in TOPC){st.left=`calc(50% + ${TOPC[id]}px)`;st.top='calc(6px + env(safe-area-inset-top))';st.transformOrigin='center top';st.transform=`translate(-50%,0) scale(${k*.56*(cfg.topsize||1)})`;continue}
+  if(id in TOPC){const ts=cfg.topsize||1,tw=54*.56*ts+4,l=TOPL(),off=(l.indexOf(id)-(l.length-1)/2)*tw;st.left=`calc(50% + ${off}px)`;st.top='calc(6px + env(safe-area-inset-top))';st.transformOrigin='center top';st.transform=`translate(-50%,0) scale(${.56*ts})`;st.visibility='';st.opacity=cfg.bopac;continue}
   const side=cfg.lefty&&y>=0?(side0==='l'?'r':'l'):side0;st[side==='l'?'left':'right']=x+'px';if(y<0)st.top=-y+'px';else st.bottom=y+'px';
   st.transformOrigin=(side==='l'?'left':'right')+' '+(y<0?'top':'bottom');st.transform=`scale(${k})`}
  const mira=!touchOn()||cfg.tmode==='mira';$('#cross').style.display=mira?'':'none';
@@ -1386,10 +1386,10 @@ function assistPress(e,el,id){e.preventDefault();el.setPointerCapture(e.pointerI
   if(dir)fAction(cfg.assistCfg[id==='assist1'?(dir==='side'?'aSide':'aDown'):(dir==='side'?'bSide':'bDown')])};
  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 function renderAssist(){const pv=$('#assistpreview'),ls=$('#assistlist');pv.textContent='';ls.textContent='';
- const row=[['✦',cfg.assistCfg.aSide+'→ '+cfg.assistCfg.aDown+'↓'],['👁','Câmera'],['💬','Chat'],...(Voice.on?[['🎙','Voice']]:[]),['⏸','Pausa'],['✦','←'+cfg.assistCfg.bSide+' '+cfg.assistCfg.bDown+'↓']];
+ const row=[['✦','←'+cfg.assistCfg.bSide+' '+cfg.assistCfg.bDown+'↓'],['👁','Câmera'],['💬','Chat'],...(Voice.on?[['🎙','Voice']]:[]),['⏸','Pausa'],['✦',cfg.assistCfg.aSide+'→ '+cfg.assistCfg.aDown+'↓']];
  row.forEach(([ic,lb],i)=>{const d=document.createElement('div');d.style.cssText=`position:absolute;top:8px;left:calc(50% + ${(i-(row.length-1)/2)*46}px);transform:translateX(-50%);width:42px;height:42px;background:#6f6f6fd9;border:2px solid #000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px`;d.textContent=ic;d.title=lb;pv.appendChild(d);
   const t=document.createElement('div');t.style.cssText=`position:absolute;top:54px;left:calc(50% + ${(i-(row.length-1)/2)*46}px);transform:translateX(-50%);color:#fff;font-size:10px;text-shadow:1px 1px #000;white-space:nowrap`;t.textContent=lb;pv.appendChild(t)});
- for(const [k,lb] of [['aSide','1º botão ✦ — arrastar pro lado (direita)'],['aDown','1º botão ✦ — arrastar pra baixo'],['bSide','2º botão ✦ — arrastar pro lado (esquerda)'],['bDown','2º botão ✦ — arrastar pra baixo']]){
+ for(const [k,lb] of [['bSide','2º botão ✦ (esquerda) — arrastar pro lado'],['bDown','2º botão ✦ (esquerda) — arrastar pra baixo'],['aSide','1º botão ✦ (direita) — arrastar pro lado'],['aDown','1º botão ✦ (direita) — arrastar pra baixo']]){
   const c=document.createElement('div');c.className='card opt';const t=document.createElement('div');t.textContent=lb;c.appendChild(t);
   const b=document.createElement('button');b.textContent=`${cfg.assistCfg[k]} · ${FDESC[cfg.assistCfg[k]]}`;
   b.onclick=()=>{const n=(+cfg.assistCfg[k][1])%6+1;cfg.assistCfg[k]='F'+n;saveCfg();renderAssist();applyCfg()};c.appendChild(b);ls.appendChild(c)}}
