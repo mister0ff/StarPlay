@@ -357,7 +357,7 @@ const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
   try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797732000';
-   const n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1));
+   const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1));
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
  fail(why){if(!this.ok&&this.tried&&!this.ws.length)return;console.warn('threads de malha desligadas:',why);this.ok=false;this.ws.forEach(w=>w.terminate());this.ws=[];this.inflight.forEach((v,k)=>dirty.add(k));this.inflight.clear();this.q.length=0},
@@ -648,7 +648,7 @@ function survTick(dt){eatTick(dt);const m=Math.hypot(me.vel[0],me.vel[2]);me.exh
  const sig=me.hp+','+me.food+','+me.xp+','+Math.ceil(me.air/1.5);if(sig!==hudSig){hudSig=sig;renderStats()}}
 /* offhand */
 let OFFSWAP=false,hbTap={i:-1,t:0};
-function withOff(fn){if(OFFSWAP)return fn();const A=inv[sel],B=off[0];inv[sel]=B;off[0]=A;OFFSWAP=true;let r;try{r=fn()}finally{OFFSWAP=false;const t=inv[sel];inv[sel]=off[0];off[0]=t;renderHotbar()}return r}
+function withOff(fn){if(OFFSWAP)return fn();const A=inv[sel],B=off[0];inv[sel]=B;off[0]=A;OFFSWAP=true;let r;try{r=fn()}finally{OFFSWAP=false;const t=inv[sel];inv[sel]=off[0];off[0]=t}return r}
 function swapHand(i=sel){if(me.spec||screen||!world)return;const a=inv[i],b=off[0];if(!a&&!b)return;inv[i]=b;off[0]=a;me.eqOId=off[0]?off[0].id:0;me.eqO=1;renderHotbar();itemName()}
 function offUse(auto){if(me.spec||screen||!world||!off[0])return;const id=off[0].id;
  if(tool(id)){withOff(()=>doBreak());mine.off=!!mine.c}else withOff(()=>doPlace(null,!!auto))}
