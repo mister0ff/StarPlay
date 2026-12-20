@@ -983,7 +983,7 @@ const canCraft=R=>R[0].length<=csize&&R[0][0].length<=csize&&Object.entries(need
 function fillRecipe(R){if(R[0].length>csize||R[0][0].length>csize){toast('Precisa de uma mesa de trabalho');return}
  for(let i=0;i<9;i++)if(cg[i]){addItem(cg[i].id,cg[i].n);cg[i]=null}
  if(!canCraft(R)){toast('Faltam: '+Object.entries(need(R)).map(([id,n])=>n+'x '+cellName(+id)).join(', '));renderInv();return}
- const times=Math.max(1,Math.min(Math.floor(64/(R[2]||1)),...Object.entries(need(R)).map(([id,n])=>Math.floor(have(+id)/n))));
+ const times=Math.max(1,Math.min(64,...Object.entries(need(R)).map(([id,n])=>Math.floor(have(+id)/n))));
  R[0].forEach((row,r)=>row.forEach((v,c)=>{if(!v)return;let left=times,xid=null;while(left>0){const x=inv.find(y=>y&&(v<0?TAGCELL[-v-1].has(y.id):y.id===v));if(!x)break;xid=x.id;const take=Math.min(left,x.n);x.n-=take;left-=take;if(x.n<=0)inv[inv.indexOf(x)]=null}cg[r*3+c]={id:xid,n:times-left}}));renderInv();renderHotbar()}
 $('#rbook').innerHTML=pix(['','  ########',' ######## #',' ##  ### ##',' ######## #',' ##  ### ##',' ######## #','  ########']);$('#rbook').onclick=()=>{};
 
