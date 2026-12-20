@@ -1,0 +1,1185 @@
+[
+ {
+  "id": "grass",
+  "name": "Grama",
+  "durability": 0.6,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "drop": "dirt",
+  "textures": {
+   "up": "textures/blocks/grass_top",
+   "down": "textures/blocks/dirt",
+   "sides": "textures/blocks/grass_side_carried"
+  },
+  "numeric_id": 1,
+  "tint": {
+   "up": "#9dff00",
+   "sides": "#9dff00"
+  },
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "dirt",
+  "name": "Terra",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/dirt"
+  },
+  "numeric_id": 2,
+  "sounds": {
+   "place": "sounds/blocks/dirt_place.ogg",
+   "break": "sounds/blocks/dirt_break.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "hit": "sounds/blocks/dirt_hit.ogg"
+  },
+  "sound": "dirt"
+ },
+ {
+  "id": "stone",
+  "name": "Pedra",
+  "durability": 1.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "cobblestone",
+  "textures": {
+   "all": "textures/blocks/stone"
+  },
+  "numeric_id": 3,
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone"
+ },
+ {
+  "id": "cobblestone",
+  "name": "Pedregulho",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "smelts_to": "stone",
+  "textures": {
+   "all": "textures/blocks/cobblestone"
+  },
+  "numeric_id": 8,
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone"
+ },
+ {
+  "id": "coal_ore",
+  "name": "Minério de carvão",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "coal",
+  "xp": 2,
+  "fuel": 80,
+  "textures": {
+   "all": "textures/blocks/coal_ore"
+  },
+  "numeric_id": 13,
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone"
+ },
+ {
+  "id": "bedrock",
+  "name": "Rocha-mãe",
+  "durability": -1,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/bedrock"
+  },
+  "numeric_id": 14,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone"
+ },
+ {
+  "id": "sand",
+  "name": "Areia",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "smelts_to": "glass",
+  "textures": {
+   "all": "textures/blocks/sand"
+  },
+  "numeric_id": 4,
+  "falling": true,
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/sand_place.ogg",
+   "break": "sounds/blocks/sand_break.ogg",
+   "step": "sounds/blocks/sand_step.ogg",
+   "hit": "sounds/blocks/sand_hit.ogg"
+  },
+  "sound": "sand"
+ },
+ {
+  "id": "snow",
+  "name": "Neve",
+  "durability": 0.2,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/snow"
+  },
+  "numeric_id": 39,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/snow_place.ogg",
+   "break": "sounds/blocks/snow_break.ogg",
+   "step": "sounds/blocks/snow_step.ogg",
+   "hit": "sounds/blocks/snow_hit.ogg"
+  },
+  "sound": "snow"
+ },
+ {
+  "id": "oak_log",
+  "name": "Tronco",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "smelts_to": "coal",
+  "textures": {
+   "up": "textures/blocks/log_oak_top",
+   "down": "textures/blocks/log_oak_top",
+   "sides": "textures/blocks/log_oak"
+  },
+  "numeric_id": 5,
+  "rot_ids": [
+   128,
+   129
+  ],
+  "strip_to": "stripped_oak_log",
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "stripped_oak_log",
+  "name": "Tronco descascado",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "up": "textures/blocks/stripped_oak_log_top",
+   "down": "textures/blocks/stripped_oak_log_top",
+   "sides": "textures/blocks/stripped_oak_log"
+  },
+  "numeric_id": 57,
+  "rot_ids": [
+   197,
+   198
+  ],
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "item_groups": [
+   "Logs"
+  ]
+ },
+ {
+  "id": "oak_leaves",
+  "name": "Folhas",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "apple",
+    "chance": 0.06
+   },
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/oak_leaves"
+  },
+  "numeric_id": 6,
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "tint": "#9dff00",
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "grass"
+ },
+ {
+  "id": "oak_planks",
+  "name": "Tábuas",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/oak_planks"
+  },
+  "numeric_id": 7,
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "oak_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "item_groups": [
+   "Planks"
+  ]
+ },
+ {
+  "id": "glass",
+  "name": "Vidro",
+  "durability": 0.3,
+  "model": "Glass",
+  "category": "Construction",
+  "stack": 64,
+  "drop": "none",
+  "textures": {
+   "all": "textures/blocks/glass"
+  },
+  "numeric_id": 9,
+  "render_method": "transparent",
+  "no_spawn": true,
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/glass_place.ogg",
+   "break": "sounds/blocks/glass_break.ogg",
+   "step": "sounds/blocks/glass_step.ogg",
+   "hit": "sounds/blocks/glass_hit.ogg"
+  },
+  "sound": "glass"
+ },
+ {
+  "id": "water",
+  "name": "Água",
+  "durability": 0,
+  "model": "Liquid",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/water_still"
+  },
+  "tint": "#3f76e4",
+  "hidden": true,
+  "starter": true,
+  "sound": "wood"
+ },
+ {
+  "id": "torch",
+  "name": "Tocha",
+  "durability": 0.05,
+  "model": "Torch",
+  "category": "Construction",
+  "stack": 64,
+  "light": 14,
+  "textures": {
+   "all": "textures/blocks/torch_on"
+  },
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "C",
+     "S"
+    ],
+    "key": {
+     "C": "coal",
+     "S": "stick"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "furnace",
+  "name": "Fornalha",
+  "durability": 3.5,
+  "model": "Furnace",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "front": "textures/blocks/furnace_front_off",
+   "front_on": "textures/blocks/furnace_front_on",
+   "sides": "textures/blocks/furnace_side",
+   "up": "textures/blocks/furnace_top",
+   "down": "textures/blocks/furnace_top"
+  },
+  "starter": true,
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "recipe": [
+   {
+    "pattern": [
+     "CCC",
+     "C C",
+     "CCC"
+    ],
+    "key": {
+     "C": "cobblestone"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "crafting_table",
+  "name": "Mesa de trabalho",
+  "durability": 2.5,
+  "model": "Table",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "up": "textures/blocks/crafting_table_top",
+   "down": "textures/blocks/oak_planks",
+   "front": "textures/blocks/crafting_table_front",
+   "sides": "textures/blocks/crafting_table_side"
+  },
+  "numeric_id": 38,
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PP",
+     "PP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "chest",
+  "name": "Baú",
+  "durability": 2.5,
+  "model": "Chest",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "front": "textures/blocks/chest_front",
+   "sides": "textures/blocks/chest_side"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PPP",
+     "P P",
+     "PPP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "oak_fence",
+  "name": "Cerca de carvalho",
+  "durability": 2,
+  "model": "Fence",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/oak_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PSP",
+     "PSP"
+    ],
+    "key": {
+     "P": "#planks",
+     "S": "stick"
+    },
+    "count": 3
+   }
+  ]
+ },
+ {
+  "id": "oak_slab",
+  "name": "Laje de carvalho",
+  "durability": 2,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/oak_planks"
+  },
+  "full_block": "oak_planks",
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PPP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "oak_stairs",
+  "name": "Escada de carvalho",
+  "durability": 2,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/oak_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "P  ",
+     "PP ",
+     "PPP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  P",
+     " PP",
+     "PPP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "oak_trapdoor",
+  "name": "Alçapão de carvalho",
+  "durability": 3,
+  "model": "Trapdoor",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/trapdoor"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PPP",
+     "PPP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 2
+   }
+  ]
+ },
+ {
+  "id": "oak_button",
+  "name": "Botão de carvalho",
+  "durability": 0.5,
+  "model": "Button",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/oak_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "P"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "oak_door",
+  "name": "Porta de carvalho",
+  "durability": 3,
+  "model": "Door",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "icon": "textures/items/door_wood",
+  "textures": {
+   "lower": "textures/blocks/door_wood_lower",
+   "upper": "textures/blocks/door_wood_upper"
+  },
+  "sounds": {
+   "place": "sounds/blocks/wood_place.ogg",
+   "break": "sounds/blocks/wood_break.ogg",
+   "step": "sounds/blocks/wood_step.ogg",
+   "hit": "sounds/blocks/wood_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PP",
+     "PP",
+     "PP"
+    ],
+    "key": {
+     "P": "#planks"
+    },
+    "count": 3
+   }
+  ]
+ },
+ {
+  "id": "short_grass",
+  "name": "Grama alta",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "drop": [
+   {
+    "item": "wheat_seeds",
+    "chance": 0.25
+   }
+  ],
+  "tint": "#9dff00",
+  "textures": {
+   "all": "textures/blocks/tallgrass"
+  },
+  "numeric_id": 42,
+  "tall": true,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "poppy",
+  "name": "Flor vermelha",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_rose"
+  },
+  "numeric_id": 40,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "dandelion",
+  "name": "Flor amarela",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_dandelion"
+  },
+  "numeric_id": 41,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "allium",
+  "name": "Alium",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_allium"
+  },
+  "numeric_id": 60,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "blue_orchid",
+  "name": "Orquídea-azul",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_blue_orchid"
+  },
+  "numeric_id": 61,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "cornflower",
+  "name": "Centáurea",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_cornflower"
+  },
+  "numeric_id": 62,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "azure_bluet",
+  "name": "Houstonia",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_houstonia"
+  },
+  "numeric_id": 63,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "lily_of_the_valley",
+  "name": "Lírio-do-vale",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_lily_of_the_valley"
+  },
+  "numeric_id": 64,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "oxeye_daisy",
+  "name": "Margarida",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_oxeye_daisy"
+  },
+  "numeric_id": 65,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "peony",
+  "name": "Peônia",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_paeonia"
+  },
+  "numeric_id": 66,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "blue_rose",
+  "name": "Rosa azul",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_rose_blue"
+  },
+  "numeric_id": 67,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "orange_tulip",
+  "name": "Tulipa laranja",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_tulip_orange"
+  },
+  "numeric_id": 68,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "pink_tulip",
+  "name": "Tulipa rosa",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_tulip_pink"
+  },
+  "numeric_id": 69,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "red_tulip",
+  "name": "Tulipa vermelha",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_tulip_red"
+  },
+  "numeric_id": 70,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "white_tulip",
+  "name": "Tulipa branca",
+  "durability": 0.05,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/flower_tulip_white"
+  },
+  "numeric_id": 71,
+  "place_on": [
+   "grass",
+   "dirt",
+   "snow"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass_place.ogg",
+   "break": "sounds/blocks/grass_break.ogg",
+   "hit": "sounds/blocks/grass_hit.ogg"
+  },
+  "sound": "soft"
+ },
+ {
+  "id": "unknown",
+  "name": "Desconhecido",
+  "textures": {
+   "all": "textures/blocks/unknown"
+  },
+  "durability": 0.3,
+  "hidden": true,
+  "drop": [],
+  "no_spawn": true
+ },
+ {
+  "id": "deepslate",
+  "name": "Deepslate",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "deepslate",
+  "textures": {
+   "all": "textures/blocks/deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone"
+ },
+ {
+  "id": "command_block",
+  "name": "Bloco de Comando",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "command_block",
+  "textures": {
+   "all": "textures/blocks/command_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "command_block": 0,
+  "no_spawn": true
+ },
+ {
+  "id": "chain_command_block",
+  "name": "Bloco de Comando em Cadeia",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "chain_command_block",
+  "textures": {
+   "all": "textures/blocks/chain_command_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "command_block": 1,
+  "no_spawn": true
+ },
+ {
+  "id": "repeating_command_block",
+  "name": "Bloco de Comando Repetidor",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "repeating_command_block",
+  "textures": {
+   "all": "textures/blocks/repeating_command_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "command_block": 2,
+  "no_spawn": true
+ },
+ {
+  "id": "structure_block",
+  "name": "Bloco de Estrutura",
+  "durability": 40,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "drop": "structure_block",
+  "textures": {
+   "all": "textures/blocks/structure_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "structure_block": true,
+  "no_spawn": true
+ }
+]

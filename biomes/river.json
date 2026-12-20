@@ -1,0 +1,9 @@
+{
+ "type": "river",
+ "id": "river",
+ "scale": 170,
+ "width": 0.03,
+ "depth": 4,
+ "only": [],
+ "exclude": []
+}

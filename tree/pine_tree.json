@@ -1,0 +1,30 @@
+{
+ "id": "pine_tree",
+ "log": "oak_log",
+ "leaves": "oak_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   5,
+   7
+  ]
+ },
+ "crown": {
+  "shape": "cone",
+  "radius": 2,
+  "height": 6,
+  "offset": -3,
+  "density": 1,
+  "trim_corners": false
+ },
+ "grows_on": [
+  "snow",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "snowy",
+   "chance": 0.015
+  }
+ ]
+}

@@ -1,0 +1,335 @@
+'use strict';
+/* ============================================================
+   Online (Firebase): conta, nick fixo, capas, redeem, amigos.
+   Nenhuma capa fica fixa no jogo: o vestiário só mostra as capas
+   da conta (users/{uid}/capes) cruzadas com o catálogo (capes).
+   Catálogo no Firestore, documento capes/{id}:
+     { nome: "Capa Rei", id: "rei", textura: "textures/capes/rei.png", ativo: true }
+   A textura pode ser caminho local (textures/...) ou URL https.
+   Sem config em js/firebase-config.js o jogo segue offline/local.
+   ============================================================ */
+const Online = (() => {
+  const cfg = window.MINICRAFT_FIREBASE_CONFIG || {};
+  const configured = !!(cfg.apiKey && !String(cfg.apiKey).includes('COLE_AQUI') && cfg.projectId && !String(cfg.projectId).includes('COLE_AQUI'));
+  let auth = null, db = null, user = null, mode = 'login', authBack = 'title';
+  let catalog = new Map(), owned = new Set(), capesLoaded = false, unsubs = [];
+  const $id = id => document.getElementById(id);
+  const validNick = n => /^[A-Za-z0-9]{3,10}$/.test(n || '');
+  const capeName = c => c.nome || c.name || c.id;
+  const capeTex = c => { let t = String(c.textura || c.texture || c.path || '').trim(); if (!t) return ''; if (/^(https?:|data:)/.test(t)) return t; t = t.replace(/^\.?\//, ''); return t.includes('/') ? t : 'textures/capes/' + t; };
+
+  function setAuthState(m) { const e = $id('authstate'); if (e) e.textContent = m; }
+  function refreshAccountUI() {
+    const label = user ? 'Conta: ' + profile.nick : 'Conta';
+    if ($id('accountbtn')) $id('accountbtn').textContent = label;
+    if ($id('accountstate')) $id('accountstate').textContent = user ? ('Logado como ' + profile.nick + ' (' + (user.email || '') + ')') : (configured ? 'Sem conta conectada' : 'Firebase não configurado (js/firebase-config.js)');
+    if ($id('socialaccount')) $id('socialaccount').textContent = user ? 'Minha conta' : 'Entrar / criar conta';
+    if ($id('authlogout')) $id('authlogout').style.display = user ? '' : 'none';
+    const nick = $id('nick');
+    if (nick) { nick.value = profile.nick; nick.disabled = !!user; nick.title = user ? 'Nick da conta (fixo)' : ''; }
+    if ($id('mycode')) $id('mycode').textContent = profile.code;
+  }
+
+  /* ---------- SDK (só baixa se tiver config) ---------- */
+  function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  async function initFirebase() {
+    if (!configured) { setAuthState('Firebase não configurado ainda: cole sua config em js/firebase-config.js (veja FIREBASE-SETUP.md). O jogo funciona offline enquanto isso.'); refreshAccountUI(); renderCapes(); return; }
+    try {
+      const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+      await loadScript(base + 'firebase-app-compat.js');
+      await loadScript(base + 'firebase-auth-compat.js');
+      await loadScript(base + 'firebase-firestore-compat.js');
+      if (!firebase.apps.length) firebase.initializeApp(cfg);
+      auth = firebase.auth(); db = firebase.firestore();
+      auth.onAuthStateChanged(async u => { user = u; profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); if (u) { await loadAccount(); startListeners(); } refreshAccountUI(); renderCapes(); renderRequests([], []); });
+    } catch (e) { console.error(e); setAuthState('Não consegui carregar o Firebase. Confira a internet e a config.'); }
+  }
+
+  /* ---------- conta ---------- */
+  async function loadAccount() {
+    try {
+      const ref = db.collection('users').doc(user.uid), snap = await ref.get();
+      if (snap.exists) {
+        const d = snap.data();
+        if (validNick(d.nick)) profile.nick = d.nick;
+        if (/^[A-Z0-9]{6}$/.test(d.code || '')) profile.code = d.code;
+        if (d.capeId !== undefined) profile.capeId = d.capeId || null;
+        saveProfile();
+      } else {
+        /* conta criada fora do jogo (ex.: pelo admin): cria o perfil com o nick atual */
+        let nick = validNick(profile.nick) ? profile.nick : 'Jogador';
+        for (let i = 0; i < 20; i++) {
+          const cand = i ? (nick.slice(0, 8) + i) : nick;
+          const taken = await db.collection('usernames').doc(cand.toLowerCase()).get();
+          if (!taken.exists) { nick = cand; break; }
+        }
+        await db.runTransaction(async tx => {
+          tx.set(db.collection('usernames').doc(nick.toLowerCase()), { uid: user.uid, nick });
+          tx.set(ref, { nick, code: profile.code, capeId: profile.capeId || null, email: user.email || '', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+        profile.nick = nick; saveProfile();
+      }
+      setAuthState('Logado como ' + profile.nick + '.');
+    } catch (e) { console.error(e); setAuthState('Logado, mas não consegui ler seu perfil: ' + (e.message || e)); }
+  }
+  async function syncProfile() {
+    refreshAccountUI();
+    if (!user || !db) return;
+    try { await db.collection('users').doc(user.uid).set({ nick: profile.nick, code: profile.code, capeId: profile.capeId || null, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); } catch (e) { console.error(e); }
+  }
+  async function submitAuth() {
+    if (!configured) return toast('Cole a config do Firebase em js/firebase-config.js primeiro');
+    if (!auth) return toast('Firebase ainda carregando...');
+    const email = $id('authemail').value.trim(), pass = $id('authpass').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('E-mail inválido');
+    if (pass.length < 6) return toast('Senha com pelo menos 6 caracteres');
+    const btn = $id('authsubmit'); btn.disabled = true;
+    try {
+      if (mode === 'register') {
+        const nick = $id('authnick').value;
+        if (!validNick(nick)) { toast('Nick: só letras e números, de 3 a 10, sem emoji'); return; }
+        const taken = await db.collection('usernames').doc(nick.toLowerCase()).get();
+        if (taken.exists) { toast('Esse nick já existe'); return; }
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        try {
+          await db.runTransaction(async tx => {
+            const uRef = db.collection('usernames').doc(nick.toLowerCase());
+            if ((await tx.get(uRef)).exists) throw new Error('nick-taken');
+            tx.set(uRef, { uid: cred.user.uid, nick });
+            tx.set(db.collection('users').doc(cred.user.uid), { nick, code: profile.code, capeId: null, email, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          });
+        } catch (e) { await cred.user.delete().catch(() => {}); throw e; }
+        profile.nick = nick; saveProfile(); toast('Conta criada! Bem-vindo, ' + nick);
+      } else {
+        await auth.signInWithEmailAndPassword(email, pass);
+        toast('Bem-vindo de volta!');
+      }
+      go(authBack || 'title');
+    } catch (e) {
+      const m = { 'auth/email-already-in-use': 'Esse e-mail já tem conta. Use Entrar.', 'auth/invalid-credential': 'E-mail ou senha errados.', 'auth/wrong-password': 'Senha errada.', 'auth/user-not-found': 'Conta não encontrada. Crie uma.', 'auth/weak-password': 'Senha fraca (mínimo 6).', 'nick-taken': 'Esse nick já existe.' }[e.code || e.message] || ('Erro: ' + (e.message || e));
+      toast(m); setAuthState(m);
+    } finally { btn.disabled = false; }
+  }
+
+  /* ---------- capas (só do Firebase) ---------- */
+  function stopListeners() { unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; catalog = new Map(); owned = new Set(); capesLoaded = false; }
+  function startListeners() {
+    unsubs.push(db.collection('capes').onSnapshot(s => {
+      catalog = new Map();
+      s.forEach(d => { const c = Object.assign({ id: d.id }, d.data()); if (c.ativo !== false && c.active !== false) catalog.set(c.id, c); });
+      capesLoaded = true; renderCapes();
+    }, e => console.error(e)));
+    unsubs.push(db.collection('users').doc(user.uid).collection('capes').onSnapshot(s => {
+      owned = new Set(); s.forEach(d => owned.add(d.id));
+      if (profile.capeId && capesLoaded && !owned.has(profile.capeId)) { profile.cape = null; profile.capeId = null; saveProfile(); relook(); }
+      renderCapes();
+    }, e => console.error(e)));
+    unsubs.push(db.collection('friendRequests').where('toUid', '==', user.uid).onSnapshot(s => { window._reqIn = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderRequests(); }, e => console.error(e)));
+    unsubs.push(db.collection('friendRequests').where('fromUid', '==', user.uid).onSnapshot(s => {
+      window._reqOut = s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      for (const r of window._reqOut) if (r.status === 'accepted' && r.toCode && !profile.friends.some(f => f.code === r.toCode)) { profile.friends.push({ code: r.toCode, name: cleanNick(r.toNick) || 'Amigo' }); saveProfile(); }
+      renderRequests(); renderFriends();
+    }, e => console.error(e)));
+  }
+  function textureToDataURL(path) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      if (/^https?:/.test(path)) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (img.width !== 64 || img.height !== 32) return rej(new Error('A textura da capa precisa ser 64x32 (veio ' + img.width + 'x' + img.height + ')'));
+        try { const c = document.createElement('canvas'); c.width = 64; c.height = 32; c.getContext('2d').drawImage(img, 0, 0); res(c.toDataURL('image/png')); }
+        catch (e) { rej(new Error('Não consegui ler a textura (CORS). Use caminho textures/... ou URL com CORS liberado.')); }
+      };
+      img.onerror = () => rej(new Error('Textura não encontrada: ' + path));
+      img.src = path;
+    });
+  }
+  async function equipCape(c) {
+    try {
+      profile.cape = await textureToDataURL(capeTex(c));
+      profile.capeId = c.id; saveProfile(); await setLook(myLook, profile.skin, profile.cape, profile.slim);
+      renderCapes(); syncProfile(); toast('Capa equipada: ' + capeName(c));
+    } catch (e) { toast(e.message || 'Erro ao equipar a capa'); }
+  }
+  renderCapes = function () {
+    const g = $id('capegrid'); if (!g) return;
+    g.textContent = '';
+    if ($id('nocape')) $id('nocape').style.outline = profile.capeId ? '' : '3px solid #5fd35f';
+    const st = $id('capestate');
+    if (!configured) { if (st) st.textContent = 'Firebase não configurado: nenhuma capa no jogo. Cole a config em js/firebase-config.js.'; return; }
+    if (!user) { if (st) st.textContent = 'Entre na sua conta para ver suas capas. Nenhuma capa fica fixa no jogo.'; return; }
+    const mine = [...owned].map(id => catalog.get(id)).filter(Boolean);
+    if (st) st.textContent = mine.length ? 'Suas capas (da sua conta no Firebase):' : 'Você ainda não tem capa. Resgate um código aqui embaixo.';
+    for (const c of mine) {
+      const b = document.createElement('button');
+      b.title = capeName(c);
+      b.style.cssText = 'padding:4px;min-height:84px;display:flex;align-items:center;justify-content:center;background:#4a4b1c;position:relative;' + (profile.capeId === c.id ? 'outline:3px solid #5fd35f' : '');
+      const cv = document.createElement('canvas'); cv.width = 10; cv.height = 16;
+      cv.style.cssText = 'width:40px;height:64px;image-rendering:pixelated';
+      const im = new Image(); im.onload = () => cv.getContext('2d').drawImage(im, 1, 1, 10, 16, 0, 0, 10, 16); im.src = capeTex(c);
+      const nm = document.createElement('span'); nm.className = 'capename'; nm.textContent = capeName(c);
+      b.append(cv, nm); b.onclick = () => equipCape(c); g.appendChild(b);
+    }
+  };
+
+  /* ---------- redeem ---------- */
+  async function redeem() {
+    const code = $id('redeemcode').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (!configured) return toast('Firebase não configurado ainda');
+    if (!user) { toast('Entre na conta para resgatar'); go('auth'); return; }
+    if (!code) return toast('Digite o código');
+    const btn = $id('redeembtn'); btn.disabled = true;
+    try {
+      let capeId = null;
+      await db.runTransaction(async tx => {
+        const codeRef = db.collection('redeemCodes').doc(code);
+        const snap = await tx.get(codeRef);
+        if (!snap.exists) throw new Error('Código inválido');
+        const d = snap.data();
+        if (d.active === false || d.ativo === false) throw new Error('Esse código foi desativado');
+        const exp = d.expiresAt && d.expiresAt.toMillis ? d.expiresAt.toMillis() : d.expiresAt;
+        if (exp && Date.now() > exp) throw new Error('Esse código expirou');
+        const max = d.maxUses == null ? 1 : d.maxUses, uses = d.uses || 0;
+        if (uses >= max) throw new Error('Esse código já foi usado');
+        capeId = d.capeId;
+        if (!capeId) throw new Error('Código sem capa (avisa o admin)');
+        const mineRef = db.collection('users').doc(user.uid).collection('capes').doc(capeId);
+        if ((await tx.get(mineRef)).exists) throw new Error('Você já tem essa capa');
+        const byRef = codeRef.collection('redeemedBy').doc(user.uid);
+        if ((await tx.get(byRef)).exists) throw new Error('Você já resgatou esse código');
+        tx.set(byRef, { uid: user.uid, nick: profile.nick, at: firebase.firestore.FieldValue.serverTimestamp() });
+        tx.update(codeRef, { uses: uses + 1 });
+        tx.set(mineRef, { capeId, code, via: 'redeem', redeemedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      });
+      $id('redeemcode').value = '';
+      const c = catalog.get(capeId);
+      toast('Capa resgatada' + (c ? ': ' + capeName(c) : '') + '!');
+      if (c) equipCape(c);
+    } catch (e) { toast(e.message || 'Erro ao resgatar'); }
+    finally { btn.disabled = false; }
+  }
+
+  /* ---------- solicitações de amizade ---------- */
+  function reqRow(r, actions) {
+    const row = document.createElement('div'); row.className = 'reqrow';
+    const who = document.createElement('div'); who.className = 'who';
+    who.innerHTML = '<b></b><br><small></small>';
+    who.querySelector('b').textContent = r._nick; who.querySelector('small').textContent = r._sub;
+    row.appendChild(who);
+    for (const [label, cls, fn] of actions) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; row.appendChild(b); }
+    return row;
+  }
+  function renderRequests() {
+    const inBox = $id('friendrequests'), outBox = $id('friendsent'); if (!inBox || !outBox) return;
+    const inc = (window._reqIn || []).filter(r => r.status === 'pending');
+    const out = (window._reqOut || []).filter(r => r.status === 'pending');
+    inBox.textContent = ''; outBox.textContent = '';
+    if (!user) { inBox.innerHTML = '<small>Entre na conta para receber solicitações.</small>'; outBox.innerHTML = '<small>Entre na conta para enviar solicitações.</small>'; return; }
+    if (!inc.length) inBox.innerHTML = '<small>Nenhuma solicitação.</small>';
+    for (const r of inc) inBox.appendChild(reqRow({ _nick: cleanNick(r.fromNick) || 'Jogador', _sub: 'Código ' + (r.fromCode || '') }, [
+      ['Aceitar', 'green', async () => {
+        await db.collection('friendRequests').doc(r.id).update({ status: 'accepted' });
+        if (r.fromCode && !profile.friends.some(f => f.code === r.fromCode)) { profile.friends.push({ code: r.fromCode, name: cleanNick(r.fromNick) || 'Amigo' }); saveProfile(); }
+        renderFriends(); toast('Amigo adicionado!');
+      }],
+      ['Recusar', 'red', () => db.collection('friendRequests').doc(r.id).update({ status: 'declined' })]
+    ]));
+    if (!out.length) outBox.innerHTML = '<small>Nenhuma solicitação enviada.</small>';
+    for (const r of out) outBox.appendChild(reqRow({ _nick: cleanNick(r.toNick) || 'Jogador', _sub: 'Aguardando resposta · ' + (r.toCode || '') }, [
+      ['Cancelar', 'red', () => db.collection('friendRequests').doc(r.id).delete()]
+    ]));
+  }
+  async function addFriend() {
+    const code = $id('fcode').value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) return toast('O código tem 6 letras/números');
+    if (code === profile.code) return toast('Esse é o seu código');
+    if (user && db) {
+      try {
+        const q = await db.collection('users').where('code', '==', code).limit(1).get();
+        if (q.empty) return toast('Nenhuma conta com esse código');
+        const to = q.docs[0];
+        if (profile.friends.some(f => f.code === code)) return toast('Vocês já são amigos');
+        await db.collection('friendRequests').doc(user.uid + '_' + to.id).set({
+          fromUid: user.uid, fromNick: profile.nick, fromCode: profile.code,
+          toUid: to.id, toNick: to.data().nick || '', toCode: code,
+          status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        $id('fcode').value = ''; toast('Solicitação enviada para ' + (to.data().nick || code));
+        return;
+      } catch (e) { console.error(e); toast('Erro ao enviar solicitação: ' + (e.message || e)); return; }
+    }
+    /* sem conta: comportamento antigo, só local */
+    if (!profile.friends.some(f => f.code === code)) { profile.friends.push({ code, name: 'Amigo' }); saveProfile(); }
+    $id('fcode').value = ''; renderFriends(); Net.start().then(ok => ok && Net.pingFriends());
+    toast('Adicionado localmente. Entre na conta para mandar solicitação de verdade.');
+  }
+
+  /* ---------- backup / pasta do app (APK) ---------- */
+  function backupData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('cubo.')) data[k] = localStorage.getItem(k); }
+    return { app: 'minicraft', version: 1, exportedAt: new Date().toISOString(), data };
+  }
+  async function writeAppFolder() {
+    const FS = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem;
+    if (!FS) return false;
+    try {
+      await FS.mkdir({ path: 'Minicraft/mundos', directory: 'DOCUMENTS', recursive: true }).catch(() => {});
+      await FS.writeFile({ path: 'Minicraft/backup.json', directory: 'DOCUMENTS', encoding: 'utf8', data: JSON.stringify(backupData()) });
+      for (let s = 0; s < 5; s++) {
+        const w = localStorage.getItem('cubo.world' + s);
+        if (w) await FS.writeFile({ path: 'Minicraft/mundos/mundo-' + (s + 1) + '.json', directory: 'DOCUMENTS', encoding: 'utf8', data: w });
+      }
+      const st = $id('backupstate'); if (st) st.textContent = 'Mundos copiados para Documentos/Minicraft/mundos neste aparelho.';
+      return true;
+    } catch (e) { console.error(e); return false; }
+  }
+  let lastBackupHash = '';
+  setInterval(() => { const j = JSON.stringify(backupData().data); if (j !== lastBackupHash) { lastBackupHash = j; writeAppFolder(); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) writeAppFolder(); });
+
+  /* ---------- ligações de UI ---------- */
+  function setMode(m) {
+    mode = m;
+    $id('authnickbox').style.display = m === 'register' ? '' : 'none';
+    $id('authsubmit').textContent = m === 'register' ? 'Criar conta' : 'Entrar';
+    $id('authtablogin').classList.toggle('sel', m === 'login');
+    $id('authtabregister').classList.toggle('sel', m === 'register');
+    $id('authpass').autocomplete = m === 'register' ? 'new-password' : 'current-password';
+  }
+  $id('authtablogin').onclick = () => setMode('login');
+  $id('authtabregister').onclick = () => setMode('register');
+  $id('authsubmit').onclick = submitAuth;
+  $id('authlogout').onclick = async () => { if (auth) await auth.signOut(); toast('Você saiu da conta'); go('title'); };
+  $id('authnick').addEventListener('input', e => { e.target.value = cleanNick(e.target.value); });
+  for (const id of ['authemail', 'authpass', 'authnick']) $id(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
+  $id('redeembtn').onclick = redeem;
+  $id('redeemcode').addEventListener('keydown', e => { if (e.key === 'Enter') redeem(); });
+  $id('addf').onclick = addFriend;
+  for (const id of ['accountbtn', 'socialaccount']) { const b = $id(id); if (b) b.onclick = () => { authBack = screen || 'title'; go('auth'); }; }
+  const authBackBtn = document.querySelector('#auth .head .x'); if (authBackBtn) authBackBtn.onclick = () => go(authBack || 'title');
+  $id('backupbtn').onclick = async () => {
+    if (await writeAppFolder()) { toast('Backup salvo em Documentos/Minicraft'); return; }
+    const blob = new Blob([JSON.stringify(backupData(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'minicraft-backup.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Backup baixado');
+  };
+  $id('restorebtn').onclick = () => $id('restorefile').click();
+  $id('restorefile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!j || j.app !== 'minicraft' || !j.data) throw new Error('arquivo inválido');
+      for (const [k, v] of Object.entries(j.data)) if (k.startsWith('cubo.')) localStorage.setItem(k, v);
+      toast('Backup importado! Reabrindo o jogo...'); setTimeout(() => location.reload(), 800);
+    } catch (err) { toast('Não consegui importar: ' + (err.message || err)); }
+  };
+
+  /* amigos: nick sempre limpo e curto na lista */
+  const _renderFriends = renderFriends;
+  renderFriends = function () { profile.friends.forEach(f => { f.name = cleanNick(f.name) || 'Amigo'; }); _renderFriends(); };
+
+  refreshAccountUI(); renderRequests(); renderCapes(); initFirebase(); writeAppFolder();
+  return { syncProfile, redeem, get user() { return user; }, get configured() { return configured; } };
+})();
+window.Online = Online;

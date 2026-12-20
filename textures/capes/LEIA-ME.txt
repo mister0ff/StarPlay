@@ -1,0 +1,8 @@
+Coloque aqui os PNGs das capas, tamanho 64x32.
+Exemplo: textures/capes/rei.png
+Depois cadastre no admin.html:
+  nome: Capa Rei
+  id: rei
+  textura: textures/capes/rei.png
+Nenhuma capa vem fixa no jogo: só aparece no vestiario quem ganhou
+a capa na conta (redeem ou admin).
