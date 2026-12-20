@@ -1,5 +1,5 @@
 // Trava contra bugs antigos voltarem: roda antes de entregar zip
-const fs=require('fs');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8'),on=fs.readFileSync('js/online.js','utf8'),ad=fs.readFileSync('admin.html','utf8'),ru=fs.readFileSync('firestore.rules','utf8'),ht=fs.readFileSync('minicraft.html','utf8');
+const fs=require('fs');const rc=fs.readFileSync('js/recorder.js','utf8'),au=fs.readFileSync('js/audio.js','utf8');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8'),on=fs.readFileSync('js/online.js','utf8'),ad=fs.readFileSync('admin.html','utf8'),ru=fs.readFileSync('firestore.rules','utf8'),ht=fs.readFileSync('minicraft.html','utf8');
 const checks=[
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
  ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
@@ -37,6 +37,13 @@ const checks=[
  ['roda emotes: slots equipados na config',e.includes('cfg.emoteSlots=a;saveCfg()')&&e.includes("a=['dancar','acenar','pular','coracao','sentar',null,null]")],
  ['roda emotes: CHANGE abre vestiario emotes',e.includes("$('#changeemotes').onclick=()=>{go('wardrobe');wTab(2)}")],
  ['roda emotes: toque fora fecha',e.includes("if(e.target.id==='emotes')go(null)")],
+ ['gravar: botao tela inicial+menu qualidade ate 4k',ht.includes('data-go="record"')&&ht.includes('value="2160"')&&ht.includes('id="recaudio"')&&ht.includes('Experimental')],
+ ['gravar: video captureStream+MediaRecorder+REC',rc.includes('cv.captureStream(fps)')&&rc.includes('new MediaRecorder')&&ht.includes('id="recind"')&&e.includes('window.REC_DPR')],
+ ['gravar: audio interno pelo master',au.includes('function recAudioDest')&&au.includes('.connect(audioDest(a))')&&rc.includes("mode==='externo'")],
+ ['replay: snapshot+amostras+edits com tempo',rc.includes("kind:'minicraft-replay'")&&rc.includes('setInterval(sample,100)')&&rc.includes('rep.data.blockEdits.push')],
+ ['replay: replayer play/seek/velocidade/camera livre',ht.includes('id="replaybar"')&&rc.includes('function seek(t)')&&rc.includes("play.cam==='free'")&&e.includes('Recorder.playTick(dt)')],
+ ['replay: nao salva mundo do replayer',e.includes('if(!world||world.replay)return;')&&e.includes('world.host&&!world.replay')],
+ ['gravar/replay: desligado sem timer',!rc.includes('setInterval(sample,100);sample')&&rc.includes('rep={t0:performance.now(),data:snapshot(),timer:setInterval(sample,100)}')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
