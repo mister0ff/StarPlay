@@ -532,7 +532,7 @@ function stateFor(id,ray,c){const n=[c[0]-ray.hit[0],c[1]-ray.hit[1],c[2]-ray.hi
  if(id===OBUTTON)return BTN0+(n[1]>0?0:n[1]<0?1:2+kVec(-n[0],-n[2]));
  if(isFurn(id))return id+(k+2)%4;
  return id}
-function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id))return withOff(()=>doPlace(ray,auto))}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(eat(ray))return;if(!ray)return;
+function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id))return withOff(()=>doPlace(ray,auto))}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;const tl=tool(hi);if(tl&&tl.k===2&&ray&&STRIP[h0]){swing();edit(...ray.hit,STRIP[h0]);snd(h0,'interact',.9);return}if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(eat(ray))return;if(!ray)return;
  const h=ray.id;
  if(!held.sneak){
   {const tl=tool(heldId());if(tl&&tl.k===2&&STRIP[h]){edit(...ray.hit,STRIP[h]);snd(h,'interact',.9);return}}
@@ -656,7 +656,7 @@ let OFFSWAP=false,hbTap={i:-1,t:0},hbDirty=false,invDirty=false;
 function withOff(fn){if(OFFSWAP)return fn();const A=inv[sel],B=off[0];inv[sel]=B;off[0]=A;OFFSWAP=true;let r;try{r=fn()}finally{OFFSWAP=false;const t=inv[sel];inv[sel]=off[0];off[0]=t;if(hbDirty){hbDirty=false;renderHotbar()}if(invDirty){invDirty=false;renderInv()}}return r}
 function swapHand(i=sel){if(me.spec||screen||!world)return;const a=inv[i],b=off[0];if(!a&&!b)return;inv[i]=b;off[0]=a;me.eqOId=off[0]?off[0].id:0;me.eqO=1;renderHotbar();itemName()}
 function offUse(auto){if(me.spec||screen||!world||!off[0])return;const id=off[0].id;
- if(tool(id)){withOff(()=>doBreak());mine.off=!!mine.c}else withOff(()=>doPlace(null,!!auto))}
+ const tl=tool(id),ray=raycast(eye(),dirOf(me.yaw,me.pitch));if(tl&&tl.k===2&&ray&&STRIP[ray.id])withOff(()=>doPlace(ray,!!auto));else if(tool(id)){withOff(()=>doBreak());mine.off=!!mine.c}else withOff(()=>doPlace(null,!!auto))}
 function drawOffHand(hproj,l,bob,dt=0){const o=off[0];if(!o||!o.id)return;const id=o.id;if(id!==me.eqOId){me.eqOId=id;me.eqO=0}me.eqO=Math.min(1,(me.eqO??1)+dt*5);const dropO=(1-me.eqO)*.45,it=itemMesh(id),P=VM[isSpr(id)?'fpSprite':'fpBlock'],D=Math.PI/180,p=me.swingO<SWING?me.swingO/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
  gl.uniformMatrix4fv(U.m,false,chain(hproj,T(.4*g-Math.sin(me.phase)*me.amp*.025,.2*Math.sin(sp*2*Math.PI)+bob-dropO,-.2*Math.sin(p*Math.PI)),T(-P.px,P.py-.05*me.crouch,P.pz),RY(-(45+Math.sin(p*p*Math.PI)*-20)*D),RZ(g*20*D),RX(g*-80*D),RY(45*D),vmMat(P,D)));gdraw(it.m,isEnch(o),it.tex||atlasTex)}
 function eat(ray){if(!surv())return false;const id=heldId();
@@ -1319,7 +1319,7 @@ for(const k of ['jump','sneak','sprint','break','place'])$(`.tb[data-b=${k}]`).i
 
 /* hotbar e inventário */
 let itemT,screenT=0;function itemName(){const n=$('#itemname');if(screen||performance.now()-screenT<600){n.style.display='none';return}n.textContent=NAMES[heldId()]||'';n.style.color=isEnch(inv[sel])?'#5ff':'';if(!heldId())return;n.style.display='block';clearTimeout(itemT);itemT=setTimeout(()=>n.style.display='none',1500)}
-function renderHotbar(){if(OFFSWAP){hbDirty=true;return}const h=$('#hotbar');h.textContent='';for(let i=0;i<9;i++){const it=inv[i],id=it&&it.id,s=slotEl(id,it&&it.n,it);s.classList.toggle('sel',i===sel);if(id)s.title=NAMES[id]||'';s.onpointerdown=e=>{e.preventDefault();const tn=performance.now();if(hbTap.i===i&&tn-hbTap.t<350&&(inv[i]||off[0])&&!screen&&!me.spec){hbTap={i:-1,t:0};swapHand(i);return}hbTap={i,t:tn};sel=i;renderHotbar();itemName()};h.appendChild(s)}
+function renderHotbar(){if(OFFSWAP){hbDirty=true;return}const sig=sel+'|'+inv.slice(0,9).map(x=>x?x.id+':'+x.n+':'+(x.d||0):'').join(',')+'|'+(off[0]?off[0].id+':'+off[0].n+':'+(off[0].d||0):'');if(sig===renderHotbar._sig)return;renderHotbar._sig=sig;const h=$('#hotbar');h.textContent='';for(let i=0;i<9;i++){const it=inv[i],id=it&&it.id,s=slotEl(id,it&&it.n,it);s.classList.toggle('sel',i===sel);if(id)s.title=NAMES[id]||'';s.onpointerdown=e=>{e.preventDefault();const tn=performance.now();if(hbTap.i===i&&tn-hbTap.t<350&&(inv[i]||off[0])&&!screen&&!me.spec){hbTap={i:-1,t:0};swapHand(i);return}hbTap={i,t:tn};sel=i;renderHotbar();itemName()};h.appendChild(s)}
  if(off[0]){const o=slotEl(off[0].id,off[0].n,off[0]);o.classList.add('offslot');o.title='Offhand';o.onpointerdown=e=>{e.preventDefault();swapHand()};h.prepend(o)}
  const ib=slotEl(0,0);ib.classList.add('invslot');ib.innerHTML='<svg viewBox="0 0 16 16" width="26" height="26" fill="#fff"><path d="M5 4V2h6v2h3v10H2V4zm2 0h2V3H7zM4 7v2h8V7z"/></svg>';ib.onpointerdown=e=>{e.preventDefault();if(!screen&&world){csize=2;go('inv')}};h.appendChild(ib)}
 
