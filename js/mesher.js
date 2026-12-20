@@ -6,7 +6,7 @@ const FACES=[
  {d:[0,1,0],s:1,c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]},{d:[0,-1,0],s:.55,c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
  {d:[0,0,1],s:.82,c:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]]},{d:[0,0,-1],s:.82,c:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]]}];
 const CORN=FACES.map(F=>{const ax=F.d.findIndex(v=>v),t=[0,1,2].filter(a=>a!==ax);return F.c.map(c=>{const a=[0,0,0],b=[0,0,0];a[t[0]]=c[t[0]]?1:-1;b[t[1]]=c[t[1]]?1:-1;return [a,b]})});
-const AOS=[1,.78,.6,.45],AOSL=[1,.64,.46,.3],TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];
+const AOS=[1,.78,.6,.45],AOSL=[1,.72,.58,.45],TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];
 function quad(out,pts,u0,v0,u1,v1,sky,blk,sh){const uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];for(let n=0;n<6;n++){const i=TRI[n];out.push(pts[i][0],pts[i][1],pts[i][2],uv[i][0],uv[i][1],sky,blk,sh)}}
 onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  if(m.t!=='job')return;

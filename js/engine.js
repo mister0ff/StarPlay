@@ -255,7 +255,7 @@ const dimCell=(x,y,z)=>{if(!inb(x,y,z))return false;const b=world.blocks[idx(x,y
 function nbMax(fn,x,y,z){let m=0;for(let k=0;k<6;k++){const v=fn(x+(k===0)-(k===1),y+(k===2)-(k===3),z+(k===4)-(k===5));if(v>m)m=v}return m}
 const skyAt=(x,y,z)=>{const v=skyRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(skyRaw,x,y,z)}, blkAt=(x,y,z)=>{const v=blkRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(blkRaw,x,y,z)};
 const CORN=FACES.map(F=>{const ax=F.d.findIndex(v=>v),t=[0,1,2].filter(a=>a!==ax);return F.c.map(c=>{const a=[0,0,0],b=[0,0,0];a[t[0]]=c[t[0]]?1:-1;b[t[1]]=c[t[1]]?1:-1;return [a,b]})});
-const AOS=[1,.78,.6,.45],AOSL=[1,.64,.46,.3] /* AO mais fundo nas folhas */,TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];let aoBuilt=!!cfg.ao;
+const AOS=[1,.78,.6,.45],AOSL=[1,.72,.58,.45] /* AO mais fundo nas folhas */,TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];let aoBuilt=!!cfg.ao;
 
 const edgeBox=(e,t)=>{const dx=DX[e],dz=DZ[e];return dx>0?[1-t,0,0,1,1,1]:dx<0?[0,0,0,t,1,1]:dz>0?[0,0,1-t,1,1,1]:[0,0,0,1,1,t]};
 const isSmall=i=>i===TORCH||isTorchW(i)||isPlant(i);

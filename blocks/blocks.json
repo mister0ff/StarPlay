@@ -14,7 +14,10 @@
    "sides": "textures/blocks/grass_side_carried"
   },
   "numeric_id": 1,
-  "tint": "grass",
+  "tint": {
+   "up": "#9dff00",
+   "sides": "#9dff00"
+  },
   "starter": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
@@ -283,7 +286,7 @@
   "numeric_id": 6,
   "render_method": "transparent",
   "show_all_faces": true,
-  "tint": "leaves",
+  "tint": "#9dff00",
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/grass_place.ogg",
@@ -746,7 +749,7 @@
     "chance": 0.25
    }
   ],
-  "tint": "grass",
+  "tint": "#9dff00",
   "textures": {
    "all": "textures/blocks/tallgrass"
   },
@@ -2628,8 +2631,7 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
-  ],
-  "tint": "leaves"
+  ]
  },
  {
   "id": "birch_log",
@@ -2757,8 +2759,7 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
-  ],
-  "tint": "leaves"
+  ]
  },
  {
   "id": "jungle_log",
@@ -2886,8 +2887,7 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
-  ],
-  "tint": "leaves"
+  ]
  },
  {
   "id": "acacia_log",
@@ -3015,8 +3015,7 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
-  ],
-  "tint": "leaves"
+  ]
  },
  {
   "id": "dark_oak_log",
@@ -3144,8 +3143,7 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
-  ],
-  "tint": "leaves"
+  ]
  },
  {
   "id": "cherry_log",
@@ -3401,8 +3399,7 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
-  ],
-  "tint": "leaves"
+  ]
  },
  {
   "id": "autumn_leaves",
