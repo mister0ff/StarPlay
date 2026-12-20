@@ -215,7 +215,7 @@ const W=80,H=96,D=80,CS=16,N=W*H*D,SEA=17;
 const idx=(x,y,z)=>x+W*(z+D*y), inb=(x,y,z)=>x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D;
 let world=null; // {slot,name,blocks,time,host}
 const get=(x,y,z)=>y<0?BEDROCK:inb(x,y,z)?world.blocks[idx(x,y,z)]:AIR;
-const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),chunks=new Map(),dirty=new Set();
+const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),chunks=new Map(),dirty=new Set(),urgent=new Set();
 let lightDirty=false,lightTime=0;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
 function findSpawn(){for(let r=0;r<40;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){const x=40+dx,z=40+dz;if(!inb(x,0,z))continue;
   for(let y=H-3;y>0;y--){const id=get(x,y,z);if(id===AIR)continue;if(isPlant(id))continue;if(isSolid(id)&&!CNOSPAWN[id]&&!isWater(id))return [x+.5,y+1.01,z+.5];break}}return [40.5,H-2,40.5]}
@@ -349,7 +349,7 @@ function buildChunk(cx,cz){const solid=[],water=[],fx=[],X0=cx*CS,Z0=cz*CS;
    for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];solid.push(p[0],p[1],p[2],uv[k][0],uv[k][1],vs[k][0],vs[k][1],vs[k][2])}}}
  _lastData={solid,water,fx};commitChunk(cx,cz,solid,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
-let MEPOCH=0;function dirtyClear(){dirty.clear();MEPOCH++;if(typeof MP!=='undefined')MP.reset()}
+let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();MEPOCH++;if(typeof MP!=='undefined')MP.reset()}
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
@@ -372,12 +372,12 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
   const cap=this.ws.length*2;if(this.inflight.size>=cap)return true;
   const list=dirtySorted();
-  for(const [,k,a,b] of list){if(this.inflight.size>=cap)break;if(this.inflight.has(k))continue;dirty.delete(k);
+  for(const [,k,a,b] of list){if(this.inflight.size>=cap)break;if(this.inflight.has(k)||urgent.has(k))continue;dirty.delete(k);
    const j=this.pack(a,b);j.id=++this.jid;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
   return true},
  msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
- apply(){const t0=performance.now(),budget=screen==='loadscr'?10:4;while(this.q.length&&performance.now()-t0<budget){const m=this.q.shift();if(!world||m.id<this.minId)continue;
+ apply(){const t0=performance.now(),budget=screen==='loadscr'?10:4;while(this.q.length&&performance.now()-t0<budget){const m=this.q.shift();if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
    const X0=m.cx*CS,Z0=m.cz*CS;let solid=m.solid;
    if(m.shapes.length){const ex=[];for(let i=0;i<m.shapes.length;i+=4){const x=m.shapes[i],y=m.shapes[i+1],z=m.shapes[i+2];meshShape(ex,m.shapes[i+3],x,y,z,x-X0,z-Z0)}
     if(ex.length){const a=new Float32Array(solid.length+ex.length);a.set(solid);a.set(ex,solid.length);solid=a}}
@@ -392,11 +392,19 @@ const freeChunk=(c,k)=>{gl.deleteBuffer(c.s.buf);gl.deleteBuffer(c.w.buf);chunks
 let _dsCache=null,_dsKey='',DIRTYV=0;function dirtySorted(){const key=DIRTYV+'|'+dirty.size+'|'+(me.pos[0]>>4)+'|'+(me.pos[2]>>4)+'|'+MEPOCH;if(_dsCache&&key===_dsKey)return _dsCache;_dsKey=key;return _dsCache=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0])}
 const markAll=()=>{for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)};
 function markAround(x,z,r){DIRTYV++;for(let cx=Math.max(0,(x-r)/CS|0);cx<=Math.min(W/CS-1,(x+r)/CS|0);cx++)for(let cz=Math.max(0,(z-r)/CS|0);cz<=Math.min(D/CS-1,(z+r)/CS|0);cz++)dirty.add(cx+','+cz)}
+/* chunk editado perto do jogador: remonta na thread principal no proximo quadro,
+   antes de desenhar. Sem bloco fantasma/invisivel esperando a fila dos workers,
+   e varios edits no mesmo chunk viram uma remontagem so (sem perda de FPS). */
+function markUrgent(x,z){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
+ for(const cx of cxs)for(const cz of czs)if(cx>=0&&cz>=0&&cx<W/CS&&cz<D/CS)urgent.add(cx+','+cz)}
+function flushUrgent(){if(!urgent.size)return;const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
+ const t0=performance.now();for(const [,k,a,b] of list){urgent.delete(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);dirty.delete(k);
+  if(performance.now()-t0>6)break}DIRTYV++}
 function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inb(x+a,y+b,z+c)){const i=idx(x+a,y+b,z+c);sandQ.add(i);waterQ.add(i)}}
 const isFlow=i=>i>=21&&i<=27;
 function record(gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){world.flow.set(k,id);if(world.edits.has(k))world.edits.set(k,AIR);return}world.flow.delete(k);if(!(isFlow(old)&&id===AIR))world.edits.set(k,id)}
 function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;lightMark(x,z);const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
- markAround(x,z,1);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z)}}
+ markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z)}}
 const validId=id=>Number.isInteger(id)&&(id===AIR||VALID[id]===1||isFurn(id)||isWater(id)||(id>=128&&id<SEND));
 /* mudança que veio da rede: pode estar fora da minha janela */
 function applyNet(gx,y,gz,id){if(![gx,y,gz].every(Number.isInteger)||y<1||y>=H||!validId(id))return;const x=gx-(world.ox||0),z=gz-(world.oz||0);
@@ -501,11 +509,7 @@ function raycast(o,d,max=surv()?6:12){let c=o.map(Math.floor),prev=c.slice();con
    if(isShape(id)||isSmall(id)){const hb=rayBoxes(o,d,c,isSmall(id)?smallBoxes(id):shapeBoxes(id,c[0],c[1],c[2],false),max);if(hb){const pv=c.slice();pv[hb.ax]+=hb.sg;return {hit:c.slice(),prev:pv,id,p:o.map((v,i)=>v+d[i]*hb.t)}}}
    else return {hit:c.slice(),prev,id,p:o.map((v,i)=>v+d[i]*te)}}
   const a=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);if(t[a]>max)break;prev=c.slice();c[a]+=step[a];te=t[a];t[a]+=del[a]}return null}
-function edit(x,y,z,id){if(world.host){setBlock(x,y,z,id);
-  /* remontagem imediata do chunk editado: sem bloco fantasma/invisivel esperando a fila */
-  if(Math.hypot(x-me.pos[0],z-me.pos[2])<48){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
-   for(const cx of cxs)for(const cz of czs){if(cx<0||cz<0||cx>=W/CS||cz>=D/CS)continue;const k=cx+','+cz;if(MP.inflight.has(k))MP.invalid.set(k,MP.inflight.get(k));buildChunk(cx,cz);dirty.delete(k)}}}
- else Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id})}
+function edit(x,y,z,id){if(world.host)setBlock(x,y,z,id);else Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id})}
 const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
 function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||CUNBREAK[ray.id])){if(surv()){mine.c=null;mine.p=0}return}
  if(surv()){mine.at=performance.now();if(!mine.c||mine.c.join()!==ray.hit.join()){mine.c=ray.hit;mine.p=0}return}
@@ -979,7 +983,7 @@ function fillRecipe(R){if(R[0].length>csize||R[0][0].length>csize){toast('Precis
 $('#rbook').innerHTML=pix(['','  ########',' ######## #',' ##  ### ##',' ######## #',' ##  ### ##',' ######## #','  ########']);$('#rbook').onclick=()=>{};
 
 /* ---------- salvar / mundos ---------- */
-function saveWorld(){if(!world)return;settleFall();if(world.server){store.set('starcatS'+world.server,{edits:flatEdits(),chests:world.chests||{}});store.set('starcatMe',{pos:global_(me.pos).map(v=>+v.toFixed(2)),yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp,furn:world.furn||{}});return}if(!world.host)return;if(!store.set('world'+world.slot,{name:world.name,time:world.time,days:world.days,date:Date.now(),pos:me.pos,yaw:me.yaw,pitch:me.pitch,ws:world.ws,fly:me.fly,survival:!!world.survival,o:world.o,mods:world.mods||[],inv,arm,off,dr:drops.slice(0,150).map(d=>({id:d.id,n:d.n,p:global_(d.pos).map(v=>+v.toFixed(2)),a:+d.age.toFixed(1),x:d.x})),chests:world.chests||{},furn:world.furn||{},cmd:world.cmd||{},str:world.str||{},lib:world.lib||{},hp:me.hp,food:me.food,xp:me.xp,...(world.inf?{inf:1,seed:world.seed,ox:world.ox,oz:world.oz,edits:flatEdits()}:{blocks:pack(world.blocks)})}))toast('Não consegui salvar o mundo (sem espaço)')}
+function saveWorld(){if(!world)return;settleFall();if(world.server){store.set('starcatS'+world.server,{edits:flatEdits(),chests:world.chests||{}});store.set('starcatMe',{pos:global_(me.pos).map(v=>+v.toFixed(2)),yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp,furn:world.furn||{}});return}if(!world.host){if(world.guestCode)store.set('guest'+world.guestCode,{pos:global_(me.pos).map(v=>+v.toFixed(2)),yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp});return}if(!store.set('world'+world.slot,{name:world.name,time:world.time,days:world.days,date:Date.now(),pos:me.pos,yaw:me.yaw,pitch:me.pitch,ws:world.ws,fly:me.fly,survival:!!world.survival,o:world.o,mods:world.mods||[],inv,arm,off,dr:drops.slice(0,150).map(d=>({id:d.id,n:d.n,p:global_(d.pos).map(v=>+v.toFixed(2)),a:+d.age.toFixed(1),x:d.x})),chests:world.chests||{},furn:world.furn||{},cmd:world.cmd||{},str:world.str||{},lib:world.lib||{},hp:me.hp,food:me.food,xp:me.xp,...(world.inf?{inf:1,seed:world.seed,ox:world.ox,oz:world.oz,edits:flatEdits()}:{blocks:pack(world.blocks)})}))toast('Não consegui salvar o mundo (sem espaço)')}
 function enterWorld(w,gpos){world=w;chunks.forEach(freeChunk);dirtyClear();sandQ.clear();waterQ.clear();netBatch=[];parts.length=0;aoBuilt=!!cfg.ao;
  let p=gpos;if(w.inf){w.flow=w.flow||new Map();const g=gpos&&gpos.every(Number.isFinite)?gpos:spawnGlobal();w.ox=Math.floor(g[0]/16)*16-32;w.oz=Math.floor(g[2]/16)*16-32;fillWindow();p=[g[0]-w.ox,g[1],g[2]-w.oz]}
  computeLight();markAll();if(p)placeAt(p);else me.pos=findSpawn();
@@ -1023,7 +1027,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const helloMsg=()=>({t:'join',name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
+const APPV='2026-12-20d';const helloMsg=()=>({t:'join',v:APPV,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?m.pos:null};
 const serverWorld=(n,edits,host,chests)=>({...store.get('starcatMe',{}),chests:cleanChests(chests),name:'StarCat MC',server:n,inf:true,seed:SERVER_SEED,gen:mkGen(SERVER_SEED),edits:loadEdits(edits),blocks:new Uint8Array(N),ox:0,oz:0,time:0,days:0,host,open:true,survival:true});
 const cleanSlots=a=>Array.from({length:27},(_,i)=>{const x=Array.isArray(a)&&a[i];return x&&ALL.includes(x.id)&&x.n>0?cleanStack(x):null});
@@ -1058,7 +1062,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
     const accept=()=>this.accept(code,c,d);if(this.invited.has(code)||profile.friends.some(f=>f.code===code))accept();
     else ask(`${cleanNick(d.name)||code} (${code}) quer entrar no seu mundo`,accept,()=>c.send({t:'deny',why:'Entrada recusada'}),'join'+code,18000)}});
   c.on('close',()=>{if(this.conns.get(code)===c)this.drop(code)})},
- accept(code,c,d){if(!world||!world.host||!c.open)return;
+ accept(code,c,d){if(!world||!world.host||!c.open)return;if(d.v&&d.v!==APPV){c.send({t:'deny',why:'Versões diferentes do jogo: os dois precisam atualizar a página (blocos/texturas trocados)'});return}
   if(world.mods&&world.mods.length&&!c._modsDone&&typeof NetMods!=='undefined'){c._modwait=()=>{c._modsDone=true;this.accept(code,c,d)};c.send(NetMods.offerMsg(world.mods));return}
   const old=this.conns.get(code);
   if(!old&&this.conns.size>=(world.server?ROOM_MAX-1:7)){c.send({t:'deny',why:'Mundo cheio',full:true});return}
@@ -1157,9 +1161,9 @@ myMobsOf:p=>p.rows||[],
   if(d.t==='deny'){toast(String(d.why));this.leave()}
   else if(d.t==='mods'){if(typeof NetMods!=='undefined'&&this.host)NetMods.offer(this.host,d);else{toast('Este mundo usa plugins');this.leave()}}
   else if(d.t==='modchunk'){if(typeof NetMods!=='undefined')NetMods.chunk(d)}
-  else if(d.t==='welcome'){this.joining=null;if(typeof NetMods!=='undefined')NetMods.done();this.clearPlayers();const n=d.server|0,same=n&&world&&world.server===n,at=same?global_(me.pos):(n&&savedG())||d.spawn;
+  else if(d.t==='welcome'){this.joining=null;if(typeof NetMods!=='undefined')NetMods.done();this.clearPlayers();const n=d.server|0,same=n&&world&&world.server===n,gs=!n&&this.inCode?store.get('guest'+this.inCode,{}):{},at=same?global_(me.pos):(n&&savedG())||(Array.isArray(gs.pos)?gs.pos:null)||d.spawn;
    if(same)saveWorld();const w=n?serverWorld(n,[],false,d.chests):{name:String(d.name).slice(0,30),host:false,blocks:d.inf?new Uint8Array(N):unpack(d.blocks),...(d.inf?{inf:true,seed:d.seed|0,gen:mkGen(d.seed|0),ox:0,oz:0}:{})};
-   w.time=+d.time||0;w.days=+d.days||0;if(!n){w.survival=!!d.sv;w.o=Object.assign({},d.wo&&typeof d.wo==='object'?d.wo:{})}if(w.inf){w.edits=loadEdits(d.edits);w.flow=loadEdits(d.flow)}
+   w.time=+d.time||0;w.days=+d.days||0;if(!n){w.survival=!!d.sv;w.o=Object.assign({},d.wo&&typeof d.wo==='object'?d.wo:{});w.guestCode=this.inCode;Object.assign(w,{inv:gs.inv,arm:gs.arm,off:gs.off,hp:gs.hp,food:gs.food,xp:gs.xp,yaw:gs.yaw,pitch:gs.pitch})}if(w.inf){w.edits=loadEdits(d.edits);w.flow=loadEdits(d.flow)}
    enterWorld(w,at);(Array.isArray(d.players)?d.players:[]).slice(0,ROOM_MAX).forEach(p=>this.addPlayer(p));toast((same?'Conectado de novo: ':'Você entrou em ')+w.name)}
   else if(!world||world.host)return;
   else if(d.t==='vc'&&(d.v>=0&&d.v<=3)){const pl=this.players.get(String(d.f));if(pl)pl.vc=d.v}
@@ -1547,10 +1551,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))tickWorld(dt);if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
- if(lightDirty)lightUpdate();
+ if(lightDirty)lightUpdate();flushUrgent();
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length)MP.apply();loadTick();
- if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:4;for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);if(performance.now()-t0>budget)break}}
+ if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:4;for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
  const t=world.time/600;dayNow=Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather)dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),dusk=Math.max(0,1-Math.abs(dayNow-.45)*3.2);
  const col=under?[.05,.15*dayNow+.05,.4*dayNow+.08]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05];
