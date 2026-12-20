@@ -793,9 +793,9 @@ function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue
 function spawnBase(){if(!FW())return me.pos;const l=[me.pos];for(const p of Net.players.values())l.push(local(p.goal||p.pos));return l[Math.random()*l.length|0]}
 function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(m.goal){if(Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2])>6)m.pos=m.goal.slice();else for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k}if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt}}
 function mobTick(dt){spT-=dt;
- if(spT<=0){spT=3;if(wo('mobs')&&mobs.length<(world.server?4:10+(FW()?Net.players.size*5:0))){const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
-  if(inb(x,0,z)){let y=H-2;while(y>0&&!isSolid(get(x,y,z))&&!isWater(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;if(type)mobs.push({mid:Math.random()*1e9|0,type,pos:[x+.5,y+1.01,z+.5],vel:[0,0,0],yaw:0,hp:MOBS[type].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0})}}}}
- for(const m of mobs){if(m.hp<=0){m.die=(m.die||0)+dt;continue}const K=MOBS[m.type];if(!K){m.hp=0;continue}ambientTick(m,K,dt);const tg=nearest(m.pos),dx=tg.pos[0]-m.pos[0],dz=tg.pos[2]-m.pos[2],dist=tg.ok?Math.hypot(dx,dz)||1e-3:1e9;let sp=0;m.wt-=dt;
+ if(spT<=0){spT=3;if(wo('mobs')&&(GW()?mobs.filter(m=>m.local).length<8:mobs.length<(world.server?4:10+(FW()?Net.players.size*5:0)))){const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
+  if(inb(x,0,z)){let y=H-2;while(y>0&&!isSolid(get(x,y,z))&&!isWater(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;if(type)mobs.push({mid:GW()?-(Math.random()*1e9|0):Math.random()*1e9|0,local:GW()?1:0,type,pos:[x+.5,y+1.01,z+.5],vel:[0,0,0],yaw:0,hp:MOBS[type].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0})}}}}
+ for(const m of mobs){if(GW()&&!m.local)continue;if(m.hp<=0){m.die=(m.die||0)+dt;continue}const K=MOBS[m.type];if(!K){m.hp=0;continue}ambientTick(m,K,dt);const tg=nearest(m.pos),dx=tg.pos[0]-m.pos[0],dz=tg.pos[2]-m.pos[2],dist=tg.ok?Math.hypot(dx,dz)||1e-3:1e9;let sp=0;m.wt-=dt;
   if(K.hostile&&dist<(K.follow||18)){m.dir=[dx/dist,dz/dist];sp=K.spd}else{if(m.wt<=0){m.wt=2+Math.random()*3;const a=Math.random()*6.28;m.dir=Math.random()<.4?[0,0]:[Math.cos(a),Math.sin(a)]}sp=m.dir[0]||m.dir[1]?K.spd*.5:0}
   let vx=m.dir[0]*sp,vz=m.dir[1]*sp;if(m.ht>0){m.ht-=dt;vx=m.kx;vz=m.kz;m.kx*=1-dt*3;m.kz*=1-dt*3;sp=0}
   {const mx=Math.floor(m.pos[0]),my=Math.floor(m.pos[1]+.3),mz=Math.floor(m.pos[2]);if(isWater(get(mx,my,mz))){const fv=flowVec(mx,my,mz);if(fv){vx+=fv[0]*1.4;vz+=fv[1]*1.4}if(K.floats!==false){m.vel[1]=Math.min(2.2,m.vel[1]+(isWater(get(mx,my+1,mz))?18:10)*dt)}else m.vel[1]=Math.max(m.vel[1]-9*dt,-2.5)}else m.vel[1]=Math.max(m.vel[1]-28*dt,-30)}m.gr=false;
@@ -1124,7 +1124,7 @@ myMobsOf:p=>p.rows||[],
   for(const r of Array.isArray(d.d)?d.d.slice(0,100):[]){if(!ok(r,7))continue;r[1]=rmap(REMAP,r[1]);if(!ALL.includes(r[1]))continue;const goal=local([r[3],r[4],r[5]]);let x=dm.get(r[0]);if(!x)x={did:r[0],id:r[1],n:r[2],pos:goal.slice(),vel:[0,0,0]};x.n=r[2];x.goal=goal;x.lastEnt=performance.now();x.age=r[6]?1:-1;x.x=r[7]===1?{e:{glint:1}}:undefined;nd.push(x)}
   const om=new Map(orbs.map(x=>[x.oid,x])),no=[];
   for(const r of Array.isArray(d.o)?d.o.slice(0,80):[]){if(!ok(r,5))continue;const goal=local([r[1],r[2],r[3]]);let x=om.get(r[0]);if(!x)x={oid:r[0],pos:goal.slice(),vel:[0,0,0],age:0};x.v=r[4];x.goal=goal;no.push(x)}
-  mobs.length=0;mobs.push(...nm);drops.length=0;drops.push(...nd);orbs.length=0;orbs.push(...no)},
+  nm.push(...mobs.filter(m=>m.local));mobs.length=0;mobs.push(...nm);drops.length=0;drops.push(...nd);orbs.length=0;orbs.push(...no)},
  /* ---- StarCat MC: o primeiro que entra numa sala vira o hospedeiro ---- */
  async server(){await modsFor([]);if(!dataOk())return;if(world)quitWorld();this.leave();const tk=++this.srv;toast('Entrando no StarCat MC...');
   if(!await this.start()){toast('Sem conexão com a internet');return}if(tk===this.srv)this.enterRoom(1,0,tk)},
@@ -1523,7 +1523,7 @@ let infoText='',stepN=0;const PERF={},LAGLOG=[];function timed(n,fn){const t0=pe
 
 /* ---------- laço principal ---------- */
 let last=performance.now(),acc={sand:0,water:0,net:0,save:0,time:0},fps=60,dayNow=1;
-function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW()){remoteTick(dt);fallTick(dt)}
+function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW()){remoteTick(dt);fallTick(dt);if(world.survival||wo('mobs'))mobTick(dt)}
  if(world.host){if(wo('cycle')){if(world.time+dt>=600)world.days++;world.time=(world.time+dt)%600}acc.sand+=dt;acc.water+=dt;acc.save+=dt;acc.time+=dt;
   fallTick(dt);if(acc.sand>.1){acc.sand=0;sandTick()}if(acc.water>.25){acc.water=0;waterTick()}if(acc.save>6){acc.save=0;setTimeout(saveWorld,0)}
   if(acc.time>3){acc.time=0;Net.broadcast({t:'time',v:world.time,days:world.days,w:world.weather|0})}
