@@ -40,7 +40,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1797879600" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="css/style.css?v=1797883200" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
 <div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
@@ -72,7 +72,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="notes"></div>
 <div id="achpop" aria-live="polite"></div>
 
-<div class="screen on" id="title">
+<div class="screen on" id="title"><div id="titlestage" title="Arraste para girar"></div>
   <button id="achbtn" title="Conquistas" aria-label="Conquistas"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg></button>
   <h1>MINICRAFT</h1><div id="splash"></div>
   <div class="menu">
@@ -101,12 +101,16 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
   </div>
 </div></div>
 
-<div class="screen" id="wardrobe"><div class="panel">
+<div class="screen" id="wardrobe"><div class="panel wardpanel">
   <div class="head"><button class="x" id="wardback">‹</button><b>Vestiário</b><button class="x" id="wardx">✕</button></div>
-  <div class="body">
+  <div class="wardmain">
+   <div id="wardstage" title="Arraste para girar"><small class="wardhint">Arraste o boneco para girar 360°</small></div>
+   <div class="wardcontent">
     <div class="row" style="flex:none;gap:4px"><button id="wtskin" class="sel" style="flex:1">Skin</button><button id="wtcape" style="flex:1">Capas</button><button id="wtemote" style="flex:1">Emotes</button></div>
-    <small>Arraste o boneco para girar. Use a roda do mouse ou dois dedos para zoom.</small>
+    <div class="body wardbody">
     <div id="wskinbox" style="display:flex;flex-direction:column;gap:8px">
+      <div class="row" id="skinfilter" style="flex:none;gap:4px"><button data-sf="all" class="sel">Todas</button><button data-sf="trending">Trending</button><button data-sf="pvp">PvP</button><button data-sf="moe">Moe</button></div>
+      <div id="skingrid"></div>
       <label class="btn" for="fskin">📁 Carregar skin (.png)</label><input type="file" id="fskin" accept="image/png">
       <div class="row"><button id="slim">Braços</button><button class="red" id="noskin">Skin padrão</button></div>
     </div>
@@ -121,6 +125,8 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
       <div class="emgrid" id="wardemotegrid"></div>
       <div class="row"><input type="text" id="emotereedeemcode" maxlength="24" placeholder="Código do emote (ou capa)" autocomplete="off"><button class="green" id="emotereedeembtn" style="flex:0 0 120px">Resgatar</button></div>
     </div>
+    </div>
+   </div>
   </div>
 </div></div>
 
@@ -304,17 +310,17 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=1797879600" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=1797879600" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=1797879600" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=1797879600" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=1797879600" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=1797879600" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=1797879600" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=1797879600" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=1797879600" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/main.js?v=1797879600" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=1797879600" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=1797879600" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<script src="js/engine.js?v=1797883200" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=1797883200" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=1797883200" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=1797883200" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=1797883200" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=1797883200" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=1797883200" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=1797883200" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=1797883200" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/main.js?v=1797883200" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=1797883200" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=1797883200" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
