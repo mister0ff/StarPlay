@@ -52,8 +52,14 @@ const checks=[
  ['gravar: fps estavel resolucao travada',rc.includes('window.REC_SIZE=[w,h]')&&e.includes('if(window.REC_SIZE){frame._lowT=0')&&e.includes('window.REC_SIZE?window.REC_SIZE[0]')],
  ['gravar: desligado sem timer',!rc.includes('setInterval(sample')&&rc.includes('mr.start(2000)')],
  ['capa: de antes, plano unico sem fisica',e.includes('cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))')&&e.includes('T(0,24,-2.3)')&&!e.includes('capeVel')&&!e.includes('capePose')&&!e.includes('capeState')&&!e.includes('capeStrip')],
- ['capa: parado nao reta nas costas (base .3)',e.includes('RX(.3+amp*.38+(an.run||0)*amp*.5)')&&!e.includes('RX(.12+amp*.6)')],
+ ['capa: parado nao reta nas costas (base .3)',e.includes('target=.3+a*.38+(run||0)*a*.5')&&!e.includes('RX(.12+amp*.6)')],
  ['capa: correndo sobe mais (local fk + remoto bit 8)',e.includes('run:me.fk||0')&&e.includes('run:p.rk||0')&&e.includes('p.flags&8')&&e.includes('>4.5?8:0')],
+ ['capa: descida suave ao parar (sobe rapido, desce devagar)',e.includes('capeStep=(cur,target,dt)=>cur+(target-cur)*(1-Math.exp(-dt*(target>cur?8:2.8)))')&&e.includes("capeKey:'me'")&&e.includes("capeKey:'r'+p.info.id")],
+ ['movimento: lado/tras metade, frente cheia, voo sem metade',e.includes('moveScale=(f,s,fly)=>fly?[f,s]:[f<0?f*.5:f,s*.5]')&&e.includes('[f,s]=moveScale(f,s,me.fly)')],
+ ['voo: 50% mais lento (5.395/10.79, vertical idem)',e.includes('FLY_SPEED=5.395,FLY_RUN=10.79')&&e.includes('held.sprint?FLY_RUN:FLY_SPEED')&&!e.includes('21.58')],
+ ['agachar duplo: SO desliga voo, nunca liga',e.includes('dbl&&me.fly&&!surv()){me.fly=false;held.sneak=false')&&e.includes('press.snSuppress=true')&&e.includes("press('sneak',true)")&&e.includes("press('sneak',false)")],
+ ['animacao: amp/fase proporcionais a velocidade',e.includes('ampForSpeed=sp=>Math.min(.95')&&e.includes('animStep(me,me.vel[0],me.vel[2],me.body,dt')&&e.includes('animStep(p,(p.pos[0]-ox)')&&e.includes('e.phase=(e.phase||0)+dt*Math.min(sp,5.2)*1.9')],
+ ['animacao: andar de lado com componente lateral+lean',e.includes('latSw=Math.sin(phase)*amp*Math.abs(latF)')&&e.includes('RZ(latF*.14)')&&e.includes('p(legs,m.rleg,RX(-sw),RZ(-latSw))')&&e.includes('mvF:me.mvF,mvS:me.mvS')&&e.includes('mvF:p.mvF,mvS:p.mvS')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
