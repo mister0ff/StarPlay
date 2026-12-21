@@ -21,7 +21,7 @@ const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[5
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
-function tintFor(tint,role){if(!tint)return null;const v=typeof tint==='string'?tint:tint[role]||tint.all||null;return v&&v[0]==='#'?v:null}
+function tintFor(tint,role){if(!tint)return null;const v=typeof tint==='string'?tint:tint[role]||tint.all||null;if(v==='grass'||v==='leaves')return (typeof tint==='object'&&tint.base&&tint.base[0]==='#')?tint.base:'#9dff00';return v&&v[0]==='#'?v:null} /* colormap: atlas mantem a cor-base de sempre; quem varia por bioma e o tint do vertice */
 /* 6 faces (0+x 1-x 2+y 3-y 4+z 5-z) de um bloco comum */
 function faceTiles(roles,tint,rot){const f=Array(6).fill(undefined),set=(ix,r,p)=>{if(!p)return;const t=makeTile(p,{tint:tintFor(tint,r),rot});ix.forEach(i=>f[i]=t)};
  const R=roles;set([0,1,2,3,4,5],'all',R.all);set([0,1,4,5],'sides',R.sides);set([2],'up',R.up);set([3],'down',R.down);

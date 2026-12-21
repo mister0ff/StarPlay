@@ -39,10 +39,25 @@ function sanitizeChunks(j){const d=structuredClone(CH_DEF);if(!j||typeof j!=='ob
  d.streaming.orcamentoMsPorFrame=_clamp(st.orcamentoMsPorFrame,1,20,d.streaming.orcamentoMsPorFrame);d.streaming.orcamentoMsCarregando=_clamp(st.orcamentoMsCarregando,2,40,d.streaming.orcamentoMsCarregando);
  if(Array.isArray(r.degraus)&&r.degraus.length>=1&&r.degraus.length<=8){const g=r.degraus.map(x=>_clamp(x,.3,1,NaN)).filter(Number.isFinite).sort((a,b)=>b-a);if(g.length&&g[0]===1)d.resolucaoDinamica.degraus=g}
  d.resolucaoDinamica.frameLentoMs=_clamp(r.frameLentoMs,10,50,d.resolucaoDinamica.frameLentoMs);d.resolucaoDinamica.segundosPraDescer=_clamp(r.segundosPraDescer,.1,10,d.resolucaoDinamica.segundosPraDescer);d.resolucaoDinamica.frameBomMs=_clamp(r.frameBomMs,5,40,d.resolucaoDinamica.frameBomMs);d.resolucaoDinamica.segundosPraSubir=_clamp(r.segundosPraSubir,.5,60,d.resolucaoDinamica.segundosPraSubir);d.resolucaoDinamica.esperaAposDescerSeg=_clamp(r.esperaAposDescerSeg,0,30,d.resolucaoDinamica.esperaAposDescerSeg);d.resolucaoDinamica.esperaAposSubirSeg=_clamp(r.esperaAposSubirSeg,0,30,d.resolucaoDinamica.esperaAposSubirSeg);d.resolucaoDinamica.tetoPixels=Math.round(_clamp(r.tetoPixels,2e5,2e7,d.resolucaoDinamica.tetoPixels));return d}
-let SH=structuredClone(SH_DEF),CH=structuredClone(CH_DEF),CFG_SRC={shadows:'padrao',chunks:'padrao'};
+/* colormap de bioma (shaders/colormap.json): cor de grama/folhagem por bioma,
+   estilo wiki (pagina Cor). Planicie/floresta = cor de sempre #9dff00. */
+const CM_DEF={raio:2,biomas:{plains:['#9dff00','#9dff00'],forest:['#9dff00','#9dff00'],birch_forest:['#93f06a','#a4e86e'],dark_forest:['#5da832','#59ae30'],jungle:['#59e83a','#30bb0b'],savanna:['#c9c04a','#aea42a'],desert:['#d8cc6a','#c9bd4a'],badlands:['#90814d','#9e814d'],taiga:['#7fc46a','#619961'],snowy:['#a8e0c8','#7fc49e'],swamp:['#6a7039','#6a7039'],cherry_grove:['#b6db61','#b6db61'],autumn_forest:['#c9bd5e','#e07b24'],poplar_forest:['#8fe04d','#77ab2f'],mountains:['#8fd98a','#6fbf5a'],beach:['#9df56a','#9dff00'],ocean:['#7fd98c','#6fce6a'],deep_ocean:['#6fc98c','#5fbf6a'],river:['#9dff00','#9dff00'],caves:['#9dff00','#9dff00']}};
+function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='object')return d;
+ const ok=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():null;
+ d.raio=Math.round(_clamp(j.transicao&&j.transicao.raio,0,4,d.raio));
+ const bs=j.biomas&&typeof j.biomas==='object'?j.biomas:{};
+ for(const id in d.biomas){const b=bs[id];if(!b||typeof b!=='object')continue;
+  const g=ok(b.grama??b.grass),f=ok(b.folhagem??b.leaves??b.foliage);
+  if(g)d.biomas[id][0]=g;if(f)d.biomas[id][1]=f}
+ for(const id in bs){if(d.biomas[id])continue;const b=bs[id];if(!b||typeof b!=='object')continue;
+  const g=ok(b.grama??b.grass),f=ok(b.folhagem??b.leaves??b.foliage);
+  if(g||f)d.biomas[id]=[g||'#9dff00',f||'#9dff00']}
+ return d}
+let SH=structuredClone(SH_DEF),CH=structuredClone(CH_DEF),CM=structuredClone(CM_DEF),CFG_SRC={shadows:'padrao',chunks:'padrao',colormap:'padrao'};
 async function loadExtCfg(){const get=async(u)=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
  try{SH=sanitizeShadows(await get('shaders/shadows.json'));CFG_SRC.shadows='arquivo';if(_cfgRaw.aoR===undefined&&_cfgRaw.ao!==false)cfg.aoR=SH.ao.raioPadraoChunks;if(typeof applyShadowUniforms==='function')applyShadowUniforms()}catch{}
- try{CH=sanitizeChunks(await get('chunks/chunks.json'));CFG_SRC.chunks='arquivo';if(_cfgRaw.dist===undefined)cfg.dist=CH.janela.distanciaPadraoChunks}catch{}}
+ try{CH=sanitizeChunks(await get('chunks/chunks.json'));CFG_SRC.chunks='arquivo';if(_cfgRaw.dist===undefined)cfg.dist=CH.janela.distanciaPadraoChunks}catch{}
+ try{CM=sanitizeColormap(await get('shaders/colormap.json'));CFG_SRC.colormap='arquivo';_cmCache.clear();if(typeof dirty!=='undefined')for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)}catch{}}
 loadExtCfg();
 
 function noise(seed){const h=(x,z)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^seed;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
@@ -232,13 +247,16 @@ async function setLook(look,skin,cape,slim){look.slim=!!slim;
  let ci=null;if(validPng(cape))try{const i=await loadImg(cape);if(i.width===64&&i.height===32)ci=i}catch{}
  look.cape=ci?texture(ci,look.cape||undefined):null}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-/* corpo fica parado até a cabeça chegar a 90°; aí ele vira até onde a cabeça está */
+/* cabeca e tronco como uma peca so: cabeca no maximo ~60 graus do tronco,
+   tronco gira junto suave (exponencial, igual em qualquer FPS) olhando pro lado */
+const HEAD_LIM=1.05;
 function bodyTurn(e,headYaw,moving,dt,vx,vz){if(e.body===undefined)e.body=headYaw;
- if(moving&&vx!==undefined&&Math.hypot(vx,vz)>.1){let rel=wrap(Math.atan2(vx,vz)-headYaw);if(Math.abs(rel)>Math.PI/2)rel=wrap(rel+Math.PI);const tg=headYaw+rel*.55;e.body+=wrap(tg-e.body)*Math.min(1,dt*10);e.turning=false;
-  const dd=wrap(headYaw-e.body);if(Math.abs(dd)>1.3)e.body=headYaw-Math.sign(dd)*1.3;return}
- let d=wrap(headYaw-e.body);const LIM=Math.PI/2;
- if(Math.abs(d)>=LIM-.01){e.turning=true;if(Math.abs(d)>LIM){e.body=headYaw-Math.sign(d)*LIM;d=Math.sign(d)*LIM}}
- if(moving||e.turning){e.body+=d*Math.min(1,dt*9);if(Math.abs(wrap(headYaw-e.body))<.03)e.turning=false}}
+ const k=1-Math.exp(-dt*8),cap=dt*6,step=d=>Math.max(-cap,Math.min(cap,d*k)); /* tronco gira no maximo 6 rad/s: sem tranco */
+ if(moving&&vx!==undefined&&Math.hypot(vx,vz)>.1){let rel=wrap(Math.atan2(vx,vz)-headYaw);if(Math.abs(rel)>Math.PI/2)rel=wrap(rel+Math.PI);const tg=headYaw+rel*.45;e.body+=step(wrap(tg-e.body));e.turning=false;
+  return} /* sem salto de tronco: quem limita a cabeca desenhada e o drawPlayer */
+ let d=wrap(headYaw-e.body);
+ if(Math.abs(d)>=HEAD_LIM-.01)e.turning=true;
+ if(moving||e.turning){e.body+=step(d);if(Math.abs(wrap(headYaw-e.body))<.03)e.turning=false}}
 const SWING=.38; // duração do golpe em segundos
 const swingAmount=e=>e.swingT<SWING?Math.sin(Math.sqrt(e.swingT/SWING)*Math.PI):0;
 /* movimento: lado/tras metade da velocidade (sem voo); voo 50% mais lento */
@@ -457,15 +475,16 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
         :chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),RZ(an.die||0),S(u)),
  sa=an.swim||0,base=sa>.02?chain(base0,T(0,12,0),RX(sa*1.3),T(0,-12,0)):base0;
  const mvF=an.mvF||0,mvS=an.mvS||0,mvSp=Math.hypot(mvF,mvS),fwdF=mvSp>.05?mvF/mvSp:1,latF=mvSp>.05?mvS/mvSp:0;
- const sw=Math.sin(phase)*amp*fwdF,latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1),cr=an.crouch||0,hit=an.hit||0,head=an.head||0,tm=performance.now()/1000;
+ const sw=Math.sin(phase)*amp*fwdF,latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1),cr=an.crouch||0,hit=an.hit||0,head=Math.max(-HEAD_LIM,Math.min(HEAD_LIM,an.head||0)),tm=performance.now()/1000; /* cabeca nunca alem de ~60 graus do tronco */
  const rz=Math.cos(tm*1.8)*.045+.05,ix=Math.sin(tm*1.34)*.045,hold=an.item?-.3:0;
  const upper=ep?chain(base,T(0,12-cr,-4*cr),RX(.5*cr+ep.torsoRX),RY(ep.torsoRY),RZ(ep.torsoRZ),T(0,-12,0))
                :chain(base,T(0,12-cr,-4*cr),RX(.5*cr+fwdF*amp*.05),RZ(latF*.14),T(0,-12,0)),legs=chain(base,T(0,0,-4*cr));
  gl.uniform3f(U.ov,1,sk,bk);gl.bindTexture(gl.TEXTURE_2D,look.tex);
  const p=(from,part,...rot)=>{gl.uniformMatrix4fv(U.m,false,chain(from,T(part.px,part.py,0),...rot));draw(part.mesh)};
- const neck=[0,12-cr+12*Math.cos(.5*cr),-4*cr+12*Math.sin(.5*cr)];
+ /* cabeca nasce do tronco (upper): herda inclinacao de andar/agachar, pivo no topo
+    do torso (0,24,0) = pescoco conectado, sem flutuar nem ficar pra tras */
  gl.uniformMatrix4fv(U.m,false,ep?chain(upper,T(0,24,0),RX(pitch+ep.headRX),RY(head+ep.headRY),RZ(ep.headRZ))
-                                  :chain(base,T(...neck),RY(head),RX(pitch)));
+                                  :chain(upper,T(0,24,0),RY(head),RX(pitch)));
  if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
  const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)];
  const ho=an.hitO||0,lrot=ep?[RX(ep.armLRX),RY(ep.armLRY),RZ(ep.armLRZ)]:[RY(-ho*.4),RZ(rz-(zm?0:latSw*.7)),RX(zm?-1.5-ix*.3:-sw-ix-ho*1.7)];
@@ -628,11 +647,34 @@ function rayBoxes(o,d,c,boxes,max){let best=null;
   if(ok&&ax>=0&&(!best||t0<best.t))best={t:t0,ax,sg}}
  return best}
 const TPAL=new Float32Array(64*3).fill(1),TPM=new Map();let TPN=1;gl.uniform3fv(U.tp,TPAL);
-function tintPal(rgb){const k=rgb.map(v=>Math.round(v*31)).join();let i=TPM.get(k);if(i)return i;if(TPN>=63)return 1;i=TPN++;TPM.set(k,i);TPAL.set([rgb[0],rgb[1],rgb[2]],i*3);gl.uniform3fv(U.tp,TPAL);return i}
+function tintPal(rgb){let c=rgb.map(v=>Math.max(0,Math.min(1,v)));const mx=Math.max(...c);if(mx<.12)c=mx>0?c.map(v=>v*.12/mx):[.12,.12,.12]; /* anti-preto sem tocar cor normal */const k=c.map(v=>Math.round(v*31)).join();let i=TPM.get(k);if(i)return i;
+ if(TPN>=63){let bi=1,bd=1e9;for(let j=1;j<TPN;j++){const d=(TPAL[j*3]-c[0])**2+(TPAL[j*3+1]-c[1])**2+(TPAL[j*3+2]-c[2])**2;if(d<bd){bd=d;bi=j}}TPM.set(k,bi);return bi} /* paleta cheia: cor mais proxima, nunca preto */
+ i=TPN++;TPM.set(k,i);TPAL.set(c,i*3);gl.uniform3fv(U.tp,TPAL);return i}
 let _tm=null,_tmK='';
-function biomeAtCol(x,z){if(!world||!world.gen)return null;const k=(world.ox||0)+','+(world.oz||0)+','+world.gen.seed;if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{b=world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b}
+function biomeAtCol(x,z){if(!world||!world.gen)return null;const k=(world.ox||0)+','+(world.oz||0)+','+world.gen.seed+','+(world.genV||1);if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{b=world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b}
+const _cmCache=new Map();
+function biomeColSafe(x,z){if(x>=0&&x<W&&z>=0&&z<D)return biomeAtCol(x,z);
+ try{return world&&world.gen?world.gen.col((world.ox||0)+x,(world.oz||0)+z).b:null}catch{return null}}
+function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
+ if(!c){const m=(id&&CM.biomas[id])||CM.biomas.plains;c=[hexRGB(m[0],DEF_GRASS),hexRGB(m[1],DEF_LEAVES)];_cmCache.set(id,c)}
+ return kind==='grass'?c[0]:c[1]}
+/* cor da coluna = media ponderada dos biomas vizinhos (wiki: media dos 8 vizinhos);
+   raio 2 = transicao suave de ~4 blocos, sem degrau reto na borda do bioma/chunk */
+function tintGrid(X0,Z0){const R=CM.raio,gI=new Uint8Array(256),lI=new Uint8Array(256);
+ if(!R){for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeColSafe(X0+x,Z0+z);gI[x+16*z]=tintPal(biomeTint(b,'grass'));lI[x+16*z]=tintPal(biomeTint(b,'leaves'))}return{gI,lI}}
+ const S=CS+2*R,gc=new Array(S*S),lc=new Array(S*S);
+ for(let z=0;z<S;z++)for(let x=0;x<S;x++){const b=biomeColSafe(X0-R+x,Z0-R+z);gc[x+S*z]=biomeTint(b,'grass');lc[x+S*z]=biomeTint(b,'leaves')}
+ if(gc.every(c=>c===gc[0])&&lc.every(c=>c===lc[0])){gI.fill(tintPal(gc[0]));lI.fill(tintPal(lc[0]));return{gI,lI}} /* chunk dentro de um bioma so: sem mistura */
+ for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){let gr=0,gg=0,gb=0,lr=0,lg=0,lb=0,ws=0;
+  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const w=1/(1+dx*dx+dz*dz),i=(x+R+dx)+S*(z+R+dz),g=gc[i],l=lc[i];
+   gr+=g[0]*w;gg+=g[1]*w;gb+=g[2]*w;lr+=l[0]*w;lg+=l[1]*w;lb+=l[2]*w;ws+=w}
+  gI[x+16*z]=tintPal([gr/ws,gg/ws,gb/ws]);lI[x+16*z]=tintPal([lr/ws,lg/ws,lb/ws])}
+ return{gI,lI}}
+let _tg=null; /* grade de cor do chunk em montagem (buildChunk local) */
 const TSEL=(id,face)=>{const s=TINTB[id];if(!s)return null;return face===2?(s.up??s.all):face===3?(s.down??s.all):(s.side??s.all)};
-function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#')return tintPal(hexRGB(k,[1,1,1]));const b=biomeAtCol(x,z);const c=k==='grass'?(b&&b.grassC)||DEF_GRASS:(b&&b.leavesC)||DEF_LEAVES;return tintPal(c)}
+function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#')return tintPal(hexRGB(k,[1,1,1]));
+ if(_tg&&x>=_tg.X0&&x<_tg.X0+CS&&z>=_tg.Z0&&z<_tg.Z0+CS)return (k==='grass'?_tg.gI:_tg.lI)[(x-_tg.X0)+16*(z-_tg.Z0)];
+ return tintPal(biomeTint(biomeColSafe(x,z),k))}
 /* Faixa vertical de mesh: NÃO monta caverna profunda invisível.
    Superfície/voo: só ~28 blocos abaixo dos pés (ravina/entrada de caverna sem buraco),
    topo no terreno/construção. Embaixo da terra: faixa centrada no jogador (-24/+36).
@@ -656,7 +698,7 @@ function meshBand(){if(!world)return [0,H-1];const cy=Math.floor(me.pos[1]);
 function chunkBand(cx,cz){const [ymin,ymax]=meshBand(),X0=cx*CS,Z0=cz*CS,B=world.blocks;
  for(let y=ymax;y>=ymin;y--)for(let z=Z0;z<Z0+CS;z++){let i=idx(X0,y,z);for(let x=0;x<CS;x++,i++)if(B[i])return [ymin,Math.min(ymax,y+3)]}
  return [ymin,ymin-1]}
-function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0=cz*CS,[ymin,ymax]=chunkBand(cx,cz);
+function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0=cz*CS,[ymin,ymax]=chunkBand(cx,cz);_tg=Object.keys(TINTB).length?{X0,Z0,...tintGrid(X0,Z0)}:null;
  for(let y=ymin;y<=ymax;y++)for(let z=Z0;z<Z0+CS;z++)for(let x=X0;x<X0+CS;x++){const id=world.blocks[idx(x,y,z)];if(!id)continue;const rx=x-X0,rz=z-Z0;
   if(id===TORCH){fx.push([rx+.5,y+.68,rz+.5]);FACES.forEach((f,i)=>{if(i===3)return;const pts=f.c.map(c=>[rx+7/16+c[0]*2/16,y+c[1]*10/16,rz+7/16+c[2]*2/16]);
      quad(dbl,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
@@ -687,7 +729,7 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
     if(!s1){sk+=skyAt(ax,ay,az);bl+=Math.max(e,blkAt(ax,ay,az));n++}if(!s2){sk+=skyAt(bx2,by,bz);bl+=Math.max(e,blkAt(bx2,by,bz));n++}if(!s3&&!(s1&&s2)){sk+=skyAt(qx,qy,qz);bl+=Math.max(e,blkAt(qx,qy,qz));n++}
     const o=s1&&s2?3:s1+s2+s3;oc.push(o);vs.push([sk/n/15,bl/n/15,256+TI2+(AOFI[i]*8+(CLEAVES[id]?4:0)+(e?0:o))/16]) /* AO codificado: shader aplica so perto do jogador */}
    const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],vs[k][0],vs[k][1],vs[k][2])}}}
- _lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
+ _tg=null;_lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
 let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];LJ=null;LJ_B=null;lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()} /* LJ=null: regiao de luz da janela velha nao continua na nova */
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
@@ -709,7 +751,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
    blocks=new Uint16Array(sz),skyA=new Uint8Array(sz).fill(15),blkA=new Uint8Array(sz),xa=Math.max(0,X0-M),xb=Math.min(W-1,X0+CS+M-1),B=world.blocks;
   for(let y=y0;y<=yc;y++)for(let zr=0;zr<RW;zr++){const z=Z0-M+zr;const o=RW*(zr+RW*(y-y0));if(z<0||z>=D){skyA.fill(15,o,o+RW);continue}
    const i0=idx(xa,y,z),i1=idx(xb,y,z)+1,d=o+(xa-X0+M);blocks.set(B.subarray(i0,i1),d);skyA.set(sky.subarray(i0,i1),d);blkA.set(blkL.subarray(i0,i1),d)}
-  let gI=null,lI=null;if(Object.keys(TINTB).length){gI=new Uint8Array(256);lI=new Uint8Array(256);for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeAtCol(X0+x,Z0+z);gI[x+16*z]=tintPal((b&&b.grassC)||DEF_GRASS);lI[x+16*z]=tintPal((b&&b.leavesC)||DEF_LEAVES)}}
+  let gI=null,lI=null;if(Object.keys(TINTB).length){const tg=tintGrid(X0,Z0);gI=tg.gI;lI=tg.lI}
   return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:true,H:yc-y0+1,gI:gI||new Uint8Array(256),lI:lI||new Uint8Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
@@ -2181,7 +2223,7 @@ function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(
   else{Net.send({t:'pos',dim:world.dim,p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0),so:me.swingsO,oh:off[0]?off[0].id:0,em:myEmote?emoteIdx(myEmote.id)+1:0});
    if(world.server){if(Net.host&&performance.now()-Net.lastHost>7000)Net.migrate();acc.save+=.1;if(acc.save>20){acc.save=0;saveWorld()}}}}
  for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz),ox=p.pos[0],oz=p.pos[2];for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*(1-Math.exp(-dt*13.4));animStep(p,(p.pos[0]-ox)/Math.max(dt,1e-3),(p.pos[2]-oz)/Math.max(dt,1e-3),p.body??p.yaw,dt);p.rk=(p.rk||0)+(((p.flags&8)?1:0)-(p.rk||0))*Math.min(1,dt*10);
-  {const k=1-Math.exp(-dt*24);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.crouch=p.sneak?1:0}}
+  {const k=1-Math.exp(-dt*24);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.cc=(p.cc||0)+((p.sneak?1:0)-(p.cc||0))*(1-Math.exp(-dt*15.9));p.crouch=p.cc}}
 function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(p[2]);return [skyAt(x,y,z)/15,blkAt(x,y,z)/15]}
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
  if(world&&rawDt>.034&&last>0&&now-(frame._lagT||0)>500){frame._lagT=now;const cpu=Object.values(PERF).reduce((a,v)=>a+v,0),resid=rawDt*1000-cpu;
@@ -2275,7 +2317,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03})}}
  for(const m of mobs)drawMob(vp,m);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);
  if(me.cam){const vpP=camDist<1.05?chain(persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
-  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});}
+  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});}
  drawParts(vp,yaw,pitch);curVP=vp;drawOutline(vp);
  if(cfg.clouds&&!under&&!inNether())drawClouds(vp);
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
@@ -2295,7 +2337,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else if(now-(frame._it2||0)>240||infoText===''){frame._it2=now;info=[[wo('coords')?`Posição: ${dispPos(global_(me.pos)).map(Math.floor).join(', ')}${inNether()?' (Nether)':''}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''] .filter(Boolean).join('\n')}else info=infoText;
  if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='minicraft.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}
