@@ -2058,14 +2058,16 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(world&&rawDt>.034&&last>0&&now-(frame._lagT||0)>500){frame._lagT=now;const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'-'+Math.round(rawDt*1000)+'ms Render/GPU'));if(LAGLOG.length>6)LAGLOG.length=6}
  for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
  /* resolucao dinamica em degraus pequenos com cooldown: desce rapido se o frame
-    estoura, sobe devagar so com folga de verdade. Nunca oscila (troca de canvas = hitch).
+    estoura (>19,5ms por 0,7s), sobe devagar segurando o vsync (<17,8ms por 8s:
+    em tela 60Hz o frame minimo e 16,7ms, entao o criterio antigo de 13,5ms
+    nunca subia e a imagem ficava borrada). Nunca oscila (troca de canvas = hitch).
     Slider do usuario continua sendo o teto; teto de pixels evita 6Mpx no res=2. */
  const DRS=[1,.9,.8,.7,.6];if(frame._drs===undefined){frame._drs=0;frame._ft=16;frame._cool=0;frame._lowT=0;frame._hiT=0}
  if(rawDt>0&&rawDt<.25)frame._ft+=(rawDt*1000-frame._ft)*Math.min(1,rawDt*2.5);
  if(window.REC_SIZE){frame._drs=0;frame._lowT=frame._hiT=0}
  else if(now>frame._cool){
   if(frame._ft>19.5&&frame._drs<DRS.length-1){frame._lowT+=dt;frame._hiT=0;if(frame._lowT>.7){frame._drs++;frame._lowT=0;frame._cool=now+4000}}
-  else if(frame._ft<13.5&&frame._drs>0){frame._hiT+=dt;frame._lowT=0;if(frame._hiT>4){frame._drs--;frame._hiT=0;frame._cool=now+5000}}
+  else if(frame._ft<17.8&&frame._drs>0){frame._hiT+=dt;frame._lowT=0;if(frame._hiT>8){frame._drs--;frame._hiT=0;frame._cool=now+5000}}
   else{frame._lowT=Math.max(0,frame._lowT-dt);frame._hiT=Math.max(0,frame._hiT-dt)}}
  let dpr=window.REC_DPR||Math.min(devicePixelRatio||1,2)*cfg.res*DRS[frame._drs];
  const pxCap=3e6,px=VW()*VH()*dpr*dpr;if(!window.REC_SIZE&&px>pxCap)dpr*=Math.sqrt(pxCap/px);
