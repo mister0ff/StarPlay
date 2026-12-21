@@ -1,88 +1,88 @@
 {
- "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor): cada bioma tem cor propria de grama e de folhagem. A cor multiplica a textura. Planicie e floresta usam a cor de sempre (#9dff00), sem mudar nada. Na borda entre biomas a cor e a media dos vizinhos (transicao.raio), entao muda suave, sem corte reto. Edite e recarregue; cor invalida ou arquivo quebrado = padrao embutido, sem travar e sem ficar preto. No APK vale o embutido na versao instalada; no site vale o do repositorio.",
+ "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor). GRAMA = cor FINAL media que aparece no jogo (o motor compensa a textura verde escura da grama): savana #bfb755, selva #59c93c, taiga #86b783; planicie e floresta #307700 = a cor de sempre, sem mudar nada. FOLHAGEM = tint da wiki multiplicando a folha cinza. Na borda entre biomas a cor e a media dos vizinhos (transicao.raio), entao muda suave, sem corte reto. Edite e recarregue; cor invalida ou arquivo quebrado = padrao embutido, sem travar e sem ficar preto. No APK vale o embutido na versao instalada; no site vale o do repositorio.",
  "transicao": {
   "_raio": "raio em blocos da media de cor na borda do bioma (0=sem transicao, 2=suave)",
   "raio": 2
  },
  "biomas": {
   "plains": {
-   "grama": "#9dff00",
+   "grama": "#307700",
    "folhagem": "#9dff00"
   },
   "forest": {
-   "grama": "#9dff00",
+   "grama": "#307700",
    "folhagem": "#9dff00"
   },
   "birch_forest": {
-   "grama": "#93f06a",
+   "grama": "#2d7012",
    "folhagem": "#a4e86e"
   },
   "dark_forest": {
-   "grama": "#5da832",
+   "grama": "#1c4e08",
    "folhagem": "#59ae30"
   },
   "jungle": {
-   "grama": "#59e83a",
+   "grama": "#59c93c",
    "folhagem": "#30bb0b"
   },
   "savanna": {
-   "grama": "#c9c04a",
+   "grama": "#bfb755",
    "folhagem": "#aea42a"
   },
   "desert": {
-   "grama": "#d8cc6a",
+   "grama": "#425f12",
    "folhagem": "#c9bd4a"
   },
   "badlands": {
-   "grama": "#90814d",
+   "grama": "#2c3c0d",
    "folhagem": "#9e814d"
   },
   "taiga": {
-   "grama": "#7fc46a",
+   "grama": "#86b783",
    "folhagem": "#619961"
   },
   "snowy": {
-   "grama": "#a8e0c8",
+   "grama": "#336821",
    "folhagem": "#7fc49e"
   },
   "swamp": {
-   "grama": "#6a7039",
+   "grama": "#203409",
    "folhagem": "#6a7039"
   },
   "cherry_grove": {
-   "grama": "#b6db61",
+   "grama": "#386610",
    "folhagem": "#b6db61"
   },
   "autumn_forest": {
-   "grama": "#c9bd5e",
+   "grama": "#3d5810",
    "folhagem": "#e07b24"
   },
   "poplar_forest": {
-   "grama": "#8fe04d",
+   "grama": "#2c680d",
    "folhagem": "#77ab2f"
   },
   "mountains": {
-   "grama": "#8fd98a",
+   "grama": "#2c6517",
    "folhagem": "#6fbf5a"
   },
   "beach": {
-   "grama": "#9df56a",
+   "grama": "#307212",
    "folhagem": "#9dff00"
   },
   "ocean": {
-   "grama": "#7fd98c",
+   "grama": "#276517",
    "folhagem": "#6fce6a"
   },
   "deep_ocean": {
-   "grama": "#6fc98c",
+   "grama": "#225d17",
    "folhagem": "#5fbf6a"
   },
   "river": {
-   "grama": "#9dff00",
+   "grama": "#307700",
    "folhagem": "#9dff00"
   },
   "caves": {
-   "grama": "#9dff00",
+   "grama": "#307700",
    "folhagem": "#9dff00"
   }
  }
