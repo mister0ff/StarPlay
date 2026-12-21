@@ -40,8 +40,14 @@ function sanitizeChunks(j){const d=structuredClone(CH_DEF);if(!j||typeof j!=='ob
  if(Array.isArray(r.degraus)&&r.degraus.length>=1&&r.degraus.length<=8){const g=r.degraus.map(x=>_clamp(x,.3,1,NaN)).filter(Number.isFinite).sort((a,b)=>b-a);if(g.length&&g[0]===1)d.resolucaoDinamica.degraus=g}
  d.resolucaoDinamica.frameLentoMs=_clamp(r.frameLentoMs,10,50,d.resolucaoDinamica.frameLentoMs);d.resolucaoDinamica.segundosPraDescer=_clamp(r.segundosPraDescer,.1,10,d.resolucaoDinamica.segundosPraDescer);d.resolucaoDinamica.frameBomMs=_clamp(r.frameBomMs,5,40,d.resolucaoDinamica.frameBomMs);d.resolucaoDinamica.segundosPraSubir=_clamp(r.segundosPraSubir,.5,60,d.resolucaoDinamica.segundosPraSubir);d.resolucaoDinamica.esperaAposDescerSeg=_clamp(r.esperaAposDescerSeg,0,30,d.resolucaoDinamica.esperaAposDescerSeg);d.resolucaoDinamica.esperaAposSubirSeg=_clamp(r.esperaAposSubirSeg,0,30,d.resolucaoDinamica.esperaAposSubirSeg);d.resolucaoDinamica.tetoPixels=Math.round(_clamp(r.tetoPixels,2e5,2e7,d.resolucaoDinamica.tetoPixels));return d}
 /* colormap de bioma (shaders/colormap.json): cor de grama/folhagem por bioma,
-   estilo wiki (pagina Cor). Planicie/floresta = cor de sempre #9dff00. */
-const CM_DEF={raio:2,biomas:{plains:['#9dff00','#9dff00'],forest:['#9dff00','#9dff00'],birch_forest:['#93f06a','#a4e86e'],dark_forest:['#5da832','#59ae30'],jungle:['#59e83a','#30bb0b'],savanna:['#c9c04a','#aea42a'],desert:['#d8cc6a','#c9bd4a'],badlands:['#90814d','#9e814d'],taiga:['#7fc46a','#619961'],snowy:['#a8e0c8','#7fc49e'],swamp:['#6a7039','#6a7039'],cherry_grove:['#b6db61','#b6db61'],autumn_forest:['#c9bd5e','#e07b24'],poplar_forest:['#8fe04d','#77ab2f'],mountains:['#8fd98a','#6fbf5a'],beach:['#9df56a','#9dff00'],ocean:['#7fd98c','#6fce6a'],deep_ocean:['#6fc98c','#5fbf6a'],river:['#9dff00','#9dff00'],caves:['#9dff00','#9dff00']}};
+   estilo wiki (pagina Cor). GRAMA = cor FINAL media que aparece no jogo: a textura
+   da grama ja e verde escura (media medida #4e772a), entao o motor divide a cor
+   final por essa media pra achar o multiplicador do vertice (pode passar de 1).
+   Planicie/floresta final #307700 = exatamente a cor de sempre (multiplicador
+   #9dff00, como antes). Savana #bfb755, selva #59c93c, taiga #86b783: hex exatos
+   pedidos. FOLHAGEM = tint da wiki multiplicando a folha cinza, como antes. */
+const GRASS_REF=[78.02/255,118.51/255,42.25/255];
+const CM_DEF={raio:2,biomas:{plains:['#307700','#9dff00'],forest:['#307700','#9dff00'],birch_forest:['#2d7012','#a4e86e'],dark_forest:['#1c4e08','#59ae30'],jungle:['#59c93c','#30bb0b'],savanna:['#bfb755','#aea42a'],desert:['#425f12','#c9bd4a'],badlands:['#2c3c0d','#9e814d'],taiga:['#86b783','#619961'],snowy:['#336821','#7fc49e'],swamp:['#203409','#6a7039'],cherry_grove:['#386610','#b6db61'],autumn_forest:['#3d5810','#e07b24'],poplar_forest:['#2c680d','#77ab2f'],mountains:['#2c6517','#6fbf5a'],beach:['#307212','#9dff00'],ocean:['#276517','#6fce6a'],deep_ocean:['#225d17','#5fbf6a'],river:['#307700','#9dff00'],caves:['#307700','#9dff00']}};
 function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='object')return d;
  const ok=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():null;
  d.raio=Math.round(_clamp(j.transicao&&j.transicao.raio,0,4,d.raio));
@@ -51,13 +57,13 @@ function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='
   if(g)d.biomas[id][0]=g;if(f)d.biomas[id][1]=f}
  for(const id in bs){if(d.biomas[id])continue;const b=bs[id];if(!b||typeof b!=='object')continue;
   const g=ok(b.grama??b.grass),f=ok(b.folhagem??b.leaves??b.foliage);
-  if(g||f)d.biomas[id]=[g||'#9dff00',f||'#9dff00']}
+  if(g||f)d.biomas[id]=[g||'#307700',f||'#9dff00']}
  return d}
 let SH=structuredClone(SH_DEF),CH=structuredClone(CH_DEF),CM=structuredClone(CM_DEF),CFG_SRC={shadows:'padrao',chunks:'padrao',colormap:'padrao'};
 async function loadExtCfg(){const get=async(u)=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
  try{SH=sanitizeShadows(await get('shaders/shadows.json'));CFG_SRC.shadows='arquivo';if(_cfgRaw.aoR===undefined&&_cfgRaw.ao!==false)cfg.aoR=SH.ao.raioPadraoChunks;if(typeof applyShadowUniforms==='function')applyShadowUniforms()}catch{}
  try{CH=sanitizeChunks(await get('chunks/chunks.json'));CFG_SRC.chunks='arquivo';if(_cfgRaw.dist===undefined)cfg.dist=CH.janela.distanciaPadraoChunks}catch{}
- try{CM=sanitizeColormap(await get('shaders/colormap.json'));CFG_SRC.colormap='arquivo';_cmCache.clear();if(typeof dirty!=='undefined')for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)}catch{}}
+ try{CM=sanitizeColormap(await get('shaders/colormap.json'));CFG_SRC.colormap='arquivo';_cmCache.clear();_cmVer++;_tgCache.clear();_cmColCache.clear();if(typeof dirty!=='undefined')for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)}catch{}}
 loadExtCfg();
 
 function noise(seed){const h=(x,z)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^seed;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
@@ -647,29 +653,33 @@ function rayBoxes(o,d,c,boxes,max){let best=null;
   if(ok&&ax>=0&&(!best||t0<best.t))best={t:t0,ax,sg}}
  return best}
 const TPAL=new Float32Array(64*3).fill(1),TPM=new Map();let TPN=1;gl.uniform3fv(U.tp,TPAL);
-function tintPal(rgb){let c=rgb.map(v=>Math.max(0,Math.min(1,v)));const mx=Math.max(...c);if(mx<.12)c=mx>0?c.map(v=>v*.12/mx):[.12,.12,.12]; /* anti-preto sem tocar cor normal */const k=c.map(v=>Math.round(v*31)).join();let i=TPM.get(k);if(i)return i;
+function tintPal(rgb){let c=rgb.map(v=>Math.max(0,Math.min(3.5,v))); /* teto 3.5: multiplicador da grama compensa textura escura */const mx=Math.max(...c);if(mx<.12)c=mx>0?c.map(v=>v*.12/mx):[.12,.12,.12]; /* anti-preto sem tocar cor normal */const k=c.map(v=>Math.round(v*31)).join();let i=TPM.get(k);if(i)return i;
  if(TPN>=63){let bi=1,bd=1e9;for(let j=1;j<TPN;j++){const d=(TPAL[j*3]-c[0])**2+(TPAL[j*3+1]-c[1])**2+(TPAL[j*3+2]-c[2])**2;if(d<bd){bd=d;bi=j}}TPM.set(k,bi);return bi} /* paleta cheia: cor mais proxima, nunca preto */
  i=TPN++;TPM.set(k,i);TPAL.set(c,i*3);gl.uniform3fv(U.tp,TPAL);return i}
 let _tm=null,_tmK='';
 function biomeAtCol(x,z){if(!world||!world.gen)return null;const k=(world.ox||0)+','+(world.oz||0)+','+world.gen.seed+','+(world.genV||1);if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{b=world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b}
-const _cmCache=new Map();
+const _cmCache=new Map(),_cmColCache=new Map(),_tgCache=new Map();let _cmVer=0;
 function biomeColSafe(x,z){if(x>=0&&x<W&&z>=0&&z<D)return biomeAtCol(x,z);
- try{return world&&world.gen?world.gen.col((world.ox||0)+x,(world.oz||0)+z).b:null}catch{return null}}
+ try{if(!world||!world.gen)return null;const ax=(world.ox||0)+x,az=(world.oz||0)+z,k=world.gen.seed+'|'+(world.genV||1)+'|'+ax+','+az;
+  let b=_cmColCache.get(k);if(b===undefined){b=world.gen.col(ax,az).b;if(_cmColCache.size>8192)_cmColCache.clear();_cmColCache.set(k,b)}return b}catch{return null}}
 function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
- if(!c){const m=(id&&CM.biomas[id])||CM.biomas.plains;c=[hexRGB(m[0],DEF_GRASS),hexRGB(m[1],DEF_LEAVES)];_cmCache.set(id,c)}
+ if(!c){const m=(id&&CM.biomas[id])||CM.biomas.plains;const g=hexRGB(m[0],DEF_GRASS);
+  c=[g.map((v,i)=>v/GRASS_REF[i]),hexRGB(m[1],DEF_LEAVES)];_cmCache.set(id,c)}
  return kind==='grass'?c[0]:c[1]}
 /* cor da coluna = media ponderada dos biomas vizinhos (wiki: media dos 8 vizinhos);
    raio 2 = transicao suave de ~4 blocos, sem degrau reto na borda do bioma/chunk */
-function tintGrid(X0,Z0){const R=CM.raio,gI=new Uint8Array(256),lI=new Uint8Array(256);
+function tintGrid(X0,Z0){const ck=(typeof world!=='undefined'&&world&&world.gen?world.gen.seed+'|'+(world.genV||1)+'|'+(world.ox||0)+','+(world.oz||0):'')+'|'+_cmVer+'|'+X0+','+Z0;
+ const hit=_tgCache.get(ck);if(hit)return hit;
+ const R=CM.raio,gI=new Uint8Array(256),lI=new Uint8Array(256);
  if(!R){for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeColSafe(X0+x,Z0+z);gI[x+16*z]=tintPal(biomeTint(b,'grass'));lI[x+16*z]=tintPal(biomeTint(b,'leaves'))}return{gI,lI}}
  const S=CS+2*R,gc=new Array(S*S),lc=new Array(S*S);
  for(let z=0;z<S;z++)for(let x=0;x<S;x++){const b=biomeColSafe(X0-R+x,Z0-R+z);gc[x+S*z]=biomeTint(b,'grass');lc[x+S*z]=biomeTint(b,'leaves')}
- if(gc.every(c=>c===gc[0])&&lc.every(c=>c===lc[0])){gI.fill(tintPal(gc[0]));lI.fill(tintPal(lc[0]));return{gI,lI}} /* chunk dentro de um bioma so: sem mistura */
+ if(gc.every(c=>c===gc[0])&&lc.every(c=>c===lc[0])){gI.fill(tintPal(gc[0]));lI.fill(tintPal(lc[0]));const out={gI,lI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out} /* chunk dentro de um bioma so: sem mistura */
  for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){let gr=0,gg=0,gb=0,lr=0,lg=0,lb=0,ws=0;
   for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const w=1/(1+dx*dx+dz*dz),i=(x+R+dx)+S*(z+R+dz),g=gc[i],l=lc[i];
    gr+=g[0]*w;gg+=g[1]*w;gb+=g[2]*w;lr+=l[0]*w;lg+=l[1]*w;lb+=l[2]*w;ws+=w}
   gI[x+16*z]=tintPal([gr/ws,gg/ws,gb/ws]);lI[x+16*z]=tintPal([lr/ws,lg/ws,lb/ws])}
- return{gI,lI}}
+ const out={gI,lI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out}
 let _tg=null; /* grade de cor do chunk em montagem (buildChunk local) */
 const TSEL=(id,face)=>{const s=TINTB[id];if(!s)return null;return face===2?(s.up??s.all):face===3?(s.down??s.all):(s.side??s.all)};
 function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#')return tintPal(hexRGB(k,[1,1,1]));
@@ -1541,7 +1551,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-21-worldgen2';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-21-biomas-finitos';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

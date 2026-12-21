@@ -2,7 +2,7 @@
 /* ---------- geração do mundo ----------
    Tudo vem dos JSON: biomes/*.json (biomas, rios, cavernas) e tree/*.json (árvores).
    Sem nenhum bioma carregado o mundo é uma planície infinita com colinas suaves. */
-const STRUCTS={},CMDB={},STRB={},TINTB={};const DEF_GRASS=[157/255,1,0],DEF_LEAVES=[157/255,1,0]; /* #9dff00: cor de sempre (planicie/floresta) */function hexRGB(s,def){s=String(s||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(s))return def;return [parseInt(s.slice(0,2),16)/255,parseInt(s.slice(2,4),16)/255,parseInt(s.slice(4,6),16)/255]}
+const STRUCTS={},CMDB={},STRB={},TINTB={};const DEF_GRASS=[48/255,119/255,0],DEF_LEAVES=[157/255,1,0]; /* cor final da grama de planicie/floresta (a de sempre) */function hexRGB(s,def){s=String(s||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(s))return def;return [parseInt(s.slice(0,2),16)/255,parseInt(s.slice(2,4),16)/255,parseInt(s.slice(4,6),16)/255]}
 const BIOMES=[],RIVERS=[],CAVES=[],TREEDEFS={},TREES_BY_BIOME={};let DEFBIOME=null;
 const CELL=96;
 
@@ -37,12 +37,14 @@ function mkGen2(seed){
  const ampE=spline([[-1,26],[-0.78,21],[-0.375,14],[-0.2225,9],[0.05,4.5],[0.45,2.2],[0.55,1.6],[1,1.1]]);
  /* pico extra quando peaks-and-valleys está alto e erosion baixa */
  const peakE=spline([[-1,32],[-0.78,28],[-0.375,17],[-0.2225,9],[0.05,2.5],[0.45,0],[1,0]]);
+ /* escalas curtas de proposito: bioma finito estilo Minecraft (troca andando
+    algumas centenas de blocos); escala longa = selva infinita. Faixas da wiki iguais. */
  const params=(wx,wz)=>{
-  const C=clamp((fbm(nC,wx,wz,900)-.5)*2.35+0.03,-1.2,1);
-  const E=clamp((fbm(nE,wx+371,wz-193,700)-.5)*2.2,-1,1);
-  const Wd=clamp((fbm(nW,wx-517,wz+281,550)-.5)*2.4,-1,1);
-  const T=clamp(.5+(fbm(nT,wx,wz,800)-.5)*2.2,0,1);
-  const Hu=clamp(.5+(fbm(nH,wx+913,wz-641,650)-.5)*2.2,0,1);
+  const C=clamp((fbm(nC,wx,wz,640)-.5)*2.35+0.03,-1.2,1);
+  const E=clamp((fbm(nE,wx+371,wz-193,620)-.5)*2.2,-1,1);
+  const Wd=clamp((fbm(nW,wx-517,wz+281,340)-.5)*2.4,-1,1);
+  const T=clamp(.5+(fbm(nT,wx,wz,430)-.5)*2.2,0,1);
+  const Hu=clamp(.5+(fbm(nH,wx+913,wz-641,370)-.5)*2.2,0,1);
   return [C,E,Wd,T,Hu]};
  const climate=(wx,wz)=>{const p=params(wx,wz);return [p[3],p[4]]};
  function biomeFor(C,E,Wd,T,Hu,h){
@@ -198,13 +200,13 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
 /* espaçamento mínimo entre troncos na geração 2: floresta separada, sem copa
    virando teto fechado. Prioridade pelo hash: só cresce quem é o menor do raio,
    então vale igual em qualquer janela (sem costura). Gen1 não muda. */
-const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cherry_grove:4,taiga:4,snowy:4,plains:4,savanna:4,dark_forest:3,jungle:3,swamp:3};
+const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cherry_grove:4,taiga:4,snowy:4,plains:6,savanna:9,dark_forest:3,jungle:3,swamp:3}; /* savana aberta: acacia isolada, copa (raio 3) nunca encosta */
 function treeAt(g,b,ox,oz,wx,wz,colAt){
  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)return;
  const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)return;
  const seaY=g.seaY||17,top=c.h<=seaY+1||c.river?-1:c.b.top;let acc=0;
  for(const e of L){acc+=e.chance;if(r<acc){
-  if(g.genV>=2){const sp=TREE_SPACING[c.b.id]||3;
+  if(g.genV>=2||c.b.id==='savanna'){const sp=TREE_SPACING[c.b.id]||3; /* savana aberta tambem na gen1 */
    for(let dz=-sp+1;dz<sp;dz++)for(let dx=-sp+1;dx<sp;dx++){
     if(!dx&&!dz)continue;if(dx*dx+dz*dz>=sp*sp)continue;
     const r2=g.hash((wx+dx)*7+3,(wz+dz)*11+5);
