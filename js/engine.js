@@ -110,7 +110,7 @@ gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;
 void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:l.x;float b=ov.x>.5?ov.z:l.y;
 float sl=pow(s,1.45)*day;float bl=pow(b,1.3);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/256.+.001);float lz0=l.z-af*256.;float oq=floor(lz0/128.+.001);opq=oq;float lz=lz0-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?.62:fi<1.5?.78:fi<2.5?.88:1.;float ao=lf>.5?(oo<.5?1.:oo<1.5?.85:oo<2.5?.7:.55):(oo<.5?1.:oo<1.5?.82:oo<2.5?.66:.5);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+.10)*sh;if(ti>.5)col*=tp[int(ti)];}`));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk;uniform vec4 gv;
-void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a)*al);}`));
+void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a*(1.-f*.9))*al);}`));
 gl.linkProgram(prog);
 const A={p:gl.getAttribLocation(prog,'p'),t:gl.getAttribLocation(prog,'t'),l:gl.getAttribLocation(prog,'l')};
 const U={};for(const n of ['m','ov','day','br','fog','far','s','tint','vs','tp','al','gt','gv','gk','aoRad','coff','camXZ'])U[n]=gl.getUniformLocation(prog,n);
@@ -456,8 +456,10 @@ const dispY=y=>inNether()?y:y-YOFF,intY=y=>inNether()?y:y+YOFF,dispPos=p=>[p[0],
 const idx=(x,y,z)=>x+W*(z+D*y), inb=(x,y,z)=>x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D;
 let world=null,saveDirty=true; // {slot,name,blocks,time,host}
 const get=(x,y,z)=>y<0?BEDROCK:inb(x,y,z)?world.blocks[idx(x,y,z)]:AIR;
-const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),chunks=new Map(),dirty=new Set(),urgent=new Set();
-let lightDirty=false,lightTime=0,LIGHT_EPOCH=0;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
+const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),QSTAMP=new Int32Array(N);let QGEN=0;
+const chunks=new Map(),dirty=new Set(),urgent=new Set();
+let lightDirty=false,lightTime=0,LIGHT_EPOCH=0;const LIGHT_CH=new Map(); /* epoch da ultima mudanca de luz por chunk: edit longe nao descarta job de mesh */
+const lightStaleFor=(cx,cz,le)=>le!==undefined&&(LIGHT_CH.get(cx+','+cz)||0)>le;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
 function findSpawn(){const yTop=inNether()?112:H-3;for(let r=0;r<40;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){const x=40+dx,z=40+dz;if(!inb(x,0,z))continue;
   for(let y=yTop;y>0;y--){const id=get(x,y,z);if(id===AIR)continue;if(isPlant(id))continue;if(isSolid(id)&&!CNOSPAWN[id]&&!isWater(id)&&!isLava(get(x,y+1,z)))return [x+.5,y+1.01,z+.5];break}}return [40.5,yTop,40.5]}
 function spawnNear(p){for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,-2]])for(const dy of [0,1,2,-1]){const q=[p[0]+a,Math.floor(p[1])+dy+.01,p[2]+b];if(!collides(q)&&isSolid(get(Math.floor(q[0]),Math.floor(q[1])-1,Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2]))))return q}return findSpawn()}
@@ -467,7 +469,7 @@ function spread(L,LIM){let head=0,tail=0;const b=world.blocks,WD=W*D;LIM=LIM||N;
  while(head<tail){const i=queue[head++],v=L[i],x=i%W,z=(i/W|0)%D,y=i/WD|0;
   const nb=[x>0?i-1:-1,x<W-1?i+1:-1,z>0?i-W:-1,z<D-1?i+W:-1,y>0?i-WD:-1,y<H-1?i+WD:-1];
   for(const j of nb){if(j<0)continue;const id=b[j];if(lightBlock(id))continue;const nv=v-(CLEAVES[id]||isWater(id)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1&&tail<queue.length)queue[tail++]=j}}}}
-function computeLight(){LIGHT_EPOCH++;sky.fill(inNether()?5:0);blkL.fill(0);const b=world.blocks,WD=W*D;let hm=0;const ys=world.mY?Math.min(H-1,world.mY+3):H-1;if(ys<H-1&&!inNether())sky.fill(15,(ys+1)*WD);
+function computeLight(){LIGHT_EPOCH++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)LIGHT_CH.set(cx+','+cz,LIGHT_EPOCH);sky.fill(inNether()?5:0);blkL.fill(0);const b=world.blocks,WD=W*D;let hm=0;const ys=world.mY?Math.min(H-1,world.mY+3):H-1;if(ys<H-1&&!inNether())sky.fill(15,(ys+1)*WD);
  const topBlock=id=>id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id);
  for(let z=0;z<D;z++)for(let x=0;x<W;x++)for(let y=ys;y>=0;y--){const i=idx(x,y,z),id=b[i];if(topBlock(id)){if(y>hm)hm=y;
    /* mY velho abaixo do terreno: a varredura nasceu dentro da montanha — acha o topo real
@@ -482,25 +484,51 @@ let LBS=[];
 function lightMark(x,z,y){const a=x-16,b=x+16,c=z-16,d=z+16,y0=(y===undefined?0:y-17),y1=(y===undefined?H-1:y+17);lightDirty=true;
  for(const B of LBS){if(a<=B[1]+4&&b>=B[0]-4&&c<=B[3]+4&&d>=B[2]-4&&y0<=B[5]+4&&y1>=B[4]-4){B[0]=Math.min(B[0],a);B[1]=Math.max(B[1],b);B[2]=Math.min(B[2],c);B[3]=Math.max(B[3],d);B[4]=Math.min(B[4],y0);B[5]=Math.max(B[5],y1);return}}
  LBS.push([a,b,c,d,y0,y1])}
-function spreadRegion(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let head=0,tail=0;
- for(let y=Math.max(0,YB-1);y<=Math.min(H-1,YT);y++)for(let z=Math.max(0,z0-1);z<=Math.min(D-1,z1+1);z++){let i=idx(Math.max(0,x0-1),y,z);for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++,i++)if(L[i]>1&&tail<queue.length)queue[tail++]=i}
- while(head<tail){const i=queue[head++],v=L[i],x=i%W,z=(i/W|0)%D,y=i/WD|0;
-  for(let k=0;k<6;k++){let j,nx=x,nz=z,ny=y;if(k===0){if(x<=x0)continue;j=i-1}else if(k===1){if(x>=x1)continue;j=i+1}else if(k===2){if(z<=z0)continue;j=i-W}else if(k===3){if(z>=z1)continue;j=i+W}else if(k===4){if(y<=YB)continue;j=i-WD}else{if(y>=YT-1)continue;j=i+WD}
-   const id=b[j];if(lightBlock(id))continue;const nv=v-(CLEAVES[id]||isWater(id)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1&&tail<queue.length)queue[tail++]=j}}}}
-let lightDoneCbs=[];
-function lightUpdate(){if(!world.mY){LBS=[];lightDirty=false;computeLight();const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f();return}
- while(LBS.length){const B=LBS.shift();if(lightRegion(B)){LBS=[];break}if(typeof STREAM_DL!=='undefined'&&performance.now()>STREAM_DL)break} /* fatia por frame: regiao grande nao trava */
- lightDirty=LBS.length>0;if(!lightDirty&&lightDoneCbs.length){const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f()}}
-function lightRegion(B){LIGHT_EPOCH++;
+let _lbT=null,_lbK=-1;function lightBlockTable(){const k=typeof ALL!=='undefined'?ALL.length:0;
+ if(_lbT&&_lbK===k)return _lbT;_lbK=k;_lbT=new Uint8Array(1024);
+ for(let id=0;id<1024;id++)_lbT[id]=lightBlock(id)?1:0;return _lbT}
+/* spread resumivel: yield a cada ~6000 celulas pra o deadline do frame parar
+   no meio sem perder estado (regiao inteira, sem fatiar em tiras que quebram
+   remocao de emissor). */
+function* spreadRegionG(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let head=0,tail=0;const qg=++QGEN;
+ const qpush=i=>{if(QSTAMP[i]!==qg&&tail<queue.length){QSTAMP[i]=qg;queue[tail++]=i}};
+ /* seed enxuta: casca da regiao, topo, emissores e fronteira */
+ for(let y=Math.max(0,YB-1);y<=Math.min(H-1,YT);y++){if(y%8===0)yield;
+  for(let z=Math.max(0,z0-1);z<=Math.min(D-1,z1+1);z++){let i=idx(Math.max(0,x0-1),y,z);for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++,i++){const v=L[i];if(v<=1)continue;
+   if(x<=x0||x>=x1||z<=z0||z>=z1||y<=YB||y>=YT-1||emit(b[i])>=v){qpush(i);continue}
+   const m=v-1;if((x>0&&L[i-1]<m&&!lightBlock(b[i-1]))||(x<W-1&&L[i+1]<m&&!lightBlock(b[i+1]))||(z>0&&L[i-W]<m&&!lightBlock(b[i-W]))||(z<D-1&&L[i+W]<m&&!lightBlock(b[i+W]))||(y>0&&L[i-WD]<m&&!lightBlock(b[i-WD]))||(y<H-1&&L[i+WD]<m&&!lightBlock(b[i+WD])))qpush(i)}}}
+ const LB=lightBlockTable();let pops=0;
+ while(head<tail){if(++pops>=6000){pops=0;yield}
+  const i=queue[head++];QSTAMP[i]=0;const v=L[i];if(v<=1)continue;const x=i%W,z=(i/W|0)%D,y=i/WD|0;
+  if(x>x0){const j=i-1,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
+  if(x<x1){const j=i+1,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
+  if(z>z0){const j=i-W,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
+  if(z<z1){const j=i+W,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
+  if(y>YB){const j=i-WD,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
+  if(y<YT-1){const j=i+WD,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}}}
+function spreadRegion(L,x0,x1,z0,z1,YT,YB){for(const _ of spreadRegionG(L,x0,x1,z0,z1,YT,YB)){}}
+let lightDoneCbs=[],LJ=null,LJ_B=null; /* LJ_B: regiao em andamento (sobrevive a troca de janela) */
+function lightUpdate(){if(!world.mY){LBS=[];LJ=null;LJ_B=null;lightDirty=false;computeLight();const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f();return}
+ const dl=typeof STREAM_DL!=='undefined'&&STREAM_DL?STREAM_DL:Infinity;
+ while(LJ||LBS.length){if(!LJ){LJ_B=LBS.shift();LJ=lightRegionG(LJ_B)}
+  let r;do{r=LJ.next()}while(!r.done&&performance.now()<dl); /* para no deadline, continua no proximo frame */
+  if(!r.done)break;LJ=null;LJ_B=null;if(r.value){LBS=[];break}
+  if(performance.now()>=dl)break}
+ lightDirty=!!LJ||LBS.length>0;if(!lightDirty&&lightDoneCbs.length){const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f()}}
+function* lightRegionG(B){LIGHT_EPOCH++;
  const x0=Math.max(0,B[0]),x1=Math.min(W-1,B[1]),z0=Math.max(0,B[2]),z1=Math.min(D-1,B[3]);
  if((x1-x0+1)*(z1-z0+1)>W*D*.85){computeLight();return true}
  const b=world.blocks,WD=W*D,YB=Math.max(0,B[4]||0),YT=Math.min(H,Math.max((world.mY||0)+5,(B[5]||0)+1),(B[5]===undefined?H:B[5]+1));let hm=0;
- for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){const i0=idx(x0,y,z),i1=i0+(x1-x0)+1;OLDS.set(sky.subarray(i0,i1),i0);OLDB.set(blkL.subarray(i0,i1),i0)}
- for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){let open=true,v=YT>=H||YT>(world.mY||0)?15:sky[idx(x,YT,z)];for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=inNether()?5:0;
-   if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(!inNether()){sky[i]=v;if(v<15&&v>0)v--}}}} /* ceu da borda preservado: copa/overhang acima da regiao nao zera a coluna (retangulo preto) */
- for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++){const e=emit(b[i]);if(e)blkL[i]=e}}
- if(!inNether())spreadRegion(sky,x0,x1,z0,z1,YT,YB);spreadRegion(blkL,x0,x1,z0,z1,YT,YB);
- if(hm>(world.mY||0))world.mY=hm;const NC=W/CS;for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(OLDS[i]!==sky[i]||OLDB[i]!==blkL[i]){const ca=Math.max(0,(x-1)>>4),cb=Math.min(NC-1,(x+1)>>4),da=Math.max(0,(z-1)>>4),db=Math.min(D/CS-1,(z+1)>>4);for(let cx=ca;cx<=cb;cx++)for(let cz=da;cz<=db;cz++){dirty.add(cx+','+cz);DIRTYV++}}}}
+ for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){const i0=idx(x0,y,z),i1=i0+(x1-x0)+1;OLDS.set(sky.subarray(i0,i1),i0);OLDB.set(blkL.subarray(i0,i1),i0)}}
+ for(let z=z0;z<=z1;z++){if(z%4===0)yield;for(let x=x0;x<=x1;x++){let open=true,v=YT>=H||YT>(world.mY||0)?15:sky[idx(x,YT,z)];for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=inNether()?5:0;
+   if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(!inNether()){sky[i]=v;if(v<15&&v>0)v--}}}}} /* ceu da borda preservado */
+ for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++){const e=emit(b[i]);if(e)blkL[i]=e}}}
+ if(!inNether())yield* spreadRegionG(sky,x0,x1,z0,z1,YT,YB);
+ yield* spreadRegionG(blkL,x0,x1,z0,z1,YT,YB);
+ if(hm>(world.mY||0))world.mY=hm;const NC=W/CS;
+ for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(OLDS[i]!==sky[i]||OLDB[i]!==blkL[i]){const ca=Math.max(0,(x-1)>>4),cb=Math.min(NC-1,(x+1)>>4),da=Math.max(0,(z-1)>>4),db=Math.min(D/CS-1,(z+1)>>4);for(let cx=ca;cx<=cb;cx++)for(let cz=da;cz<=db;cz++){dirty.add(cx+','+cz);LIGHT_CH.set(cx+','+cz,LIGHT_EPOCH);DIRTYV++}}}}
+ return false}
+function lightRegion(B){let r;const g=lightRegionG(B);do{r=g.next()}while(!r.done);return r.value}
 const OLDS=new Uint8Array(N),OLDB=new Uint8Array(N);
 /* troca de janela: a luz dos blocos reaproveitados anda junto com eles (mesmo deslocamento).
    Sem isto sky/blkL ficavam nas coordenadas da janela velha e, ao remontar, a superfície
@@ -630,14 +658,14 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
    const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],vs[k][0],vs[k][1],vs[k][2])}}}
  _lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
-let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()}
+let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];LJ=null;LJ_B=null;lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()} /* LJ=null: regiao de luz da janela velha nao continua na nova */
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
 const workerCount=hc=>Math.max(1,Math.min(8,hc||4)); /* 8 threads só pra chunks (ou o que o aparelho tiver) */
 const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.hypot(dx,dz),sp=Math.hypot(vx,vz);
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*10:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797879600';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797894000';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -661,13 +689,15 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
    const j=this.pack(a,b);j.id=++this.jid;j.le=LIGHT_EPOCH;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
   return true},
  msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
-  if((m.band!==undefined&&m.band!==BAND_EPOCH)||(m.le!==undefined&&m.le!==LIGHT_EPOCH)){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job com luz/faixa velha: descarta e reenfileira (sem chunk preto) */ /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
+  if((m.band!==undefined&&m.band!==BAND_EPOCH)||lightStaleFor(m.cx,m.cz,m.le)){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job com luz/faixa velha: descarta e reenfileira (sem chunk preto) */ /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
  apply(){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0),maxUp=screen==='loadscr'?10:2;let up=0,bytesUp=0;
   if(this.q.length>2)this.q.sort((a,b)=>chunkScore(a.cx,a.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2])-chunkScore(b.cx,b.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2]));
   while(this.q.length&&up<maxUp&&performance.now()-t0<budget){const m=this.q[0],mb=(m.opq.byteLength+m.cut.byteLength+m.dbl.byteLength+m.water.byteLength);
    if(screen!=='loadscr'&&up&&bytesUp+mb>262144)break; /* teto de upload GPU por frame; o resto espera o proximo */
-   this.q.shift();up++;bytesUp+=mb;if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
+   this.q.shift();if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
+   if((m.band!==undefined&&m.band!==BAND_EPOCH)||lightStaleFor(m.cx,m.cz,m.le)){dirty.add(m.cx+','+m.cz);DIRTYV++;continue} /* luz mudou depois que o job chegou: nao commita mesh velho */
+   up++;bytesUp+=mb;
    const X0=m.cx*CS,Z0=m.cz*CS;let dbl=m.dbl;
    if(m.shapes.length){const ex=[];for(let i=0;i<m.shapes.length;i+=4){const x=m.shapes[i],y=m.shapes[i+1],z=m.shapes[i+2];meshShape(ex,m.shapes[i+3],x,y,z,x-X0,z-Z0)}
     if(ex.length){const a=new Float32Array(dbl.length+ex.length);a.set(dbl);a.set(ex,dbl.length);dbl=a}}
@@ -677,7 +707,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
  reset(){this.minId=this.jid+1;this.q.length=0;this.inflight.clear();this.stale=true}};
 
 let _lastData=null,STREAM_DL=0; /* deadline global do trabalho adiavel do frame (luz/chunks/upload) */
-function commitChunk(cx,cz,opq,cut,dbl,water,fx){const gx=(world.ox||0)/CS+cx,gz=(world.oz||0)/CS+cz,key=gx+','+gz,old=chunks.get(key)||{};chunks.set(key,{gx,gz,fx,o:mesh(opq,old.o),c:mesh(cut,old.c),x:mesh(dbl,old.x),w:mesh(water,old.w)})}
+function commitChunk(cx,cz,opq,cut,dbl,water,fx){const gx=(world.ox||0)/CS+cx,gz=(world.oz||0)/CS+cz,key=gx+','+gz,old=chunks.get(key)||{};chunks.set(key,{gx,gz,fx,band:BAND_EPOCH,stale:false,o:mesh(opq,old.o),c:mesh(cut,old.c),x:mesh(dbl,old.x),w:mesh(water,old.w)})}
 const freeChunk=(c,k)=>{for(const q of [c.o,c.c,c.x,c.w])if(q)gl.deleteBuffer(q.buf);chunks.delete(k)};
 let _dsCache=null,_dsKey='',DIRTYV=0;function dirtySorted(){const key=DIRTYV+'|'+dirty.size+'|'+(me.pos[0]>>4)+'|'+(me.pos[2]>>4)+'|'+Math.round(me.vel[0])+'|'+Math.round(me.vel[2])+'|'+MEPOCH;if(_dsCache&&key===_dsKey)return _dsCache;_dsKey=key;return _dsCache=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [chunkScore(a,b,me.pos[0],me.pos[2],me.vel[0],me.vel[2]),k,a,b]}).sort((x,y)=>x[0]-y[0])}
 const markAll=()=>{for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)};
@@ -687,10 +717,10 @@ function markAround(x,z,r){DIRTYV++;for(let cx=Math.max(0,(x-r)/CS|0);cx<=Math.m
    e varios edits no mesmo chunk viram uma remontagem so (sem perda de FPS). */
 function markUrgent(x,z){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
  for(const cx of cxs)for(const cz of czs)if(cx>=0&&cz>=0&&cx<W/CS&&cz<D/CS)urgent.add(cx+','+cz)}
-function flushUrgent(){if(!urgent.size||lightDirty)return; /* espera a luz fechar: montar agora assa sky parcial no mesh */const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
- const t0=performance.now();for(const [,k,a,b] of list){if(t0&&performance.now()>Math.max(STREAM_DL,t0+2)&&performance.now()-t0>2)break;urgent.delete(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);dirty.delete(k);
+function flushUrgent(){if(!urgent.size||lightDirty)return 0;let built=0; /* espera a luz fechar: montar agora assa sky parcial no mesh */const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
+ const t0=performance.now();for(const [,k,a,b] of list){if(t0&&performance.now()>Math.max(STREAM_DL,t0+2)&&performance.now()-t0>2)break;urgent.delete(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);built++;dirty.delete(k);
   if(screen!=='loadscr')break; /* 1 chunk urgente por frame: build local e caro no mobile */
-  if(performance.now()-t0>6||performance.now()>STREAM_DL)break}DIRTYV++}
+  if(performance.now()-t0>6||performance.now()>STREAM_DL)break}DIRTYV++;return built}
 function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inb(x+a,y+b,z+c)){const i=idx(x+a,y+b,z+c);sandQ.add(i);waterQ.add(i)}}
 const isFlow=i=>i>=21&&i<=27;
 function recordTo(st,gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){st.flow.set(k,id);if(st.edits.has(k))st.edits.set(k,AIR);return}st.flow.delete(k);if(!(isFlow(old)&&id===AIR))st.edits.set(k,id)}
@@ -1223,9 +1253,10 @@ function applyEdits(){const b=world.blocks,ox=world.ox,oz=world.oz;
 function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
  if(pre){world.blocks.set(pre);applyEdits()}else fillWindow();
  for(const Q of [sandQ,waterQ]){const old=[...Q];Q.clear();for(const i of old){const x=i%W-dx,z=((i/W|0)%D)-dz,y=i/(W*D)|0;if(x>=0&&x<W&&z>=0&&z<D)Q.add(idx(x,y,z))}}
- const pendL=LBS.map(B=>[B[0]-dx,B[1]-dx,B[2]-dz,B[3]-dz,B[4],B[5]]),pendC=lightDoneCbs; /* luz fatiada pendente nao se perde em troca seguida */
+ const pendL=LBS.map(B=>[B[0]-dx,B[1]-dx,B[2]-dz,B[3]-dz,B[4],B[5]]),pendC=lightDoneCbs;
+ if(LJ_B)pendL.push([LJ_B[0]-dx,LJ_B[1]-dx,LJ_B[2]-dz,LJ_B[3]-dz,LJ_B[4],LJ_B[5]]); /* regiao em andamento nao se perde */ /* luz fatiada pendente nao se perde em troca seguida */
  dirtyClear();
- for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;if(a<0||b<0||a>=W/CS||b>=D/CS)freeChunk(c,k)}
+ for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;if(a<-1||b<-1||a>W/CS||b>D/CS)freeChunk(c,k);else if(a<0||b<0||a>=W/CS||b>=D/CS)c.stale=true} /* anel antigo continua desenhado: sem buraco ate o mesh novo chegar */
  /* reaproveita mesh dos chunks que continuam na janela (chave global, só translada no draw):
     luz, água e remesh só da faixa nova + borda de 1 chunk */
  if(Math.abs(dx)>=W||Math.abs(dz)>=D){computeLight();markAll();if(world.host)wakeWater();return} /* salto grande: nada reaproveitável */
@@ -1234,12 +1265,12 @@ function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)
  /* luz da faixa nova fatiada por frame (era sincrona: pico de 50-100ms ao cruzar chunk);
     chunks da faixa so remontam quando a luz deles esta pronta (sem parede preta) */
  const regs=[];if(dx)regs.push([sx0-16,sx1+16,0,D-1,0,H-1]);if(dz)regs.push([0,W-1,sz0-16,sz1+16,0,H-1]);
- for(const R of regs)for(let z=R[2];z<=R[3];z+=8)LBS.push([R[0],R[1],z,Math.min(R[3],z+7),R[4],R[5]]);
+ for(const R of regs)for(let z=R[2];z<=R[3];z+=4)LBS.push([R[0],R[1],z,Math.min(R[3],z+3),R[4],R[5]]);
  for(const B of pendL)if(B[1]>=0&&B[0]<W&&B[3]>=0&&B[2]<D)LBS.push(B);lightDoneCbs.push(...pendC);
  lightDirty=LBS.length>0;
  const dirtyStrip=()=>{DIRTYV++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++){
    const inX=dx&&(cx*CS+CS-1>=sx0&&cx*CS<=sx1),inZ=dz&&(cz*CS+CS-1>=sz0&&cz*CS<=sz1);
-   if(inX||inZ||!chunks.has((nx/CS+cx)+','+(nz/CS+cz)))dirty.add(cx+','+cz)}
+   const oc=chunks.get((nx/CS+cx)+','+(nz/CS+cz));if(inX||inZ||!oc||oc.stale||oc.band!==BAND_EPOCH)dirty.add(cx+','+cz)}
   if(world.host){if(dx)wakeWater(sx0,sx1,0,D-1);if(dz)wakeWater(0,W-1,sz0,sz1)}};
  if(lightDirty)lightDoneCbs.push(dirtyStrip);else dirtyStrip()} // chunks antigos continuam na tela até serem refeitos
 /* troca de janela do mundo infinito: o terreno novo é gerado aos poucos (fatias de ~5 ms por quadro) e só então trocado */
@@ -1248,7 +1279,7 @@ function rebase(force){
  if(SJ&&(force||me.pos[0]<4||me.pos[0]>W-4||me.pos[2]<4||me.pos[2]>D-4))SJ=null;
  if(SJ){if(SJ.w!==world||SJ.dim!==world.dim){SJ=null;return}const t0=performance.now();let r;do{r=SJ.it.next()}while(!r.done&&performance.now()-t0<3);
   if(r.done){const j=SJ;SJ=null;shiftWindow(j.nx,j.nz,j.b)}return}
- const lx=me.pos[0],lz=me.pos[2];if(lx>34&&lx<46&&lz>34&&lz<46)return;
+ const lx=me.pos[0],lz=me.pos[2];if(lx>28&&lx<52&&lz>28&&lz<52)return; /* prefetch com folga: faixa nova pronta antes de entrar na vista */
  const nx=Math.floor((lx+world.ox)/16)*16-32,nz=Math.floor((lz+world.oz)/16)*16-32;if(nx===world.ox&&nz===world.oz)return;
  if(force||lx<4||lx>W-4||lz<4||lz>D-4||typeof generateWindowG!=='function'){shiftWindow(nx,nz);return}
  const b=new Uint8Array(N);SJ={w:world,dim:world.dim,nx,nz,b,it:inNether()?generateNetherWindowG(world.gen,b,nx,nz):generateWindowG(world.gen,b,nx,nz,false)}}
@@ -2160,11 +2191,11 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
  STREAM_DL=performance.now()+(screen==='loadscr'?14:5); /* trabalho adiavel total do frame: ~5ms, o resto e render/fisica */
- if(lightDirty&&performance.now()<STREAM_DL)timed('Luz',lightUpdate);timed('Chunks',flushUrgent);
+ if(lightDirty&&performance.now()<STREAM_DL)timed('Luz',lightUpdate);const builtUrgent=timed('Chunks',flushUrgent);
  meshBand(); /* faixa vertical com histerese: remonta só quando sai da zona confortável */
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
- if(MP.q.length)timed('Chunks',()=>MP.apply());loadTick();
- if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
+ if(MP.q.length&&!builtUrgent)timed('Chunks',()=>MP.apply());loadTick(); /* chunk urgente ja custou o frame: upload espera o proximo (sem pico somado) */
+ if(dirty.size&&!lightDirty&&!builtUrgent&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
  const _r0=performance.now();const t=world.time/600;dayNow=inNether()?.55:Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather&&!inNether())dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=inNether()?0:Math.max(0,1-Math.abs(dayNow-.45)*3.2);
  const col=inLav?[.85,.32,.04]:inNether()?[.16,.045,.035]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05];
@@ -2233,7 +2264,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.hit),blkAt(...hit.hit))} (${skyAt(...hit.hit)} céu, ${blkAt(...hit.hit)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else if(now-(frame._it2||0)>240||infoText===''){frame._it2=now;info=[[wo('coords')?`Posição: ${dispPos(global_(me.pos)).map(Math.floor).join(', ')}${inNether()?' (Nether)':''}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''] .filter(Boolean).join('\n')}else info=infoText;
  if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='minicraft.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}

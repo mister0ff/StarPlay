@@ -219,6 +219,10 @@ function pasteStruct(g,b,ox,oz,P,colAt){const m=P.m,d=m.data;let y0;
  else y0=(m.y!==null?m.y:(m.underground&&m.yRange?Math.floor(m.yRange[0]+g.hash2(P.x0,P.z0)*(m.yRange[1]-m.yRange[0])):20))+YOFFW+m.offset[1];
  if(y0<1)y0=1;if(y0>=H-1)return;const fnd=m.foundation===false?0:(m.foundation&&ID[norm(m.foundation)])||0;
  for(let z=0;z<d.sz;z++)for(let x=0;x<d.sx;x++){const lx=P.x0+x+m.offset[0]-ox,lz=P.z0+z+m.offset[2]-oz;if(lx<0||lz<0||lx>=W||lz>=D)continue;
-  if(m.adjust&&m.foundation!==false&&d.d[x+d.sx*z]){const c=colAt(lx+ox,lz+oz),fb=fnd||c.b.filler||c.b.top;for(let y=y0-1;y>=Math.max(1,y0-18);y--){const k=idx(lx,y,lz),cur=b[k];if(cur&&cur!==WATER&&!CROSS[cur])break;b[k]=fb}}
+  if(m.adjust&&m.foundation!==false&&d.d[x+d.sx*z]){const c=colAt(lx+ox,lz+oz),fb=fnd||c.b.filler||c.b.top;
+   /* fundacao ate o chao de verdade: atravessa ar, agua, folha e tronco (casa na
+      margem/declive nao flutua nem fica cortada na borda do rio) */
+   for(let y=y0-1;y>=Math.max(1,y0-48);y--){const k=idx(lx,y,lz),cur=b[k];
+    if(cur&&cur!==WATER&&!CROSS[cur]&&!CLEAVES[cur]&&!(typeof LOGBASE!=='undefined'&&LOGBASE[cur]))break;b[k]=fb}}
   if(m.clearVeg)for(let y=0;y<d.sy;y++){const Y=y0+y;if(Y>=H)break;const k=idx(lx,Y,lz),cur=b[k];if(cur&&(CLEAVES[cur]||CROSS[cur]||(typeof LOGBASE!=='undefined'&&LOGBASE[cur])))b[k]=0}
   for(let y=0;y<d.sy;y++){const Y=y0+y;if(Y>=H||Y<1)continue;const v=d.d[x+d.sx*(z+d.sz*y)];if(!v&&m.ignoreAir)continue;const k=idx(lx,Y,lz);if(b[k]===BEDROCK&&BEDROCK)continue;b[k]=v}}}
