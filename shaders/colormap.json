@@ -1,0 +1,89 @@
+{
+ "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor): cada bioma tem cor propria de grama e de folhagem. A cor multiplica a textura. Planicie e floresta usam a cor de sempre (#9dff00), sem mudar nada. Na borda entre biomas a cor e a media dos vizinhos (transicao.raio), entao muda suave, sem corte reto. Edite e recarregue; cor invalida ou arquivo quebrado = padrao embutido, sem travar e sem ficar preto. No APK vale o embutido na versao instalada; no site vale o do repositorio.",
+ "transicao": {
+  "_raio": "raio em blocos da media de cor na borda do bioma (0=sem transicao, 2=suave)",
+  "raio": 2
+ },
+ "biomas": {
+  "plains": {
+   "grama": "#9dff00",
+   "folhagem": "#9dff00"
+  },
+  "forest": {
+   "grama": "#9dff00",
+   "folhagem": "#9dff00"
+  },
+  "birch_forest": {
+   "grama": "#93f06a",
+   "folhagem": "#a4e86e"
+  },
+  "dark_forest": {
+   "grama": "#5da832",
+   "folhagem": "#59ae30"
+  },
+  "jungle": {
+   "grama": "#59e83a",
+   "folhagem": "#30bb0b"
+  },
+  "savanna": {
+   "grama": "#c9c04a",
+   "folhagem": "#aea42a"
+  },
+  "desert": {
+   "grama": "#d8cc6a",
+   "folhagem": "#c9bd4a"
+  },
+  "badlands": {
+   "grama": "#90814d",
+   "folhagem": "#9e814d"
+  },
+  "taiga": {
+   "grama": "#7fc46a",
+   "folhagem": "#619961"
+  },
+  "snowy": {
+   "grama": "#a8e0c8",
+   "folhagem": "#7fc49e"
+  },
+  "swamp": {
+   "grama": "#6a7039",
+   "folhagem": "#6a7039"
+  },
+  "cherry_grove": {
+   "grama": "#b6db61",
+   "folhagem": "#b6db61"
+  },
+  "autumn_forest": {
+   "grama": "#c9bd5e",
+   "folhagem": "#e07b24"
+  },
+  "poplar_forest": {
+   "grama": "#8fe04d",
+   "folhagem": "#77ab2f"
+  },
+  "mountains": {
+   "grama": "#8fd98a",
+   "folhagem": "#6fbf5a"
+  },
+  "beach": {
+   "grama": "#9df56a",
+   "folhagem": "#9dff00"
+  },
+  "ocean": {
+   "grama": "#7fd98c",
+   "folhagem": "#6fce6a"
+  },
+  "deep_ocean": {
+   "grama": "#6fc98c",
+   "folhagem": "#5fbf6a"
+  },
+  "river": {
+   "grama": "#9dff00",
+   "folhagem": "#9dff00"
+  },
+  "caves": {
+   "grama": "#9dff00",
+   "folhagem": "#9dff00"
+  }
+ }
+}
