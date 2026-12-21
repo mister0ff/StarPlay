@@ -2107,18 +2107,6 @@ function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))ret
 let infoText='',stepN=0;const PERF={},LAGLOG=[];function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
-/* boom da camera 3a pessoa: escolhe direcao com espaco (desvia da parede)
-   mantendo o boneco enquadrado; rayFn(o,dir,max)->{p}|null */
-function camBoom(anchor,yaw,pitch,rayFn){
- const clear=dir=>{const h=rayFn(anchor,dir,4.2);return h?Math.max(0,Math.hypot(h.p[0]-anchor[0],h.p[1]-anchor[1],h.p[2]-anchor[2])-.25):4};
- let best=null;
- const tryDir=(dir,pen)=>{const c=clear(dir),score=Math.min(c,4)-pen;if(!best||score>best.score)best={dir,c,score}};
- for(const off of [0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2,1.45,-1.45]){const d=dirOf(yaw+off,pitch);tryDir([-d[0],-d[1],-d[2]],Math.abs(off)*.35)}
- const d0=dirOf(yaw,pitch),back=[-d0[0],-d0[1],-d0[2]];
- for(const up of [.7,1.4])for(const off of [0,.6,-.6]){const d=dirOf(yaw+off,pitch),v=[-d[0],-d[1]+up,-d[2]],l=Math.hypot(...v);tryDir(v.map(x=>x/l),.25+Math.abs(off)*.35)}
- if(best.c<.55)return [anchor[0],anchor[1]+1.25,anchor[2]]; /* caixinha fechada: por cima da cabeca */
- const dist=Math.min(4,Math.max(.85,best.c));
- return anchor.map((v,i)=>v+best.dir[i]*dist)}
 let last=performance.now(),acc={sand:.03,water:.11,net:.017,save:0,time:1.3},fps=60,dayNow=1; /* offsets: picos nao coincidem */
 function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW()){remoteTick(dt);fallTick(dt);if(world.survival||wo('mobs'))mobTick(dt)}
  if(world.host){if(wo('cycle')){if(world.time+dt>=600)world.days++;world.time=(world.time+dt)%600}acc.sand+=dt;acc.water+=dt;acc.save+=dt;acc.time+=dt;
@@ -2184,22 +2172,17 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
  me.bobG=(me.bobG||0)+(((me.ground&&cfg.bob)?1:0)-(me.bobG||0))*(1-Math.exp(-dt*11));if(!me.cam&&me.bobG>.01){const a=me.amp*me.bobG,sn=Math.sin(me.phase)*.045*a;cam[1]+=(1-Math.cos(2*me.phase))*.03*a;cam[0]+=Math.cos(me.yaw)*sn;cam[2]-=Math.sin(me.yaw)*sn;roll+=Math.sin(me.phase)*.006*a}
  let camDist=4;
- if(me.cam){if(me.cam===2){yaw+=Math.PI;pitch=-pitch}
-  /* 3a pessoa: boneco NUNCA some e a camera nunca entra nele/na capa.
-     Boom com colisao DDA; se a parede empurra, a camera DESVIA (gira o boom
-     pros lados/cima) e desliza, mantendo distancia sensata do corpo em vez
-     de colar na cara. Suavizacao no vetor, com clamp final pelo raycast. */
-  const anchor=cam.slice(),tgt=camBoom(anchor,yaw,pitch,(o,dd,mx)=>raycast(o,dd,mx));
-  if(!me.camPos||Math.hypot(me.camPos[0]-anchor[0],me.camPos[1]-anchor[1],me.camPos[2]-anchor[2])>7)me.camPos=tgt;
-  const dNow=Math.hypot(me.camPos[0]-anchor[0],me.camPos[1]-anchor[1],me.camPos[2]-anchor[2]),dTgt=Math.hypot(tgt[0]-anchor[0],tgt[1]-anchor[1],tgt[2]-anchor[2]);
-  const kk=1-Math.exp(-dt*(dTgt<dNow?22:9)); /* cola rapido, afasta devagar */
-  me.camPos=me.camPos.map((v,i)=>v+(tgt[i]-v)*kk);
-  const off=me.camPos.map((v,i)=>v-anchor[i]),ol=Math.hypot(...off);
-  if(ol>.01){const hit=raycast(anchor,off.map(v=>v/ol),ol+.05);if(hit){const hd=Math.max(.3,Math.hypot(hit.p[0]-anchor[0],hit.p[1]-anchor[1],hit.p[2]-anchor[2])-.22);if(hd<ol)me.camPos=anchor.map((v,i)=>v+off[i]/ol*hd)}}
-  /* distancia minima do eixo do corpo: nunca dentro do boneco/capa */
-  {const dx=me.camPos[0]-me.pos[0],dz=me.camPos[2]-me.pos[2],hd2=Math.hypot(dx,dz);
-   if(hd2<.6&&me.camPos[1]<me.pos[1]+2.05){if(hd2>.05){me.camPos[0]=me.pos[0]+dx/hd2*.6;me.camPos[2]=me.pos[2]+dz/hd2*.6}else me.camPos[1]=me.pos[1]+2.05}}
-  cam=me.camPos;camDist=Math.hypot(cam[0]-anchor[0],cam[1]-anchor[1],cam[2]-anchor[2])}else me.camPos=undefined;
+ if(me.cam){if(me.cam===2){yaw+=Math.PI;pitch=-pitch}const d=dirOf(yaw,pitch);
+  /* camera 3a pessoa CLASSICA (como antes): boom reto atras (ou na frente na
+     vista frontal), encurtando suave ao colidir com bloco (DDA). Sem desviar
+     pro lado, sem subir por cima, sem enquadramento de perfil. O anti-lag e
+     so o near-clip do proprio boneco ao desenhar (abaixo): colado na parede,
+     a parte do boneco grudada na camera e cortada pelo plano near em vez de
+     virar tela inteira de overdraw, igual a vista de frente que nao lagava. */
+  const back=[-d[0],-d[1],-d[2]],hit=raycast(cam,back,4.2);
+  const want=hit?Math.max(0,Math.hypot(hit.p[0]-cam[0],hit.p[1]-cam[1],hit.p[2]-cam[2])-.25):4;
+  me.camD=me.camD===undefined?want:me.camD+(want-me.camD)*(1-Math.exp(-dt*(want<me.camD?30:8)));
+  camDist=me.camD;cam=cam.map((v,i)=>v+back[i]*camDist)}else me.camD=undefined;
  me.fk=(me.fk||0)+((held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?1:0)-(me.fk||0))*(1-Math.exp(-dt*8.6));
  const proj=persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,.05,220),rot=chain(proj,RZ(roll),RX(pitch),RY(Math.PI-yaw)),vp=chain(rot,T(-cam[0],-cam[1],-cam[2]));
  if(!under&&!inNether())drawSky(rot,t);
@@ -2229,7 +2212,8 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03})}}
  for(const m of mobs)drawMob(vp,m);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);
- if(me.cam)drawPlayer(vp,myLook,me.pos, /* boneco sempre visivel em 3a pessoa */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});
+ if(me.cam){const vpP=camDist<1.05?chain(persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
+  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});}
  drawParts(vp,yaw,pitch);curVP=vp;drawOutline(vp);
  if(cfg.clouds&&!under&&!inNether())drawClouds(vp);
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
