@@ -6,8 +6,9 @@ let audio,masterGain;const actx=()=>audio=audio||new AudioContext();
 /* tudo passa pelo master: a gravacao de video pega o audio interno daqui */
 function audioDest(a){if(!masterGain){masterGain=a.createGain();masterGain.connect(a.destination)}return masterGain}
 function recAudioDest(){const a=actx();return{ctx:a,node:audioDest(a)}}
-addEventListener('pointerdown',()=>{if(audio&&audio.state==='suspended')audio.resume()},true);
-addEventListener('keydown',()=>{if(audio&&audio.state==='suspended')audio.resume()},true);
+/* navegador só libera som depois de um toque: destrava no primeiro gesto (e de novo se suspender) */
+function audioUnlock(){try{const a=actx();if(a.state==='suspended')a.resume()}catch{}}
+for(const ev of ['pointerdown','touchend','click','keydown'])addEventListener(ev,audioUnlock,true);
 function blip(freq){if(!cfg.vol)return;try{const a=actx(),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(cfg.vol*.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.08);o.connect(g).connect(audioDest(a));o.start();o.stop(a.currentTime+.09)}catch{}}
 let noiseBuf;
 function sfx(kind,vol=1){if(!cfg.vol)return;try{const a=actx();
