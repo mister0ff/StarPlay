@@ -6,8 +6,92 @@ const STRUCTS={},CMDB={},STRB={},TINTB={};const DEF_GRASS=[.569,.741,.349],DEF_L
 const BIOMES=[],RIVERS=[],CAVES=[],TREEDEFS={},TREES_BY_BIOME={};let DEFBIOME=null;
 const CELL=96;
 
-function mkGen(seed){
- const list=BIOMES.length?BIOMES:[DEFBIOME],nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
+/* ================= GERAÇÃO 2 (mundo novo, estilo wiki do Minecraft) =================
+   Parâmetros climáticos como na wiki (World generation): continentalness decide
+   oceano/costa/terra, erosion decide plano x montanhoso, weirdness/ridges vira
+   peaks-and-valleys dobrado, temperatura/umidade decidem o bioma.
+   Alturas na coordenada exibida: água de rio/mar y=63, fundo do oceano ~45,
+   oceano profundo ~30, planície 63..70, picos podem passar da nuvem (y90).
+   Mundo antigo continua na geração 1 (mkGen sem genV), sem penhasco na borda. */
+const GEN2_SEA=63;
+function mkGen2(seed){
+ const list=BIOMES.length?BIOMES:[DEFBIOME],byId={};for(const b of list)byId[b.id]=b;
+ const deep=byId.deep_ocean||Object.assign({},byId.ocean||DEFBIOME,{id:'deep_ocean',name:'Oceano profundo'});
+ const B=id=>byId[id]||byId.plains||DEFBIOME;
+ const nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
+ const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={},
+  dn=[noise3(seed^0xd330),noise3(seed^0xd340),noise3(seed^0xd350)],ln=noise(seed^0x1a7a);
+ const oreNoise=id=>oreN[id]||(oreN[id]=noise(seed^(9999+id*7919)));
+ const nC=noise(seed^0xc011),nE=noise(seed^0xe205),nW=noise(seed^0x9e12),nT=noise(seed^0x7e3),nH=noise(seed^0x4ad),nD=noise(seed^0xde7a);
+ const R0=RIVERS[0]||{scale:170,width:.03,depth:4},rn=noise(seed^0x7a11),rw=noise(seed^0x3b0d);
+ const fbm=(n,x,z,s)=>n(x/s,z/s)*.65+n(x/(s*.45)+13.7,z/(s*.45)-7.9)*.35;
+ const clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
+ /* spline por pontos [x,y] com interpolação suave */
+ const spline=pts=>v=>{if(v<=pts[0][0])return pts[0][1];
+  for(let i=1;i<pts.length;i++){if(v<=pts[i][0]){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];
+   return y0+(y1-y0)*smooth(clamp((v-x0)/(x1-x0),0,1))}}
+  return pts[pts.length-1][1]};
+ /* altura-base pela continentalness (faixas da wiki) */
+ const baseH=spline([[-1.2,25],[-0.8,28],[-0.455,34],[-0.30,45],[-0.19,55],[-0.11,63.5],[0.03,66],[0.3,68],[1,71]]);
+ /* amplitude do relevo pela erosion: alta = plano de verdade, baixa = montanhoso */
+ const ampE=spline([[-1,26],[-0.78,21],[-0.375,14],[-0.2225,9],[0.05,4.5],[0.45,2.2],[0.55,1.6],[1,1.1]]);
+ /* pico extra quando peaks-and-valleys está alto e erosion baixa */
+ const peakE=spline([[-1,32],[-0.78,28],[-0.375,17],[-0.2225,9],[0.05,2.5],[0.45,0],[1,0]]);
+ const params=(wx,wz)=>{
+  const C=clamp((fbm(nC,wx,wz,900)-.5)*2.35+0.03,-1.2,1);
+  const E=clamp((fbm(nE,wx+371,wz-193,700)-.5)*2.2,-1,1);
+  const Wd=clamp((fbm(nW,wx-517,wz+281,550)-.5)*2.4,-1,1);
+  const T=clamp(.5+(fbm(nT,wx,wz,800)-.5)*2.2,0,1);
+  const Hu=clamp(.5+(fbm(nH,wx+913,wz-641,650)-.5)*2.2,0,1);
+  return [C,E,Wd,T,Hu]};
+ const climate=(wx,wz)=>{const p=params(wx,wz);return [p[3],p[4]]};
+ function biomeFor(C,E,Wd,T,Hu,h){
+  if(C<-0.455)return deep;
+  if(C<-0.19)return B('ocean');
+  if(C<-0.11&&h<=65)return B('beach');
+  /* picos: erosion baixa + altura (meadows/snowy slopes/stony/jagged/frozen) */
+  if(E<-0.30&&h>=76)return T<0.32?B('snowy'):B('mountains');
+  if(E<-0.55&&h>=72)return B('mountains');
+  /* planícies grandes: erosion alta, clima ameno, sem umidade extrema */
+  if(E>0.28&&T>0.28&&T<0.78&&Hu<0.68)return B('plains');
+  if(T<0.20)return Hu>0.42?B('taiga'):B('snowy');
+  if(T<0.36)return Hu>0.62?B('taiga'):Hu>0.38?(Wd>0.25?B('autumn_forest'):B('forest')):B('plains');
+  if(T<0.62){
+   if(Hu>0.82)return T>0.52?B('swamp'):B('dark_forest');
+   if(Hu>0.62)return Wd>0.3?B('dark_forest'):B('forest');
+   if(Hu>0.42)return Wd>0.45?B('cherry_grove'):Wd>0.15?B('birch_forest'):Wd<-0.35?B('poplar_forest'):B('forest');
+   if(Hu>0.26)return E>0.05?B('plains'):B('forest');
+   return B('plains')}
+  if(T<0.80){
+   if(Hu>0.78)return B('jungle');
+   if(Hu>0.55)return B('forest');
+   if(Hu>0.32)return B('savanna');
+   return Wd>0.3?B('badlands'):B('desert')}
+  if(Hu>0.72)return B('jungle');
+  if(Hu>0.45)return B('savanna');
+  return Wd>0.25?B('badlands'):B('desert')}
+ const col=(wx,wz)=>{
+  const [C,E,Wd,T,Hu]=params(wx,wz);
+  const pv=1-Math.abs(Math.abs(3*Wd)-2); /* peaks and valleys dobrado (gráfico da wiki) */
+  let h=baseH(C);
+  const inland=clamp((C+0.19)/0.22,0,1); /* 0 no oceano, 1 na terra firme */
+  let amp=ampE(E);amp=amp*inland+Math.min(amp,C<-0.455?3:4)*(1-inland);
+  h+=(nD(wx/90,wz/90)-.5)*amp*.95+(nD(wx/27+7.3,wz/27-3.1)-.5)*amp*.38+(nD(wx/9-2.7,wz/9+5.9)-.5)*Math.min(amp,3)*.3;
+  if(pv>0)h+=pv*pv*peakE(E)*inland;
+  else if(pv<-0.55&&E>-0.4)h+=(pv+0.55)*4*inland; /* vale */
+  let river=false;
+  if(C>-0.28&&h<79&&E>-0.62){
+   const v=rn(wx/R0.scale+rw(wx/(R0.scale*.5),wz/(R0.scale*.5))*.35,wz/R0.scale),d=Math.abs(v-.5),wid=R0.width*.62;
+   if(d<wid){let t=1-d/wid;t=smooth(Math.min(1,t*1.55));const bed=GEN2_SEA-Math.max(3,R0.depth+1);
+    if(h>bed)h=h*(1-t)+bed*t;if(t>.3)river=true}}
+  h=clamp(Math.floor(h),24,94);
+  return {h,b:biomeFor(C,E,Wd,T,Hu,h),river,cl:[C,E,Wd,T,Hu]}};
+ return {col,climate,params,hash,hash2:(x,z)=>hash2(seed^0x9e3,x,z),list,cn,oreNoise,seed,nh,dn,ln,genV:2,seaY:GEN2_SEA}}
+
+
+function mkGen(seed,genV){
+ if(genV>=2)return mkGen2(seed|0);
+ const list=(BIOMES.length?BIOMES:[DEFBIOME]).filter(b=>b.id!=='deep_ocean'),nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
  const tot=list.reduce((a,b)=>a+b.weight,0)||1,totR=list.reduce((a,b)=>a+b.weight*b.radius*b.radius,0)||1,maxR=Math.max(...list.map(b=>b.radius)),RG=maxR>1.4?2:1,pts=new Map(),rn=RIVERS.map((r,i)=>noise(seed^(0x7a11+i*977))),rw=RIVERS.map((r,i)=>noise(seed^(0x3b0d+i*613)));
  const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={},dn=[noise3(seed^0xd330),noise3(seed^0xd340),noise3(seed^0xd350)],ln=noise(seed^0x1a7a);
  const oreNoise=id=>oreN[id]||(oreN[id]=noise(seed^(9999+id*7919)));
@@ -34,7 +118,7 @@ function mkGen(seed){
    if(d<R.width){let t=1-d/R.width;t=t*t*(3-2*t);const bed=17-R.depth;if(h>bed)h=h*(1-t)+bed*t;if(t>.35)river=true}}
   h=Math.max(2,Math.min(88,Math.floor(h)));
   return {h,b:nb,river}};
- return {col,climate,hash,hash2:(x,z)=>hash2(seed^0x9e3,x,z),list,cn,oreNoise,seed,nh,dn,ln}}
+ return {col,climate,hash,hash2:(x,z)=>hash2(seed^0x9e3,x,z),list,cn,oreNoise,seed,nh,dn,ln,genV:1,seaY:17}}
 
 /* terreno + plantas + árvores dentro da janela W x D que começa em (ox,oz).
    Coordenadas internas: y 0..159; exibido no Overworld = interno-64 (superfície antiga
@@ -80,28 +164,54 @@ function genDeepCol(g,b,x,z,wx,wz,flat,grid){const DSL=(typeof ID!=='undefined'&
    else cv=cave||cavern;
    if(cv){if(y<=7&&LAVAID)b[idx(x,y,z)]=LAVAID;continue}}
   const o=deepOreId(g,wx,dy,wz);b[idx(x,y,z)]=o||DSL}}
-function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,wx=ox+x,wz=oz+z;
+function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,wx=ox+x,wz=oz+z,gen2=g.genV>=2,seaY=g.seaY||17;
  genDeepCol(g,b,x,z,wx,wz,flat,grid);
- if(flat){const B=DEFBIOME;for(let y=0;y<=18;y++)b[idx(x,y+YOFFW,z)]=y<15?B.stone:y<18?B.filler:B.top;return}
- const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=18||c.river,top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
+ if(flat){const B=DEFBIOME,ft=gen2?GEN2_SEA:18;for(let y=0;y<=ft;y++)b[idx(x,y+YOFFW,z)]=y<ft-3?B.stone:y<ft?B.filler:B.top;return}
+ const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=seaY+1||c.river;
+ let top=shore&&B.shore?B.shore:B.top;const fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
+ if(gen2&&h>=88&&typeof ID!=='undefined'&&ID.snow&&B.id==='mountains')top=ID.snow; /* pico nevado */
  for(let y=0;y<=h;y++){let id=y<h-fd?B.stone:y<h?fill:top;
   if(id===B.stone&&DSL&&y<9&&(y<4||g.hash(wx*5+y*3,wz*11+y*29)<(9-y)/5))id=DSL;
-  if((id===B.stone||id===DSL)&&y>0)for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
-  if((id===B.stone||id===DSL)&&y>=2){const r=g.hash(wx*41+y*19,wz*43-y*23);
-   if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore}
+  if((id===B.stone||id===DSL)&&y>0){
+   if(gen2){/* minério por hash único: superfície no y63 sem custo de ruído por bloco */
+    const r=g.hash(wx*41+y*19,wz*43-y*23);
+    if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;
+    else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore;
+    else if(ID.coal_ore&&r<.0075)id=ID.coal_ore;
+    else if(r<.0195){const t=[ID.granite,ID.diorite,ID.andesite,ID.tuff][Math.floor(r*1000)%4];if(t)id=t}
+    else if(ID.gravel&&r<.0225)id=ID.gravel}
+   else{for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
+    if((id===B.stone||id===DSL)&&y>=2){const r=g.hash(wx*41+y*19,wz*43-y*23);
+     if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore}}}
   b[idx(x,y+YOFFW,z)]=id}
- for(let y=h+1;y<=17;y++)b[idx(x,y+YOFFW,z)]=WATER;
+ for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER;
  if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top))b[idx(x,h+1+YOFFW,z)]=id;break}}}
- /* cavernas antigas (y exibido 2..30) + ligação com as profundas em y 0..1 */
- for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],top2=Math.min(C.maxY,h-C.gap);
+ /* cavernas: gen1 y exibido 2..30; gen2 sobe até perto da superfície nova,
+    amostrando de 2 em 2 pra não custar mais que antes */
+ for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],
+   top2=gen2?Math.min(h-C.gap,GEN2_SEA-1):Math.min(C.maxY,h-C.gap);
+  let cv=false;
   for(let y=Math.max(0,C.minY-2);y<=top2;y++){const k=idx(x,y+YOFFW,z),cur=b[k];if(!cur||CUNBREAK[cur])continue;
-   if(Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width)b[k]=0}}}
+   if(!gen2||y%2===0)cv=Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width;
+   if(cv)b[k]=0}}}
+/* espaçamento mínimo entre troncos na geração 2: floresta separada, sem copa
+   virando teto fechado. Prioridade pelo hash: só cresce quem é o menor do raio,
+   então vale igual em qualquer janela (sem costura). Gen1 não muda. */
+const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cherry_grove:4,taiga:4,snowy:4,plains:4,savanna:4,dark_forest:3,jungle:3,swamp:3};
+function treeAt(g,b,ox,oz,wx,wz,colAt){
+ const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)return;
+ const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)return;
+ const seaY=g.seaY||17,top=c.h<=seaY+1||c.river?-1:c.b.top;let acc=0;
+ for(const e of L){acc+=e.chance;if(r<acc){
+  if(g.genV>=2){const sp=TREE_SPACING[c.b.id]||3;
+   for(let dz=-sp+1;dz<sp;dz++)for(let dx=-sp+1;dx<sp;dx++){
+    if(!dx&&!dz)continue;if(dx*dx+dz*dz>=sp*sp)continue;
+    const r2=g.hash((wx+dx)*7+3,(wz+dz)*11+5);
+    if(r2<r&&r2<TREE_MAXCHANCE)return}}
+  const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}
 function genTrees(g,b,ox,oz,colAt){const M=Math.min(10,TREE_MARGIN());
- for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++){
-  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)continue;const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)continue;
-  const top=c.h<=18||c.river?-1:c.b.top;let acc=0;
-  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}
+ for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++)treeAt(g,b,ox,oz,wx,wz,colAt);
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
 function generateWindow(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c},grid=flat?null:makeDeepGrid(g,ox,oz);
  for(let z=0;z<D;z++)for(let x=0;x<W;x++)genCol(g,b,ox,oz,x,z,flat,colAt,grid);
@@ -110,10 +220,7 @@ function* generateWindowG(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{co
  for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genCol(g,b,ox,oz,x,z,flat,colAt,grid)}
  if(flat)return;
  const M=Math.min(10,TREE_MARGIN());
- for(let wz=oz-M;wz<oz+D+M;wz++){if(wz%4===0)yield;for(let wx=ox-M;wx<ox+W+M;wx++){
-  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)continue;const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)continue;
-  const top=c.h<=18||c.river?-1:c.b.top;let acc=0;
-  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}}
+ for(let wz=oz-M;wz<oz+D+M;wz++){if(wz%4===0)yield;for(let wx=ox-M;wx<ox+W+M;wx++)treeAt(g,b,ox,oz,wx,wz,colAt)}
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
 /* ================= NETHER =================
    y exibido = interno (0..127): chão/teto de bedrock, netherrack, mar de lava em y<=27,
@@ -168,7 +275,7 @@ function growTree(g,b,ox,oz,wx,wz,h,T){
 const TREE_MARGIN=()=>Object.values(TREEDEFS).reduce((m,T)=>Math.max(m,T.radius[1]+T.width+1),3);
 let TREE_MAXCHANCE=0;
 
-function generate(seed,flat){const b=new Uint8Array(N);generateWindow(mkGen(seed),b,0,0,flat);return b}
+function generate(seed,flat,genV){const b=new Uint8Array(N);generateWindow(mkGen(seed,genV),b,0,0,flat);return b}
 
 /* ================= ESTRUTURAS (pasta structures/) ================= */
 /* .structures = JSON: {format:1,name,size:[x,y,z],palette:["air","stone","#190"],blocks:[idxPaleta,qtd,idxPaleta,qtd,...]}
@@ -200,7 +307,7 @@ function structLayout(g,M,cx,cz){const key=g.seed+'|'+M.id+'|'+cx+'|'+cz;if(_sCa
  const rng=structRng(Math.imul(cx,73856093)^Math.imul(cz,19349663)^sHash(M.id)^g.seed),S=M.spacing;
  let res=[];const gate=g.hash2(cx*131+sHash(M.id)%997,cz*137+7);
  if(gate<M.rarity){const x=Math.floor((cx+.1+.8*rng())*S),z=Math.floor((cz+.1+.8*rng())*S),placed=[];
-  const okSpot=(m,px,pz)=>{const c=g.col(px,pz);if(!m.allowWater&&(c.h<=SEA||c.river))return false;if(m.biomes.size&&!m.biomes.has(c.b.id))return false;return true};
+  const okSpot=(m,px,pz)=>{const c=g.col(px,pz);if(!m.allowWater&&(c.h<=(g.seaY||17)||c.river))return false;if(m.biomes.size&&!m.biomes.has(c.b.id))return false;return true};
   const tryPut=(m,px,pz,force)=>{const d=m.data;if(!d)return null;const x0=Math.floor(px-d.sx/2),z0=Math.floor(pz-d.sz/2);
    if(!force){if(!okSpot(m,px,pz))return null;for(const p of placed)if(x0<p.x0+p.m.data.sx+2&&x0+d.sx+2>p.x0&&z0<p.z0+p.m.data.sz+2&&z0+d.sz+2>p.z0)return null}
    const P={m,x0,z0};placed.push(P);return P};
