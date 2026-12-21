@@ -3,7 +3,7 @@
 let T=null;
 const FACES=[
  {d:[1,0,0],s:.78,c:[[1,1,1],[1,1,0],[1,0,0],[1,0,1]]},{d:[-1,0,0],s:.78,c:[[0,1,0],[0,1,1],[0,0,1],[0,0,0]]},
- {d:[0,1,0],s:1,c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]},{d:[0,-1,0],s:.62,c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
+ {d:[0,1,0],s:1,c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]},{d:[0,-1,0],s:.62,c:[[0,0,1],[1,0,1],[1,0,0],[0,0,0]]} /* winding: normal pra baixo (antes +y, face de baixo sumia com cull) */,
  {d:[0,0,1],s:.88,c:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]]},{d:[0,0,-1],s:.88,c:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]]}];
 const CORN=FACES.map(F=>{const ax=F.d.findIndex(v=>v),t=[0,1,2].filter(a=>a!==ax);return F.c.map(c=>{const a=[0,0,0],b=[0,0,0];a[t[0]]=c[t[0]]?1:-1;b[t[1]]=c[t[1]]?1:-1;return [a,b]})});
 const AOS=[1,.85,.72,.6],AOSL=[1,.88,.76,.64],TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];
@@ -14,7 +14,7 @@ onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  catch(err){postMessage({t:'fail',id:m.id,cx:m.cx,cz:m.cz,err:String(err)})}};
 function build(job){
  const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED}=T;
- const opq=[],cut=[],dbl=[],water=[],fx=[],shapes=[],AIR=0; /* opq: sem discard+cull; cut: folhas/vidro discard+cull; dbl: cross/tocha sem cull */
+ const opq=[],cut=[],dbl=[],water=[],fx=[],shapes=[],AIR=0; /* opq: sem discard+cull; cut: folhas/vidro discard SEM cull (face interna entre folhas so existe num sentido); dbl: cross/tocha sem cull */
  const ix=(x,y,z)=>(x-X0+M)+RW*((z-Z0+M)+RW*y);
  const get=(x,y,z)=>y<0?BED:y>=H?0:blocks[ix(x,y,z)];
  const skyRaw=(x,y,z)=>y>=H?15:y<0?0:sky[ix(x,y,z)],blkRaw=(x,y,z)=>y<0||y>=H?0:blk[ix(x,y,z)];
@@ -45,7 +45,7 @@ function build(job){
    const u0=(u+.02)/128,v0=(v+.02)/128,u1=(u+15.98)/128,v1=(v+15.98)/128,e=EM[id];
    const pts=f.c.map(c=>[rx+c[0],Y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TK[id*6+i]&&!w?2*tint(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
    if(w||!ao){quad(w?water:(COPQ[id]?opq:cut),pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s+TI2);continue}
-   const vs=[],oc=[],uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+   const vs=[],oc=[],uv=i===3?[[u0,v1],[u1,v1],[u1,v0],[u0,v0]]:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
    for(let k=0;k<4;k++){const [a,b]=CORN[i][k];let sk=sk0,bl=bl0,n=1;
     const ax=lx+a[0],ay=ly+a[1],az=lz+a[2],bx2=lx+b[0],by=ly+b[1],bz=lz+b[2],occ=(X,Y,Z)=>{const B=get(X,Y,Z);return OPQ[B]===1||!!(LEAF&&LEAF[B])},s1=occ(ax,ay,az),s2=occ(bx2,by,bz);
     const qx=ax+b[0],qy=ay+b[1],qz=az+b[2],s3=occ(qx,qy,qz);

@@ -126,6 +126,8 @@ function texture(img,tex){tex=tex||gl.createTexture();gl.bindTexture(gl.TEXTURE_
 const atlasTex=texture(atlas);
 let bgTex=null;{const im=new Image();im.onload=()=>{bgTex=texture(im)};im.src='img/background.png'}
 const bgQuad=mesh(new Float32Array([-1,1,0,0,0,1,0,129,-1,-1,0,0,1,1,0,129,1,-1,0,1,1,1,0,129,-1,1,0,0,0,1,0,129,1,-1,0,1,1,1,0,129,1,1,0,1,0,1,0,129]));
+/* warm-up: compila/link os 2 programas e sobe o atlas AGORA (loading), nao no primeiro frame do mundo */
+try{gl.viewport(0,0,1,1);for(const on of [true,false]){useOpq(on);gl.uniformMatrix4fv(U.m,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));gl.uniform3f(U.ov,1,1,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);draw(bgQuad)}useOpq(false)}catch{}
 function drawBg(){gl.disable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.m,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));
  gl.uniform3f(U.ov,1,1,0);gl.uniform1f(U.day,1);gl.uniform1f(U.br,0);gl.uniform1f(U.far,1e4);gl.uniform3f(U.fog,0,0,0);gl.uniform3f(U.tint,1,1,1);
  if(bgTex){gl.bindTexture(gl.TEXTURE_2D,bgTex);draw(bgQuad)}gl.enable(gl.DEPTH_TEST)}
@@ -159,7 +161,7 @@ const RZ=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,
 /* geometria de uma face: cantos em ordem (sup-esq, sup-dir, inf-dir, inf-esq) vistos de fora */
 const FACES=[
  {d:[1,0,0],s:.78,c:[[1,1,1],[1,1,0],[1,0,0],[1,0,1]]},{d:[-1,0,0],s:.78,c:[[0,1,0],[0,1,1],[0,0,1],[0,0,0]]},
- {d:[0,1,0],s:1,c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]},{d:[0,-1,0],s:.62,c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
+ {d:[0,1,0],s:1,c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]},{d:[0,-1,0],s:.62,c:[[0,0,1],[1,0,1],[1,0,0],[0,0,0]]} /* winding: normal pra baixo (antes +y, face de baixo sumia com cull) */,
  {d:[0,0,1],s:.88,c:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]]},{d:[0,0,-1],s:.88,c:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]]}];
 /* EagleGL: teste de frustum por chunk (AABB contra os 6 planos da câmera) */
 function inFrustum(vp,x,z){const x1=x+CS,z1=z+CS;for(let p=0;p<6;p++){const s=p>>1?-1:1,r=p>>1===0?0:p>>1===1?1:2,sg=p&1?-1:1;let out=true;for(let i=0;i<8;i++){const X=i&1?x1:x,Y=i&2?H:0,Z=i&4?z1:z,w=vp[3]*X+vp[7]*Y+vp[11]*Z+vp[15],c=vp[r]*X+vp[4+r]*Y+vp[8+r]*Z+vp[12+r];if(sg*c>=-w){out=false;break}}if(out)return false}return true}
@@ -451,7 +453,7 @@ const W=80,H=160,D=80,CS=16,N=W*H*D,SEA=81,YOFF=64; /* y interno 0..159; exibido
 const dimOf=()=>world&&world.dim==='nether'?'nether':'overworld',inNether=()=>dimOf()==='nether';
 const dispY=y=>inNether()?y:y-YOFF,intY=y=>inNether()?y:y+YOFF,dispPos=p=>[p[0],dispY(p[1]),p[2]];
 const idx=(x,y,z)=>x+W*(z+D*y), inb=(x,y,z)=>x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D;
-let world=null; // {slot,name,blocks,time,host}
+let world=null,saveDirty=true; // {slot,name,blocks,time,host}
 const get=(x,y,z)=>y<0?BEDROCK:inb(x,y,z)?world.blocks[idx(x,y,z)]:AIR;
 const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),chunks=new Map(),dirty=new Set(),urgent=new Set();
 let lightDirty=false,lightTime=0;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
@@ -484,7 +486,10 @@ function spreadRegion(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let hea
  while(head<tail){const i=queue[head++],v=L[i],x=i%W,z=(i/W|0)%D,y=i/WD|0;
   for(let k=0;k<6;k++){let j,nx=x,nz=z,ny=y;if(k===0){if(x<=x0)continue;j=i-1}else if(k===1){if(x>=x1)continue;j=i+1}else if(k===2){if(z<=z0)continue;j=i-W}else if(k===3){if(z>=z1)continue;j=i+W}else if(k===4){if(y<=YB)continue;j=i-WD}else{if(y>=YT-1)continue;j=i+WD}
    const id=b[j];if(lightBlock(id))continue;const nv=v-(CLEAVES[id]||isWater(id)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1&&tail<queue.length)queue[tail++]=j}}}}
-function lightUpdate(){if(!LBS.length||!world.mY){computeLight();return}const regs=LBS;LBS=[];lightDirty=false;for(const B of regs)if(lightRegion(B))break}
+let lightDoneCbs=[];
+function lightUpdate(){if(!world.mY){LBS=[];lightDirty=false;computeLight();const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f();return}
+ while(LBS.length){const B=LBS.shift();if(lightRegion(B)){LBS=[];break}if(typeof STREAM_DL!=='undefined'&&performance.now()>STREAM_DL)break} /* fatia por frame: regiao grande nao trava */
+ lightDirty=LBS.length>0;if(!lightDirty&&lightDoneCbs.length){const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f()}}
 function lightRegion(B){
  const x0=Math.max(0,B[0]),x1=Math.min(W-1,B[1]),z0=Math.max(0,B[2]),z1=Math.min(D-1,B[3]);
  if((x1-x0+1)*(z1-z0+1)>W*D*.85){computeLight();return true}
@@ -615,7 +620,7 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
    const u0=(u+.02)/128,v0=(v+.02)/128,u1=(u+15.98)/128,v1=(v+15.98)/128,e=emit(id);
    const pts=f.c.map(c=>[rx+c[0],y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TINTB[id]&&!w?2*tintIdx(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
    if(w||!cfg.ao){quad(w?water:(COPQ[id]?opq:cut),pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s+TI2);continue}
-   const vs=[],oc=[],uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+   const vs=[],oc=[],uv=i===3?[[u0,v1],[u1,v1],[u1,v0],[u0,v0]]:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
    for(let k=0;k<4;k++){const [a,b]=CORN[i][k];let sk=sk0,bl=bl0,n=1;
     const ax=lx+a[0],ay=ly+a[1],az=lz+a[2],bx2=lx+b[0],by=ly+b[1],bz=lz+b[2],occ=(X,Y,Z)=>{const B=get(X,Y,Z);return isOpaque(B)||!!CLEAVES[B]},s1=occ(ax,ay,az),s2=occ(bx2,by,bz);
     const qx=ax+b[0],qy=ay+b[1],qz=az+b[2],s3=occ(qx,qy,qz);
@@ -624,14 +629,14 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
    const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],vs[k][0],vs[k][1],vs[k][2])}}}
  _lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
-let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()}
+let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()}
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
 const workerCount=hc=>Math.max(1,Math.min(8,hc||4)); /* 8 threads só pra chunks (ou o que o aparelho tiver) */
 const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.hypot(dx,dz),sp=Math.hypot(vx,vz);
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*10:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797732000';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797876000';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -657,9 +662,11 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
  msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
   if(m.band!==undefined&&m.band!==BAND_EPOCH){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
- apply(){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0),maxUp=screen==='loadscr'?10:2;let up=0;
-  this.q.sort((a,b)=>chunkScore(a.cx,a.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2])-chunkScore(b.cx,b.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2]));
-  while(this.q.length&&up<maxUp&&performance.now()-t0<budget){const m=this.q.shift();up++;if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
+ apply(){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0),maxUp=screen==='loadscr'?10:2;let up=0,bytesUp=0;
+  if(this.q.length>2)this.q.sort((a,b)=>chunkScore(a.cx,a.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2])-chunkScore(b.cx,b.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2]));
+  while(this.q.length&&up<maxUp&&performance.now()-t0<budget){const m=this.q[0],mb=(m.opq.byteLength+m.cut.byteLength+m.dbl.byteLength+m.water.byteLength);
+   if(screen!=='loadscr'&&up&&bytesUp+mb>262144)break; /* teto de upload GPU por frame; o resto espera o proximo */
+   this.q.shift();up++;bytesUp+=mb;if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
    const X0=m.cx*CS,Z0=m.cz*CS;let dbl=m.dbl;
    if(m.shapes.length){const ex=[];for(let i=0;i<m.shapes.length;i+=4){const x=m.shapes[i],y=m.shapes[i+1],z=m.shapes[i+2];meshShape(ex,m.shapes[i+3],x,y,z,x-X0,z-Z0)}
     if(ex.length){const a=new Float32Array(dbl.length+ex.length);a.set(dbl);a.set(ex,dbl.length);dbl=a}}
@@ -681,12 +688,13 @@ function markUrgent(x,z){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>
  for(const cx of cxs)for(const cz of czs)if(cx>=0&&cz>=0&&cx<W/CS&&cz<D/CS)urgent.add(cx+','+cz)}
 function flushUrgent(){if(!urgent.size)return;const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
  const t0=performance.now();for(const [,k,a,b] of list){if(t0&&performance.now()>Math.max(STREAM_DL,t0+2)&&performance.now()-t0>2)break;urgent.delete(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);dirty.delete(k);
+  if(screen!=='loadscr')break; /* 1 chunk urgente por frame: build local e caro no mobile */
   if(performance.now()-t0>6||performance.now()>STREAM_DL)break}DIRTYV++}
 function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inb(x+a,y+b,z+c)){const i=idx(x+a,y+b,z+c);sandQ.add(i);waterQ.add(i)}}
 const isFlow=i=>i>=21&&i<=27;
 function recordTo(st,gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){st.flow.set(k,id);if(st.edits.has(k))st.edits.set(k,AIR);return}st.flow.delete(k);if(!(isFlow(old)&&id===AIR))st.edits.set(k,id)}
 function record(gx,y,gz,id,old){recordTo(world,gx,y,gz,id,old)}
-function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;lightMark(x,z,y);const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
+function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;saveDirty=true;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;lightMark(x,z,y);const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
  markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z)}}
 const validId=id=>Number.isInteger(id)&&(id===AIR||VALID[id]===1||isFurn(id)||isWater(id)||(id>=128&&id<SEND));
 /* mudança que veio da rede: pode estar fora da minha janela */
@@ -720,7 +728,7 @@ function pwTick(dt){const L=world.pw;if(!L||!L.length)return;const ox=world.ox||
    if(isDoor(id)&&dOpen(id)&&!doorUp(id)){const up=get(a,y+1,c);setBlock(a,y,c,id-4);if(isDoor(up))setBlock(a,y+1,c,up-4);if(dOpen(get(a,y,c)))left.push(q)}
    else if(isTrap(id)&&tOpen(id)){setBlock(a,y,c,id-4);if(tOpen(get(a,y,c)))left.push(q)}}
   if(left.length)L.push({k:r.k,t:.4,op:left})}}
-function sandTick(){const list=[...sandQ];sandQ.clear();list.sort((a,b)=>a-b);for(const i of list){const id=world.blocks[i],[x,y,z]=xyz(i);
+function sandTick(){const list=[...sandQ];sandQ.clear();list.sort((a,b)=>a-b);if(list.length>400){for(const i of list.splice(400))sandQ.add(i)}for(const i of list){const id=world.blocks[i],[x,y,z]=xyz(i);
   if(id&&!supported(id,x,y,z)){setBlock(x,y,z,AIR);if(surv()&&world.host&&!(isDoor(id)&&doorUp(id))){const b=baseOf(id);for(const [did,n] of rollDrops(Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}]))dropItem(did,n,[x+.5,y+.4,z+.5])}continue}
   if(!CFALL[id]||y===0)continue;const u=get(x,y-1,z);if(!isSolid(u)){setBlock(x,y,z,AIR);fall.push({id,gx:x+(world.ox||0)+.5,y:y,gz:z+(world.oz||0)+.5,vy:0})}}}
 const fall=[];
@@ -730,7 +738,7 @@ function fallTick(dt){for(let i=fall.length;i--;){const f=fall[i],x=Math.floor(f
 function settleFall(){while(fall.length){const f=fall.pop();if(f.vis)continue;const x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));let y=Math.max(1,Math.floor(f.y));while(y>1&&!isSolid(get(x,y-1,z)))y--;if(inb(x,y,z)&&!isSolid(get(x,y,z)))setBlock(x,y,z,f.id)}}
 function drawFall(vp,f){const it=itemMesh(f.id),p=[f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)],l=lightFor(p);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,chain(vp,T(p[0],p[1],p[2]),S(.98)));draw(it.m);gl.uniform3f(U.ov,0,0,0)}
 const SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
-function waterTick(){const list=[...waterQ];waterQ.clear();const changes=[];
+function waterTick(){const list=[...waterQ];waterQ.clear();if(list.length>400){for(const i of list.splice(400))waterQ.add(i)}const changes=[];
  if(inNether()){for(const i of list)if(isWater(world.blocks[i])){const [x,y,z]=xyz(i);setBlock(x,y,z,AIR)}return}
  for(const i of list){const id=world.blocks[i];if(!isWater(id))continue;const [x,y,z]=xyz(i);let l=level(id);const under=get(x,y-1,z);
   if(l<8){let best=0,src=0;for(const [a,b] of SIDES){const n=get(x+a,y,z+b);best=Math.max(best,level(n)-1);if(n===WATER)src++}
@@ -741,7 +749,7 @@ function waterTick(){const list=[...waterQ];waterQ.clear();const changes=[];
  for(const [x,y,z,id] of changes)setBlock(x,y,z,id)}
 
 /* RLE + base64 */
-function pack(b){const o=[];for(let i=0;i<b.length;){const v=b[i];let n=1;while(i+n<b.length&&b[i+n]===v&&n<65535)n++;o.push(v,n&255,n>>8);i+=n}let s='';for(const c of o)s+=String.fromCharCode(c);return btoa(s)}
+function pack(b){const o=new Uint8Array(b.length*3);let p=0;for(let i=0;i<b.length;){const v=b[i];let n=1;while(i+n<b.length&&b[i+n]===v&&n<65535)n++;o[p++]=v;o[p++]=n&255;o[p++]=n>>8;i+=n}let s='';for(let i=0;i<p;i+=32768)s+=String.fromCharCode.apply(null,o.subarray(i,Math.min(p,i+32768)));return btoa(s)}
 function unpack(str){const s=atob(str),b=new Uint8Array(N);let p=0;for(let i=0;i+2<s.length&&p<N;i+=3){const n=s.charCodeAt(i+1)|s.charCodeAt(i+2)<<8;b.fill(s.charCodeAt(i),p,p+n);p+=n}return b}
 
 /* ---------- jogador ---------- */
@@ -1214,6 +1222,7 @@ function applyEdits(){const b=world.blocks,ox=world.ox,oz=world.oz;
 function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
  if(pre){world.blocks.set(pre);applyEdits()}else fillWindow();
  for(const Q of [sandQ,waterQ]){const old=[...Q];Q.clear();for(const i of old){const x=i%W-dx,z=((i/W|0)%D)-dz,y=i/(W*D)|0;if(x>=0&&x<W&&z>=0&&z<D)Q.add(idx(x,y,z))}}
+ const pendL=LBS.map(B=>[B[0]-dx,B[1]-dx,B[2]-dz,B[3]-dz,B[4],B[5]]),pendC=lightDoneCbs; /* luz fatiada pendente nao se perde em troca seguida */
  dirtyClear();
  for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;if(a<0||b<0||a>=W/CS||b>=D/CS)freeChunk(c,k)}
  /* reaproveita mesh dos chunks que continuam na janela (chave global, só translada no draw):
@@ -1221,13 +1230,17 @@ function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)
  if(Math.abs(dx)>=W||Math.abs(dz)>=D){computeLight();markAll();if(world.host)wakeWater();return} /* salto grande: nada reaproveitável */
  shiftLight(dx,dz); /* luz acompanha os blocos reaproveitados antes de recalcular a faixa nova */
  const sx0=dx>0?W-dx-CS:0,sx1=dx<0?-dx+CS-1:W-1,sz0=dz>0?D-dz-CS:0,sz1=dz<0?-dz+CS-1:D-1;
- if(dx)lightRegion([sx0-16,sx1+16,0,D-1,0,H-1]);
- if(dz)lightRegion([0,W-1,sz0-16,sz1+16,0,H-1]);
- lightDirty=false;LBS=[];
- DIRTYV++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++){
-  const inX=dx&&(cx*CS+CS-1>=sx0&&cx*CS<=sx1),inZ=dz&&(cz*CS+CS-1>=sz0&&cz*CS<=sz1);
-  if(inX||inZ||!chunks.has((nx/CS+cx)+','+(nz/CS+cz)))dirty.add(cx+','+cz)}
- if(world.host){if(dx)wakeWater(sx0,sx1,0,D-1);if(dz)wakeWater(0,W-1,sz0,sz1)}} // chunks antigos continuam na tela até serem refeitos
+ /* luz da faixa nova fatiada por frame (era sincrona: pico de 50-100ms ao cruzar chunk);
+    chunks da faixa so remontam quando a luz deles esta pronta (sem parede preta) */
+ const regs=[];if(dx)regs.push([sx0-16,sx1+16,0,D-1,0,H-1]);if(dz)regs.push([0,W-1,sz0-16,sz1+16,0,H-1]);
+ for(const R of regs)for(let z=R[2];z<=R[3];z+=8)LBS.push([R[0],R[1],z,Math.min(R[3],z+7),R[4],R[5]]);
+ for(const B of pendL)if(B[1]>=0&&B[0]<W&&B[3]>=0&&B[2]<D)LBS.push(B);lightDoneCbs.push(...pendC);
+ lightDirty=LBS.length>0;
+ const dirtyStrip=()=>{DIRTYV++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++){
+   const inX=dx&&(cx*CS+CS-1>=sx0&&cx*CS<=sx1),inZ=dz&&(cz*CS+CS-1>=sz0&&cz*CS<=sz1);
+   if(inX||inZ||!chunks.has((nx/CS+cx)+','+(nz/CS+cz)))dirty.add(cx+','+cz)}
+  if(world.host){if(dx)wakeWater(sx0,sx1,0,D-1);if(dz)wakeWater(0,W-1,sz0,sz1)}};
+ if(lightDirty)lightDoneCbs.push(dirtyStrip);else dirtyStrip()} // chunks antigos continuam na tela até serem refeitos
 /* troca de janela do mundo infinito: o terreno novo é gerado aos poucos (fatias de ~5 ms por quadro) e só então trocado */
 let SJ=null;
 function rebase(force){
@@ -1356,7 +1369,7 @@ function migrateFiniteBlocks(str,seed){const old=unpackOld(str);if(old.length>=N
  const DSL=ID.deepslate||0;for(let y=YOFF;y<YOFF+5;y++)for(let i=0;i<W*D;i++){const k=y*W*D+i;if(b[k]===BEDROCK)b[k]=DSL}
  return b}
 
-function saveWorld(){if(!world)return;settleFall();ensureDims(world);captureDim();
+function saveWorld(){if(!world)return;saveDirty=false;settleFall();ensureDims(world);captureDim();
  if(world.server){const ow=world.dims.overworld,ne=world.dims.nether;
   store.set('starcatS'+world.server,{v:2,edits:flatMap(ow.edits),flow:flatMap(ow.flow),chests:ow.chests||{},nether:{edits:flatMap(ne.edits),flow:flatMap(ne.flow),chests:ne.chests||{}}});
   store.set('starcatMe',{v:2,pos:global_(me.pos).map(v=>+v.toFixed(2)),dim:world.dim,dimPos:world.dimPos,yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp,furn:world.furn||{}});return}
@@ -2012,9 +2025,9 @@ const starM=(()=>{const o=[],n=noise(77);for(let i=0;i<220;i++){const a=n(i*3.7,
 const cloudM=(()=>{const o=[],n=noise(4242),N=32,g=[];for(let x=0;x<N;x++){g[x]=[];for(let z=0;z<N;z++)g[x][z]=n(x/3.2,z/3.2)>.6}
  const has=(x,z)=>g[(x+N)%N][(z+N)%N],[u0,v0,u1,v1]=tileUV(30),cu=(u0+u1)/2,cv=(v0+v1)/2,Q=(pts,sh)=>quad(o,pts,cu,cv,cu,cv,1,0,sh);
  for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(g[x][z]){const a=x*8,b=z*8,c=a+8,d=b+8;
-  Q([[a,1,b],[c,1,b],[c,1,d],[a,1,d]],1);Q([[a,0,b],[c,0,b],[c,0,d],[a,0,d]],.7);
-  if(!has(x-1,z))Q([[a,0,b],[a,0,d],[a,1,d],[a,1,b]],.85);if(!has(x+1,z))Q([[c,0,b],[c,0,d],[c,1,d],[c,1,b]],.85);
-  if(!has(x,z-1))Q([[a,0,b],[c,0,b],[c,1,b],[a,1,b]],.8);if(!has(x,z+1))Q([[a,0,d],[c,0,d],[c,1,d],[a,1,d]],.8)}
+  Q([[a,1,b],[c,1,b],[c,1,d],[a,1,d]],1);Q([[a,0,d],[c,0,d],[c,0,b],[a,0,b]],.7); /* baixo com normal -y */
+  if(!has(x-1,z))Q([[a,0,d],[a,0,b],[a,1,b],[a,1,d]],.85); /* oeste normal -x */if(!has(x+1,z))Q([[c,0,b],[c,0,d],[c,1,d],[c,1,b]],.85);
+  if(!has(x,z-1))Q([[a,0,b],[c,0,b],[c,1,b],[a,1,b]],.8);if(!has(x,z+1))Q([[c,0,d],[a,0,d],[a,1,d],[c,1,d]],.8) /* sul normal +z */}
  return mesh(o)})();
 function drawSky(rot,t){if(!skyInit)skyLoad();gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.uniform1f(U.far,1e4);gl.uniform3f(U.ov,1,1,0);gl.uniform1f(U.day,1);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniformMatrix4fv(U.m,false,chain(rot,RZ(t*Math.PI*2+.5)));if(dayNow<.4)draw(starM);
@@ -2030,6 +2043,7 @@ function drawClouds(vp){const drift=performance.now()/1000*1.2,ox=world.ox||0,oz
  gl.depthMask(true);gl.disable(gl.BLEND)}
 const waterFrames=Array.from({length:8},(_,f)=>{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');for(let y=0;y<16;y++)for(let x=0;x<16;x++){
   const w=Math.sin((x+y*.5)*.79+f*.785)+Math.sin((y-x*.3)*1.18-f*.785);g.fillStyle=`hsla(215,70%,${47+w*4}%,.68)`;g.fillRect(x,y,1,1)}return c});
+if(window.requestIdleCallback)requestIdleCallback(()=>{try{skyLoad()}catch{}},{timeout:4000});else setTimeout(()=>{try{skyLoad()}catch{}},1500); /* sol/lua fora do gameplay */
 let waterF=-1;function animWater(now){return;const f=(now/170|0)%8;if(f===waterF)return;waterF=f;gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.texSubImage2D(gl.TEXTURE_2D,0,48,16,gl.RGBA,gl.UNSIGNED_BYTE,waterFrames[f])}
 const lineM=(()=>{const o=[],c=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[u,v]=tileUV(3);for(const [a,b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])for(const k of [a,b])o.push(...c[k],u+.05,v+.05,0,0,0);return mesh(o)})();
 function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))return;const r=mine.c?{hit:mine.c,id:get(...mine.c)}:raycast(eye(),dirOf(me.yaw,me.pitch));if(!r)return;
@@ -2043,7 +2057,7 @@ let infoText='',stepN=0;const PERF={},LAGLOG=[];function timed(n,fn){const t0=pe
 let last=performance.now(),acc={sand:.03,water:.11,net:.017,save:0,time:1.3},fps=60,dayNow=1; /* offsets: picos nao coincidem */
 function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW()){remoteTick(dt);fallTick(dt);if(world.survival||wo('mobs'))mobTick(dt)}
  if(world.host){if(wo('cycle')){if(world.time+dt>=600)world.days++;world.time=(world.time+dt)%600}acc.sand+=dt;acc.water+=dt;acc.save+=dt;acc.time+=dt;
-  fallTick(dt);if(acc.sand>.1){acc.sand-=.1;sandTick()}if(acc.water>.25){acc.water-=.25;waterTick()}if(acc.save>6){acc.save=0;const sv=()=>saveWorld();if(window.requestIdleCallback)requestIdleCallback(sv,{timeout:1500});else setTimeout(sv,50)}
+  fallTick(dt);if(acc.sand>.1){acc.sand-=.1;sandTick()}if(acc.water>.25){acc.water-=.25;waterTick()}if(acc.save>6){acc.save=0;if(saveDirty||world.server){const sv=()=>timed('Save',saveWorld);if(window.requestIdleCallback)requestIdleCallback(sv,{timeout:4000});else setTimeout(sv,50)}} /* sem mudanca no mundo finito: nao empacota 1M de celulas a toa */
   if(acc.time>3){acc.time-=3;Net.broadcast({t:'time',v:world.time,days:world.days,w:world.weather|0})}
   if(netBatch.length){Net.broadcast({t:'sets',l:netBatch,dim:world.dim});netBatch=[]}}
  else if(wo('cycle'))world.time=(world.time+dt)%600;
@@ -2055,7 +2069,11 @@ function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(
   {const k=1-Math.exp(-dt*24);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.crouch=p.sneak?1:0}}
 function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(p[2]);return [skyAt(x,y,z)/15,blkAt(x,y,z)/15]}
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
- if(world&&rawDt>.034&&last>0&&now-(frame._lagT||0)>500){frame._lagT=now;const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'-'+Math.round(rawDt*1000)+'ms Render/GPU'));if(LAGLOG.length>6)LAGLOG.length=6}
+ if(world&&rawDt>.034&&last>0&&now-(frame._lagT||0)>500){frame._lagT=now;const cpu=Object.values(PERF).reduce((a,v)=>a+v,0),resid=rawDt*1000-cpu;
+  const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);
+  if(resid>4)parts.push('-'+Math.round(resid)+'ms GPU/vsync');
+  LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'sem CPU medida')+(frame._resized?' (resize)':''));if(LAGLOG.length>6)LAGLOG.length=6}
+ frame._resized=false;
  for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
  /* resolucao dinamica em degraus pequenos com cooldown: desce rapido se o frame
     estoura (>19,5ms por 0,7s), sobe devagar segurando o vsync (<17,8ms por 8s:
@@ -2071,7 +2089,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   else{frame._lowT=Math.max(0,frame._lowT-dt);frame._hiT=Math.max(0,frame._hiT-dt)}}
  let dpr=window.REC_DPR||Math.min(devicePixelRatio||1,2)*cfg.res*DRS[frame._drs];
  const pxCap=3e6,px=VW()*VH()*dpr*dpr;if(!window.REC_SIZE&&px>pxCap)dpr*=Math.sqrt(pxCap/px);
- const cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+ const cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;frame._resized=true}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
   gl.colorMask(true,true,true,true);gl.clearColor(.11,.15,.2,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawBg();
@@ -2082,18 +2100,18 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   const z=screen==='wardrobe'?preZoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
   drawPlayer(vp,myLook,[0,0,0],preYaw,0,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});return}
  camStep(dt);const dead=screen==='death';
- if(!screen)physics(dt);else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};physics(dt);Object.assign(held,keep)}
+ if(!screen)timed('Fisica',()=>physics(dt));else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};timed('Fisica',()=>physics(dt));Object.assign(held,keep)}
  if(myEmote&&(held.jump||Math.hypot(me.vel[0],me.vel[2])>.7||Math.hypot(joy.x,joy.y)>.35))stopEmote();me.swingT+=dt;me.swingO+=dt;me.crouch=held.sneak&&!me.fly?1:0;{const j=frame._joy||(frame._joy=$('#joy'));if(frame._snk!==!!held.sneak){frame._snk=!!held.sneak;j.classList.toggle('sneaking',frame._snk)}};bodyTurn(me,me.yaw,Math.hypot(me.vel[0],me.vel[2])>.1,dt,me.vel[0],me.vel[2]);me.cc=(me.cc||0)+(me.crouch-(me.cc||0))*(1-Math.exp(-dt*15.9));{const py=me.pos[1];if(me.sy===undefined||Math.abs(py-me.sy)>1.5)me.sy=py;else me.sy+=(py-me.sy)*(1-Math.exp(-dt*(me.ground&&!me.fly?13.4:26)))}
- const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))tickWorld(dt);if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
+ const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))timed('Mundo',()=>tickWorld(dt));if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
  STREAM_DL=performance.now()+(screen==='loadscr'?14:5); /* trabalho adiavel total do frame: ~5ms, o resto e render/fisica */
- if(lightDirty&&now-(frame._lt||0)>60&&performance.now()<STREAM_DL){frame._lt=now;timed('Luz',lightUpdate)}timed('Chunks',flushUrgent);
+ if(lightDirty&&performance.now()<STREAM_DL)timed('Luz',lightUpdate);timed('Chunks',flushUrgent);
  meshBand(); /* faixa vertical com histerese: remonta só quando sai da zona confortável */
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length)timed('Chunks',()=>MP.apply());loadTick();
  if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
- const t=world.time/600;dayNow=inNether()?.55:Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather&&!inNether())dayNow*=world.weather===2?.5:.72;
+ const _r0=performance.now();const t=world.time/600;dayNow=inNether()?.55:Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather&&!inNether())dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=inNether()?0:Math.max(0,1-Math.abs(dayNow-.45)*3.2);
  const col=inLav?[.85,.32,.04]:inNether()?[.16,.045,.035]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05];
  gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...col);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
@@ -2111,10 +2129,10 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  useOpq(true);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
  gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.o)}
- useOpq(false);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
+ useOpq(false);gl.disable(gl.CULL_FACE); /* cutout dupla-face: folha/vidro fechados de qualquer angulo (face interna so existe num sentido) */
+ gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
  gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.c)}
- gl.disable(gl.CULL_FACE);
  for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.x)}
  {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim)continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
   for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const at=local(m.pos),K=MOBS[m.type];if(K&&Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)sh.push([at,Math.min(.7,Math.max(.3,mw(K)*.55))])}}
@@ -2140,9 +2158,10 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   const sx=Math.max(-.12,Math.min(.12,wrap(me.yaw-me.hy)*.25)),sy=Math.max(-.1,Math.min(.1,(me.pitch-me.hp2)*.25)),drop=(1-me.eq)*.45;
   const hproj=chain(persp(1.2,cw/ch,.05,10),T(sx,sy-drop,0)),bob=Math.sin(me.phase*2)*me.amp*.018+Math.sin(now/700)*.004,hit=swingAmount(me);
   gl.uniformMatrix4fv(U.m,false,chain(hproj,T(Math.min(.6,.5*cw/ch)-.2*hit+Math.sin(me.phase)*me.amp*.025,-.66+bob-.05*me.crouch+.09*hit,-.42-.14*hit),RY(.25+.35*hit),RX(1.95-.5*hit),S(.052)));if(!id)draw(m.rarm.mesh);drawHand(hproj,cw,ch,hit,bob,l);drawOffHand(hproj,l,bob,dt)}
- if(wantThumb&&!dirty.size&&!lightDirty&&!MP.inflight.size&&!MP.q.length){wantThumb=false;if(world.host&&!world.server)takeThumb()}
+ if(wantThumb&&!dirty.size&&!lightDirty&&!MP.inflight.size&&!MP.q.length){wantThumb=false;const th=()=>{if(world&&world.host&&!world.server)timed('Thumb',takeThumb)};if(window.requestIdleCallback)requestIdleCallback(th,{timeout:3000});else setTimeout(th,300)} /* readback da GPU fora do frame */
  if(screen==='inv')drawInvPlayer(now,cw,ch);
  if(screen==='pause')drawPausePlayer(cw,ch);
+ PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
   frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.hit),blkAt(...hit.hit))} (${skyAt(...hit.hit)} céu, ${blkAt(...hit.hit)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
