@@ -469,14 +469,14 @@ function spreadRegion(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let hea
 function lightUpdate(){if(!LBS.length||!world.mY){computeLight();return}const regs=LBS;LBS=[];lightDirty=false;for(const B of regs)if(lightRegion(B))break}
 function lightRegion(B){
  const x0=Math.max(0,B[0]),x1=Math.min(W-1,B[1]),z0=Math.max(0,B[2]),z1=Math.min(D-1,B[3]);
- if((x1-x0+1)*(z1-z0+1)>W*D*.45){computeLight();return true}
+ if((x1-x0+1)*(z1-z0+1)>W*D*.85){computeLight();return true}
  const b=world.blocks,WD=W*D,YB=Math.max(0,B[4]||0),YT=Math.min(H,Math.max((world.mY||0)+5,(B[5]||0)+1),(B[5]===undefined?H:B[5]+1));let hm=0;
  for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){const i0=idx(x0,y,z),i1=i0+(x1-x0)+1;OLDS.set(sky.subarray(i0,i1),i0);OLDB.set(blkL.subarray(i0,i1),i0)}
  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){let open=YT>=H||sky[idx(x,YT,z)]===15;for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=inNether()?5:0;
    if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(!inNether())sky[i]=15}}}
  for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++){const e=emit(b[i]);if(e)blkL[i]=e}}
  if(!inNether())spreadRegion(sky,x0,x1,z0,z1,YT,YB);spreadRegion(blkL,x0,x1,z0,z1,YT,YB);
- const NC=W/CS;for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(OLDS[i]!==sky[i]||OLDB[i]!==blkL[i]){const ca=Math.max(0,(x-1)>>4),cb=Math.min(NC-1,(x+1)>>4),da=Math.max(0,(z-1)>>4),db=Math.min(D/CS-1,(z+1)>>4);for(let cx=ca;cx<=cb;cx++)for(let cz=da;cz<=db;cz++){dirty.add(cx+','+cz);DIRTYV++}}}}
+ if(hm>(world.mY||0))world.mY=hm;const NC=W/CS;for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(OLDS[i]!==sky[i]||OLDB[i]!==blkL[i]){const ca=Math.max(0,(x-1)>>4),cb=Math.min(NC-1,(x+1)>>4),da=Math.max(0,(z-1)>>4),db=Math.min(D/CS-1,(z+1)>>4);for(let cx=ca;cx<=cb;cx++)for(let cz=da;cz<=db;cz++){dirty.add(cx+','+cz);DIRTYV++}}}}
 const OLDS=new Uint8Array(N),OLDB=new Uint8Array(N);
 const skyRaw=(x,y,z)=>y>=H||x<0||z<0||x>=W||z>=D?15:y<0?0:sky[idx(x,y,z)], blkRaw=(x,y,z)=>inb(x,y,z)?blkL[idx(x,y,z)]:0;
 const dimCell=(x,y,z)=>{if(!inb(x,y,z))return false;const b=world.blocks[idx(x,y,z)];return lightBlock(b)&&!isOpaque(b)};
@@ -544,8 +544,29 @@ let _tm=null,_tmK='';
 function biomeAtCol(x,z){if(!world||!world.gen)return null;const k=(world.ox||0)+','+(world.oz||0)+','+world.gen.seed;if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{b=world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b}
 const TSEL=(id,face)=>{const s=TINTB[id];if(!s)return null;return face===2?(s.up??s.all):face===3?(s.down??s.all):(s.side??s.all)};
 function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#')return tintPal(hexRGB(k,[1,1,1]));const b=biomeAtCol(x,z);const c=k==='grass'?(b&&b.grassC)||DEF_GRASS:(b&&b.leavesC)||DEF_LEAVES;return tintPal(c)}
-const meshBand=()=>{const cy=Math.floor(me.pos[1]);return [Math.max(0,cy-56),Math.min(H-1,world&&world.mY?world.mY+3:H-1,cy+64)]};
-function buildChunk(cx,cz){const solid=[],water=[],fx=[],X0=cx*CS,Z0=cz*CS,[ymin,ymax]=meshBand();
+/* Faixa vertical de mesh: NÃO monta caverna profunda invisível.
+   Superfície/voo: só ~28 blocos abaixo dos pés (ravina/entrada de caverna sem buraco),
+   topo no terreno/construção. Embaixo da terra: faixa centrada no jogador (-24/+36).
+   Histerese quantizada em 8: só remonta quando o jogador sai da zona confortável da faixa. */
+const bandFor=(cy,sky,mY,nether)=>{const top=Math.min(H-1,(mY||cy)+3);let lo,hi;
+ if(nether){lo=cy-24;hi=Math.min(127,cy+32)}
+ else if(sky>=10){lo=Math.min(cy-28,top-24);hi=top}
+ else{lo=cy-24;hi=Math.min(top,cy+32)}
+ lo=Math.max(0,Math.floor(lo/8)*8);hi=Math.min(H-1,hi);
+ return [lo,hi]};
+let BAND=null,BAND_EPOCH=0;
+function meshBand(){if(!world)return [0,H-1];const cy=Math.floor(me.pos[1]);
+ const sky=inNether()?0:skyAt(Math.floor(me.pos[0]),Math.min(H-1,cy+1),Math.floor(me.pos[2]));
+ const d=bandFor(cy,sky,world.mY,inNether());
+ if(!BAND)BAND=d;
+ else if(cy<BAND[0]+14||cy>BAND[1]-14||d[0]<BAND[0]-8||d[0]>BAND[0]+24||d[1]>BAND[1]+8||d[1]<BAND[1]-24){
+  if(d[0]!==BAND[0]||d[1]!==BAND[1]){BAND=d;BAND_EPOCH++;DIRTYV++;
+   for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)}}
+ return BAND}
+function chunkBand(cx,cz){const [ymin,ymax]=meshBand(),X0=cx*CS,Z0=cz*CS,B=world.blocks;
+ for(let y=ymax;y>=ymin;y--)for(let z=Z0;z<Z0+CS;z++){let i=idx(X0,y,z);for(let x=0;x<CS;x++,i++)if(B[i])return [ymin,Math.min(ymax,y+3)]}
+ return [ymin,ymin-1]}
+function buildChunk(cx,cz){const solid=[],water=[],fx=[],X0=cx*CS,Z0=cz*CS,[ymin,ymax]=chunkBand(cx,cz);
  for(let y=ymin;y<=ymax;y++)for(let z=Z0;z<Z0+CS;z++)for(let x=X0;x<X0+CS;x++){const id=world.blocks[idx(x,y,z)];if(!id)continue;const rx=x-X0,rz=z-Z0;
   if(id===TORCH){fx.push([rx+.5,y+.68,rz+.5]);FACES.forEach((f,i)=>{if(i===3)return;const pts=f.c.map(c=>[rx+7/16+c[0]*2/16,y+c[1]*10/16,rz+7/16+c[2]*2/16]);
      quad(solid,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
@@ -580,10 +601,13 @@ function buildChunk(cx,cz){const solid=[],water=[],fx=[],X0=cx*CS,Z0=cz*CS,[ymin
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
 let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()}
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
+const workerCount=hc=>Math.max(1,Math.min(8,hc||4)); /* 8 threads só pra chunks (ou o que o aparelho tiver) */
+const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.hypot(dx,dz),sp=Math.hypot(vx,vz);
+ return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*10:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
   try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797732000';
-   const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1));
+   const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
  fail(why){if(!this.ok&&this.tried&&!this.ws.length)return;console.warn('threads de malha desligadas:',why);this.ok=false;this.ws.forEach(w=>w.terminate());this.ws=[];this.inflight.forEach((v,k)=>dirty.add(k));this.inflight.clear();this.q.length=0},
@@ -591,22 +615,26 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
   for(let id=0;id<n;id++){OPQ[id]=isOpaque(id)?1:0;LB[id]=lightBlock(id)?1:0;EM[id]=emit(id)|0;SHP[id]=isShape(id)?1:0;CTR[id]=CTRANS[id]?1:0;CALLF_[id]=CALLF[id];COPQ_[id]=COPQ[id];CR[id]=CROSS[id];WT[id]=isWater(id)?1:0;LV[id]=level(id);LI[id]=isLit(id)?1:0;LEAF[id]=CLEAVES[id]?1:0;if(isTorchW(id))TW[id]=id-TORW;
    for(let f=0;f<6;f++){let t=8;try{t=FACE_TILES(id,f)??8}catch{}FT[id*6+f]=t;const k=TINTB[id]?TSEL(id,f):null;TK[id*6+f]=!k?0:k[0]==='#'?100+tintPal(hexRGB(k,[1,1,1])):k==='grass'?1:2}}
   return {OPQ,LB,EM,SHP,CTR,CALLF:CALLF_,COPQ:COPQ_,CROSS:CR,WTR:WT,LVL:LV,LIT:LI,LEAF,TWK:TW,FT,TK,TORCH,BED:BEDROCK}},
- pack(cx,cz){const M=3,RW=CS+2*M,X0=cx*CS,Z0=cz*CS,[ymin,ymax]=meshBand(),y0=Math.max(0,ymin-3),yc=Math.min(H-1,ymax+3),sz=RW*RW*(yc-y0+1),
+ pack(cx,cz){const M=3,RW=CS+2*M,X0=cx*CS,Z0=cz*CS,[ymin,ymax]=chunkBand(cx,cz),y0=Math.max(0,ymin-3),yc=Math.min(H-1,ymax+3),sz=RW*RW*(yc-y0+1),
    blocks=new Uint16Array(sz),skyA=new Uint8Array(sz).fill(15),blkA=new Uint8Array(sz),xa=Math.max(0,X0-M),xb=Math.min(W-1,X0+CS+M-1),B=world.blocks;
   for(let y=y0;y<=yc;y++)for(let zr=0;zr<RW;zr++){const z=Z0-M+zr;const o=RW*(zr+RW*(y-y0));if(z<0||z>=D){skyA.fill(15,o,o+RW);continue}
    const i0=idx(xa,y,z),i1=idx(xb,y,z)+1,d=o+(xa-X0+M);blocks.set(B.subarray(i0,i1),d);skyA.set(sky.subarray(i0,i1),d);blkA.set(blkL.subarray(i0,i1),d)}
   let gI=null,lI=null;if(Object.keys(TINTB).length){gI=new Uint8Array(256);lI=new Uint8Array(256);for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeAtCol(X0+x,Z0+z);gI[x+16*z]=tintPal((b&&b.grassC)||DEF_GRASS);lI[x+16*z]=tintPal((b&&b.leavesC)||DEF_LEAVES)}}
-  return {t:'job',cx,cz,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:!!cfg.ao,H:yc-y0+1,gI:gI||new Uint8Array(256),lI:lI||new Uint8Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
+  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:!!cfg.ao,H:yc-y0+1,gI:gI||new Uint8Array(256),lI:lI||new Uint8Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
-  const cap=this.ws.length*2;if(this.inflight.size>=cap)return true;
-  const list=dirtySorted();
-  for(const [,k,a,b] of list){if(this.inflight.size>=cap)break;if(this.inflight.has(k)||urgent.has(k))continue;dirty.delete(k);
+  const cap=this.ws.length;if(this.inflight.size>=cap)return true;
+  const list=dirtySorted(),t0=performance.now(),maxSend=screen==='loadscr'?8:4,packBudget=screen==='loadscr'?8:2;let sent=0;
+  for(const [,k,a,b] of list){if(this.inflight.size>=cap||sent>=maxSend)break;if(sent&&performance.now()-t0>packBudget)break;
+   if(this.inflight.has(k)||urgent.has(k))continue;dirty.delete(k);sent++;
    const j=this.pack(a,b);j.id=++this.jid;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
   return true},
- msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
+ msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
+  if(m.band!==undefined&&m.band!==BAND_EPOCH){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
- apply(){const t0=performance.now(),budget=screen==='loadscr'?10:4;while(this.q.length&&performance.now()-t0<budget){const m=this.q.shift();if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
+ apply(){const t0=performance.now(),budget=screen==='loadscr'?10:3,maxUp=screen==='loadscr'?10:3;let up=0;
+  this.q.sort((a,b)=>chunkScore(a.cx,a.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2])-chunkScore(b.cx,b.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2]));
+  while(this.q.length&&up<maxUp&&performance.now()-t0<budget){const m=this.q.shift();up++;if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
    const X0=m.cx*CS,Z0=m.cz*CS;let solid=m.solid;
    if(m.shapes.length){const ex=[];for(let i=0;i<m.shapes.length;i+=4){const x=m.shapes[i],y=m.shapes[i+1],z=m.shapes[i+2];meshShape(ex,m.shapes[i+3],x,y,z,x-X0,z-Z0)}
     if(ex.length){const a=new Float32Array(solid.length+ex.length);a.set(solid);a.set(ex,solid.length);solid=a}}
@@ -618,7 +646,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
 let _lastData=null;
 function commitChunk(cx,cz,solid,water,fx){const gx=(world.ox||0)/CS+cx,gz=(world.oz||0)/CS+cz,key=gx+','+gz,old=chunks.get(key)||{};chunks.set(key,{gx,gz,fx,s:mesh(solid,old.s),w:mesh(water,old.w)})}
 const freeChunk=(c,k)=>{gl.deleteBuffer(c.s.buf);gl.deleteBuffer(c.w.buf);chunks.delete(k)};
-let _dsCache=null,_dsKey='',DIRTYV=0;function dirtySorted(){const key=DIRTYV+'|'+dirty.size+'|'+(me.pos[0]>>4)+'|'+(me.pos[2]>>4)+'|'+MEPOCH;if(_dsCache&&key===_dsKey)return _dsCache;_dsKey=key;return _dsCache=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0])}
+let _dsCache=null,_dsKey='',DIRTYV=0;function dirtySorted(){const key=DIRTYV+'|'+dirty.size+'|'+(me.pos[0]>>4)+'|'+(me.pos[2]>>4)+'|'+Math.round(me.vel[0])+'|'+Math.round(me.vel[2])+'|'+MEPOCH;if(_dsCache&&key===_dsKey)return _dsCache;_dsKey=key;return _dsCache=[...dirty].map(k=>{const [a,b]=k.split(',').map(Number);return [chunkScore(a,b,me.pos[0],me.pos[2],me.vel[0],me.vel[2]),k,a,b]}).sort((x,y)=>x[0]-y[0])}
 const markAll=()=>{for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++)dirty.add(cx+','+cz)};
 function markAround(x,z,r){DIRTYV++;for(let cx=Math.max(0,(x-r)/CS|0);cx<=Math.min(W/CS-1,(x+r)/CS|0);cx++)for(let cz=Math.max(0,(z-r)/CS|0);cz<=Math.min(D/CS-1,(z+r)/CS|0);cz++)dirty.add(cx+','+cz)}
 /* chunk editado perto do jogador: remonta na thread principal no proximo quadro,
@@ -639,7 +667,8 @@ const validId=id=>Number.isInteger(id)&&(id===AIR||VALID[id]===1||isFurn(id)||is
 /* mudança que veio da rede: pode estar fora da minha janela */
 function applyNet(gx,y,gz,id){if(![gx,y,gz].every(Number.isInteger)||y<0||y>=H||!validId(id))return;const x=gx-(world.ox||0),z=gz-(world.oz||0);
  if(inb(x,y,z)){const old=get(x,y,z);if(!world.host&&Math.hypot(x-me.pos[0],z-me.pos[2])>48){world.blocks[idx(x,y,z)]=id;if(world.inf)record(gx,y,gz,id,old);return}if(!world.host&&id===AIR&&CFALL[old])fall.push({id:old,gx:gx+.5,y,gz:gz+.5,vy:0,vis:1});if(!world.host&&CFALL[id]&&old!==id){let bi=-1,bd=1e9;for(let i=0;i<fall.length;i++){const f=fall[i];if(f.vis&&Math.floor(f.gx)===gx&&Math.floor(f.gz)===gz&&Math.abs(f.y-y)<bd){bd=Math.abs(f.y-y);bi=i}}if(bi>=0)fall.splice(bi,1)}if(old!==id&&Math.hypot(x-me.pos[0],z-me.pos[2])<40){if(id===AIR&&old!==AIR&&!isWater(old)&&!CFALL[old]){burst([x,y,z],old,7);snd(old,'break',.8)}else if(old===AIR&&id!==AIR&&!isWater(id)&&!isFlow(id)&&!CFALL[id])snd(id,'place',.8)}setBlock(x,y,z,id)}else if(world.inf){record(gx,y,gz,id,AIR);if(world.host)netBatch.push(gx,y,gz,id)}}
-function wakeWater(){for(let i=0;i<N;i++)if(isFlow(world.blocks[i]))waterQ.add(i);if(world.inf)for(const [k,id] of world.edits){if(id!==WATER)continue;const p=k.split(',');const x=p[0]-world.ox,z=p[2]-world.oz;if(inb(x,+p[1],z))wake(x,+p[1],z)}}
+function wakeWater(x0,x1,z0,z1){x0=x0===undefined?0:Math.max(0,x0);x1=x1===undefined?W-1:Math.min(W-1,x1);z0=z0===undefined?0:Math.max(0,z0);z1=z1===undefined?D-1:Math.min(D-1,z1);
+ for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(isFlow(world.blocks[i]))waterQ.add(i)}if(world.inf)for(const [k,id] of world.edits){if(id!==WATER)continue;const p=k.split(',');const x=p[0]-world.ox,z=p[2]-world.oz;if(inb(x,+p[1],z))wake(x,+p[1],z)}}
 const xyz=i=>[i%W,i/(W*D)|0,(i/W|0)%D];
 const solidCube=n=>isSolid(n)&&!isShape(n);
 function supported(id,x,y,z){
@@ -1157,15 +1186,26 @@ const flatEdits=()=>{const o=[];for(const [k,id] of world.edits){const p=k.split
 function fillWindow(){const g=world.gen,b=world.blocks,ox=world.ox,oz=world.oz;b.fill(0);if(inNether())generateNetherWindow(g,b,ox,oz);else generateWindow(g,b,ox,oz,false);applyEdits()}
 function applyEdits(){const b=world.blocks,ox=world.ox,oz=world.oz;
  for(const map of [world.edits,world.flow])for(const [k,id] of map){const p=k.split(','),x=p[0]-ox,y=+p[1],z=p[2]-oz;if(inb(x,y,z))b[idx(x,y,z)]=id}}
-function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.mY=0;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
- if(pre){world.blocks.set(pre);applyEdits()}else fillWindow();computeLight();sandQ.clear();waterQ.clear();dirtyClear();
+function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
+ if(pre){world.blocks.set(pre);applyEdits()}else fillWindow();
+ for(const Q of [sandQ,waterQ]){const old=[...Q];Q.clear();for(const i of old){const x=i%W-dx,z=((i/W|0)%D)-dz,y=i/(W*D)|0;if(x>=0&&x<W&&z>=0&&z<D)Q.add(idx(x,y,z))}}
+ dirtyClear();
  for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;if(a<0||b<0||a>=W/CS||b>=D/CS)freeChunk(c,k)}
- markAll();if(world.host)wakeWater()} // os chunks antigos continuam na tela até serem refeitos
+ /* reaproveita mesh dos chunks que continuam na janela (chave global, só translada no draw):
+    luz, água e remesh só da faixa nova + borda de 1 chunk */
+ const sx0=dx>0?W-dx-CS:0,sx1=dx<0?-dx+CS-1:W-1,sz0=dz>0?D-dz-CS:0,sz1=dz<0?-dz+CS-1:D-1;
+ if(dx)lightRegion([sx0-16,sx1+16,0,D-1,0,H-1]);
+ if(dz)lightRegion([0,W-1,sz0-16,sz1+16,0,H-1]);
+ lightDirty=false;LBS=[];
+ DIRTYV++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<D/CS;cz++){
+  const inX=dx&&(cx*CS+CS-1>=sx0&&cx*CS<=sx1),inZ=dz&&(cz*CS+CS-1>=sz0&&cz*CS<=sz1);
+  if(inX||inZ||!chunks.has((nx/CS+cx)+','+(nz/CS+cz)))dirty.add(cx+','+cz)}
+ if(world.host){if(dx)wakeWater(sx0,sx1,0,D-1);if(dz)wakeWater(0,W-1,sz0,sz1)}} // chunks antigos continuam na tela até serem refeitos
 /* troca de janela do mundo infinito: o terreno novo é gerado aos poucos (fatias de ~5 ms por quadro) e só então trocado */
 let SJ=null;
 function rebase(force){
  if(SJ&&(force||me.pos[0]<4||me.pos[0]>W-4||me.pos[2]<4||me.pos[2]>D-4))SJ=null;
- if(SJ){if(SJ.w!==world||SJ.dim!==world.dim){SJ=null;return}const t0=performance.now();let r;do{r=SJ.it.next()}while(!r.done&&performance.now()-t0<5);
+ if(SJ){if(SJ.w!==world||SJ.dim!==world.dim){SJ=null;return}const t0=performance.now();let r;do{r=SJ.it.next()}while(!r.done&&performance.now()-t0<3);
   if(r.done){const j=SJ;SJ=null;shiftWindow(j.nx,j.nz,j.b)}return}
  const lx=me.pos[0],lz=me.pos[2];if(lx>34&&lx<46&&lz>34&&lz<46)return;
  const nx=Math.floor((lx+world.ox)/16)*16-32,nz=Math.floor((lz+world.oz)/16)*16-32;if(nx===world.ox&&nz===world.oz)return;
@@ -1981,7 +2021,7 @@ function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
  if(world&&rawDt>.034&&last>0){const parts=Object.entries(PERF).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'-'+Math.round(v)+'ms '+k);LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'-'+Math.round(rawDt*1000)+'ms Render/GPU'));if(LAGLOG.length>6)LAGLOG.length=6}
  for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
- if(window.REC_SIZE){frame._lowT=0;frame._hiT=0}else if(fps<32){frame._lowT=(frame._lowT||0)+dt;frame._hiT=0;if(frame._lowT>2)frame._lowRes=true}else{frame._lowT=Math.max(0,(frame._lowT||0)-dt);if(fps>50){frame._hiT=(frame._hiT||0)+dt;if(frame._hiT>1){frame._lowRes=false;frame._hiT=0}}else frame._hiT=0}const dpr=window.REC_DPR||Math.min(devicePixelRatio||1,2)*cfg.res*(frame._lowRes?.85:1),cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+ if(window.REC_SIZE){frame._lowT=0;frame._hiT=0}else if(fps<45){frame._lowT=(frame._lowT||0)+dt;frame._hiT=0;if(frame._lowT>1.2)frame._lowRes=true}else{frame._lowT=Math.max(0,(frame._lowT||0)-dt);if(fps>55){frame._hiT=(frame._hiT||0)+dt;if(frame._hiT>2){frame._lowRes=false;frame._hiT=0}}else frame._hiT=0}const dpr=window.REC_DPR||Math.min(devicePixelRatio||1,2)*cfg.res*(frame._lowRes?.85:1),cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
   gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1998,7 +2038,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
  if(lightDirty&&now-(frame._lt||0)>60){frame._lt=now;timed('Luz',lightUpdate)}timed('Chunks',flushUrgent);
- {const band=Math.floor(me.pos[1]/16);if(frame._band!==undefined&&band!==frame._band)markAll();frame._band=band}
+ meshBand(); /* faixa vertical com histerese: remonta só quando sai da zona confortável */
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length)timed('Chunks',()=>MP.apply());loadTick();
  if(dirty.size&&!lightDirty&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:4;for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}

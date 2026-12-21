@@ -76,7 +76,15 @@ const checks=[
  ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
  ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou no Nether')&&b.includes('"id": "lava"')],
  ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-21-dimensions'")],
- ['dimensions: cache bump 1797785000',ht.includes('?v=1797785000')&&!ht.includes('1797784000')],
+ ['dimensions: cache bump 1797786000',ht.includes('?v=1797786000')&&!ht.includes('1797785000')],
+ ['perf: faixa superficie nao monta caverna profunda (cy-28)',e.includes('lo=Math.min(cy-28,top-24)')&&e.includes('lo=cy-24;hi=Math.min(top,cy+32)')&&!e.includes('cy-56')],
+ ['perf: faixa com histerese, sem markAll a cada 16y',e.includes('BAND_EPOCH++')&&e.includes('cy<BAND[0]+14')&&!e.includes('frame._band')],
+ ['perf: 8 threads de chunk (limite do aparelho)',e.includes('workerCount=hc=>Math.max(1,Math.min(8,hc||4))')&&e.includes('workerCount(navigator.hardwareConcurrency)')],
+ ['perf: fila prioriza chunk do jogador e direcao',e.includes('chunkScore=(cx,cz,px,pz,vx,vz)')&&e.includes('chunkScore(a,b,me.pos[0],me.pos[2],me.vel[0],me.vel[2])')],
+ ['perf: orcamento pack/upload por frame',e.includes('maxSend=screen')&&e.includes('packBudget=screen')&&e.includes('maxUp=screen')],
+ ['perf: job de faixa velha descartado',e.includes('m.band!==BAND_EPOCH')&&fs.readFileSync('js/mesher.js','utf8').includes('band:m.band')],
+ ['perf: shift reaproveita chunks, remesh so faixa+borda',e.includes('reaproveita mesh dos chunks')&&e.includes('lightRegion([sx0-16,sx1+16,0,D-1,0,H-1])')&&e.includes('wakeWater(sx0,sx1,0,D-1)')],
+ ['perf: topo por chunk nao infla faixa',e.includes('function chunkBand(cx,cz)')&&e.includes('[ymin,ymax]=chunkBand(cx,cz)')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
