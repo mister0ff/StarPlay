@@ -9,7 +9,7 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.style.display
 const rand6=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...crypto.getRandomValues(new Uint8Array(6))].map(b=>A[b%32]).join('')};
 
 const cleanNick=v=>String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
-const profile=Object.assign({code:rand6(),nick:'Jogador',skin:null,cape:null,capeId:null,uid:null,slim:false,friends:[]},store.get('profile',{}));profile.nick=cleanNick(profile.nick)||'Jogador';if(!profile.capeId)profile.cape=null; /* nenhuma capa fixa no jogo: só capa do Firebase (capeId) */
+const profile=Object.assign({code:rand6(),nick:'Jogador',skin:null,skinId:null,cape:null,capeId:null,uid:null,slim:false,friends:[]},store.get('profile',{}));profile.nick=cleanNick(profile.nick)||'Jogador';if(!profile.capeId)profile.cape=null; /* nenhuma capa fixa no jogo: só capa do Firebase (capeId) */
 const saveProfile=()=>{if(!store.set('profile',profile))toast('Sem espaço para salvar')};saveProfile();
 const DEF={gon:true,gsp:1,gstr:.8,bob:true,clouds:true,particles:true,aoR:1,eagle:false,full:true,chat:true,skins:true,res:1,sens:1,fov:75,dist:4,bright:0.1,vol:0.5,invert:false,autojump:true,time:'ciclo',info:true,fps:false,dev:false,assist:false,autorun:false,topsize:1,assistCfg:{aSide:'F3',aDown:'F1',bSide:'F5',bDown:'F6'},move:'joystick',scale:{},touch:'auto',tmode:'toque',bsize:1,bopac:0.8,hud:1,lefty:false,
  keys:{drop:'KeyQ',forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sneak:'ShiftLeft',sprint:'ControlLeft',inventory:'KeyE',camera:'KeyV',chat:'KeyT',fly:'KeyH',offhand:'KeyF',offuse:'KeyX',voice:'KeyG'},layout:{}};
@@ -1762,14 +1762,55 @@ $('#achbtn').onclick=()=>{achScan();renderAch();go('achievements')};
 $$('#achtabs button').forEach(b=>b.onclick=()=>{achTab=b.dataset.achtab;renderAch()});
 
 /* vestiário */
-let walking=true,preYaw=.5,preZoom=1;
-function updateWardrobe(){$('#slim').textContent='Braços: '+(profile.slim?'finos':'normais');}
+let walking=true,preYaw=.5,prePitch=0,preVel=0,preZoom=1,preDrag=false;
+/* skins predefinidas (pasta skins/): [arquivo, nome]; card = imagem plana (snapshot
+   2D) do boneco 3D vestindo a skin, gerado 1x no canvas GL principal e cacheado */
+const SKINS=[['trending-01-Dark1nfinity','Dark1nfinity'],['trending-02-skin','Trending 2'],['trending-03-skin','Trending 3'],['trending-04-XhereX','XhereX'],['trending-05-pvow','pvow'],['trending-06-Javontex','Javontex'],['trending-07-skin','Trending 7'],['trending-08-Aphelidiales','Aphelidiales'],['trending-09-crybnby','crybnby'],['trending-10-Lastress','Lastress'],['pvp-01-Straight','Straight'],['pvp-02-KinovaKNV','KinovaKNV'],['pvp-03-RiceFarmer11','RiceFarmer11'],['pvp-04-pvp','PvP 4'],['pvp-05-skracker','skracker'],['pvp-06-MewgueL','MewgueL'],['pvp-07-pvp','PvP 7'],['pvp-08-tihenzy','tihenzy'],['pvp-09-pvp','PvP 9'],['pvp-10-pvp','PvP 10'],['moe-01-Raydiance101','Raydiance101'],['moe-02-moe','Moe 2'],['moe-03-geia','geia'],['moe-04-xbb','xbb'],['moe-05-luvcie','luvcie'],['moe-06-SyncSc','SyncSc'],['moe-07-moe','Moe 7'],['moe-08-Mazielx','Mazielx'],['moe-09-nvura','nvura'],['moe-10-Lastress','Lastress Moe']];
+const skinCat=f=>f.split('-')[0];
+let skinFilter='all';
+const skinPrevCache=new Map(),skinPrevQ=[];let skinPrevTex=null;
+function queueSkinPrev(file,canvas){if(skinPrevCache.has(file)){canvas.getContext('2d').drawImage(skinPrevCache.get(file),0,0);return}
+ if(skinPrevQ.some(q=>q.file===file&&q.canvas===canvas))return;skinPrevQ.push({file,canvas})}
+/* snapshot renderiza SINCRONO no frame do vestiario (max 2/frame, sem pico e sem
+   mexer no GL no meio de outro frame); a imagem carrega antes, em paralelo */
+function pumpSkinPrev(cw,ch){let done=0;
+ for(let i=skinPrevQ.length-1;i>=0&&done<2;i--){const q=skinPrevQ[i];
+  if(skinPrevCache.has(q.file)){skinPrevQ.splice(i,1);if(q.canvas.isConnected)q.canvas.getContext('2d').drawImage(skinPrevCache.get(q.file),0,0);continue}
+  if(!q.img){if(!q.loading){q.loading=true;loadImg('skins/'+q.file+'.png').then(im=>{q.img=im}).catch(()=>{q.img=false})}continue}
+  skinPrevQ.splice(i,1);if(!q.img||!(q.img.width===64&&(q.img.height===64||q.img.height===32)))continue;
+  const src=normalizeSkin(q.img),slim=q.img.height===64&&src.getContext('2d').getImageData(54,20,1,1).data[3]===0;
+  skinPrevTex=texture(src,skinPrevTex||undefined);
+  const W=128,H=192;gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,W,H);gl.scissor(0,0,W,H);
+  gl.clearColor(.49,.70,.91,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
+  drawPlayer(chain(persp(.62,W/H,.1,50),T(0,-.92,-3.6)),{tex:skinPrevTex,cape:null,slim},[0,0,0],.55,0,0,0,1,0);
+  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);
+  const snap=document.createElement('canvas');snap.width=W;snap.height=H;
+  snap.getContext('2d').drawImage(cv,0,ch-H,W,H,0,0,W,H);skinPrevCache.set(q.file,snap);done++;
+  if(q.canvas.isConnected)q.canvas.getContext('2d').drawImage(snap,0,0)}}
+const skinPrevIO=('IntersectionObserver'in window)?new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){queueSkinPrev(en.target.dataset.skin,en.target.querySelector('canvas'));skinPrevIO.unobserve(en.target)}},{root:$('#wardrobe .wardbody'),rootMargin:'120px'}):null;
+function renderSkins(){const g=$('#skingrid');if(!g)return;g.textContent='';
+ for(const[file,name]of SKINS){if(skinFilter!=='all'&&skinCat(file)!==skinFilter)continue;
+  const b=document.createElement('button');b.className='skincard'+(profile.skinId===file?' sel':'');b.dataset.skin=file;b.title=name;
+  const c=document.createElement('canvas');c.width=128;c.height=192;const s=document.createElement('small');s.textContent=name;
+  b.append(c,s);b.onclick=()=>applyPresetSkin(file,name);g.appendChild(b);
+  if(skinPrevCache.has(file))c.getContext('2d').drawImage(skinPrevCache.get(file),0,0);
+  else if(skinPrevIO)skinPrevIO.observe(b);else queueSkinPrev(file,c)}}
+async function applyPresetSkin(file,name){try{const r=await fetch('skins/'+file+'.png');if(!r.ok)throw 0;
+  const blob=await r.blob();
+  const url=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(blob)});
+  const img=await loadImg(url);if(!(img.width===64&&(img.height===64||img.height===32)))return toast('Skin inválida');
+  const c=normalizeSkin(img);profile.slim=img.height===64&&c.getContext('2d').getImageData(54,20,1,1).data[3]===0;
+  profile.skin=url;profile.skinId=file;saveProfile();await setLook(myLook,profile.skin,profile.cape,profile.slim);
+  updateWardrobe();toast('Skin aplicada: '+name)}catch{toast('Não consegui carregar essa skin')}}
+$$('#skinfilter button').forEach(b=>b.onclick=()=>{skinFilter=b.dataset.sf;$$('#skinfilter button').forEach(x=>x.classList.toggle('sel',x===b));renderSkins()});
+function updateWardrobe(){$('#slim').textContent='Braços: '+(profile.slim?'finos':'normais');renderSkins();}
 function upload(input,kind){input.onchange=async()=>{const file=input.files[0];input.value='';if(!file)return;if(file.size>100000)return toast('Arquivo grande demais para uma skin/capa');
   const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(file)});
   let img;try{img=await loadImg(url)}catch{return toast('PNG inválido')}
   if(kind==='skin'){if(!(img.width===64&&(img.height===64||img.height===32)))return toast('A skin precisa ser 64x64 ou 64x32');const c=normalizeSkin(img);profile.slim=img.height===64&&c.getContext('2d').getImageData(54,20,1,1).data[3]===0}
   else if(!(img.width===64&&img.height===32))return toast('A capa precisa ser 64x32');
-  profile[kind]=url;saveProfile();await setLook(myLook,profile.skin,profile.cape,profile.slim);updateWardrobe();toast(kind==='skin'?'Skin aplicada':'Capa aplicada');if(kind==='cape')renderCapes()}}
+  profile[kind]=url;if(kind==='skin')profile.skinId=null;saveProfile();await setLook(myLook,profile.skin,profile.cape,profile.slim);updateWardrobe();toast(kind==='skin'?'Skin aplicada':'Capa aplicada');if(kind==='cape')renderCapes()}}
 upload($('#fskin'),'skin');/* capa: só pelo Firebase (js/online.js), sem upload e sem capa fixa */
 const relook=()=>{saveProfile();setLook(myLook,profile.skin,profile.cape,profile.slim);updateWardrobe()};
 /* nenhuma capa fixa no jogo: renderCapes real vem de js/online.js (Firebase) */
@@ -1800,8 +1841,19 @@ function renderWardEmotes(){const g=$('#wardemotegrid');if(!g)return;g.textConte
   const at=slots.indexOf(e[0]);if(at>=0){const n=document.createElement('span');n.className='slotn';n.textContent=at+1;b.appendChild(n)}
   g.appendChild(b)}
  const st=$('#emotestate');if(st)st.textContent='Toca num emote pra ver no boneco. Liberado, toca pra equipar na roda de 7 (B); toca de novo pra tirar. Bloqueado libera com código aqui embaixo.'}
+
+/* girar o boneco 360 com toque/mouse (tela inicial e vestiario): arrasto no palco,
+   inercia ao soltar e fica onde parou; grade/botoes nao giram */
+for(const sel of ['#titlestage','#wardstage']){const el=$(sel);if(!el)continue;let pid=null,lx=0,ly=0,lt=0;
+ el.addEventListener('pointerdown',e=>{pid=e.pointerId;lx=e.clientX;ly=e.clientY;lt=performance.now();preVel=0;preDrag=true;try{el.setPointerCapture(pid)}catch{}});
+ el.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const now=performance.now(),dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+  preYaw+=dx*.012;prePitch=Math.max(-.45,Math.min(.45,prePitch+dy*.005));
+  const dtm=Math.max(8,now-lt)/1000;lt=now;preVel=preVel*.6+(dx*.012/dtm)*.4});
+ const end=e=>{if(e.pointerId!==pid)return;pid=null;preDrag=false};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('wheel',e=>{if(screen==='wardrobe')preZoom=Math.max(.6,Math.min(2,preZoom-e.deltaY*.001))},{passive:true})}
 $('#wtskin').onclick=()=>wTab(0);$('#wtcape').onclick=()=>wTab(1);$('#wtemote').onclick=()=>wTab(2);$('#wardback').onclick=$('#wardx').onclick=()=>go(world?'pause':'title');
-$('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
+$('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.skinId=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
 
 /* ícones em pixel 12x12 */
 function pix(rows){let d='';rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')d+=`M${x} ${y}h1v1h-1z`}));return `<svg viewBox="0 0 12 12"><path d="${d}"/></svg>`}
@@ -2095,11 +2147,12 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(!world){ // menu e vestiário: só o boneco
   gl.colorMask(true,true,true,true);gl.clearColor(.11,.15,.2,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawBg();
   if(screen!=='title'&&screen!=='wardrobe')return;
-  const land=true;let x=0,y=0,w=1,h=1;
-  if(screen==='wardrobe'){if(land)w=.45;else{y=.5;h=.5}}else if(land){w=.5;h=.8}else{y=.34;h=.52}
+  if(!preDrag&&Math.abs(preVel)>.02){preYaw+=preVel*dt;preVel*=Math.exp(-dt*2.2)} /* inercia do giro */
+  let x=0,y=0,w=screen==='wardrobe'?.38:.52,h=1;
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
   const z=screen==='wardrobe'?preZoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
-  drawPlayer(vp,myLook,[0,0,0],preYaw,0,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});return}
+  drawPlayer(vp,myLook,[0,0,0],preYaw,prePitch,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});
+  if(screen==='wardrobe')pumpSkinPrev(cw,ch);return}
  camStep(dt);const dead=screen==='death';
  if(!screen)timed('Fisica',()=>physics(dt));else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};timed('Fisica',()=>physics(dt));Object.assign(held,keep)}
  if(myEmote&&(held.jump||Math.hypot(me.vel[0],me.vel[2])>.7||Math.hypot(joy.x,joy.y)>.35))stopEmote();me.swingT+=dt;me.swingO+=dt;me.crouch=held.sneak&&!me.fly?1:0;{const j=frame._joy||(frame._joy=$('#joy'));if(frame._snk!==!!held.sneak){frame._snk=!!held.sneak;j.classList.toggle('sneaking',frame._snk)}};bodyTurn(me,me.yaw,Math.hypot(me.vel[0],me.vel[2])>.1,dt,me.vel[0],me.vel[2]);me.cc=(me.cc||0)+(me.crouch-(me.cc||0))*(1-Math.exp(-dt*15.9));{const py=me.pos[1];if(me.sy===undefined||Math.abs(py-me.sy)>1.5)me.sy=py;else me.sy+=(py-me.sy)*(1-Math.exp(-dt*(me.ground&&!me.fly?13.4:26)))}
@@ -2118,7 +2171,15 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...col);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
  me.bobG=(me.bobG||0)+(((me.ground&&cfg.bob)?1:0)-(me.bobG||0))*(1-Math.exp(-dt*11));if(!me.cam&&me.bobG>.01){const a=me.amp*me.bobG,sn=Math.sin(me.phase)*.045*a;cam[1]+=(1-Math.cos(2*me.phase))*.03*a;cam[0]+=Math.cos(me.yaw)*sn;cam[2]-=Math.sin(me.yaw)*sn;roll+=Math.sin(me.phase)*.006*a}
- if(me.cam){if(me.cam===2){yaw+=Math.PI;pitch=-pitch}const d=dirOf(yaw,pitch);let k=0;while(k<4&&!isSolid(get(...cam.map((v,i)=>Math.floor(v-d[i]*(k+.3))))))k+=.1;cam=cam.map((v,i)=>v-d[i]*k)}
+ let camDist=4;
+ if(me.cam){if(me.cam===2){yaw+=Math.PI;pitch=-pitch}const d=dirOf(yaw,pitch);
+  /* colisao precisa (DDA voxel) da camera: encostado na parede ela cola suave,
+     sem entrar no bloco nem pular de 0.1 em 0.1; de perto o boneco some (abaixo),
+     entao nada de cara gigante comendo a tela (overdraw) derrubando o FPS */
+  const back=[-d[0],-d[1],-d[2]],hit=raycast(cam,back,4.2);
+  const want=hit?Math.max(0,Math.hypot(hit.p[0]-cam[0],hit.p[1]-cam[1],hit.p[2]-cam[2])-.25):4;
+  me.camD=me.camD===undefined?want:me.camD+(want-me.camD)*(1-Math.exp(-dt*(want<me.camD?30:8)));
+  camDist=me.camD;cam=cam.map((v,i)=>v+back[i]*camDist)}else me.camD=undefined;
  me.fk=(me.fk||0)+((held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?1:0)-(me.fk||0))*(1-Math.exp(-dt*8.6));
  const proj=persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,.05,220),rot=chain(proj,RZ(roll),RX(pitch),RY(Math.PI-yaw)),vp=chain(rot,T(-cam[0],-cam[1],-cam[2]));
  if(!under&&!inNether())drawSky(rot,t);
@@ -2148,7 +2209,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03})}}
  for(const m of mobs)drawMob(vp,m);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);
- if(me.cam)drawPlayer(vp,myLook,me.pos,me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});
+ if(me.cam&&camDist>.7)drawPlayer(vp,myLook,me.pos, /* camera colada (parede): sem boneco gigante na tela */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});
  drawParts(vp,yaw,pitch);curVP=vp;drawOutline(vp);
  if(cfg.clouds&&!under&&!inNether())drawClouds(vp);
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
@@ -2162,6 +2223,9 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(wantThumb&&!dirty.size&&!lightDirty&&!MP.inflight.size&&!MP.q.length){wantThumb=false;const th=()=>{if(world&&world.host&&!world.server)timed('Thumb',takeThumb)};if(window.requestIdleCallback)requestIdleCallback(th,{timeout:3000});else setTimeout(th,300)} /* readback da GPU fora do frame */
  if(screen==='inv')drawInvPlayer(now,cw,ch);
  if(screen==='pause')drawPausePlayer(cw,ch);
+ if(screen==='wardrobe'){const Wd=Math.round(.38*cw);gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,Wd,ch);gl.scissor(0,0,Wd,ch);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
+  drawPlayer(chain(persp(.7,Wd/ch,.1,50),T(0,-.95,-3.4/preZoom)),myLook,[0,0,0],preYaw,prePitch,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});
+  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);pumpSkinPrev(cw,ch)}
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
