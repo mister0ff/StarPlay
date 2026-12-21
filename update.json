@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "0.7",
+  "versionCode": 8,
+  "versionName": "0.8",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "76876b6d6a63fa66c61d6d7cd5a76493b0c9309de4af5c431ebfcc9d76d63065",
-  "notes": "Tela de atualização no estilo do jogo."
+  "sha256": "6d9232e8ed0aacdfe8e0547144cb2f6c948bb4485ec5fd18e2f1984896e78f25",
+  "notes": "Sombras nos cantos só perto de você, com ajuste nas configurações."
 }
