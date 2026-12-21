@@ -13,7 +13,7 @@ onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  try{const r=build(m);postMessage({t:'done',id:m.id,cx:m.cx,cz:m.cz,solid:r.solid,water:r.water,fx:r.fx,shapes:r.shapes},[r.solid.buffer,r.water.buffer])}
  catch(err){postMessage({t:'fail',id:m.id,cx:m.cx,cz:m.cz,err:String(err)})}};
 function build(job){
- const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,ymax}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED}=T;
+ const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED}=T;
  const solid=[],water=[],fx=[],shapes=[],AIR=0;
  const ix=(x,y,z)=>(x-X0+M)+RW*((z-Z0+M)+RW*y);
  const get=(x,y,z)=>y<0?BED:y>=H?0:blocks[ix(x,y,z)];
@@ -22,28 +22,28 @@ function build(job){
  const nbMax=(fn,x,y,z)=>{let m=0;for(let k=0;k<6;k++){const v=fn(x+(k===0)-(k===1),y+(k===2)-(k===3),z+(k===4)-(k===5));if(v>m)m=v}return m};
  const skyAt=(x,y,z)=>{const v=skyRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(skyRaw,x,y,z)},blkAt=(x,y,z)=>{const v=blkRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(blkRaw,x,y,z)};
  const tint=(id,f,x,z)=>{const c=TK[id*6+f];return c===0?0:c===1?gI[(x-X0)+16*(z-Z0)]:c===2?lI[(x-X0)+16*(z-Z0)]:c-100};
- for(let y=0;y<=ymax;y++)for(let z=Z0;z<Z0+CS;z++)for(let x=X0;x<X0+CS;x++){const id=blocks[ix(x,y,z)];if(!id)continue;const rx=x-X0,rz=z-Z0;
-  if(id===TORCH){fx.push(rx+.5,y+.68,rz+.5);FACES.forEach((f,i)=>{if(i===3)return;const pts=f.c.map(c=>[rx+7/16+c[0]*2/16,y+c[1]*10/16,rz+7/16+c[2]*2/16]);
+ for(let y=ymin;y<=ymax;y++)for(let z=Z0;z<Z0+CS;z++)for(let x=X0;x<X0+CS;x++){const id=blocks[ix(x,y,z)];if(!id)continue;const rx=x-X0,rz=z-Z0,Y=y+yoff;
+  if(id===TORCH){fx.push(rx+.5,Y+.68,rz+.5);FACES.forEach((f,i)=>{if(i===3)return;const pts=f.c.map(c=>[rx+7/16+c[0]*2/16,Y+c[1]*10/16,rz+7/16+c[2]*2/16]);
      quad(solid,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
-  if(TWK[id]<4){const k=TWK[id],DXk=[0,1,0,-1][k],DZk=[1,0,-1,0][k],sx=DXk,sz=DZk;fx.push(rx+.5+sx*.19,y+.88,rz+.5+sz*.19);FACES.forEach((f,i)=>{if(i===3)return;
-     const pts=f.c.map(c=>{const hh=c[1]*10/16,off=.4375-.25*(hh/(10/16));return [rx+7/16+c[0]*2/16+sx*off,y+.2+hh,rz+7/16+c[2]*2/16+sz*off]});
+  if(TWK[id]<4){const k=TWK[id],DXk=[0,1,0,-1][k],DZk=[1,0,-1,0][k],sx=DXk,sz=DZk;fx.push(rx+.5+sx*.19,Y+.88,rz+.5+sz*.19);FACES.forEach((f,i)=>{if(i===3)return;
+     const pts=f.c.map(c=>{const hh=c[1]*10/16,off=.4375-.25*(hh/(10/16));return [rx+7/16+c[0]*2/16+sx*off,Y+.2+hh,rz+7/16+c[2]*2/16+sz*off]});
      quad(solid,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
-  if(SHP[id]){shapes.push(x,y,z,id);continue}
-  if(CROSS[id]===1){const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,tn=tint(id,2,x,z);for(const q of [[[rx,y+1,rz],[rx+1,y+1,rz+1],[rx+1,y,rz+1],[rx,y,rz]],[[rx+1,y+1,rz],[rx,y+1,rz+1],[rx,y,rz+1],[rx+1,y,rz]]])quad(solid,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1+(TK[id*6+2]?2*tn:0));continue}
-  if(LIT[id]){const k=[4,0,5,1][(id-30)%4],d=FACES[k].d;fx.push(rx+.5+d[0]*.55,y+.25,rz+.5+d[2]*.55)}
+  if(SHP[id]){shapes.push(x,Y,z,id);continue}
+  if(CROSS[id]===1){const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,tn=tint(id,2,x,z);for(const q of [[[rx,Y+1,rz],[rx+1,Y+1,rz+1],[rx+1,Y,rz+1],[rx,Y,rz]],[[rx+1,Y+1,rz],[rx,Y+1,rz+1],[rx,Y,rz+1],[rx+1,Y,rz]]])quad(solid,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1+(TK[id*6+2]?2*tn:0));continue}
+  if(LIT[id]){const k=[4,0,5,1][(id-30)%4],d=FACES[k].d;fx.push(rx+.5+d[0]*.55,Y+.25,rz+.5+d[2]*.55)}
   const w=WTR[id]===1,top=w&&!(WTR[get(x,y+1,z)]===1)?Math.max(.15,LVL[id]/9):1;
   for(let i=0;i<6;i++){const f=FACES[i],nx=x+f.d[0],ny=y+f.d[1],nz=z+f.d[2],nb=get(nx,ny,nz);
    if(w){if(ny<0)continue;let yb=0;const yt=top;
     if(i===2){if(WTR[nb]===1||(OPQ[nb]===1&&top>=1))continue;yb=top}else if(i===3){if(WTR[nb]===1||OPQ[nb]===1)continue}
     else{if(OPQ[nb]===1)continue;if(WTR[nb]===1){const nH=WTR[get(nx,ny+1,nz)]===1?1:Math.max(.15,LVL[nb]/9);if(nH>=top-.001)continue;yb=nH}}
     const o2=OPQ[nb]===1,lx2=o2?x:nx,ly2=o2?y:ny,lz2=o2?z:nz,side=i<2||i>3,tu=48,tv=16,
-     pts=f.c.map(c=>[rx+c[0],y+(i===2?top:i===3?0:(c[1]?yt:yb)),rz+c[2]]),
+     pts=f.c.map(c=>[rx+c[0],Y+(i===2?top:i===3?0:(c[1]?yt:yb)),rz+c[2]]),
      va=side?(tv+.02+(1-yt)*15.96)/128:(tv+.02)/128,vb=side?(tv+.02+(1-yb)*15.96)/128:(tv+15.98)/128;
     quad(water,pts,(tu+.02)/128,va,(tu+15.98)/128,vb,skyAt(lx2,ly2,lz2)/15,Math.max(EM[id],blkAt(lx2,ly2,lz2))/15,f.s);continue}
    if(ny<0||OPQ[nb]===1)continue;if(w&&WTR[nb]===1)continue;if(CTR[id]&&nb===id&&!CALLF[id])continue;if(CALLF[id]&&CTR[id]&&CTR[nb]&&CALLF[nb]&&(nx<x||ny<y||nz<z))continue;
    const t=FT[id*6+i],u=(t%8)*16,v=(t/8|0)*16,own=OPQ[nb]===1,lx=own?x:nx,ly=own?y:ny,lz=own?z:nz;
    const u0=(u+.02)/128,v0=(v+.02)/128,u1=(u+15.98)/128,v1=(v+15.98)/128,e=EM[id];
-   const pts=f.c.map(c=>[rx+c[0],y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TK[id*6+i]&&!w?2*tint(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
+   const pts=f.c.map(c=>[rx+c[0],Y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TK[id*6+i]&&!w?2*tint(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
    if(w||!ao){quad(w?water:solid,pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s*(LEAF&&LEAF[id]?.86:1)+TI2);continue}
    const vs=[],oc=[],uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
    for(let k=0;k<4;k++){const [a,b]=CORN[i][k];let sk=sk0,bl=bl0,n=1;

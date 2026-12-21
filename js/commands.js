@@ -12,9 +12,9 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
  /* ---------- posição de quem executa ---------- */
  ctxE:null,ctxPos:null,self(){return this.ctxE||this.ents()[0]},
  execPos(){return this.ctxPos?this.ctxPos:this.blk?[this.blk[0]+.5,this.blk[1]+.5,this.blk[2]+.5]:G_(me.pos)},
- crd(t,i){const ref=this.execPos();if(t===undefined)return NaN;if(t[0]==='~'){const o=t.length>1?+t.slice(1):0;return Number.isFinite(o)?ref[i]+o:NaN}return +t},
+ crd(t,i){const ref=this.execPos();if(t===undefined)return NaN;if(t[0]==='~'){const o=t.length>1?+t.slice(1):0;return Number.isFinite(o)?ref[i]+o:NaN}const v=+t;return i===1&&Number.isFinite(v)?intY(v):v}, /* y absoluto vem em coordenada exibida (-64.. no Overworld) */
  /* ---------- seletores ---------- */
- ents(){const o=[{k:'me',name:profile.nick,type:'player',pos:me.pos}];for(const [id,p] of Net.players)o.push({k:'pl',id,name:(p.info&&p.info.name)||id,type:'player',pos:local(p.pos)});return o},
+ ents(){const o=[{k:'me',name:profile.nick,type:'player',pos:me.pos}];for(const [id,p] of Net.players)if((p.dim||'overworld')===world.dim)o.push({k:'pl',id,name:(p.info&&p.info.name)||id,type:'player',pos:local(p.pos)});return o},
  mobsL(){return mobs.filter(m=>m.hp>0).map(m=>({k:'mob',name:m.type,type:m.type,pos:m.pos,ref:m}))},
  sel(tok){const m=/^@([aerps])(?:\[(.*)\])?$/i.exec(tok||'');if(!m)return null;const k=m[1].toLowerCase(),A={};
   if(m[2])for(const part of m[2].split(',')){const i=part.indexOf('=');if(i>0)A[part.slice(0,i).trim().toLowerCase()]=part.slice(i+1).trim()}
@@ -42,7 +42,8 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   else if(d.a==='tp'&&Array.isArray(d.g)&&d.g.every(Number.isFinite))tpTo(d.g);
   else if(d.a==='give')this.giveLocal(d.id|0,d.n|0,d.slot);
   else if(d.a==='kill'){if(me.hp>0)die()}
-  else if(d.a==='clear')this.clearLocal(d.id)},
+  else if(d.a==='clear')this.clearLocal(d.id);
+  else if(d.a==='dimension'&&DIMS.includes(d.dim)){if(switchDim(d.dim))chat(d.dim==='nether'?'Você entrou no Nether':'Você voltou ao Overworld')}},
  /* ---------- títulos ---------- */
  tEl:null,tT:{},
  titleInit(){if(this.tEl)return;const d=document.createElement('div');d.id='ttl';d.innerHTML='<div class="tt"></div><div class="ts"></div><div class="ta"></div>';document.body.appendChild(d);this.tEl={t:d.querySelector('.tt'),s:d.querySelector('.ts'),a:d.querySelector('.ta')}},
@@ -130,7 +131,7 @@ Cmd.H={
  setblock(a){if(a.length<5){this.fb('Uso: /setblock x y z <bloco> [replace|keep|destroy]');return 0}const c=[1,2,3].map(i=>this.crd(a[i],i-1));if(!c.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}
   const id=this.blockId(a[4]);if(id===null){this.fb('Bloco desconhecido: '+a[4]);return 0}const l=L_(c.map(Math.floor));if(!inb(...l)){this.fb('Posição fora da região carregada');return 0}
   if((a[5]||'').toLowerCase()==='keep'&&get(...l)!==0){this.fb('Não foi possível colocar o bloco');return 0}
-  if(get(...l)===id){this.fb('Não foi possível colocar o bloco');return 0}setBlock(...l,id);try{wakeWater()}catch{}this.fb('Bloco colocado em '+c.map(Math.floor).join(' '));return 1},
+  if(get(...l)===id){this.fb('Não foi possível colocar o bloco');return 0}setBlock(...l,id);try{wakeWater()}catch{}this.fb('Bloco colocado em '+dispPos(c).map(Math.floor).join(' '));return 1},
  tp(a){if(a[1]==='spawn'&&a.length===2){tpTo(world.ws||(world.inf?spawnGlobal():findSpawn()));this.fb('Teleportado para o spawn');return 1}
   const isSel=s=>/^@[aerps]/i.test(s||'');let who,dest;
   if(a.length===2&&isSel(a[1])){who=[this.self()];const d=this.sel(a[1]);if(!d||!d.length){this.fb('Nenhum alvo encontrado');return 0}dest=G_(d[0].pos)}
@@ -141,7 +142,7 @@ Cmd.H={
   if(!who||!who.length){this.fb('Nenhum alvo encontrado');return 0}if(!dest.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}
   dest[1]=Math.max(1,Math.min(H-3,dest[1]));let n=0;const ids=[];
   for(const t of who){if(t.k==='me'){tpTo(dest);n++}else if(t.k==='pl'){ids.push(t.id);n++}else if(t.ref){const l=L_(dest);t.ref.pos=[l[0],l[1],l[2]];t.ref.vel=[0,0,0];n++}}
-  this.toRemote(ids,{a:'tp',g:dest});this.fb('Teleportado: '+n+' alvo(s) para '+dest.map(v=>+v.toFixed(1)).join(' '));return n?1:0},
+  this.toRemote(ids,{a:'tp',g:dest});this.fb('Teleportado: '+n+' alvo(s) para '+dispPos(dest).map(v=>+v.toFixed(1)).join(' '));return n?1:0},
  give(a){if(a.length<3){this.fb('Uso: /give <seletor> <item> [quantidade] [slot]');return 0}const ts=this.sel(a[1]);if(!ts){this.fb('Seletor inválido: '+a[1]);return 0}const id=this.blockId(a[2]);if(!id){this.fb('Item desconhecido: '+a[2]);return 0}
   const n=a[3]===undefined?1:parseInt(a[3],10);if(!(n>0)){this.fb('Quantidade inválida');return 0}if(a[4]!==undefined&&!this.slotRef(a[4])){this.fb('Slot inválido: '+a[4]+' (0-8 barra, 9-35 inventário, 36-39 armadura, 40 mão esquerda, armor.head|chest|legs|feet, weapon.offhand, hotbar.N, inventory.N)');return 0}
   const ids=[];let k=0,real=0;for(const t of ts){if(t.k==='me'){real+=this.giveLocal(id,n,a[4]);k++}else if(t.k==='pl'){ids.push(t.id);k++}}
@@ -191,14 +192,22 @@ Cmd.H={
     this.fb('Use: '+k+' block|entity ...');return 0}
    this.fb('Subcomando desconhecido: '+toks[i]);return 0};
   return go(0,{e:this.ctxE,pos:this.ctxPos},0)},
- help(){this.fb('Comandos: /execute /say /title /fill /setblock /tp /give /kill /summon /clear /structure /enchant /gamemode /time /weather /setworldspawn /enchant');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
+ dimension(a){const raw=(a[1]||'').toLowerCase().replace(/^minecraft:/,''),dim={nether:'nether',the_nether:'nether',overworld:'overworld'}[raw];
+  if(!dim){this.fb('Uso: /dimension <nether|overworld> [@s|@a|@p]');return 0}
+  const ts=a[2]?this.sel(a[2]):[this.self()];if(!ts||!ts.length){this.fb('Nenhum alvo encontrado');return 0}
+  let n=0;const ids=[];
+  for(const t of ts){if(t.k==='me'){if(dim===world.dim)this.fb('Você já está '+(dim==='nether'?'no Nether':'no Overworld'));else if(switchDim(dim)){this.fb(dim==='nether'?'Você entrou no Nether':'Você voltou ao Overworld');n++}}
+   else if(t.k==='pl')ids.push(t.id)}
+  this.toRemote(ids,{a:'dimension',dim});return n||ids.length?1:0},
+ help(){this.fb('Comandos: /dimension /execute /say /title /fill /setblock /tp /give /kill /summon /clear /structure /enchant /gamemode /time /weather /setworldspawn');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
 Cmd.H.teleport=Cmd.H.tp;Cmd.H.gm=Cmd.H.gamemode;Cmd.H.tellraw=Cmd.H.say;
 /* entra no lugar do runCmd do motor */
-const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const ok=world.server?isAdmin():(world.host&&cheatsOn());if(ok){Cmd.run(t,null);return}_runCmd0(t)};
+const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const c0=t.slice(1).trim().split(/\s+/)[0].toLowerCase();if(c0==='dimension'&&(world.server||cheatsOn())){Cmd.run(t,null);return}const ok=world.server?isAdmin():(world.host&&cheatsOn());if(ok){Cmd.run(t,null);return}_runCmd0(t)};
 /* itens do menu de comandos */
 const SELH='@s você · @a todos jogadores · @e todas entidades · @r aleatório · @p mais próximo';
 CMDS0.length=0;
 CMDS0.push(
+ {key:'dimension',n:'Dimensão (Nether)',syn:'/dimension <nether|overworld> [@s]',sub:[['Entrar no Nether','/dimension nether @s'],['Voltar ao Overworld','/dimension overworld @s']]},
  {key:'enchant',n:'Encantar item da mão',syn:'/enchant @s <encantamento> [nível]',sub:[['Afiação V','/enchant @s sharpness 5'],['Eficiência V','/enchant @s efficiency 5'],['Inquebrável III','/enchant @s unbreaking 3'],['Remendo','/enchant @s mending 1'],['Todos compatíveis','/enchant @s all']]},
  {key:'gamemode',n:'Modo de jogo',syn:'/gamemode <c|s>',sub:[['Criativo','/gamemode c'],['Sobrevivência','/gamemode s']]},
  {key:'setworldspawn',n:'Definir spawn do mundo',c:'/setworldspawn',syn:'/setworldspawn'},

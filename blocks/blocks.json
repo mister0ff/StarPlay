@@ -3439,5 +3439,204 @@
    "Leaves"
   ],
   "tint": "#e07b24"
+ },
+ {
+  "id": "lava",
+  "name": "Lava",
+  "durability": 0,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/lava"
+  },
+  "light": 15,
+  "transparent": true,
+  "hidden": false,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone"
+ },
+ {
+  "id": "iron_ore",
+  "name": "Minério de ferro",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 1,
+  "textures": {
+   "all": "textures/blocks/iron_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
+ },
+ {
+  "id": "gold_ore",
+  "name": "Minério de ouro",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 2,
+  "textures": {
+   "all": "textures/blocks/gold_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
+ },
+ {
+  "id": "redstone_ore",
+  "name": "Minério de redstone",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 3,
+  "light": 5,
+  "textures": {
+   "all": "textures/blocks/redstone_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
+ },
+ {
+  "id": "lapis_ore",
+  "name": "Minério de lápis-lazúli",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 3,
+  "textures": {
+   "all": "textures/blocks/lapis_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
+ },
+ {
+  "id": "diamond_ore",
+  "name": "Minério de diamante",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 7,
+  "textures": {
+   "all": "textures/blocks/diamond_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate_place.ogg",
+   "break": "sounds/blocks/deepslate_break.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/deepslate_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
+ },
+ {
+  "id": "nether_quartz_ore",
+  "name": "Minério de quartzo do Nether",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 3,
+  "textures": {
+   "all": "textures/blocks/nether_quartz_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/netherrack_place.ogg",
+   "break": "sounds/blocks/netherrack_break.ogg",
+   "step": "sounds/blocks/netherrack_step.ogg",
+   "hit": "sounds/blocks/netherrack_hit.ogg",
+   "interact": "sounds/blocks/netherrack_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
+ },
+ {
+  "id": "magma_block",
+  "name": "Bloco de magma",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "light": 6,
+  "textures": {
+   "all": "textures/blocks/magma_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone_place.ogg",
+   "break": "sounds/blocks/stone_break.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "Stone"
+  ]
  }
 ]

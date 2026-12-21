@@ -9,7 +9,7 @@ const CELL=96;
 function mkGen(seed){
  const list=BIOMES.length?BIOMES:[DEFBIOME],nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
  const tot=list.reduce((a,b)=>a+b.weight,0)||1,totR=list.reduce((a,b)=>a+b.weight*b.radius*b.radius,0)||1,maxR=Math.max(...list.map(b=>b.radius)),RG=maxR>1.4?2:1,pts=new Map(),rn=RIVERS.map((r,i)=>noise(seed^(0x7a11+i*977))),rw=RIVERS.map((r,i)=>noise(seed^(0x3b0d+i*613)));
- const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={};
+ const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={},dn=[noise3(seed^0xd330),noise3(seed^0xd340),noise3(seed^0xd350)],ln=noise(seed^0x1a7a);
  const oreNoise=id=>oreN[id]||(oreN[id]=noise(seed^(9999+id*7919)));
  const fn={},tn=noise(seed^0x7e3),hn=noise(seed^0x4ad),anyC=list.some(b=>b.hasClimate),CS=520;
  const climate=(x,z)=>{const f=v=>Math.max(0,Math.min(1,.5+(v-.5)*2.3));return [f(tn(x/CS,z/CS)),f(hn(x/CS+31.7,z/CS-17.3))]};
@@ -31,60 +31,113 @@ function mkGen(seed){
     h+=share*mask*(F.min+(F.max-F.min)*shape*shape*(3-2*shape))})}
   for(let i=0;i<RIVERS.length;i++){const R=RIVERS[i];if(R.only&&!R.only.has(nb.id))continue;if(R.exclude&&R.exclude.has(nb.id))continue;
    const v=rn[i](wx/R.scale+rw[i](wx/(R.scale*.5),wz/(R.scale*.5))*.35,wz/R.scale),d=Math.abs(v-.5);
-   if(d<R.width){let t=1-d/R.width;t=t*t*(3-2*t);const bed=SEA-R.depth;if(h>bed)h=h*(1-t)+bed*t;if(t>.35)river=true}}
-  h=Math.max(2,Math.min(H-8,Math.floor(h)));
+   if(d<R.width){let t=1-d/R.width;t=t*t*(3-2*t);const bed=17-R.depth;if(h>bed)h=h*(1-t)+bed*t;if(t>.35)river=true}}
+  h=Math.max(2,Math.min(88,Math.floor(h)));
   return {h,b:nb,river}};
- return {col,climate,hash,hash2:(x,z)=>hash2(seed^0x9e3,x,z),list,cn,oreNoise,seed}}
+ return {col,climate,hash,hash2:(x,z)=>hash2(seed^0x9e3,x,z),list,cn,oreNoise,seed,nh,dn,ln}}
 
-/* terreno + plantas + árvores dentro da janela W x D que começa em (ox,oz) */
-function generateWindow(g,b,ox,oz,flat){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0;
- const M=Math.min(10,TREE_MARGIN()),cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c};
- for(let z=0;z<D;z++)for(let x=0;x<W;x++){const wx=ox+x,wz=oz+z;
-  if(flat){const B=DEFBIOME;for(let y=0;y<=18;y++)b[idx(x,y,z)]=y===0?BEDROCK:y<15?B.stone:y<18?B.filler:B.top;continue}
-  const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=SEA+1||c.river,top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
-  for(let y=0;y<=h;y++){let id=y===0?BEDROCK:y<h-fd?B.stone:y<h?fill:top;
-   if(y>0&&y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.19)id=BEDROCK;else if(id===B.stone&&DSL&&y<9&&(y<4||g.hash(wx*5+y*3,wz*11+y*29)<(9-y)/5))id=DSL;
-   if((id===B.stone||id===DSL)&&y>0&&id!==BEDROCK)for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
-   b[idx(x,y,z)]=id}
-  for(let y=h+1;y<=SEA;y++)b[idx(x,y,z)]=WATER;
-  if(!shore&&h+1<H&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
-   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top))b[idx(x,h+1,z)]=id;break}}}
-  /* cavernas: túneis onde dois campos de ruído se cruzam */
-  for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],top2=Math.min(C.maxY,h-C.gap);
-   for(let y=Math.max(1,C.minY);y<=top2;y++){const k=idx(x,y,z),cur=b[k];if(!cur||CUNBREAK[cur])continue;
-    if(Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width)b[k]=0}}}
- if(flat)return;
- /* árvores: cada tipo diz em quais biomas nasce e com que chance */
+/* terreno + plantas + árvores dentro da janela W x D que começa em (ox,oz).
+   Coordenadas internas: y 0..159; exibido no Overworld = interno-64 (superfície antiga
+   continua nos mesmos números, subsolo novo ocupa -64..-1). */
+const YOFFW=typeof YOFF!=='undefined'?YOFF:64;
+function deepOreId(g,wx,dy,wz){const I=ID;let r=g.hash(wx*31+dy*17,wz*37-dy*13);
+ if(dy<-24&&I.diamond_ore){const p=.0012+(-dy-24)*.00004;if(r<p)return I.diamond_ore;r-=p}
+ if(dy<-32&&I.redstone_ore){if(r<.003)return I.redstone_ore;r-=.003}
+ if(dy<-16&&I.gold_ore){if(r<.002)return I.gold_ore;r-=.002}
+ if(dy>=-40&&dy<=-8&&I.lapis_ore){if(r<.0015)return I.lapis_ore;r-=.0015}
+ if(I.iron_ore){if(r<.004)return I.iron_ore;r-=.004}
+ if(I.coal_ore){if(r<.003)return I.coal_ore;r-=.003}
+ if(r<.012){const t=[I.granite,I.diorite,I.andesite,I.tuff,I.gravel][Math.floor(r*416)%5];if(t)return t}
+ return 0}
+function makeDeepGrid(g,ox,oz){if(!g.dn)return null;const [n1,n2,n3]=g.dn,GX=23,GY=18,GZ=23;
+ const A=new Float32Array(GX*GY*GZ),B=new Float32Array(GX*GY*GZ),C=new Float32Array(GX*GY*GZ);
+ for(let gy=0;gy<GY;gy++)for(let gz=0;gz<GZ;gz++)for(let gx=0;gx<GX;gx++){const wx=ox-4+gx*4,y=gy*4,wz=oz-4+gz*4,i=gx+GX*(gz+GZ*gy);
+  A[i]=n1(wx/15,y/10,wz/15);B[i]=n2(wx/15,y/10,wz/15);C[i]=n3(wx/27,y/17,wz/27)}
+ return {ox,oz,A,B,C,GX,GY,GZ}}
+function gridAt(gr,arr,wx,y,wz){const fx=Math.max(0,Math.min(gr.GX-1.001,(wx-(gr.ox-4))/4)),fy=Math.max(0,Math.min(gr.GY-1.001,y/4)),fz=Math.max(0,Math.min(gr.GZ-1.001,(wz-(gr.oz-4))/4));
+ const x0=fx|0,y0=fy|0,z0=fz|0,tx=fx-x0,ty=fy-y0,tz=fz-z0,GX=gr.GX,GZ=gr.GZ;
+ const v=(dx,dy,dz)=>arr[x0+dx+GX*(z0+dz+GZ*(y0+dy))];
+ const l=(a,b,t)=>a+(b-a)*t;
+ return l(l(l(v(0,0,0),v(1,0,0),tx),l(v(0,1,0),v(1,1,0),tx),ty),l(l(v(0,0,1),v(1,0,1),tx),l(v(0,1,1),v(1,1,1),tx),ty),tz)}
+function genDeepCol(g,b,x,z,wx,wz,flat,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,LAVAID=(typeof ID!=='undefined'&&ID.lava)||0,MAG=(typeof ID!=='undefined'&&ID.magma_block)||0;
+ const lake=!flat&&g.ln&&g.ln(wx/18+7.3,wz/18-3.1)>.74,[n1,n2,n3]=g.dn||[];
+ let cave=false,cavern=false,colA=null,colB=null,colC=null;
+ if(grid&&!flat){const fx=Math.max(0,Math.min(grid.GX-1.001,(wx-(grid.ox-4))/4)),fz=Math.max(0,Math.min(grid.GZ-1.001,(wz-(grid.oz-4))/4));
+  const x0=fx|0,z0=fz|0,tx=fx-x0,tz=fz-z0,GX=grid.GX,GZ=grid.GZ;
+  const col=arr=>{const o=new Float32Array(grid.GY);for(let gy=0;gy<grid.GY;gy++){const i=x0+GX*(z0+GZ*gy);
+   o[gy]=(arr[i]*(1-tx)+arr[i+1]*tx)*(1-tz)+(arr[i+GX]*(1-tx)+arr[i+GX+1]*tx)*tz}return o};
+  colA=col(grid.A);colB=col(grid.B);colC=col(grid.C)}
+ const colAtY=(col,y)=>{const fy=Math.max(0,Math.min(16.999,y/4)),y0=fy|0,t=fy-y0;return col[y0]*(1-t)+col[y0+1]*t};
+ for(let y=0;y<YOFFW;y++){const dy=y-YOFFW;let id=DSL;
+  if(y===0||(y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.18)){b[idx(x,y,z)]=BEDROCK;continue}
+  if(lake&&y>=5&&y<=12){id=y===7&&LAVAID?LAVAID:y<7?(MAG&&g.hash(wx*3+y,wz*5-y)<.5)?MAG:DSL:0;if(id)b[idx(x,y,z)]=id;continue}
+  if(!flat&&y>=5&&n1){const wdt=dy<-16?.075:.058;let cv=false;
+   if(colA){const fy=y/4,y0=fy|0,t=fy-y0;
+    cv=Math.abs(colA[y0]*(1-t)+colA[y0+1]*t-.5)<wdt&&Math.abs(colB[y0]*(1-t)+colB[y0+1]*t-.5)<wdt;
+    if(!cv&&dy<-20)cv=colC[y0]*(1-t)+colC[y0+1]*t>.83}
+   else if(y%2===1){cave=Math.abs(n1(wx/15,y/10,wz/15)-.5)<wdt&&Math.abs(n2(wx/15,y/10,wz/15)-.5)<wdt;
+    cavern=dy<-20&&n3(wx/27,y/17,wz/27)>.83;cv=cave||cavern}
+   else cv=cave||cavern;
+   if(cv){if(y<=7&&LAVAID)b[idx(x,y,z)]=LAVAID;continue}}
+  const o=deepOreId(g,wx,dy,wz);b[idx(x,y,z)]=o||DSL}}
+function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,wx=ox+x,wz=oz+z;
+ genDeepCol(g,b,x,z,wx,wz,flat,grid);
+ if(flat){const B=DEFBIOME;for(let y=0;y<=18;y++)b[idx(x,y+YOFFW,z)]=y<15?B.stone:y<18?B.filler:B.top;return}
+ const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=18||c.river,top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
+ for(let y=0;y<=h;y++){let id=y<h-fd?B.stone:y<h?fill:top;
+  if(id===B.stone&&DSL&&y<9&&(y<4||g.hash(wx*5+y*3,wz*11+y*29)<(9-y)/5))id=DSL;
+  if((id===B.stone||id===DSL)&&y>0)for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
+  if((id===B.stone||id===DSL)&&y>=2){const r=g.hash(wx*41+y*19,wz*43-y*23);
+   if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore}
+  b[idx(x,y+YOFFW,z)]=id}
+ for(let y=h+1;y<=17;y++)b[idx(x,y+YOFFW,z)]=WATER;
+ if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
+  for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top))b[idx(x,h+1+YOFFW,z)]=id;break}}}
+ /* cavernas antigas (y exibido 2..30) + ligação com as profundas em y 0..1 */
+ for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],top2=Math.min(C.maxY,h-C.gap);
+  for(let y=Math.max(0,C.minY-2);y<=top2;y++){const k=idx(x,y+YOFFW,z),cur=b[k];if(!cur||CUNBREAK[cur])continue;
+   if(Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width)b[k]=0}}}
+function genTrees(g,b,ox,oz,colAt){const M=Math.min(10,TREE_MARGIN());
  for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++){
   const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)continue;const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)continue;
-  const top=c.h<=SEA+1||c.river?-1:c.b.top;let acc=0;
-  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h,T);break}}}
- if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt);
-}
-function* generateWindowG(g,b,ox,oz,flat){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0;
- const M=Math.min(10,TREE_MARGIN()),cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c};
- for(let z=0;z<D;z++){if(z%3===0)yield;for(let x=0;x<W;x++){const wx=ox+x,wz=oz+z;
-  if(flat){const B=DEFBIOME;for(let y=0;y<=18;y++)b[idx(x,y,z)]=y===0?BEDROCK:y<15?B.stone:y<18?B.filler:B.top;continue}
-  const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=SEA+1||c.river,top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
-  for(let y=0;y<=h;y++){let id=y===0?BEDROCK:y<h-fd?B.stone:y<h?fill:top;
-   if(y>0&&y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.19)id=BEDROCK;else if(id===B.stone&&DSL&&y<9&&(y<4||g.hash(wx*5+y*3,wz*11+y*29)<(9-y)/5))id=DSL;
-   if((id===B.stone||id===DSL)&&y>0&&id!==BEDROCK)for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
-   b[idx(x,y,z)]=id}
-  for(let y=h+1;y<=SEA;y++)b[idx(x,y,z)]=WATER;
-  if(!shore&&h+1<H&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
-   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top))b[idx(x,h+1,z)]=id;break}}}
-  /* cavernas: túneis onde dois campos de ruído se cruzam */
-  for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],top2=Math.min(C.maxY,h-C.gap);
-   for(let y=Math.max(1,C.minY);y<=top2;y++){const k=idx(x,y,z),cur=b[k];if(!cur||CUNBREAK[cur])continue;
-    if(Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width)b[k]=0}}}}
+  const top=c.h<=18||c.river?-1:c.b.top;let acc=0;
+  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}
+ if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
+function generateWindow(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c},grid=flat?null:makeDeepGrid(g,ox,oz);
+ for(let z=0;z<D;z++)for(let x=0;x<W;x++)genCol(g,b,ox,oz,x,z,flat,colAt,grid);
+ if(!flat)genTrees(g,b,ox,oz,colAt)}
+function* generateWindowG(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c},grid=flat?null:makeDeepGrid(g,ox,oz);
+ for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genCol(g,b,ox,oz,x,z,flat,colAt,grid)}
  if(flat)return;
- /* árvores: cada tipo diz em quais biomas nasce e com que chance */
+ const M=Math.min(10,TREE_MARGIN());
  for(let wz=oz-M;wz<oz+D+M;wz++){if(wz%4===0)yield;for(let wx=ox-M;wx<ox+W+M;wx++){
   const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)continue;const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)continue;
-  const top=c.h<=SEA+1||c.river?-1:c.b.top;let acc=0;
-  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h,T);break}}}}
- if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt);
-}
+  const top=c.h<=18||c.river?-1:c.b.top;let acc=0;
+  for(const e of L){acc+=e.chance;if(r<acc){const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}}
+ if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
+/* ================= NETHER =================
+   y exibido = interno (0..127): chão/teto de bedrock, netherrack, mar de lava em y<=27,
+   glowstone pendurado, quartzo/ouro, basalto/blackstone/magma. */
+function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack||ID.stone,LAVAID=I.lava||0;
+ const ceil=116+Math.floor(g.nh(wx/38+91.7,wz/38-47.3)*10);
+ const fh=17+Math.floor(g.nh(wx/30+13.1,wz/30+71.9)*27+g.nh(wx/9-5.5,wz/9+2.2)*7);
+ const patch=g.nh(wx/22-31.4,wz/22+19.8),glow=g.nh(wx/7+31.7,wz/7+17.9)>.855;
+ for(let y=0;y<=127;y++){let id=0;
+  if(y===0||y>=ceil||(y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.18)||(y>=ceil-4&&y<ceil&&g.hash(wx*17-y*91,wz*13+y*7)<(y-(ceil-5))*.16))id=BEDROCK;
+  else if(y<=fh){id=NR;const r=g.hash(wx*29+y*11,wz*31-y*7);
+   if(I.nether_quartz_ore&&r<.006)id=I.nether_quartz_ore;
+   else if(I.gold_ore&&r<.009)id=I.gold_ore;
+   else if(patch>.78&&I.basalt)id=g.hash(wx+y,wz-y)<.3&&I.smooth_basalt?I.smooth_basalt:I.basalt;
+   else if(patch<.16&&I.blackstone)id=I.blackstone;
+   else if(y<=30&&I.magma_block&&g.hash(wx*3-y,wz*5+y)<.25)id=I.magma_block}
+  else if(y<=27&&LAVAID)id=LAVAID;
+  if(id===NR||id===I.basalt||id===I.blackstone){const [n1,n2]=g.dn;
+   if(y>30&&y<ceil-6&&Math.abs(n1(wx/16,y/11,wz/16)-.5)<.072&&Math.abs(n2(wx/16,y/11,wz/16)-.5)<.072)id=0}
+  if(!id&&glow&&I.glowstone&&y<ceil&&y>=ceil-3&&g.hash(wx*7+y*31,wz*11-y*17)<.75-(ceil-1-y)*.22)id=I.glowstone;
+  if(id)b[idx(x,y,z)]=id}}
+function generateNetherWindow(g,b,ox,oz){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}
+function* generateNetherWindowG(g,b,ox,oz){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}}
+function generateNether(seed){const b=new Uint8Array(N);generateNetherWindow(mkGen(seed^0x6e657468),b,0,0);return b}
 function growTree(g,b,ox,oz,wx,wz,h,T){
  const pick=(a,x,y)=>a[0]+Math.floor(g.hash2(wx*x+y,wz*y+x)*(a[1]-a[0]+1)),
   th=pick(T.height,3,1),tw=T.width,R=pick(T.radius,5,2),CH=pick(T.crownH,7,3),half=(tw-1)/2,lx=wx-ox,lz=wz-oz,cx=half,cz=half;
@@ -162,9 +215,9 @@ function placeStructures(g,b,ox,oz,colAt){const roots=Object.values(STRUCTS).fil
  for(const M of roots){const S=M.spacing,R=sReach(M)+8,c0=Math.floor((ox-R)/S),c1=Math.floor((ox+W+R)/S),r0=Math.floor((oz-R)/S),r1=Math.floor((oz+D+R)/S);
   for(let cz=r0;cz<=r1;cz++)for(let cx=c0;cx<=c1;cx++){for(const P of structLayout(g,M,cx,cz)){const m=P.m,d=m.data;if(P.x0+d.sx<=ox||P.x0>=ox+W||P.z0+d.sz<=oz||P.z0>=oz+D)continue;pasteStruct(g,b,ox,oz,P,colAt)}}}}
 function pasteStruct(g,b,ox,oz,P,colAt){const m=P.m,d=m.data;let y0;
- if(m.adjust){let hm=0;const pts=[[.5,.5],[0,0],[1,0],[0,1],[1,1]];for(const [fx,fz] of pts)hm=Math.max(hm,colAt(Math.floor(P.x0+fx*(d.sx-1)),Math.floor(P.z0+fz*(d.sz-1))).h);y0=hm+m.offset[1]}
- else y0=(m.y!==null?m.y:(m.underground&&m.yRange?Math.floor(m.yRange[0]+g.hash2(P.x0,P.z0)*(m.yRange[1]-m.yRange[0])):20))+m.offset[1];
- if(y0<1)y0=1;const fnd=m.foundation===false?0:(m.foundation&&ID[norm(m.foundation)])||0;
+ if(m.adjust){let hm=0;const pts=[[.5,.5],[0,0],[1,0],[0,1],[1,1]];for(const [fx,fz] of pts)hm=Math.max(hm,colAt(Math.floor(P.x0+fx*(d.sx-1)),Math.floor(P.z0+fz*(d.sz-1))).h);y0=hm+YOFFW+m.offset[1]}
+ else y0=(m.y!==null?m.y:(m.underground&&m.yRange?Math.floor(m.yRange[0]+g.hash2(P.x0,P.z0)*(m.yRange[1]-m.yRange[0])):20))+YOFFW+m.offset[1];
+ if(y0<1)y0=1;if(y0>=H-1)return;const fnd=m.foundation===false?0:(m.foundation&&ID[norm(m.foundation)])||0;
  for(let z=0;z<d.sz;z++)for(let x=0;x<d.sx;x++){const lx=P.x0+x+m.offset[0]-ox,lz=P.z0+z+m.offset[2]-oz;if(lx<0||lz<0||lx>=W||lz>=D)continue;
   if(m.adjust&&m.foundation!==false&&d.d[x+d.sx*z]){const c=colAt(lx+ox,lz+oz),fb=fnd||c.b.filler||c.b.top;for(let y=y0-1;y>=Math.max(1,y0-18);y--){const k=idx(lx,y,lz),cur=b[k];if(cur&&cur!==WATER&&!CROSS[cur])break;b[k]=fb}}
   if(m.clearVeg)for(let y=0;y<d.sy;y++){const Y=y0+y;if(Y>=H)break;const k=idx(lx,Y,lz),cur=b[k];if(cur&&(CLEAVES[cur]||CROSS[cur]||(typeof LOGBASE!=='undefined'&&LOGBASE[cur])))b[k]=0}

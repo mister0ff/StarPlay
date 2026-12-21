@@ -14,7 +14,7 @@ const checks=[
  ['tela atualizacao pendente',fs.readFileSync('minicraft.html','utf8').includes('updpend')],
  ['log de lag no F3',e.includes('LAGLOG')],
  ['save convidado por mundo (wid persistente)',e.includes('wid:world.wid')&&e.includes("const wid='w'")],
- ['luz em regioes separadas (sem caixa gigante)',e.includes('LBS.push([a,b,c,d])')],
+ ['luz em regioes separadas (sem caixa gigante)',e.includes('LBS.push([a,b,c,d,y0,y1])')],
  ['resolucao dinamica sem piscar',e.includes('frame._hiT')],
  ['offhand sem hotbar por quadro nem maos trocadas',e.includes('hbDirty=true')&&e.includes('if(hbDirty){hbDirty=false;renderHotbar()}')],
  ['icone de bloco em cache',e.includes('iconCache[id]=iconRaw(id)')],
@@ -69,6 +69,14 @@ const checks=[
  ['conquistas: kill local/remoto/loot, passivo vs hostil',e.includes('achKill(best.type)')&&e.includes('achLastHit={mid:best.mid')&&e.includes('achKill(d.type),loot(d.type')&&e.includes("K.hostile?'cacador-de-monstros':'cacador'")],
  ['conquistas: retroativo ao entrar+sobrevivente',e.includes('achEnter(w)')&&e.includes("if(w&&w.survival)achDone('sobrevivente');achScan()")],
  ['audio: master ligado na saida (nao nele mesmo)',au.includes('masterGain.connect(a.destination)')&&!au.includes('masterGain.connect(audioDest(a))')],
+ ['dimensions: H=160 YOFF=64 SEA interno 81',e.includes('const W=80,H=160,D=80,CS=16,N=W*H*D,SEA=81,YOFF=64')],
+ ['dimensions: comando /dimension nether|overworld @s',fs.readFileSync('js/commands.js','utf8').includes("dimension(a)")&&fs.readFileSync('js/commands.js','utf8').includes("'/dimension nether @s'")],
+ ['dimensions: migracao mundo antigo (v2+toast)',e.includes('migrateFiniteBlocks')&&e.includes('shiftEditsY(s.edits,YOFF)')&&e.includes('profundidade nova até y=-64')],
+ ['dimensions: nether separado salvo junto (other)',e.includes('other:world.dims[otherDim].ready?dimSave')&&e.includes('function switchDim')],
+ ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
+ ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou no Nether')&&b.includes('"id": "lava"')],
+ ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-21-dimensions'")],
+ ['dimensions: cache bump 1797785000',ht.includes('?v=1797785000')&&!ht.includes('1797784000')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);

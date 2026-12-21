@@ -114,6 +114,7 @@ async function loadData0(mods,forced){
   if(!n){const e=pv(x.o,'numeric_id','legacy_id');n=Number.isInteger(e)&&e>0&&e<256&&!taken.has(e)?(taken.add(e),e):alloc(s,BLOCK_RANGES);
    if(!n){console.warn('Limite de blocos atingido:',s);continue}}else ID_SLOT.add(n);ID[s]=x.n=n;x.o.__n=n}
  for(const o of items){const s=norm(o.id);if(ID[s])continue;const e=pv(o,'numeric_id','legacy_id');ID[s]=Number.isInteger(e)&&e>=100&&!taken.has(e)?(taken.add(e),e):alloc(s,ITEM_RANGES)}
+ LAVA=ID.lava||0;
  /* ---- geometria dos blocos (geometry/...) ---- */
  const GL=new Map();
  await Promise.all([...new Set([...info.values()].map(x=>x.gp).filter(Boolean))].map(async p=>{try{const g=parseGeo(await readJSONfile(p));if(g)GL.set(p,geoBlockFull(g));else console.warn('geometry inválida:',p)}catch(e){console.warn('geometry:',p,e)}}));
