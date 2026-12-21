@@ -15,6 +15,34 @@ const DEF={gon:true,gsp:1,gstr:.8,bob:true,clouds:true,particles:true,aoR:1,eagl
  keys:{drop:'KeyQ',forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sneak:'ShiftLeft',sprint:'ControlLeft',inventory:'KeyE',camera:'KeyV',chat:'KeyT',fly:'KeyH',offhand:'KeyF',offuse:'KeyX',voice:'KeyG'},layout:{}};
 const _cfgRaw=store.get('cfg',{});const cfg=Object.assign(structuredClone(DEF),_cfgRaw);if(_cfgRaw.aoR===undefined&&_cfgRaw.ao===false)cfg.aoR=0;if(![0,1,2,3,99].includes(cfg.aoR))cfg.aoR=1; /* sombras nos cantos: raio em chunks (0=off,1=3x3,2=5x5,3=7x7,99=tudo) */cfg.keys=Object.assign({},DEF.keys,cfg.keys);cfg.assistCfg=Object.assign({},DEF.assistCfg,cfg.assistCfg);if(cfg.keys.fly==='KeyF')cfg.keys.fly='KeyH';
 const saveCfg=()=>store.set('cfg',cfg);
+/* ---------- config externa: shaders/shadows.json + chunks/chunks.json ----------
+   Padrao embutido = comportamento da 0.12. O jogo le os JSON na abertura; erro,
+   ausencia ou campo invalido cai pro padrao sem travar. APK usa o embutido na
+   versao instalada; site usa o do repositorio. Configuracoes do jogador
+   (sombras nos cantos, distancia, resolucao) mandam por cima do JSON. */
+const SH_DEF={ao:{raioPadraoChunks:1,fadeChunks:1,niveisBloco:[1,.82,.66,.5],niveisFolha:[1,.85,.7,.55]},faces:{topo:1,ladosX:.78,ladosZ:.88,baixo:.62},luz:{curvaCeu:1.45,curvaBloco:1.3,piso:.1,raioPropagacao:16,orcamentoMsPorFrame:5,celulasPorFatia:6000},sombraRedonda:{opacidade:.3,raioMin:.15,raioMax:.8,alturaMax:6,buscaChao:8},nevoa:{alphaAguaNaNevoa:.9}};
+const CH_DEF={threads:{maximo:8,bonusDirecaoMovimento:10},upload:{bytesPorFrame:262144,chunksPorFrame:2,enviosPorFrame:4,chunksPorFrameCarregando:10,enviosPorFrameCarregando:8},faixaVertical:{abaixoDosPesSuperficie:28,abaixoSubterraneo:24,acimaSubterraneo:32,abaixoNether:24,acimaNether:32},janela:{distanciaPadraoChunks:4,margemRebase:28,anelAntigoChunks:1},streaming:{orcamentoMsPorFrame:5,orcamentoMsCarregando:14},resolucaoDinamica:{degraus:[1,.9,.8,.7,.6],frameLentoMs:19.5,segundosPraDescer:.7,frameBomMs:17.8,segundosPraSubir:8,esperaAposDescerSeg:4,esperaAposSubirSeg:5,tetoPixels:3e6}};
+const _clamp=(v,lo,hi,d)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+const _arr4=(v,d)=>Array.isArray(v)&&v.length===4?v.map((x,i)=>_clamp(x,0,1,d[i])):d.slice();
+function sanitizeShadows(j){const d=structuredClone(SH_DEF);if(!j||typeof j!=='object')return d;const a=j.ao||{},f=j.faces||{},l=j.luz||{},b=j.sombraRedonda||{},n=j.nevoa||{};
+ d.ao.raioPadraoChunks=[0,1,2,3,99].includes(+a.raioPadraoChunks)?+a.raioPadraoChunks:d.ao.raioPadraoChunks;d.ao.fadeChunks=_clamp(a.fadeChunks,.25,4,d.ao.fadeChunks);d.ao.niveisBloco=_arr4(a.niveisBloco,d.ao.niveisBloco);d.ao.niveisFolha=_arr4(a.niveisFolha,d.ao.niveisFolha);
+ for(const k of['topo','ladosX','ladosZ','baixo'])d.faces[k]=_clamp(f[k],0,1.5,d.faces[k]);
+ d.luz.curvaCeu=_clamp(l.curvaCeu,.2,4,d.luz.curvaCeu);d.luz.curvaBloco=_clamp(l.curvaBloco,.2,4,d.luz.curvaBloco);d.luz.piso=_clamp(l.piso,0,.5,d.luz.piso);d.luz.raioPropagacao=Math.round(_clamp(l.raioPropagacao,15,24,d.luz.raioPropagacao));d.luz.orcamentoMsPorFrame=_clamp(l.orcamentoMsPorFrame,1,20,d.luz.orcamentoMsPorFrame);d.luz.celulasPorFatia=Math.round(_clamp(l.celulasPorFatia,500,60000,d.luz.celulasPorFatia));
+ d.sombraRedonda.opacidade=_clamp(b.opacidade,0,1,d.sombraRedonda.opacidade);d.sombraRedonda.raioMin=_clamp(b.raioMin,.01,2,d.sombraRedonda.raioMin);d.sombraRedonda.raioMax=Math.max(d.sombraRedonda.raioMin,_clamp(b.raioMax,.05,3,d.sombraRedonda.raioMax));d.sombraRedonda.alturaMax=_clamp(b.alturaMax,.5,32,d.sombraRedonda.alturaMax);d.sombraRedonda.buscaChao=Math.round(_clamp(b.buscaChao,1,32,d.sombraRedonda.buscaChao));
+ d.nevoa.alphaAguaNaNevoa=_clamp(n.alphaAguaNaNevoa,0,1,d.nevoa.alphaAguaNaNevoa);return d}
+function sanitizeChunks(j){const d=structuredClone(CH_DEF);if(!j||typeof j!=='object')return d;const t=j.threads||{},u=j.upload||{},v=j.faixaVertical||{},w=j.janela||{},st=j.streaming||{},r=j.resolucaoDinamica||{};
+ d.threads.maximo=Math.round(_clamp(t.maximo,1,16,d.threads.maximo));d.threads.bonusDirecaoMovimento=_clamp(t.bonusDirecaoMovimento,0,64,d.threads.bonusDirecaoMovimento);
+ d.upload.bytesPorFrame=Math.round(_clamp(u.bytesPorFrame,16384,4194304,d.upload.bytesPorFrame));d.upload.chunksPorFrame=Math.round(_clamp(u.chunksPorFrame,1,10,d.upload.chunksPorFrame));d.upload.enviosPorFrame=Math.round(_clamp(u.enviosPorFrame,1,16,d.upload.enviosPorFrame));d.upload.chunksPorFrameCarregando=Math.round(_clamp(u.chunksPorFrameCarregando,1,25,d.upload.chunksPorFrameCarregando));d.upload.enviosPorFrameCarregando=Math.round(_clamp(u.enviosPorFrameCarregando,1,25,d.upload.enviosPorFrameCarregando));
+ for(const k of['abaixoDosPesSuperficie','abaixoSubterraneo','acimaSubterraneo','abaixoNether','acimaNether'])d.faixaVertical[k]=Math.round(_clamp(v[k],8,96,d.faixaVertical[k]));
+ d.janela.distanciaPadraoChunks=Math.round(_clamp(w.distanciaPadraoChunks,2,6,d.janela.distanciaPadraoChunks));d.janela.margemRebase=_clamp(w.margemRebase,16,38,d.janela.margemRebase);d.janela.anelAntigoChunks=Math.round(_clamp(w.anelAntigoChunks,0,2,d.janela.anelAntigoChunks));
+ d.streaming.orcamentoMsPorFrame=_clamp(st.orcamentoMsPorFrame,1,20,d.streaming.orcamentoMsPorFrame);d.streaming.orcamentoMsCarregando=_clamp(st.orcamentoMsCarregando,2,40,d.streaming.orcamentoMsCarregando);
+ if(Array.isArray(r.degraus)&&r.degraus.length>=1&&r.degraus.length<=8){const g=r.degraus.map(x=>_clamp(x,.3,1,NaN)).filter(Number.isFinite).sort((a,b)=>b-a);if(g.length&&g[0]===1)d.resolucaoDinamica.degraus=g}
+ d.resolucaoDinamica.frameLentoMs=_clamp(r.frameLentoMs,10,50,d.resolucaoDinamica.frameLentoMs);d.resolucaoDinamica.segundosPraDescer=_clamp(r.segundosPraDescer,.1,10,d.resolucaoDinamica.segundosPraDescer);d.resolucaoDinamica.frameBomMs=_clamp(r.frameBomMs,5,40,d.resolucaoDinamica.frameBomMs);d.resolucaoDinamica.segundosPraSubir=_clamp(r.segundosPraSubir,.5,60,d.resolucaoDinamica.segundosPraSubir);d.resolucaoDinamica.esperaAposDescerSeg=_clamp(r.esperaAposDescerSeg,0,30,d.resolucaoDinamica.esperaAposDescerSeg);d.resolucaoDinamica.esperaAposSubirSeg=_clamp(r.esperaAposSubirSeg,0,30,d.resolucaoDinamica.esperaAposSubirSeg);d.resolucaoDinamica.tetoPixels=Math.round(_clamp(r.tetoPixels,2e5,2e7,d.resolucaoDinamica.tetoPixels));return d}
+let SH=structuredClone(SH_DEF),CH=structuredClone(CH_DEF),CFG_SRC={shadows:'padrao',chunks:'padrao'};
+async function loadExtCfg(){const get=async(u)=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
+ try{SH=sanitizeShadows(await get('shaders/shadows.json'));CFG_SRC.shadows='arquivo';if(_cfgRaw.aoR===undefined&&_cfgRaw.ao!==false)cfg.aoR=SH.ao.raioPadraoChunks;if(typeof applyShadowUniforms==='function')applyShadowUniforms()}catch{}
+ try{CH=sanitizeChunks(await get('chunks/chunks.json'));CFG_SRC.chunks='arquivo';if(_cfgRaw.dist===undefined)cfg.dist=CH.janela.distanciaPadraoChunks}catch{}}
+loadExtCfg();
 
 function noise(seed){const h=(x,z)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^seed;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
  const s=t=>t*t*(3-2*t);return (x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),fx=s(x-xi),fz=s(z-zi);const a=h(xi,zi),b=h(xi+1,zi),c=h(xi,zi+1),d=h(xi+1,zi+1);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}}
@@ -106,22 +134,23 @@ function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.comp
 /* dois programas: opaco SEM discard (early-Z/HSR das GPUs tile-based funciona)
    e cutout COM discard (folhas/vidro/plantas). So o passe de chunks opacos usa o opaco. */
 function mkProg(cutout){const prog=gl.createProgram();
-gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[64];uniform vec2 aoRad,coff,camXZ;varying vec2 vt;varying vec3 col;varying float d,opq;
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[64];uniform vec2 aoRad,coff,camXZ;uniform vec4 aoBlk,aoLeaf,faceSh;uniform vec3 lightCfg;varying vec2 vt;varying vec3 col;varying float d,opq;
 void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:l.x;float b=ov.x>.5?ov.z:l.y;
-float sl=pow(s,1.45)*day;float bl=pow(b,1.3);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/256.+.001);float lz0=l.z-af*256.;float oq=floor(lz0/128.+.001);opq=oq;float lz=lz0-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?.62:fi<1.5?.78:fi<2.5?.88:1.;float ao=lf>.5?(oo<.5?1.:oo<1.5?.85:oo<2.5?.7:.55):(oo<.5?1.:oo<1.5?.82:oo<2.5?.66:.5);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+.10)*sh;if(ti>.5)col*=tp[int(ti)];}`));
-gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk;uniform vec4 gv;
-void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a*(1.-f*.9))*al);}`));
+float sl=pow(s,lightCfg.x)*day;float bl=pow(b,lightCfg.y);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/256.+.001);float lz0=l.z-af*256.;float oq=floor(lz0/128.+.001);opq=oq;float lz=lz0-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?faceSh.x:fi<1.5?faceSh.y:fi<2.5?faceSh.z:faceSh.w;float ao=lf>.5?(oo<.5?aoLeaf.x:oo<1.5?aoLeaf.y:oo<2.5?aoLeaf.z:aoLeaf.w):(oo<.5?aoBlk.x:oo<1.5?aoBlk.y:oo<2.5?aoBlk.z:aoBlk.w);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+lightCfg.z)*sh;if(ti>.5)col*=tp[int(ti)];}`));
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk,fogA;uniform vec4 gv;
+void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a*(1.-f*fogA))*al);}`));
 gl.linkProgram(prog);
 const A={p:gl.getAttribLocation(prog,'p'),t:gl.getAttribLocation(prog,'t'),l:gl.getAttribLocation(prog,'l')};
-const U={};for(const n of ['m','ov','day','br','fog','far','s','tint','vs','tp','al','gt','gv','gk','aoRad','coff','camXZ'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of ['m','ov','day','br','fog','far','s','tint','vs','tp','al','gt','gv','gk','aoRad','coff','camXZ','aoBlk','aoLeaf','faceSh','lightCfg','fogA'])U[n]=gl.getUniformLocation(prog,n);
 return {prog,A,U}}
 const PROG=mkProg(true),PROG_OPQ=mkProg(false);
 const A={...PROG.A},U={...PROG.U};
 function useOpq(on){const P=on?PROG_OPQ:PROG;gl.useProgram(P.prog);Object.assign(A,P.A);Object.assign(U,P.U);
  for(const a in A)gl.enableVertexAttribArray(A[a]);
- gl.uniform1i(U.s,0);gl.uniform1i(U.gt,1);gl.uniform4f(U.gv,0,0,0,0);gl.uniform1f(U.gk,.8);gl.uniform1f(U.al,1);gl.uniform1f(U.vs,.25);gl.uniform2f(U.aoRad,0,0);gl.uniform2f(U.coff,0,0);gl.uniform2f(U.camXZ,0,0)}
+ gl.uniform1i(U.s,0);gl.uniform1i(U.gt,1);gl.uniform4f(U.gv,0,0,0,0);gl.uniform1f(U.gk,.8);gl.uniform1f(U.al,1);gl.uniform1f(U.vs,.25);gl.uniform2f(U.aoRad,0,0);gl.uniform2f(U.coff,0,0);gl.uniform2f(U.camXZ,0,0);applyShadowUniforms()}
+function applyShadowUniforms(){gl.uniform4f(U.aoBlk,...SH.ao.niveisBloco);gl.uniform4f(U.aoLeaf,...SH.ao.niveisFolha);gl.uniform4f(U.faceSh,SH.faces.baixo,SH.faces.ladosX,SH.faces.ladosZ,SH.faces.topo);gl.uniform3f(U.lightCfg,SH.luz.curvaCeu,SH.luz.curvaBloco,SH.luz.piso);gl.uniform1f(U.fogA,SH.nevoa.alphaAguaNaNevoa)}
 useOpq(false);gl.uniform3f(U.tint,1,1,1);
-const aoRadFor=r=>r>=99?[1e4,10016]:r<=0?[0,0]:[(r+1)*16,(r+2)*16]; /* dentro: AO cheio; fade de 1 chunk; fora: sem AO (sem remesh) */
+const aoRadFor=r=>r>=99?[1e4,10016]:r<=0?[0,0]:[(r+1)*16,(r+1+SH.ao.fadeChunks)*16]; /* dentro: AO cheio; fade de 1 chunk; fora: sem AO (sem remesh) */
 function texture(img,tex){tex=tex||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return tex}
 const atlasTex=texture(atlas);
@@ -481,7 +510,7 @@ function computeLight(){LIGHT_EPOCH++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<
  if(!inNether())spread(sky,LIM);spread(blkL,LIM);lightDirty=false;LBS=[];if(world.mY!==undefined)markAll()}
 /* luz incremental: só recalcula a região afetada (±15 blocos) em vez do mundo inteiro */
 let LBS=[];
-function lightMark(x,z,y){const a=x-16,b=x+16,c=z-16,d=z+16,y0=(y===undefined?0:y-17),y1=(y===undefined?H-1:y+17);lightDirty=true;
+function lightMark(x,z,y){const R=SH.luz.raioPropagacao,a=x-R,b=x+R,c=z-R,d=z+R,y0=(y===undefined?0:y-R-1),y1=(y===undefined?H-1:y+R+1);lightDirty=true;
  for(const B of LBS){if(a<=B[1]+4&&b>=B[0]-4&&c<=B[3]+4&&d>=B[2]-4&&y0<=B[5]+4&&y1>=B[4]-4){B[0]=Math.min(B[0],a);B[1]=Math.max(B[1],b);B[2]=Math.min(B[2],c);B[3]=Math.max(B[3],d);B[4]=Math.min(B[4],y0);B[5]=Math.max(B[5],y1);return}}
  LBS.push([a,b,c,d,y0,y1])}
 let _lbT=null,_lbK=-1;function lightBlockTable(){const k=typeof ALL!=='undefined'?ALL.length:0;
@@ -498,7 +527,7 @@ function* spreadRegionG(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let h
    if(x<=x0||x>=x1||z<=z0||z>=z1||y<=YB||y>=YT-1||emit(b[i])>=v){qpush(i);continue}
    const m=v-1;if((x>0&&L[i-1]<m&&!lightBlock(b[i-1]))||(x<W-1&&L[i+1]<m&&!lightBlock(b[i+1]))||(z>0&&L[i-W]<m&&!lightBlock(b[i-W]))||(z<D-1&&L[i+W]<m&&!lightBlock(b[i+W]))||(y>0&&L[i-WD]<m&&!lightBlock(b[i-WD]))||(y<H-1&&L[i+WD]<m&&!lightBlock(b[i+WD])))qpush(i)}}}
  const LB=lightBlockTable();let pops=0;
- while(head<tail){if(++pops>=6000){pops=0;yield}
+ while(head<tail){if(++pops>=SH.luz.celulasPorFatia){pops=0;yield}
   const i=queue[head++];QSTAMP[i]=0;const v=L[i];if(v<=1)continue;const x=i%W,z=(i/W|0)%D,y=i/WD|0;
   if(x>x0){const j=i-1,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
   if(x<x1){const j=i+1,id=b[j];if(!LB[id]){const nv=v-(CLEAVES[id]||(id>=20&&id<=27)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1)qpush(j)}}}
@@ -509,7 +538,7 @@ function* spreadRegionG(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let h
 function spreadRegion(L,x0,x1,z0,z1,YT,YB){for(const _ of spreadRegionG(L,x0,x1,z0,z1,YT,YB)){}}
 let lightDoneCbs=[],LJ=null,LJ_B=null; /* LJ_B: regiao em andamento (sobrevive a troca de janela) */
 function lightUpdate(){if(!world.mY){LBS=[];LJ=null;LJ_B=null;lightDirty=false;computeLight();const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f();return}
- const dl=typeof STREAM_DL!=='undefined'&&STREAM_DL?STREAM_DL:Infinity;
+ const dl=Math.min(typeof STREAM_DL!=='undefined'&&STREAM_DL?STREAM_DL:Infinity,performance.now()+(typeof screen!=='undefined'&&screen==='loadscr'?CH.streaming.orcamentoMsCarregando:SH.luz.orcamentoMsPorFrame));
  while(LJ||LBS.length){if(!LJ){LJ_B=LBS.shift();LJ=lightRegionG(LJ_B)}
   let r;do{r=LJ.next()}while(!r.done&&performance.now()<dl); /* para no deadline, continua no proximo frame */
   if(!r.done)break;LJ=null;LJ_B=null;if(r.value){LBS=[];break}
@@ -608,9 +637,10 @@ function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#'
    topo no terreno/construção. Embaixo da terra: faixa centrada no jogador (-24/+36).
    Histerese quantizada em 8: só remonta quando o jogador sai da zona confortável da faixa. */
 const bandFor=(cy,sky,mY,nether)=>{const top=Math.min(H-1,(mY||cy)+3);let lo,hi;
- if(nether){lo=cy-24;hi=Math.min(127,cy+32)}
- else if(sky>=10){lo=Math.min(cy-28,top-24);hi=top}
- else{lo=cy-24;hi=Math.min(top,cy+32)}
+ const FV=CH.faixaVertical;
+ if(nether){lo=cy-FV.abaixoNether;hi=Math.min(127,cy+FV.acimaNether)}
+ else if(sky>=10){lo=Math.min(cy-FV.abaixoDosPesSuperficie,top-24);hi=top}
+ else{lo=cy-FV.abaixoSubterraneo;hi=Math.min(top,cy+FV.acimaSubterraneo)}
  lo=Math.max(0,Math.floor(lo/8)*8);hi=Math.min(H-1,hi);
  return [lo,hi]};
 let BAND=null,BAND_EPOCH=0;
@@ -660,12 +690,12 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
 let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];LJ=null;LJ_B=null;lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()} /* LJ=null: regiao de luz da janela velha nao continua na nova */
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
-const workerCount=hc=>Math.max(1,Math.min(8,hc||4)); /* 8 threads só pra chunks (ou o que o aparelho tiver) */
+const workerCount=hc=>Math.max(1,Math.min(CH.threads.maximo,hc||4)); /* 8 threads só pra chunks (ou o que o aparelho tiver) */
 const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.hypot(dx,dz),sp=Math.hypot(vx,vz);
- return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*10:0)}; /* perto primeiro; na direção do movimento ganha bônus */
+ return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797894000';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797897600';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -683,7 +713,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
   const cap=this.ws.length;if(this.inflight.size>=cap)return true;
-  const list=dirtySorted(),t0=performance.now(),maxSend=screen==='loadscr'?8:4,packBudget=screen==='loadscr'?8:Math.max(.5,STREAM_DL-t0);let sent=0;
+  const list=dirtySorted(),t0=performance.now(),maxSend=screen==='loadscr'?CH.upload.enviosPorFrameCarregando:CH.upload.enviosPorFrame,packBudget=screen==='loadscr'?8:Math.max(.5,STREAM_DL-t0);let sent=0;
   for(const [,k,a,b] of list){if(this.inflight.size>=cap||sent>=maxSend)break;if(sent&&performance.now()-t0>packBudget)break;
    if(this.inflight.has(k)||urgent.has(k))continue;dirty.delete(k);sent++;
    const j=this.pack(a,b);j.id=++this.jid;j.le=LIGHT_EPOCH;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
@@ -691,10 +721,10 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
  msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
   if((m.band!==undefined&&m.band!==BAND_EPOCH)||lightStaleFor(m.cx,m.cz,m.le)){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job com luz/faixa velha: descarta e reenfileira (sem chunk preto) */ /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
- apply(){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0),maxUp=screen==='loadscr'?10:2;let up=0,bytesUp=0;
+ apply(){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0),maxUp=screen==='loadscr'?CH.upload.chunksPorFrameCarregando:CH.upload.chunksPorFrame;let up=0,bytesUp=0;
   if(this.q.length>2)this.q.sort((a,b)=>chunkScore(a.cx,a.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2])-chunkScore(b.cx,b.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2]));
   while(this.q.length&&up<maxUp&&performance.now()-t0<budget){const m=this.q[0],mb=(m.opq.byteLength+m.cut.byteLength+m.dbl.byteLength+m.water.byteLength);
-   if(screen!=='loadscr'&&up&&bytesUp+mb>262144)break; /* teto de upload GPU por frame; o resto espera o proximo */
+   if(screen!=='loadscr'&&up&&bytesUp+mb>CH.upload.bytesPorFrame)break; /* teto de upload GPU por frame; o resto espera o proximo */
    this.q.shift();if(!world||m.id<this.minId||(this.invalid.get(m.cx+','+m.cz)||0)>=m.id)continue;
    if((m.band!==undefined&&m.band!==BAND_EPOCH)||lightStaleFor(m.cx,m.cz,m.le)){dirty.add(m.cx+','+m.cz);DIRTYV++;continue} /* luz mudou depois que o job chegou: nao commita mesh velho */
    up++;bytesUp+=mb;
@@ -1099,11 +1129,11 @@ function drawShadows(vp,list){
    o.push(0,0,0,.5,.5,1,0,129, Math.cos(a),0,Math.sin(a),.5,.5,1,0,129, Math.cos(b),0,Math.sin(b),.5,.5,1,0,129)}shadowMesh=mesh(o)}
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  gl.uniform3f(U.ov,1,1,0);gl.uniform3f(U.tint,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
- for(const [pos,r0] of list){const r=Math.min(.8,Math.max(.15,r0||.38));if(!pos||!pos.every(Number.isFinite))continue;
+ for(const [pos,r0] of list){const r=Math.min(SH.sombraRedonda.raioMax,Math.max(SH.sombraRedonda.raioMin,r0||.38));if(!pos||!pos.every(Number.isFinite))continue;
   const x=Math.floor(pos[0]),z=Math.floor(pos[2]);let top=null;
-  for(let y=Math.min(H-1,Math.floor(pos[1]+.01));y>=Math.max(0,Math.floor(pos[1])-8);y--){const id=get(x,y,z);if(isSolid(id)){top=y+(id===OSLAB?.5:1);break}}
-  if(top===null)continue;const h=pos[1]-top;if(h<-.2||h>6)continue;
-  const a=.3*Math.max(0,1-h/6);if(a<.02)continue;
+  for(let y=Math.min(H-1,Math.floor(pos[1]+.01));y>=Math.max(0,Math.floor(pos[1])-SH.sombraRedonda.buscaChao);y--){const id=get(x,y,z);if(isSolid(id)){top=y+(id===OSLAB?.5:1);break}}
+  if(top===null)continue;const h=pos[1]-top;if(h<-.2||h>SH.sombraRedonda.alturaMax)continue;
+  const a=SH.sombraRedonda.opacidade*Math.max(0,1-h/SH.sombraRedonda.alturaMax);if(a<.02)continue;
   gl.uniform1f(U.al,a);
   gl.uniformMatrix4fv(U.m,false,chain(vp,T(pos[0],top+.02,pos[2]),S(r*(1+h*.06))));
   draw(shadowMesh)}
@@ -1256,7 +1286,7 @@ function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)
  const pendL=LBS.map(B=>[B[0]-dx,B[1]-dx,B[2]-dz,B[3]-dz,B[4],B[5]]),pendC=lightDoneCbs;
  if(LJ_B)pendL.push([LJ_B[0]-dx,LJ_B[1]-dx,LJ_B[2]-dz,LJ_B[3]-dz,LJ_B[4],LJ_B[5]]); /* regiao em andamento nao se perde */ /* luz fatiada pendente nao se perde em troca seguida */
  dirtyClear();
- for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;if(a<-1||b<-1||a>W/CS||b>D/CS)freeChunk(c,k);else if(a<0||b<0||a>=W/CS||b>=D/CS)c.stale=true} /* anel antigo continua desenhado: sem buraco ate o mesh novo chegar */
+ for(const [k,c] of chunks){const a=c.gx-nx/CS,b=c.gz-nz/CS;const _anel=CH.janela.anelAntigoChunks;if(a<-_anel||b<-_anel||a>W/CS-1+_anel||b>D/CS-1+_anel)freeChunk(c,k);else if(a<0||b<0||a>=W/CS||b>=D/CS)c.stale=true} /* anel antigo continua desenhado: sem buraco ate o mesh novo chegar */
  /* reaproveita mesh dos chunks que continuam na janela (chave global, só translada no draw):
     luz, água e remesh só da faixa nova + borda de 1 chunk */
  if(Math.abs(dx)>=W||Math.abs(dz)>=D){computeLight();markAll();if(world.host)wakeWater();return} /* salto grande: nada reaproveitável */
@@ -1279,7 +1309,7 @@ function rebase(force){
  if(SJ&&(force||me.pos[0]<4||me.pos[0]>W-4||me.pos[2]<4||me.pos[2]>D-4))SJ=null;
  if(SJ){if(SJ.w!==world||SJ.dim!==world.dim){SJ=null;return}const t0=performance.now();let r;do{r=SJ.it.next()}while(!r.done&&performance.now()-t0<3);
   if(r.done){const j=SJ;SJ=null;shiftWindow(j.nx,j.nz,j.b)}return}
- const lx=me.pos[0],lz=me.pos[2];if(lx>28&&lx<52&&lz>28&&lz<52)return; /* prefetch com folga: faixa nova pronta antes de entrar na vista */
+ const lx=me.pos[0],lz=me.pos[2];const _mg=CH.janela.margemRebase;if(lx>_mg&&lx<W-_mg&&lz>_mg&&lz<D-_mg)return; /* prefetch com folga: faixa nova pronta antes de entrar na vista */
  const nx=Math.floor((lx+world.ox)/16)*16-32,nz=Math.floor((lz+world.oz)/16)*16-32;if(nx===world.ox&&nz===world.oz)return;
  if(force||lx<4||lx>W-4||lz<4||lz>D-4||typeof generateWindowG!=='function'){shiftWindow(nx,nz);return}
  const b=new Uint8Array(N);SJ={w:world,dim:world.dim,nx,nz,b,it:inNether()?generateNetherWindowG(world.gen,b,nx,nz):generateWindowG(world.gen,b,nx,nz,false)}}
@@ -2135,7 +2165,7 @@ function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))ret
  const w=bb[3]-bb[0]+.004,h=bb[4]-bb[1]+.004,dd=bb[5]-bb[2]+.004;
  gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.002,y+bb[1]-.002,z+bb[2]-.002),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
  gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);gl.drawArrays(gl.LINES,0,24)}
-let infoText='',stepN=0;const PERF={},LAGLOG=[];function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
+let infoText='',stepN=0;const PERF={},LAGLOG=[];let PERF_PREV={};function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
 let last=performance.now(),acc={sand:.03,water:.11,net:.017,save:0,time:1.3},fps=60,dayNow=1; /* offsets: picos nao coincidem */
@@ -2158,21 +2188,21 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   if(resid>4)parts.push('-'+Math.round(resid)+'ms GPU/vsync');
   LAGLOG.unshift('FPS '+Math.round(1/rawDt)+' ('+Math.round(rawDt*1000)+'ms) '+(parts.join(' ')||'sem CPU medida')+(frame._resized?' (resize)':''));if(LAGLOG.length>6)LAGLOG.length=6}
  frame._resized=false;
- for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
+ PERF_PREV={...PERF};for(const k in PERF)delete PERF[k];drawRain(dt);fps+=(1000/Math.max(1,now-last)-fps)*.05;last=now;
  /* resolucao dinamica em degraus pequenos com cooldown: desce rapido se o frame
     estoura (>19,5ms por 0,7s), sobe devagar segurando o vsync (<17,8ms por 8s:
     em tela 60Hz o frame minimo e 16,7ms, entao o criterio antigo de 13,5ms
     nunca subia e a imagem ficava borrada). Nunca oscila (troca de canvas = hitch).
     Slider do usuario continua sendo o teto; teto de pixels evita 6Mpx no res=2. */
- const DRS=[1,.9,.8,.7,.6];if(frame._drs===undefined){frame._drs=0;frame._ft=16;frame._cool=0;frame._lowT=0;frame._hiT=0}
+ const DRS=CH.resolucaoDinamica.degraus;if(frame._drs>=DRS.length)frame._drs=DRS.length-1;if(frame._drs===undefined){frame._drs=0;frame._ft=16;frame._cool=0;frame._lowT=0;frame._hiT=0}
  if(rawDt>0&&rawDt<.25)frame._ft+=(rawDt*1000-frame._ft)*Math.min(1,rawDt*2.5);
  if(window.REC_SIZE){frame._drs=0;frame._lowT=frame._hiT=0}
  else if(now>frame._cool){
-  if(frame._ft>19.5&&frame._drs<DRS.length-1){frame._lowT+=dt;frame._hiT=0;if(frame._lowT>.7){frame._drs++;frame._lowT=0;frame._cool=now+4000}}
-  else if(frame._ft<17.8&&frame._drs>0){frame._hiT+=dt;frame._lowT=0;if(frame._hiT>8){frame._drs--;frame._hiT=0;frame._cool=now+5000}}
+  if(frame._ft>CH.resolucaoDinamica.frameLentoMs&&frame._drs<DRS.length-1){frame._lowT+=dt;frame._hiT=0;if(frame._lowT>CH.resolucaoDinamica.segundosPraDescer){frame._drs++;frame._lowT=0;frame._cool=now+CH.resolucaoDinamica.esperaAposDescerSeg*1000}}
+  else if(frame._ft<CH.resolucaoDinamica.frameBomMs&&frame._drs>0){frame._hiT+=dt;frame._lowT=0;if(frame._hiT>CH.resolucaoDinamica.segundosPraSubir){frame._drs--;frame._hiT=0;frame._cool=now+CH.resolucaoDinamica.esperaAposSubirSeg*1000}}
   else{frame._lowT=Math.max(0,frame._lowT-dt);frame._hiT=Math.max(0,frame._hiT-dt)}}
  let dpr=window.REC_DPR||Math.min(devicePixelRatio||1,2)*cfg.res*DRS[frame._drs];
- const pxCap=3e6,px=VW()*VH()*dpr*dpr;if(!window.REC_SIZE&&px>pxCap)dpr*=Math.sqrt(pxCap/px);
+ const pxCap=CH.resolucaoDinamica.tetoPixels,px=VW()*VH()*dpr*dpr;if(!window.REC_SIZE&&px>pxCap)dpr*=Math.sqrt(pxCap/px);
  const cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;frame._resized=true}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
@@ -2190,12 +2220,12 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const alone=world.host&&!Net.conns.size;if(!(screen&&screen!=='inv'&&alone))timed('Mundo',()=>tickWorld(dt));if(world.inf)rebase();if(surv()&&!screen){survTick(dt);if(mine.off&&mine.c)withOff(()=>mineTick(dt));else mineTick(dt)}if(!screen||FW()||GW()){dropTick(dt);if(surv())orbTick(dt)}
  fxTick(dt);animWater(now);
  const step=Math.floor(me.phase/Math.PI);if(step!==stepN){stepN=step;if(me.ground&&!held.sneak&&me.amp>.3){const u=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]-.5),Math.floor(me.pos[2]));if(isSolid(u))snd(u,'step',.22)}}
- STREAM_DL=performance.now()+(screen==='loadscr'?14:5); /* trabalho adiavel total do frame: ~5ms, o resto e render/fisica */
- if(lightDirty&&performance.now()<STREAM_DL)timed('Luz',lightUpdate);const builtUrgent=timed('Chunks',flushUrgent);
+ STREAM_DL=performance.now()+(screen==='loadscr'?CH.streaming.orcamentoMsCarregando:CH.streaming.orcamentoMsPorFrame); /* trabalho adiavel total do frame: ~5ms, o resto e render/fisica */
+ if(lightDirty&&performance.now()<STREAM_DL)timed('Sombras',lightUpdate);const builtUrgent=timed('Chunks',flushUrgent);
  meshBand(); /* faixa vertical com histerese: remonta só quando sai da zona confortável */
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length&&!builtUrgent)timed('Chunks',()=>MP.apply());loadTick(); /* chunk urgente ja custou o frame: upload espera o proximo (sem pico somado) */
- if(dirty.size&&!lightDirty&&!builtUrgent&&!MP.pump()){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}}
+ if(dirty.size&&!lightDirty&&!builtUrgent&&!timed('Chunks',()=>MP.pump())){timed('Chunks',()=>{const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}})}
  const _r0=performance.now();const t=world.time/600;dayNow=inNether()?.55:Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather&&!inNether())dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=inNether()?0:Math.max(0,1-Math.abs(dayNow-.45)*3.2);
  const col=inLav?[.85,.32,.04]:inNether()?[.16,.045,.035]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05];
@@ -2220,7 +2250,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  const fwx=Math.sin(yaw),fwz=Math.cos(yaw),vis=[];
  for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2],dd=dx*dx+dz*dz;if(dd>(far+12)*(far+12)||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(!inFrustum(vp,x,z))continue;vis.push([dd,c,chain(vp,T(x,0,z)),x,z])}
- vis.sort((a,b)=>a[0]-b[0]); /* frente pra tras: early-Z descarta o que esta atras */
+ vis.sort((a,b)=>a[0]-b[0]);frame._visN=vis.length; /* frente pra tras: early-Z descarta o que esta atras */
  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  useOpq(true);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
  gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
@@ -2264,7 +2294,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${inNether()?'Nether':'Overworld'})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}`:'',`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else if(now-(frame._it2||0)>240||infoText===''){frame._it2=now;info=[[wo('coords')?`Posição: ${dispPos(global_(me.pos)).map(Math.floor).join(', ')}${inNether()?' (Nether)':''}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''] .filter(Boolean).join('\n')}else info=infoText;
  if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='minicraft.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}
