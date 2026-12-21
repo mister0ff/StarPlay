@@ -11,9 +11,9 @@ const rand6=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...crypto.ge
 const cleanNick=v=>String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
 const profile=Object.assign({code:rand6(),nick:'Jogador',skin:null,cape:null,capeId:null,uid:null,slim:false,friends:[]},store.get('profile',{}));profile.nick=cleanNick(profile.nick)||'Jogador';if(!profile.capeId)profile.cape=null; /* nenhuma capa fixa no jogo: só capa do Firebase (capeId) */
 const saveProfile=()=>{if(!store.set('profile',profile))toast('Sem espaço para salvar')};saveProfile();
-const DEF={gon:true,gsp:1,gstr:.8,bob:true,clouds:true,particles:true,ao:true,eagle:false,full:true,chat:true,skins:true,res:1,sens:1,fov:75,dist:4,bright:0.1,vol:0.5,invert:false,autojump:true,time:'ciclo',info:true,fps:false,dev:false,assist:false,autorun:false,topsize:1,assistCfg:{aSide:'F3',aDown:'F1',bSide:'F5',bDown:'F6'},move:'joystick',scale:{},touch:'auto',tmode:'toque',bsize:1,bopac:0.8,hud:1,lefty:false,
+const DEF={gon:true,gsp:1,gstr:.8,bob:true,clouds:true,particles:true,aoR:1,eagle:false,full:true,chat:true,skins:true,res:1,sens:1,fov:75,dist:4,bright:0.1,vol:0.5,invert:false,autojump:true,time:'ciclo',info:true,fps:false,dev:false,assist:false,autorun:false,topsize:1,assistCfg:{aSide:'F3',aDown:'F1',bSide:'F5',bDown:'F6'},move:'joystick',scale:{},touch:'auto',tmode:'toque',bsize:1,bopac:0.8,hud:1,lefty:false,
  keys:{drop:'KeyQ',forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sneak:'ShiftLeft',sprint:'ControlLeft',inventory:'KeyE',camera:'KeyV',chat:'KeyT',fly:'KeyH',offhand:'KeyF',offuse:'KeyX',voice:'KeyG'},layout:{}};
-const cfg=Object.assign(structuredClone(DEF),store.get('cfg',{}));cfg.keys=Object.assign({},DEF.keys,cfg.keys);cfg.assistCfg=Object.assign({},DEF.assistCfg,cfg.assistCfg);if(cfg.keys.fly==='KeyF')cfg.keys.fly='KeyH';
+const _cfgRaw=store.get('cfg',{});const cfg=Object.assign(structuredClone(DEF),_cfgRaw);if(_cfgRaw.aoR===undefined&&_cfgRaw.ao===false)cfg.aoR=0;if(![0,1,2,3,99].includes(cfg.aoR))cfg.aoR=1; /* sombras nos cantos: raio em chunks (0=off,1=3x3,2=5x5,3=7x7,99=tudo) */cfg.keys=Object.assign({},DEF.keys,cfg.keys);cfg.assistCfg=Object.assign({},DEF.assistCfg,cfg.assistCfg);if(cfg.keys.fly==='KeyF')cfg.keys.fly='KeyH';
 const saveCfg=()=>store.set('cfg',cfg);
 
 function noise(seed){const h=(x,z)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^seed;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
@@ -106,21 +106,22 @@ function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.comp
 /* dois programas: opaco SEM discard (early-Z/HSR das GPUs tile-based funciona)
    e cutout COM discard (folhas/vidro/plantas). So o passe de chunks opacos usa o opaco. */
 function mkProg(cutout){const prog=gl.createProgram();
-gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[64];varying vec2 vt;varying vec3 col;varying float d,opq;
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[64];uniform vec2 aoRad,coff,camXZ;varying vec2 vt;varying vec3 col;varying float d,opq;
 void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:l.x;float b=ov.x>.5?ov.z:l.y;
-float sl=pow(s,1.45)*day;float bl=pow(b,1.3);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float oq=floor(l.z/128.+.001);opq=oq;float lz=l.z-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;col=min(vec3(1.),c+br*(1.-c)*.6+.10)*sh;if(ti>.5)col*=tp[int(ti)];}`));
+float sl=pow(s,1.45)*day;float bl=pow(b,1.3);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/256.+.001);float lz0=l.z-af*256.;float oq=floor(lz0/128.+.001);opq=oq;float lz=lz0-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?.62:fi<1.5?.78:fi<2.5?.88:1.;float ao=lf>.5?(oo<.5?1.:oo<1.5?.85:oo<2.5?.7:.55):(oo<.5?1.:oo<1.5?.82:oo<2.5?.66:.5);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+.10)*sh;if(ti>.5)col*=tp[int(ti)];}`));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk;uniform vec4 gv;
 void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a)*al);}`));
 gl.linkProgram(prog);
 const A={p:gl.getAttribLocation(prog,'p'),t:gl.getAttribLocation(prog,'t'),l:gl.getAttribLocation(prog,'l')};
-const U={};for(const n of ['m','ov','day','br','fog','far','s','tint','vs','tp','al','gt','gv','gk'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of ['m','ov','day','br','fog','far','s','tint','vs','tp','al','gt','gv','gk','aoRad','coff','camXZ'])U[n]=gl.getUniformLocation(prog,n);
 return {prog,A,U}}
 const PROG=mkProg(true),PROG_OPQ=mkProg(false);
 const A={...PROG.A},U={...PROG.U};
 function useOpq(on){const P=on?PROG_OPQ:PROG;gl.useProgram(P.prog);Object.assign(A,P.A);Object.assign(U,P.U);
  for(const a in A)gl.enableVertexAttribArray(A[a]);
- gl.uniform1i(U.s,0);gl.uniform1i(U.gt,1);gl.uniform4f(U.gv,0,0,0,0);gl.uniform1f(U.gk,.8);gl.uniform1f(U.al,1);gl.uniform1f(U.vs,.25)}
+ gl.uniform1i(U.s,0);gl.uniform1i(U.gt,1);gl.uniform4f(U.gv,0,0,0,0);gl.uniform1f(U.gk,.8);gl.uniform1f(U.al,1);gl.uniform1f(U.vs,.25);gl.uniform2f(U.aoRad,0,0);gl.uniform2f(U.coff,0,0);gl.uniform2f(U.camXZ,0,0)}
 useOpq(false);gl.uniform3f(U.tint,1,1,1);
+const aoRadFor=r=>r>=99?[1e4,10016]:r<=0?[0,0]:[(r+1)*16,(r+2)*16]; /* dentro: AO cheio; fade de 1 chunk; fora: sem AO (sem remesh) */
 function texture(img,tex){tex=tex||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return tex}
 const atlasTex=texture(atlas);
@@ -513,7 +514,7 @@ const dimCell=(x,y,z)=>{if(!inb(x,y,z))return false;const b=world.blocks[idx(x,y
 function nbMax(fn,x,y,z){let m=0;for(let k=0;k<6;k++){const v=fn(x+(k===0)-(k===1),y+(k===2)-(k===3),z+(k===4)-(k===5));if(v>m)m=v}return m}
 const skyAt=(x,y,z)=>{const v=skyRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(skyRaw,x,y,z)}, blkAt=(x,y,z)=>{const v=blkRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(blkRaw,x,y,z)};
 const CORN=FACES.map(F=>{const ax=F.d.findIndex(v=>v),t=[0,1,2].filter(a=>a!==ax);return F.c.map(c=>{const a=[0,0,0],b=[0,0,0];a[t[0]]=c[t[0]]?1:-1;b[t[1]]=c[t[1]]?1:-1;return [a,b]})});
-const AOS=[1,.85,.72,.6],AOSL=[1,.88,.76,.64] /* AO mais fundo nas folhas */,TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];let aoBuilt=!!cfg.ao;
+const AOFI=[1,1,3,0,2,2] /* indice do sombreamento da face p/ codificar AO */,TRI=[0,3,2,0,2,1],TRIF=[1,0,3,1,3,2];
 
 const edgeBox=(e,t)=>{const dx=DX[e],dz=DZ[e];return dx>0?[1-t,0,0,1,1,1]:dx<0?[0,0,0,t,1,1]:dz>0?[0,0,1-t,1,1,1]:[0,0,0,1,1,t]};
 const isSmall=i=>i===TORCH||isTorchW(i)||isPlant(i);
@@ -619,13 +620,13 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
    const t=FACE_TILES(id,i),u=(t%8)*16,v=(t/8|0)*16,own=isOpaque(nb),lx=own?x:nx,ly=own?y:ny,lz=own?z:nz;
    const u0=(u+.02)/128,v0=(v+.02)/128,u1=(u+15.98)/128,v1=(v+15.98)/128,e=emit(id);
    const pts=f.c.map(c=>[rx+c[0],y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TINTB[id]&&!w?2*tintIdx(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
-   if(w||!cfg.ao){quad(w?water:(COPQ[id]?opq:cut),pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s+TI2);continue}
+   if(w){quad(water,pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s+TI2);continue}
    const vs=[],oc=[],uv=i===3?[[u0,v1],[u1,v1],[u1,v0],[u0,v0]]:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
    for(let k=0;k<4;k++){const [a,b]=CORN[i][k];let sk=sk0,bl=bl0,n=1;
     const ax=lx+a[0],ay=ly+a[1],az=lz+a[2],bx2=lx+b[0],by=ly+b[1],bz=lz+b[2],occ=(X,Y,Z)=>{const B=get(X,Y,Z);return isOpaque(B)||!!CLEAVES[B]},s1=occ(ax,ay,az),s2=occ(bx2,by,bz);
     const qx=ax+b[0],qy=ay+b[1],qz=az+b[2],s3=occ(qx,qy,qz);
     if(!s1){sk+=skyAt(ax,ay,az);bl+=Math.max(e,blkAt(ax,ay,az));n++}if(!s2){sk+=skyAt(bx2,by,bz);bl+=Math.max(e,blkAt(bx2,by,bz));n++}if(!s3&&!(s1&&s2)){sk+=skyAt(qx,qy,qz);bl+=Math.max(e,blkAt(qx,qy,qz));n++}
-    const o=s1&&s2?3:s1+s2+s3;oc.push(o);vs.push([sk/n/15,bl/n/15,f.s*(e?1:(CLEAVES[id]?AOSL:AOS)[o])+TI2])}
+    const o=s1&&s2?3:s1+s2+s3;oc.push(o);vs.push([sk/n/15,bl/n/15,256+TI2+(AOFI[i]*8+(CLEAVES[id]?4:0)+(e?0:o))/16]) /* AO codificado: shader aplica so perto do jogador */}
    const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],vs[k][0],vs[k][1],vs[k][2])}}}
  _lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
@@ -636,7 +637,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*10:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797876000';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797879600';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -650,7 +651,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
   for(let y=y0;y<=yc;y++)for(let zr=0;zr<RW;zr++){const z=Z0-M+zr;const o=RW*(zr+RW*(y-y0));if(z<0||z>=D){skyA.fill(15,o,o+RW);continue}
    const i0=idx(xa,y,z),i1=idx(xb,y,z)+1,d=o+(xa-X0+M);blocks.set(B.subarray(i0,i1),d);skyA.set(sky.subarray(i0,i1),d);blkA.set(blkL.subarray(i0,i1),d)}
   let gI=null,lI=null;if(Object.keys(TINTB).length){gI=new Uint8Array(256);lI=new Uint8Array(256);for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeAtCol(X0+x,Z0+z);gI[x+16*z]=tintPal((b&&b.grassC)||DEF_GRASS);lI[x+16*z]=tintPal((b&&b.leavesC)||DEF_LEAVES)}}
-  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:!!cfg.ao,H:yc-y0+1,gI:gI||new Uint8Array(256),lI:lI||new Uint8Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
+  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:true,H:yc-y0+1,gI:gI||new Uint8Array(256),lI:lI||new Uint8Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
   const cap=this.ws.length;if(this.inflight.size>=cap)return true;
@@ -1376,7 +1377,7 @@ function saveWorld(){if(!world)return;saveDirty=false;settleFall();ensureDims(wo
  if(!world.host){if(world.guestCode)store.set('guest'+world.guestCode,{pos:global_(me.pos).map(v=>+v.toFixed(2)),dim:world.dim,dimPos:world.dimPos,yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp});return}
  const otherDim=world.dim==='nether'?'overworld':'nether';
  if(!store.set('world'+world.slot,{v:2,seed:world.seed|0,dim:world.dim,dimPos:world.dimPos,other:world.dims[otherDim].ready?dimSave(world.dims[otherDim]):null,wid:world.wid,name:world.name,time:world.time,days:world.days,date:Date.now(),pos:me.pos,yaw:me.yaw,pitch:me.pitch,ws:world.ws,fly:me.fly,survival:!!world.survival,o:world.o,mods:world.mods||[],inv,arm,off,dr:serDrops(drops,world.ox||0,world.oz||0),chests:world.chests||{},furn:world.furn||{},cmd:world.cmd||{},str:world.str||{},lib:world.lib||{},hp:me.hp,food:me.food,xp:me.xp,...(world.inf?{inf:1,ox:world.ox,oz:world.oz,edits:flatMap(world.edits),flow:flatMap(world.flow)}:{blocks:pack(world.blocks)})}))toast('Não consegui salvar o mundo (sem espaço)')}
-function enterWorld(w,gpos){world=w;ensureDims(w);applyDim(w.dim);chunks.forEach(freeChunk);dirtyClear();sandQ.clear();waterQ.clear();netBatch=[];parts.length=0;aoBuilt=!!cfg.ao;
+function enterWorld(w,gpos){world=w;ensureDims(w);applyDim(w.dim);chunks.forEach(freeChunk);dirtyClear();sandQ.clear();waterQ.clear();netBatch=[];parts.length=0;
  let p=gpos;if(w.inf){const g=gpos&&gpos.every(Number.isFinite)?gpos:(w.dim==='nether'?[0.5,64,0.5]:spawnGlobal());w.ox=Math.floor(g[0]/16)*16-32;w.oz=Math.floor(g[2]/16)*16-32;w.dims[w.dim].ox=w.ox;w.dims[w.dim].oz=w.oz;w.mY=0;fillWindow();w.dims[w.dim].ready=true;p=[g[0]-w.ox,g[1],g[2]-w.oz]}
  else if(!w.dims[w.dim].ready){w.dims[w.dim].blocks=w.dim==='nether'?generateNether(w.seed|0):generate(w.seed|0,false);w.blocks=w.dims[w.dim].blocks;w.dims[w.dim].ready=true}
  w.mY=0;computeLight();markAll();if(p)placeAt(p);else me.pos=findSpawn();
@@ -1836,13 +1837,13 @@ function renderSettings(){const tabs=$('#tabs'),l=$('#setlist');tabs.textContent
  if(!CATS.some(c=>c[1].some(t=>t[1]===tab)))tab=CATS[0][1][0][1];
  for(const [cn,items] of CATS){const h=document.createElement('div');h.className='cat';h.textContent=cn;tabs.appendChild(h);for(const [lbl,t] of items){const b=document.createElement('button');b.textContent=lbl;b.className=t===tab?'sel':'';b.onclick=()=>{tab=t;rebinding=null;renderSettings();l.scrollTop=0};tabs.appendChild(b)}}
  const el=(tag,cls,text,parent=l)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;parent.appendChild(e);return e};
- const changed=()=>{saveCfg();applyCfg();if(world&&!!cfg.ao!==aoBuilt){aoBuilt=!!cfg.ao;markAll()}};
+ const changed=()=>{saveCfg();applyCfg()}; /* sombras nos cantos: so uniform do shader, sem remontar chunk */
  const range=(label,k,min,max,step)=>{const c=el('div','card'),s=el('div','sl','',c),n=el('span','',label,s),v=el('span','','',s),i=el('input','','',c);i.type='range';i.min=min;i.max=max;i.step=step;i.value=cfg[k];const up=()=>{v.textContent=cfg[k];fill(i)};up();i.oninput=()=>{cfg[k]=+i.value;up();changed()}};
  const toggle=(label,k)=>{const c=el('div','card opt');el('div','',label,c);const b=el('button','sw','',c);b.setAttribute('aria-label',label);const up=()=>b.classList.toggle('on',!!cfg[k]);up();b.onclick=()=>{cfg[k]=!cfg[k];up();changed()}};
  const pick=(label,k,opts)=>{const c=el('div','card');el('div','',label,c);const g=el('div','seg','',c);for(const [v,t] of opts){const b=el('button',cfg[k]===v?'sel':'',t,g);b.onclick=()=>{cfg[k]=v;[...g.children].forEach(x=>x.classList.toggle('sel',x===b));changed()}}};
  if(tab==='Mundo'){renderWset(l);return}
  if(tab==='Multi'){if(world.host&&!world.server){const c=el('div','card opt');el('div','','Mundo aberto para amigos',c);const b=el('button','sw','',c);b.classList.toggle('on',!!world.open);b.onclick=()=>{world.open=!world.open;if(!world.open)Net.leave();saveWorld();b.classList.toggle('on',!!world.open)}}{const c=el('div','card opt');el('div','','Voice Chat (microfone)',c);const b=el('button','sw','',c);b.classList.toggle('on',Voice.on);b.onclick=async()=>{b.disabled=true;if(Voice.on)Voice.stop();else await Voice.start();b.disabled=false;b.classList.toggle('on',Voice.on)};const vb=el('button','','Abrir Voice Chat');vb.onclick=()=>go('voice')}const f=el('button','','Amigos / convidar');f.onclick=()=>go('friends');return}
- if(tab==='Vídeo'){range('Campo de visão','fov',55,100,1);range('Distância (chunks)','dist',2,6,1);range('Brilho','bright',0,1,.1);toggle('Mostrar FPS','fps');toggle('Menu Dev (F3)','dev');toggle('Iluminação suave (AO)','ao');toggle('EagleGL (otimizador)','eagle');toggle('Tela cheia automática','full');{const vb=el('button','','Painel Viewmodel (temporário)');vb.onclick=()=>{go(null);VMPanel.open()}}toggle('Nuvens','clouds');toggle('Partículas','particles');toggle('Glint (brilho encantado)','gon');range('Velocidade do Glint','gsp',0,3,.1);range('Força do Glint','gstr',0,1,.05);toggle('Balanço da câmera','bob');range('Resolução (menor = mais FPS)','res',.5,2,.1);toggle('Skins dos outros no servidor','skins');range('Tamanho da barra de itens','hud',.7,1.4,.1);range('Volume','vol',0,1,.1)}
+ if(tab==='Vídeo'){range('Campo de visão','fov',55,100,1);range('Distância (chunks)','dist',2,6,1);range('Brilho','bright',0,1,.1);toggle('Mostrar FPS','fps');toggle('Menu Dev (F3)','dev');pick('Sombras nos cantos (perto de você)','aoR',[[0,'Desligado'],[1,'3×3'],[2,'5×5'],[3,'7×7'],[99,'Tudo']]);toggle('EagleGL (otimizador)','eagle');toggle('Tela cheia automática','full');{const vb=el('button','','Painel Viewmodel (temporário)');vb.onclick=()=>{go(null);VMPanel.open()}}toggle('Nuvens','clouds');toggle('Partículas','particles');toggle('Glint (brilho encantado)','gon');range('Velocidade do Glint','gsp',0,3,.1);range('Força do Glint','gstr',0,1,.05);toggle('Balanço da câmera','bob');range('Resolução (menor = mais FPS)','res',.5,2,.1);toggle('Skins dos outros no servidor','skins');range('Tamanho da barra de itens','hud',.7,1.4,.1);range('Volume','vol',0,1,.1)}
  if(tab==='Controles'){range('Sensibilidade','sens',.2,3,.1);toggle('Inverter olhar','invert');toggle('Pulo automático','autojump')}
  if(tab==='Mobile'){pick('Botões na tela','touch',[['auto','Auto'],['sim','Sim'],['nao','Não']]);const cc=el('button','',`Escolher controle: ${cfg.move==='setas'?'Setas':'Joystick'} + ${cfg.tmode==='mira'?'Mira':'Toque'}`);cc.onclick=()=>{controlsBack='settings';go('controls')};toggle('Canhoto','lefty');range('Opacidade dos botões','bopac',.2,1,.1);range('Tamanho dos botões do top','topsize',.7,1.4,.05);toggle('Botões Assistentes','assist');toggle('Correr Automático','autorun');{const ab=el('button','','Configurar Botões Assistentes (F1 a F7)');ab.onclick=()=>go('assistcfg')}
   const e=el('button','green','Ajustar posição e tamanho dos botões');e.disabled=!world;e.onclick=startEdit;if(!world){e.className='';e.style.opacity=.5;el('small','','Entre num mundo para ajustar os botões.')}}
@@ -2123,16 +2124,16 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(!under&&!inNether())drawSky(rot,t);
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  const fwx=Math.sin(yaw),fwz=Math.cos(yaw),vis=[];
- for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2],dd=dx*dx+dz*dz;if(dd>(far+12)*(far+12)||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(!inFrustum(vp,x,z))continue;vis.push([dd,c,chain(vp,T(x,0,z))])}
+ for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2],dd=dx*dx+dz*dz;if(dd>(far+12)*(far+12)||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(!inFrustum(vp,x,z))continue;vis.push([dd,c,chain(vp,T(x,0,z)),x,z])}
  vis.sort((a,b)=>a[0]-b[0]); /* frente pra tras: early-Z descarta o que esta atras */
  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  useOpq(true);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
  gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
- for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.o)}
+ gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.o)}
  useOpq(false);gl.disable(gl.CULL_FACE); /* cutout dupla-face: folha/vidro fechados de qualquer angulo (face interna so existe num sentido) */
  gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
  gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
- for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.c)}
+ gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.c)}
  for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.x)}
  {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim)continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
   for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const at=local(m.pos),K=MOBS[m.type];if(K&&Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)sh.push([at,Math.min(.7,Math.max(.3,mw(K)*.55))])}}
