@@ -457,7 +457,7 @@ const idx=(x,y,z)=>x+W*(z+D*y), inb=(x,y,z)=>x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D;
 let world=null,saveDirty=true; // {slot,name,blocks,time,host}
 const get=(x,y,z)=>y<0?BEDROCK:inb(x,y,z)?world.blocks[idx(x,y,z)]:AIR;
 const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),chunks=new Map(),dirty=new Set(),urgent=new Set();
-let lightDirty=false,lightTime=0;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
+let lightDirty=false,lightTime=0,LIGHT_EPOCH=0;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
 function findSpawn(){const yTop=inNether()?112:H-3;for(let r=0;r<40;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){const x=40+dx,z=40+dz;if(!inb(x,0,z))continue;
   for(let y=yTop;y>0;y--){const id=get(x,y,z);if(id===AIR)continue;if(isPlant(id))continue;if(isSolid(id)&&!CNOSPAWN[id]&&!isWater(id)&&!isLava(get(x,y+1,z)))return [x+.5,y+1.01,z+.5];break}}return [40.5,yTop,40.5]}
 function spawnNear(p){for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,-2]])for(const dy of [0,1,2,-1]){const q=[p[0]+a,Math.floor(p[1])+dy+.01,p[2]+b];if(!collides(q)&&isSolid(get(Math.floor(q[0]),Math.floor(q[1])-1,Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2]))))return q}return findSpawn()}
@@ -467,7 +467,7 @@ function spread(L,LIM){let head=0,tail=0;const b=world.blocks,WD=W*D;LIM=LIM||N;
  while(head<tail){const i=queue[head++],v=L[i],x=i%W,z=(i/W|0)%D,y=i/WD|0;
   const nb=[x>0?i-1:-1,x<W-1?i+1:-1,z>0?i-W:-1,z<D-1?i+W:-1,y>0?i-WD:-1,y<H-1?i+WD:-1];
   for(const j of nb){if(j<0)continue;const id=b[j];if(lightBlock(id))continue;const nv=v-(CLEAVES[id]||isWater(id)?2:1);if(nv>L[j]){L[j]=nv;if(nv>1&&tail<queue.length)queue[tail++]=j}}}}
-function computeLight(){sky.fill(inNether()?5:0);blkL.fill(0);const b=world.blocks,WD=W*D;let hm=0;const ys=world.mY?Math.min(H-1,world.mY+3):H-1;if(ys<H-1&&!inNether())sky.fill(15,(ys+1)*WD);
+function computeLight(){LIGHT_EPOCH++;sky.fill(inNether()?5:0);blkL.fill(0);const b=world.blocks,WD=W*D;let hm=0;const ys=world.mY?Math.min(H-1,world.mY+3):H-1;if(ys<H-1&&!inNether())sky.fill(15,(ys+1)*WD);
  const topBlock=id=>id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id);
  for(let z=0;z<D;z++)for(let x=0;x<W;x++)for(let y=ys;y>=0;y--){const i=idx(x,y,z),id=b[i];if(topBlock(id)){if(y>hm)hm=y;
    /* mY velho abaixo do terreno: a varredura nasceu dentro da montanha — acha o topo real
@@ -479,7 +479,7 @@ function computeLight(){sky.fill(inNether()?5:0);blkL.fill(0);const b=world.bloc
  if(!inNether())spread(sky,LIM);spread(blkL,LIM);lightDirty=false;LBS=[];if(world.mY!==undefined)markAll()}
 /* luz incremental: só recalcula a região afetada (±15 blocos) em vez do mundo inteiro */
 let LBS=[];
-function lightMark(x,z,y){const a=x-12,b=x+12,c=z-12,d=z+12,y0=(y===undefined?0:y-17),y1=(y===undefined?H-1:y+17);lightDirty=true;
+function lightMark(x,z,y){const a=x-16,b=x+16,c=z-16,d=z+16,y0=(y===undefined?0:y-17),y1=(y===undefined?H-1:y+17);lightDirty=true;
  for(const B of LBS){if(a<=B[1]+4&&b>=B[0]-4&&c<=B[3]+4&&d>=B[2]-4&&y0<=B[5]+4&&y1>=B[4]-4){B[0]=Math.min(B[0],a);B[1]=Math.max(B[1],b);B[2]=Math.min(B[2],c);B[3]=Math.max(B[3],d);B[4]=Math.min(B[4],y0);B[5]=Math.max(B[5],y1);return}}
  LBS.push([a,b,c,d,y0,y1])}
 function spreadRegion(L,x0,x1,z0,z1,YT,YB=0){const b=world.blocks,WD=W*D;let head=0,tail=0;
@@ -491,13 +491,13 @@ let lightDoneCbs=[];
 function lightUpdate(){if(!world.mY){LBS=[];lightDirty=false;computeLight();const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f();return}
  while(LBS.length){const B=LBS.shift();if(lightRegion(B)){LBS=[];break}if(typeof STREAM_DL!=='undefined'&&performance.now()>STREAM_DL)break} /* fatia por frame: regiao grande nao trava */
  lightDirty=LBS.length>0;if(!lightDirty&&lightDoneCbs.length){const cbs=lightDoneCbs;lightDoneCbs=[];for(const f of cbs)f()}}
-function lightRegion(B){
+function lightRegion(B){LIGHT_EPOCH++;
  const x0=Math.max(0,B[0]),x1=Math.min(W-1,B[1]),z0=Math.max(0,B[2]),z1=Math.min(D-1,B[3]);
  if((x1-x0+1)*(z1-z0+1)>W*D*.85){computeLight();return true}
  const b=world.blocks,WD=W*D,YB=Math.max(0,B[4]||0),YT=Math.min(H,Math.max((world.mY||0)+5,(B[5]||0)+1),(B[5]===undefined?H:B[5]+1));let hm=0;
  for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){const i0=idx(x0,y,z),i1=i0+(x1-x0)+1;OLDS.set(sky.subarray(i0,i1),i0);OLDB.set(blkL.subarray(i0,i1),i0)}
- for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){let open=YT>=H||YT>(world.mY||0)||sky[idx(x,YT,z)]===15;for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=inNether()?5:0;
-   if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(!inNether())sky[i]=15}}}
+ for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){let open=true,v=YT>=H||YT>(world.mY||0)?15:sky[idx(x,YT,z)];for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=inNether()?5:0;
+   if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(!inNether()){sky[i]=v;if(v<15&&v>0)v--}}}} /* ceu da borda preservado: copa/overhang acima da regiao nao zera a coluna (retangulo preto) */
  for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++){const e=emit(b[i]);if(e)blkL[i]=e}}
  if(!inNether())spreadRegion(sky,x0,x1,z0,z1,YT,YB);spreadRegion(blkL,x0,x1,z0,z1,YT,YB);
  if(hm>(world.mY||0))world.mY=hm;const NC=W/CS;for(let y=YB;y<YT;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(OLDS[i]!==sky[i]||OLDB[i]!==blkL[i]){const ca=Math.max(0,(x-1)>>4),cb=Math.min(NC-1,(x+1)>>4),da=Math.max(0,(z-1)>>4),db=Math.min(D/CS-1,(z+1)>>4);for(let cx=ca;cx<=cb;cx++)for(let cz=da;cz<=db;cz++){dirty.add(cx+','+cz);DIRTYV++}}}}
@@ -658,10 +658,10 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
   const list=dirtySorted(),t0=performance.now(),maxSend=screen==='loadscr'?8:4,packBudget=screen==='loadscr'?8:Math.max(.5,STREAM_DL-t0);let sent=0;
   for(const [,k,a,b] of list){if(this.inflight.size>=cap||sent>=maxSend)break;if(sent&&performance.now()-t0>packBudget)break;
    if(this.inflight.has(k)||urgent.has(k))continue;dirty.delete(k);sent++;
-   const j=this.pack(a,b);j.id=++this.jid;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
+   const j=this.pack(a,b);j.id=++this.jid;j.le=LIGHT_EPOCH;j.epoch=MEPOCH;const w=this.ws[this.rr++%this.ws.length];w.postMessage(j,[j.blocks.buffer,j.sky.buffer,j.blk.buffer]);this.inflight.set(k,j.id)}
   return true},
  msg(m){const k=m.cx+','+m.cz;if(m.t==='fail'){this.inflight.delete(k);this.fail(m.err);return}
-  if(m.band!==undefined&&m.band!==BAND_EPOCH){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
+  if((m.band!==undefined&&m.band!==BAND_EPOCH)||(m.le!==undefined&&m.le!==LIGHT_EPOCH)){if(this.inflight.get(k)===m.id)this.inflight.delete(k);dirty.add(k);DIRTYV++;return} /* job com luz/faixa velha: descarta e reenfileira (sem chunk preto) */ /* job de faixa velha: descarta e reenfileira */if((this.invalid.get(k)||0)>=m.id){if(this.inflight.get(k)===m.id)this.inflight.delete(k);return}
   if(this.inflight.get(k)===m.id)this.inflight.delete(k);this.q.push(m)},
  apply(){const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0),maxUp=screen==='loadscr'?10:2;let up=0,bytesUp=0;
   if(this.q.length>2)this.q.sort((a,b)=>chunkScore(a.cx,a.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2])-chunkScore(b.cx,b.cz,me.pos[0],me.pos[2],me.vel[0],me.vel[2]));
@@ -687,7 +687,7 @@ function markAround(x,z,r){DIRTYV++;for(let cx=Math.max(0,(x-r)/CS|0);cx<=Math.m
    e varios edits no mesmo chunk viram uma remontagem so (sem perda de FPS). */
 function markUrgent(x,z){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
  for(const cx of cxs)for(const cz of czs)if(cx>=0&&cz>=0&&cx<W/CS&&cz<D/CS)urgent.add(cx+','+cz)}
-function flushUrgent(){if(!urgent.size)return;const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
+function flushUrgent(){if(!urgent.size||lightDirty)return; /* espera a luz fechar: montar agora assa sky parcial no mesh */const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
  const t0=performance.now();for(const [,k,a,b] of list){if(t0&&performance.now()>Math.max(STREAM_DL,t0+2)&&performance.now()-t0>2)break;urgent.delete(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);dirty.delete(k);
   if(screen!=='loadscr')break; /* 1 chunk urgente por frame: build local e caro no mobile */
   if(performance.now()-t0>6||performance.now()>STREAM_DL)break}DIRTYV++}
@@ -1069,7 +1069,7 @@ function drawShadows(vp,list){
    o.push(0,0,0,.5,.5,1,0,129, Math.cos(a),0,Math.sin(a),.5,.5,1,0,129, Math.cos(b),0,Math.sin(b),.5,.5,1,0,129)}shadowMesh=mesh(o)}
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  gl.uniform3f(U.ov,1,1,0);gl.uniform3f(U.tint,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
- for(const [pos,r] of list){
+ for(const [pos,r0] of list){const r=Math.min(.8,Math.max(.15,r0||.38));if(!pos||!pos.every(Number.isFinite))continue;
   const x=Math.floor(pos[0]),z=Math.floor(pos[2]);let top=null;
   for(let y=Math.min(H-1,Math.floor(pos[1]+.01));y>=Math.max(0,Math.floor(pos[1])-8);y--){const id=get(x,y,z);if(isSolid(id)){top=y+(id===OSLAB?.5:1);break}}
   if(top===null)continue;const h=pos[1]-top;if(h<-.2||h>6)continue;
@@ -2107,6 +2107,18 @@ function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))ret
 let infoText='',stepN=0;const PERF={},LAGLOG=[];function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
+/* boom da camera 3a pessoa: escolhe direcao com espaco (desvia da parede)
+   mantendo o boneco enquadrado; rayFn(o,dir,max)->{p}|null */
+function camBoom(anchor,yaw,pitch,rayFn){
+ const clear=dir=>{const h=rayFn(anchor,dir,4.2);return h?Math.max(0,Math.hypot(h.p[0]-anchor[0],h.p[1]-anchor[1],h.p[2]-anchor[2])-.25):4};
+ let best=null;
+ const tryDir=(dir,pen)=>{const c=clear(dir),score=Math.min(c,4)-pen;if(!best||score>best.score)best={dir,c,score}};
+ for(const off of [0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2,1.45,-1.45]){const d=dirOf(yaw+off,pitch);tryDir([-d[0],-d[1],-d[2]],Math.abs(off)*.35)}
+ const d0=dirOf(yaw,pitch),back=[-d0[0],-d0[1],-d0[2]];
+ for(const up of [.7,1.4])for(const off of [0,.6,-.6]){const d=dirOf(yaw+off,pitch),v=[-d[0],-d[1]+up,-d[2]],l=Math.hypot(...v);tryDir(v.map(x=>x/l),.25+Math.abs(off)*.35)}
+ if(best.c<.55)return [anchor[0],anchor[1]+1.25,anchor[2]]; /* caixinha fechada: por cima da cabeca */
+ const dist=Math.min(4,Math.max(.85,best.c));
+ return anchor.map((v,i)=>v+best.dir[i]*dist)}
 let last=performance.now(),acc={sand:.03,water:.11,net:.017,save:0,time:1.3},fps=60,dayNow=1; /* offsets: picos nao coincidem */
 function tickWorld(dt){if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW()){remoteTick(dt);fallTick(dt);if(world.survival||wo('mobs'))mobTick(dt)}
  if(world.host){if(wo('cycle')){if(world.time+dt>=600)world.days++;world.time=(world.time+dt)%600}acc.sand+=dt;acc.water+=dt;acc.save+=dt;acc.time+=dt;
@@ -2172,14 +2184,22 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
  me.bobG=(me.bobG||0)+(((me.ground&&cfg.bob)?1:0)-(me.bobG||0))*(1-Math.exp(-dt*11));if(!me.cam&&me.bobG>.01){const a=me.amp*me.bobG,sn=Math.sin(me.phase)*.045*a;cam[1]+=(1-Math.cos(2*me.phase))*.03*a;cam[0]+=Math.cos(me.yaw)*sn;cam[2]-=Math.sin(me.yaw)*sn;roll+=Math.sin(me.phase)*.006*a}
  let camDist=4;
- if(me.cam){if(me.cam===2){yaw+=Math.PI;pitch=-pitch}const d=dirOf(yaw,pitch);
-  /* colisao precisa (DDA voxel) da camera: encostado na parede ela cola suave,
-     sem entrar no bloco nem pular de 0.1 em 0.1; de perto o boneco some (abaixo),
-     entao nada de cara gigante comendo a tela (overdraw) derrubando o FPS */
-  const back=[-d[0],-d[1],-d[2]],hit=raycast(cam,back,4.2);
-  const want=hit?Math.max(0,Math.hypot(hit.p[0]-cam[0],hit.p[1]-cam[1],hit.p[2]-cam[2])-.25):4;
-  me.camD=me.camD===undefined?want:me.camD+(want-me.camD)*(1-Math.exp(-dt*(want<me.camD?30:8)));
-  camDist=me.camD;cam=cam.map((v,i)=>v+back[i]*camDist)}else me.camD=undefined;
+ if(me.cam){if(me.cam===2){yaw+=Math.PI;pitch=-pitch}
+  /* 3a pessoa: boneco NUNCA some e a camera nunca entra nele/na capa.
+     Boom com colisao DDA; se a parede empurra, a camera DESVIA (gira o boom
+     pros lados/cima) e desliza, mantendo distancia sensata do corpo em vez
+     de colar na cara. Suavizacao no vetor, com clamp final pelo raycast. */
+  const anchor=cam.slice(),tgt=camBoom(anchor,yaw,pitch,(o,dd,mx)=>raycast(o,dd,mx));
+  if(!me.camPos||Math.hypot(me.camPos[0]-anchor[0],me.camPos[1]-anchor[1],me.camPos[2]-anchor[2])>7)me.camPos=tgt;
+  const dNow=Math.hypot(me.camPos[0]-anchor[0],me.camPos[1]-anchor[1],me.camPos[2]-anchor[2]),dTgt=Math.hypot(tgt[0]-anchor[0],tgt[1]-anchor[1],tgt[2]-anchor[2]);
+  const kk=1-Math.exp(-dt*(dTgt<dNow?22:9)); /* cola rapido, afasta devagar */
+  me.camPos=me.camPos.map((v,i)=>v+(tgt[i]-v)*kk);
+  const off=me.camPos.map((v,i)=>v-anchor[i]),ol=Math.hypot(...off);
+  if(ol>.01){const hit=raycast(anchor,off.map(v=>v/ol),ol+.05);if(hit){const hd=Math.max(.3,Math.hypot(hit.p[0]-anchor[0],hit.p[1]-anchor[1],hit.p[2]-anchor[2])-.22);if(hd<ol)me.camPos=anchor.map((v,i)=>v+off[i]/ol*hd)}}
+  /* distancia minima do eixo do corpo: nunca dentro do boneco/capa */
+  {const dx=me.camPos[0]-me.pos[0],dz=me.camPos[2]-me.pos[2],hd2=Math.hypot(dx,dz);
+   if(hd2<.6&&me.camPos[1]<me.pos[1]+2.05){if(hd2>.05){me.camPos[0]=me.pos[0]+dx/hd2*.6;me.camPos[2]=me.pos[2]+dz/hd2*.6}else me.camPos[1]=me.pos[1]+2.05}}
+  cam=me.camPos;camDist=Math.hypot(cam[0]-anchor[0],cam[1]-anchor[1],cam[2]-anchor[2])}else me.camPos=undefined;
  me.fk=(me.fk||0)+((held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?1:0)-(me.fk||0))*(1-Math.exp(-dt*8.6));
  const proj=persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,.05,220),rot=chain(proj,RZ(roll),RX(pitch),RY(Math.PI-yaw)),vp=chain(rot,T(-cam[0],-cam[1],-cam[2]));
  if(!under&&!inNether())drawSky(rot,t);
@@ -2195,7 +2215,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
  gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.c)}
- for(const [,c,m] of vis){gl.uniformMatrix4fv(U.m,false,m);draw(c.x)}
+ gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.x)}
  {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim)continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
   for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const at=local(m.pos),K=MOBS[m.type];if(K&&Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)sh.push([at,Math.min(.7,Math.max(.3,mw(K)*.55))])}}
   for(const m of mobs){const K=MOBS[m.type];if(K)sh.push([m.pos,Math.min(.7,Math.max(.3,mw(K)*.55))])}
@@ -2209,7 +2229,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03})}}
  for(const m of mobs)drawMob(vp,m);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);
- if(me.cam&&camDist>.7)drawPlayer(vp,myLook,me.pos, /* camera colada (parede): sem boneco gigante na tela */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});
+ if(me.cam)drawPlayer(vp,myLook,me.pos, /* boneco sempre visivel em 3a pessoa */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn()});
  drawParts(vp,yaw,pitch);curVP=vp;drawOutline(vp);
  if(cfg.clouds&&!under&&!inNether())drawClouds(vp);
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);

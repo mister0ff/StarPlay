@@ -10,7 +10,7 @@ const AOFI=[1,1,3,0,2,2] /* indice do sombreamento da face p/ codificar AO */,TR
 function quad(out,pts,u0,v0,u1,v1,sky,blk,sh){const uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];for(let n=0;n<6;n++){const i=TRI[n];out.push(pts[i][0],pts[i][1],pts[i][2],uv[i][0],uv[i][1],sky,blk,sh)}}
 onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  if(m.t!=='job')return;
- try{const r=build(m);postMessage({t:'done',id:m.id,band:m.band,cx:m.cx,cz:m.cz,opq:r.opq,cut:r.cut,dbl:r.dbl,water:r.water,fx:r.fx,shapes:r.shapes},[r.opq.buffer,r.cut.buffer,r.dbl.buffer,r.water.buffer])}
+ try{const r=build(m);postMessage({t:'done',id:m.id,band:m.band,le:m.le,cx:m.cx,cz:m.cz,opq:r.opq,cut:r.cut,dbl:r.dbl,water:r.water,fx:r.fx,shapes:r.shapes},[r.opq.buffer,r.cut.buffer,r.dbl.buffer,r.water.buffer])}
  catch(err){postMessage({t:'fail',id:m.id,cx:m.cx,cz:m.cz,err:String(err)})}};
 function build(job){
  const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED}=T;
