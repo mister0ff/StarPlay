@@ -76,7 +76,7 @@ const checks=[
  ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
  ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou no Nether')&&b.includes('"id": "lava"')],
  ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-21-dimensions'")],
- ['dimensions: cache bump 1797787000',ht.includes('?v=1797787000')&&!ht.includes('1797786000')],
+ ['dimensions: cache bump 1797788000',ht.includes('?v=1797788000')&&!ht.includes('1797786000')],
  ['sombra: luz anda junto na troca de janela (sem parede preta)',e.includes('function shiftLight(dx,dz)')&&e.includes('shiftLight(dx,dz); /* luz acompanha')],
  ['sombra: salto grande recalcula luz inteira',e.includes('Math.abs(dx)>=W||Math.abs(dz)>=D){computeLight();markAll()')],
  ['sombra: computeLight acha topo real com mY velho',e.includes('mY velho abaixo do terreno')&&e.includes('if(y===ys&&ys<H-1)for(let y2=H-1')],
@@ -90,6 +90,11 @@ const checks=[
  ['perf: job de faixa velha descartado',e.includes('m.band!==BAND_EPOCH')&&fs.readFileSync('js/mesher.js','utf8').includes('band:m.band')],
  ['perf: shift reaproveita chunks, remesh so faixa+borda',e.includes('reaproveita mesh dos chunks')&&e.includes('lightRegion([sx0-16,sx1+16,0,D-1,0,H-1])')&&e.includes('wakeWater(sx0,sx1,0,D-1)')],
  ['perf: topo por chunk nao infla faixa',e.includes('function chunkBand(cx,cz)')&&e.includes('[ymin,ymax]=chunkBand(cx,cz)')],
+ ['loading: overlay inline no minicraft.html (css+html+controlador)',ht.includes('id="loadscreen"')&&ht.includes('#loadscreen{position:fixed')&&ht.includes('window.__loadMark')&&ht.includes('StarCat Studios')],
+ ['loading: marcos reais css/scripts/dados/frame',ht.includes("__loadMark(18,'Interface carregada')")&&ht.includes("__loadMark(42,'Motor do jogo carregado')")&&fs.readFileSync('js/main.js','utf8').includes('dataReady.then(()=>__loadData')&&fs.readFileSync('js/main.js','utf8').includes('__loadFrame()')],
+ ['loading: teto seguranca 10s + fade + remove do DOM',ht.includes('},10000)')&&ht.includes("o.classList.add('done')")&&ht.includes('removeChild(o)')&&ht.includes('750-(performance.now()-t0)')],
+ ['loading: pagina separada removida sem referencias',!fs.existsSync('loading.html')&&!ht.includes('loading.html')&&!e.includes('loading.html')],
+ ['loading: manifest start_url minicraft.html',JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).start_url==='minicraft.html'],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);

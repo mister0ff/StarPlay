@@ -5,10 +5,52 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cubolândia</title>
+<style>
+/* Loading screen: CSS inline pinta no primeiro frame */
+html,body{background:#1D181E}
+#loadscreen{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6vh 6vw;background:radial-gradient(circle at 50% 22%,rgba(239,50,61,.14) 0%,transparent 58%),#1D181E;color:#fff;font-family:'Pixelify Sans',system-ui,sans-serif;text-align:center;transition:opacity .35s ease;user-select:none;-webkit-user-select:none}
+#loadscreen.done{opacity:0;pointer-events:none}
+#loadscreen .ls-brand{font-size:clamp(13px,2.4vw,20px);font-weight:700;letter-spacing:8px;color:#EF323D;text-transform:uppercase}
+#loadscreen .ls-logo{font-size:clamp(38px,9vw,84px);font-weight:700;letter-spacing:5px;line-height:1;color:#D5D1CE;text-shadow:0 5px 0 #0B080C;text-transform:uppercase}
+#loadscreen .ls-spin{width:26px;height:26px;margin-top:8px;background:#EF323D;box-shadow:inset -5px -5px 0 rgba(0,0,0,.28),inset 5px 5px 0 rgba(255,255,255,.18);animation:lsspin .9s steps(8) infinite}
+@keyframes lsspin{to{transform:rotate(360deg)}}
+#loadscreen .ls-status{font-size:clamp(12px,1.8vw,15px);color:rgba(255,255,255,.72);min-height:18px}
+#loadscreen .ls-frame{width:min(820px,88vw);height:20px;border:2px solid #D9D5DC;border-radius:4px;background:rgba(255,255,255,.04);padding:2px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#loadscreen .ls-fill{width:0%;height:100%;border-radius:2px;background:linear-gradient(180deg,#fff 0%,#ECE8F0 100%);transition:width .12s linear}
+#loadscreen .ls-pct{font-size:clamp(15px,2.1vw,19px);font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+</style>
+<script>
+/* Controlador da loading: progresso por marcos reais, sem delay fake longo.
+   __loadMark(pct,msg) nos scripts, __loadData() quando os dados carregam,
+   __loadFrame() no primeiro frame do título. Teto de segurança de 10s. */
+(function(){var t0=performance.now(),target=4,shown=0,data=false,frame=false,finished=false;
+function el(id){return document.getElementById(id)}
+function paint(){var f=el('ls-fill'),p=el('ls-pct');if(f)f.style.width=shown+'%';if(p)p.textContent=shown+'%'}
+var timer=setInterval(function(){if(shown<target){shown=Math.min(target,shown+Math.max(1,Math.ceil((target-shown)/4)));paint()}},50);
+function finish(msg){if(finished)return;finished=true;clearInterval(timer);target=100;shown=100;paint();
+ var s=el('ls-status');if(s&&msg)s.textContent=msg;
+ var wait=Math.max(0,750-(performance.now()-t0));
+ setTimeout(function(){var o=el('loadscreen');if(!o)return;o.classList.add('done');
+  setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},400)},wait)}
+function maybe(){if(data&&frame)finish('Carregamento concluído')}
+window.__loadMark=function(p,msg){if(p>target)target=Math.min(99,p);var s=el('ls-status');if(s&&msg)s.textContent=msg};
+window.__loadData=function(ok){data=true;window.__loadMark(92,ok?'Dados do jogo carregados':'Abrindo sem dados completos...');maybe()};
+window.__loadFrame=function(){frame=true;window.__loadMark(96,'Preparando tela inicial...');maybe()};
+setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim...')},10000);
+})();
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1797787000">
+<link rel="stylesheet" href="css/style.css?v=1797788000" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
+<div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
+  <div class="ls-brand">StarCat Studios</div>
+  <div class="ls-logo">Minicraft</div>
+  <div class="ls-spin" aria-hidden="true"></div>
+  <div class="ls-status" id="ls-status">Inicializando...</div>
+  <div class="ls-frame"><div class="ls-fill" id="ls-fill"></div></div>
+  <div class="ls-pct" id="ls-pct">0%</div>
+</div>
 <canvas id="c"></canvas><div id="rotate">⟳<br>Gire o aparelho para jogar deitado</div>
 <div id="tags"></div>
 <div id="hud">
@@ -261,18 +303,18 @@
 <div id="toast"></div>
 <div id="recind" style="display:none"></div>
 
-<script src="js/firebase-config.js"></script>
-<script src="js/engine.js?v=1797787000"></script>
-<script src="js/audio.js?v=1797787000"></script>
-<script src="js/worldgen.js?v=1797787000"></script>
-<script src="js/textures.js?v=1797787000"></script>
-<script src="js/geometry.js?v=1797787000"></script>
-<script src="js/data.js?v=1797787000"></script>
-<script src="js/minipack.js?v=1797787000"></script>
-<script src="js/commands.js?v=1797787000"></script>
-<script src="js/font.js?v=1797787000"></script>
-<script src="js/main.js?v=1797787000"></script>
-<script src="js/online.js?v=1797787000"></script>
-<script src="js/recorder.js?v=1797787000"></script>
+<script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
+<script src="js/engine.js?v=1797788000" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=1797788000" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=1797788000" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=1797788000" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=1797788000" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=1797788000" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=1797788000" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=1797788000" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=1797788000" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/main.js?v=1797788000" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=1797788000" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=1797788000" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
