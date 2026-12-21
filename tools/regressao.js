@@ -60,6 +60,14 @@ const checks=[
  ['agachar duplo: SO desliga voo, nunca liga',e.includes('dbl&&me.fly&&!surv()){me.fly=false;held.sneak=false')&&e.includes('press.snSuppress=true')&&e.includes("press('sneak',true)")&&e.includes("press('sneak',false)")],
  ['animacao: amp/fase proporcionais a velocidade',e.includes('ampForSpeed=sp=>Math.min(.95')&&e.includes('animStep(me,me.vel[0],me.vel[2],me.body,dt')&&e.includes('animStep(p,(p.pos[0]-ox)')&&e.includes('e.phase=(e.phase||0)+dt*Math.min(sp,5.2)*1.9')],
  ['animacao: andar de lado com componente lateral+lean',e.includes('latSw=Math.sin(phase)*amp*Math.abs(latF)')&&e.includes('RZ(latF*.14)')&&e.includes('p(legs,m.rleg,RX(-sw),RZ(-latSw))')&&e.includes('mvF:me.mvF,mvS:me.mvS')&&e.includes('mvF:p.mvF,mvS:p.mvS')],
+ ['conquistas: botao trofeu svg so na tela inicial',ht.includes('id="achbtn"')&&ht.indexOf('id="achbtn"')>ht.indexOf('id="title"')&&ht.indexOf('id="achbtn"')<ht.indexOf('id="achievements"')&&e.includes("$('#achbtn').onclick")],
+ ['conquistas: tela titulo+abas+painel %/pontos',ht.includes('<b>CONQUISTAS</b>')&&ht.includes('data-achtab="all"')&&ht.includes('data-achtab="locked"')&&ht.includes('data-achtab="done"')&&ht.includes('id="achpct"')&&ht.includes('id="achpoints"')&&e.includes('function renderAch()')],
+ ['conquistas: 10 ids incl. as 5 pedidas',e.includes("['so-lenhador','Só Lenhador'")&&e.includes("['ferramentas','Ferramentas'")&&e.includes("['idade-da-pedra','Idade da Pedra'")&&e.includes("['cacador','Caçador'")&&e.includes("['cacador-de-monstros','Caçador de Monstros'")&&e.includes("['construtor','Construtor','Coloque 50 blocos',20")],
+ ['conquistas: guardado no store, sem repetir',e.includes("store.get('achievements'")&&e.includes("store.set('achievements',achState)")&&e.includes('if(!a||achState.done[id])return false')],
+ ['conquistas: popup canto sup direito desce+fila+4s',ht.includes('id="achpop"')&&e.includes('achQueue.push(a);achPopNext()')&&e.includes('Conquista Concluída')&&e.includes('},4000)')],
+ ['conquistas: deteccao item/craft/colocar/comer',e.includes('if(n<n0)achItem(id)')&&e.includes('achItem(id);for(let i=0;i<9;i++)')&&e.includes("snd(id,'place');achPlace()")&&e.includes("achDone('barriga-cheia')")],
+ ['conquistas: kill local/remoto/loot, passivo vs hostil',e.includes('achKill(best.type)')&&e.includes('achLastHit={mid:best.mid')&&e.includes('achKill(d.type),loot(d.type')&&e.includes("K.hostile?'cacador-de-monstros':'cacador'")],
+ ['conquistas: retroativo ao entrar+sobrevivente',e.includes('achEnter(w)')&&e.includes("if(w&&w.survival)achDone('sobrevivente');achScan()")],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);

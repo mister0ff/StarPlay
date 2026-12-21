@@ -28,8 +28,10 @@
   <div class="row"><button id="editreset">Padrão</button><button class="green" id="editdone">Pronto</button></div>
 </div></div>
 <div id="notes"></div>
+<div id="achpop" aria-live="polite"></div>
 
 <div class="screen on" id="title">
+  <button id="achbtn" title="Conquistas" aria-label="Conquistas"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg></button>
   <h1>MINICRAFT</h1><div id="splash"></div>
   <div class="menu">
     <button class="green" data-go="worlds">Jogar</button>
@@ -39,6 +41,23 @@
     <button data-go="record">🔴 Gravar</button>
   </div>
 </div>
+
+<div class="screen dim" id="achievements"><div class="panel achpanel">
+  <div class="head"><button class="x" data-go="title">‹</button><b>CONQUISTAS</b><span style="width:36px"></span></div>
+  <div class="achwrap">
+    <div class="achside">
+      <div id="achpct">0%</div>
+      <div id="achcount">0 de 10 concluído</div>
+      <div class="achbar"><i id="achbarfill"></i></div>
+      <small>Em andamento</small><div id="achprog" class="achnum">10</div>
+      <small>Pontuação do jogador</small><div id="achpoints" class="achnum">0/140</div>
+    </div>
+    <div class="achmain">
+      <div class="tabs" id="achtabs"><button data-achtab="all" class="sel">Todas</button><button data-achtab="locked">Bloqueadas</button><button data-achtab="done">Concluídas</button></div>
+      <div id="achlist"></div>
+    </div>
+  </div>
+</div></div>
 
 <div class="screen" id="wardrobe"><div class="panel">
   <div class="head"><button class="x" id="wardback">‹</button><b>Vestiário</b><button class="x" id="wardx">✕</button></div>
