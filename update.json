@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "0.2",
+  "versionCode": 3,
+  "versionName": "0.3",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "b9edd9ecfb07bf9423e760be9113f438615f8ebe6747caa96a3d57f19a72a5ba",
-  "notes": "Atualização de teste 0.2: sem mudanças no jogo, só pra validar o atualizador."
+  "sha256": "d1063c79633974e1d861c5ac5fa70bd9322732288eaac7c3e26d4195fa451f3c",
+  "notes": "Versão 0.3: tela toda sem bordas (sem barra de status), uma tela de carregamento só e atualização conferida só ao abrir o app."
 }
