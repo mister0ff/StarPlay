@@ -4,7 +4,7 @@
    Sem arquivo (ou arquivo que não carregou) o bloco usa um som sintético de fallback. */
 let audio,masterGain;const actx=()=>audio=audio||new AudioContext();
 /* tudo passa pelo master: a gravacao de video pega o audio interno daqui */
-function audioDest(a){if(!masterGain){masterGain=a.createGain();masterGain.connect(audioDest(a))}return masterGain}
+function audioDest(a){if(!masterGain){masterGain=a.createGain();masterGain.connect(a.destination)}return masterGain}
 function recAudioDest(){const a=actx();return{ctx:a,node:audioDest(a)}}
 addEventListener('pointerdown',()=>{if(audio&&audio.state==='suspended')audio.resume()},true);
 addEventListener('keydown',()=>{if(audio&&audio.state==='suspended')audio.resume()},true);

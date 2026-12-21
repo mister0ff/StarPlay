@@ -68,6 +68,7 @@ const checks=[
  ['conquistas: deteccao item/craft/colocar/comer',e.includes('if(n<n0)achItem(id)')&&e.includes('achItem(id);for(let i=0;i<9;i++)')&&e.includes("snd(id,'place');achPlace()")&&e.includes("achDone('barriga-cheia')")],
  ['conquistas: kill local/remoto/loot, passivo vs hostil',e.includes('achKill(best.type)')&&e.includes('achLastHit={mid:best.mid')&&e.includes('achKill(d.type),loot(d.type')&&e.includes("K.hostile?'cacador-de-monstros':'cacador'")],
  ['conquistas: retroativo ao entrar+sobrevivente',e.includes('achEnter(w)')&&e.includes("if(w&&w.survival)achDone('sobrevivente');achScan()")],
+ ['audio: master ligado na saida (nao nele mesmo)',au.includes('masterGain.connect(a.destination)')&&!au.includes('masterGain.connect(audioDest(a))')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
