@@ -22,7 +22,7 @@ function mkGen2(seed){
  const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={},
   dn=[noise3(seed^0xd330),noise3(seed^0xd340),noise3(seed^0xd350)],ln=noise(seed^0x1a7a);
  const oreNoise=id=>oreN[id]||(oreN[id]=noise(seed^(9999+id*7919)));
- const nC=noise(seed^0xc011),nE=noise(seed^0xe205),nW=noise(seed^0x9e12),nT=noise(seed^0x7e3),nH=noise(seed^0x4ad),nD=noise(seed^0xde7a);
+ const nC=noise(seed^0xc011),nE=noise(seed^0xe205),nW=noise(seed^0x9e12),nT=noise(seed^0x7e3),nH=noise(seed^0x4ad),nD=noise(seed^0xde7a),nS=noise(seed^0x5a7a);
  const R0=RIVERS[0]||{scale:170,width:.03,depth:4},rn=noise(seed^0x7a11),rw=noise(seed^0x3b0d);
  const fbm=(n,x,z,s)=>n(x/s,z/s)*.65+n(x/(s*.45)+13.7,z/(s*.45)-7.9)*.35;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
@@ -52,10 +52,13 @@ function mkGen2(seed){
   if(C<-0.19)return B('ocean');
   if(C<-0.11&&h<=65)return B('beach');
   /* picos: erosion baixa + altura (meadows/snowy slopes/stony/jagged/frozen) */
-  if(E<-0.30&&h>=76)return T<0.32?B('snowy'):B('mountains');
-  if(E<-0.55&&h>=72)return B('mountains');
-  /* planícies grandes: erosion alta, clima ameno, sem umidade extrema */
-  if(E>0.28&&T>0.28&&T<0.78&&Hu<0.68)return B('plains');
+  /* colina de savana continua savana (cor amarelada) ate bem alto */
+  if(E<-0.30&&h>=76&&!(T>=0.62&&Hu<=0.58&&h<84))return T<0.32?B('snowy'):B('mountains');
+  if(E<-0.55&&h>=72&&!(T>=0.62&&Hu<=0.58&&h<84))return B('mountains');
+  /* planícies grandes: erosion alta, clima ameno, sem umidade extrema.
+     Clima quente e seco (T>=0.62, Hu<=0.55) NÃO vira planície: é savana,
+     senão a grama verde de planície roubava a savana amarelada. */
+  if(E>0.28&&T>0.28&&T<0.78&&Hu<0.68&&!(T>=0.62&&Hu<=0.55))return B('plains');
   if(T<0.20)return Hu>0.42?B('taiga'):B('snowy');
   if(T<0.36)return Hu>0.62?B('taiga'):Hu>0.38?(Wd>0.25?B('autumn_forest'):B('forest')):B('plains');
   if(T<0.62){
@@ -81,6 +84,19 @@ function mkGen2(seed){
   h+=(nD(wx/90,wz/90)-.5)*amp*.95+(nD(wx/27+7.3,wz/27-3.1)-.5)*amp*.38+(nD(wx/9-2.7,wz/9+5.9)-.5)*Math.min(amp,3)*.3;
   if(pv>0)h+=pv*pv*peakE(E)*inland;
   else if(pv<-0.55&&E>-0.4)h+=(pv+0.55)*4*inland; /* vale */
+  /* SAVANA ACIDENTADA (referência do usuário): colinas e platôs com desnível
+     de verdade, encosta íngreme e vale, não tapete plano. Máscara climática
+     suave (quente + seco, terra firme) = relevo contínuo na borda do bioma,
+     sem penhasco de costura; planície de clima ameno não recebe nada. */
+  const savM=smooth(clamp((T-0.58)/0.08,0,1))*smooth(clamp((0.66-Hu)/0.14,0,1))*smooth(clamp((Hu-0.24)/0.08,0,1))*inland;
+  if(savM>0.01){
+   const p=fbm(nS,wx+211,wz-157,85); /* platô/colina em escala larga */
+   let r=(p-0.40)*30; /* vale ~-9 .. topo de platô ~+16 */
+   const st=Math.floor(r/3)*3; /* degrau de platô a cada 3 blocos */
+   r=st*0.55+r*0.45;
+   const ridge=1-Math.abs(2*fbm(nS,wx-97,wz+61,34)-1); /* crista/encosta */
+   h+=savM*(r+ridge*ridge*7+(nS(wx/11+3.1,wz/11-8.4)-0.5)*3.6);
+  }
   let river=false;
   if(C>-0.28&&h<79&&E>-0.62){
    const v=rn(wx/R0.scale+rw(wx/(R0.scale*.5),wz/(R0.scale*.5))*.35,wz/R0.scale),d=Math.abs(v-.5),wid=R0.width*.62;
@@ -172,6 +188,13 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
  const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=seaY+1||c.river;
  let top=shore&&B.shore?B.shore:B.top;const fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
  if(gen2&&h>=88&&typeof ID!=='undefined'&&ID.snow&&B.id==='mountains')top=ID.snow; /* pico nevado */
+ /* encosta íngreme da savana expõe terra e pedra, igual à referência:
+    desnível >=3 pro vizinho = terra, >=5 = pedra (só savana gen2, custo
+    só nessas colunas e com o cache de colunas da janela) */
+ if(gen2&&!shore&&B.id==='savanna'){
+  const sl=Math.max(Math.abs(colAt(wx+1,wz).h-h),Math.abs(colAt(wx-1,wz).h-h),Math.abs(colAt(wx,wz+1).h-h),Math.abs(colAt(wx,wz-1).h-h));
+  if(sl>=5)top=B.stone;else if(sl>=3)top=B.filler;
+ }
  for(let y=0;y<=h;y++){let id=y<h-fd?B.stone:y<h?fill:top;
   if(id===B.stone&&DSL&&y<9&&(y<4||g.hash(wx*5+y*3,wz*11+y*29)<(9-y)/5))id=DSL;
   if((id===B.stone||id===DSL)&&y>0){

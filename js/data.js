@@ -21,7 +21,7 @@ const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[5
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
-function tintFor(tint,role){if(!tint)return null;const v=typeof tint==='string'?tint:tint[role]||tint.all||null;if(v==='grass'||v==='leaves')return (typeof tint==='object'&&tint.base&&tint.base[0]==='#')?tint.base:'#9dff00';return v&&v[0]==='#'?v:null} /* colormap: atlas mantem a cor-base de sempre; quem varia por bioma e o tint do vertice */
+function tintFor(tint,role){if(!tint)return null;const v=typeof tint==='string'?tint:tint[role]||tint.all||null;if(v==='grass'||v==='leaves'||v==='dry')return (typeof tint==='object'&&tint.base&&tint.base[0]==='#')?tint.base:'#9dff00';return v&&v[0]==='#'?v:null} /* colormap: atlas mantem a cor-base de sempre; quem varia por bioma e o tint do vertice */
 /* 6 faces (0+x 1-x 2+y 3-y 4+z 5-z) de um bloco comum */
 function faceTiles(roles,tint,rot){const f=Array(6).fill(undefined),set=(ix,r,p)=>{if(!p)return;const t=makeTile(p,{tint:tintFor(tint,r),rot});ix.forEach(i=>f[i]=t)};
  const R=roles;set([0,1,2,3,4,5],'all',R.all);set([0,1,4,5],'sides',R.sides);set([2],'up',R.up);set([3],'down',R.down);
@@ -139,7 +139,7 @@ async function loadData0(mods,forced){
   if('drop' in o||'drops' in o)DROPS[n]=parseDrop(pv(o,'drop','drops'));
   const li=+pv(o,'light','luz');
   if(pv(o,'crafting_table')||md==='table')CCRAFT[n]=1;
-  if(o.tint!==undefined&&o.tint!==null&&o.tint!==false){const t=o.tint,norm2=v=>{v=String(v).toLowerCase();return v==='foliage'||v==='folhas'||v==='leaves'?'leaves':v==='grama'?'grass':v};TINTB[n]=typeof t==='string'?{all:norm2(t)}:{all:t.all?norm2(t.all):undefined,up:t.up?norm2(t.up):undefined,down:t.down?norm2(t.down):undefined,side:(t.side||t.sides)?norm2(t.side||t.sides):undefined}}
+  if(o.tint!==undefined&&o.tint!==null&&o.tint!==false){const t=o.tint,norm2=v=>{v=String(v).toLowerCase();return v==='foliage'||v==='folhas'||v==='leaves'?'leaves':v==='grama'?'grass':v==='seca'||v==='dry'?'dry':v};TINTB[n]=typeof t==='string'?{all:norm2(t)}:{all:t.all?norm2(t.all):undefined,up:t.up?norm2(t.up):undefined,down:t.down?norm2(t.down):undefined,side:(t.side||t.sides)?norm2(t.side||t.sides):undefined}}
   if(o.command_block!==undefined)CMDB[n]=+o.command_block||0;if(o.structure_block)STRB[n]=1;
   if(o.no_spawn)CNOSPAWN[n]=1;
   if(x.slot){ /* modelo com número fixo: as faces são quadros fixos do motor */
