@@ -90,6 +90,7 @@ let BEDROCK=0,BOUND={}; // BEDROCK: bloco "durability":-1 usado abaixo do mundo
 const FLAG=()=>new Uint8Array(1024);
 const COPQ=FLAG(),CALLF=FLAG(),GEO={},GEOV={},CB={},CROSS=FLAG(),CTORCH=FLAG(),CTRANS=FLAG(),CGLASS=FLAG(),CCHEST=FLAG(),CLIGHT=FLAG(),CLEAVES=FLAG(),CFALL=FLAG(),CUNBREAK=FLAG(),CCRAFT=FLAG();
 const LOGBASE=new Int16Array(1024),LOGROT={},STRIP={},PLACEON={},BSND={},MSND={};
+const DBL={},DBLTOP={}; /* planta grande de 2 blocos: DBL[baixo]=cima, DBLTOP[cima]=baixo */
 const NAMES={},HARD={},KIND={},FOOD={},SMELT={},FUEL={},STACK={},CAT={},DMG={},TOOLS={},REQ={},MINT={},BMINE={},ITAGS={},TAGSETS=new Map(),DROPS={},XPB={},SOUND={},SHIELD={};
 const RECIPES=[],PLACEABLE=[],ALL=[];let SLABFULL=0;const CNOSPAWN=FLAG(),CTALL=FLAG(),VALID=FLAG();
 const isItem=id=>id>=100&&!CB[id];
@@ -148,7 +149,11 @@ function isoBoxIcon(id){const bx=(GEO[id]!==undefined&&GEO[id].boxes&&GEO[id].bo
   o=P(x0,y1,z1);face(tl,[14/16,7/16,0,14/16,o[0],o[1]],x0*16,(1-y1)*16,w,h,[P(x0,y1,z1),P(x1,y1,z1),P(x1,y0,z1),P(x0,y0,z1)],.22);
   o=P(x1,y1,z1);face(tr===undefined?tl:tr,[14/16,-7/16,0,14/16,o[0],o[1]],(1-z1)*16,(1-y1)*16,d,h,[P(x1,y1,z1),P(x1,y1,z0),P(x1,y0,z0),P(x1,y0,z1)],.38)}
  return c}
-const iconCache={};function iconRaw(id){if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
+const iconCache={};function iconRaw(id){if(DBL[id]){const c=document.createElement('canvas');c.width=16;c.height=32;const g=c.getContext('2d');
+  const tb=FACE_TILES(id,0),tt=FACE_TILES(DBL[id],0);
+  if(tt!==undefined)g.drawImage(atlas,(tt%8)*16,(tt/8|0)*16,16,16,0,0,16,16);
+  if(tb!==undefined)g.drawImage(atlas,(tb%8)*16,(tb/8|0)*16,16,16,0,16,16,16);return c}
+if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
 /* icone de bloco em cache: reconstruir a hotbar nao refaz o desenho iso (limpo em texFinish) */
 function icon(id){if(isItem(id))return itemIcon(id);const c0=iconCache[id]||(iconCache[id]=iconRaw(id));const c=document.createElement('canvas');c.width=c0.width;c.height=c0.height;c.getContext('2d').drawImage(c0,0,0);return c}
 
@@ -783,7 +788,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797967800';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797969800';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -839,7 +844,8 @@ function flushUrgent(){if(!urgent.size||lightDirty)return 0;let built=0; /* espe
  const t0=performance.now();for(const [,k,a,b] of list){if(t0&&performance.now()>Math.max(STREAM_DL,t0+2)&&performance.now()-t0>2)break;urgent.delete(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);built++;dirty.delete(k);
   if(screen!=='loadscr')break; /* 1 chunk urgente por frame: build local e caro no mobile */
   if(performance.now()-t0>6||performance.now()>STREAM_DL)break}DIRTYV++;return built}
-function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inb(x+a,y+b,z+c)){const i=idx(x+a,y+b,z+c);sandQ.add(i);waterQ.add(i)}}
+function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inb(x+a,y+b,z+c)){const i=idx(x+a,y+b,z+c);sandQ.add(i);waterQ.add(i)}
+ for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(inb(x+a,y+1,z+b)&&isPlant(get(x+a,y+1,z+b)))sandQ.add(idx(x+a,y+1,z+b))}
 const isFlow=i=>i>=21&&i<=27;
 function recordTo(st,gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){st.flow.set(k,id);if(st.edits.has(k))st.edits.set(k,AIR);return}st.flow.delete(k);if(!(isFlow(old)&&id===AIR))st.edits.set(k,id)}
 function record(gx,y,gz,id,old){recordTo(world,gx,y,gz,id,old)}
@@ -853,9 +859,15 @@ function wakeWater(x0,x1,z0,z1){x0=x0===undefined?0:Math.max(0,x0);x1=x1===undef
  for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(isFlow(world.blocks[i]))waterQ.add(i)}if(world.inf)for(const [k,id] of world.edits){if(id!==WATER)continue;const p=k.split(',');const x=p[0]-world.ox,z=p[2]-world.oz;if(inb(x,+p[1],z))wake(x,+p[1],z)}}
 const xyz=i=>[i%W,i/(W*D)|0,(i/W|0)%D];
 const solidCube=n=>isSolid(n)&&!isShape(n);
+/* cana: apoio terra/grama/areia com agua do lado do apoio (mesma altura), ou outra cana embaixo */
+function caneOk(x,y,z){const u=get(x,y-1,z);if(u===ID.sugar_cane)return true;
+ if(u!==ID.grass&&u!==ID.dirt&&u!==ID.sand)return false;
+ for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(isWater(get(x+a,y-1,z+b)))return true;return false}
 function supported(id,x,y,z){
  if(CTORCH[id])return isSolid(get(x,y-1,z));
  if(id===TORCH)return isSolid(get(x,y-1,z));
+ if(DBLTOP[id])return get(x,y-1,z)===DBLTOP[id];
+ if(id===ID.sugar_cane)return caneOk(x,y,z);
  if(isPlant(id)){const u=get(x,y-1,z),po=PLACEON[id];return po?po.has(u):isSolid(u)}
  if(isTorchW(id)){const k=id-TORW;return solidCube(get(x+DX[k],y,z+DZ[k]))}
  if(isBtn(id)){const f=(id-BTN0)%6;if(f===0)return solidCube(get(x,y-1,z));if(f===1)return solidCube(get(x,y+1,z));const k=f-2;return solidCube(get(x+DX[k],y,z+DZ[k]))}
@@ -878,7 +890,7 @@ function pwTick(dt){const L=world.pw;if(!L||!L.length)return;const ox=world.ox||
    else if(isTrap(id)&&tOpen(id)){setBlock(a,y,c,id-4);if(tOpen(get(a,y,c)))left.push(q)}}
   if(left.length)L.push({k:r.k,t:.4,op:left})}}
 function sandTick(){const list=[...sandQ];sandQ.clear();list.sort((a,b)=>a-b);if(list.length>400){for(const i of list.splice(400))sandQ.add(i)}for(const i of list){const id=world.blocks[i],[x,y,z]=xyz(i);
-  if(id&&!supported(id,x,y,z)){setBlock(x,y,z,AIR);if(surv()&&world.host&&!(isDoor(id)&&doorUp(id))){const b=baseOf(id);for(const [did,n] of rollDrops(Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}]))dropItem(did,n,[x+.5,y+.4,z+.5])}continue}
+  if(id&&!supported(id,x,y,z)){setBlock(x,y,z,AIR);if(surv()&&world.host&&!(isDoor(id)&&doorUp(id))&&!DBLTOP[id]){const b=baseOf(id);for(const [did,n] of rollDrops(Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}]))dropItem(did,n,[x+.5,y+.4,z+.5])}continue}
   if(!CFALL[id]||y===0)continue;const u=get(x,y-1,z);if(!isSolid(u)){setBlock(x,y,z,AIR);fall.push({id,gx:x+(world.ox||0)+.5,y:y,gz:z+(world.oz||0)+.5,vy:0})}}}
 const fall=[];
 function fallTick(dt){for(let i=fall.length;i--;){const f=fall[i],x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));f.vy=Math.max(f.vy-26*dt,-30);let ny=f.y+f.vy*dt;const fy=Math.floor(ny-.001);
@@ -956,7 +968,9 @@ function edit(x,y,z,id){if(world.host)setBlock(x,y,z,id);else Net.send({t:'edit'
 const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
 function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||CUNBREAK[ray.id])){if(surv()){mine.c=null;mine.p=0}return}
  if(surv()){mine.at=performance.now();if(!mine.c||mine.c.join()!==ray.hit.join()){mine.c=ray.hit;mine.p=0}return}
- burst(ray.hit,ray.id);snd(ray.id,'break');edit(...ray.hit,AIR)}
+ burst(ray.hit,ray.id);snd(ray.id,'break');edit(...ray.hit,AIR);
+ if(DBL[ray.id]&&get(ray.hit[0],ray.hit[1]+1,ray.hit[2])===DBL[ray.id])edit(ray.hit[0],ray.hit[1]+1,ray.hit[2],AIR);
+ if(DBLTOP[ray.id]&&get(ray.hit[0],ray.hit[1]-1,ray.hit[2])===DBLTOP[ray.id])edit(ray.hit[0],ray.hit[1]-1,ray.hit[2],AIR)}
 function occupied(c){const hit=p=>p[0]+.3>c[0]&&p[0]-.3<c[0]+1&&p[1]+1.8>c[1]&&p[1]<c[1]+1&&p[2]+.3>c[2]&&p[2]-.3<c[2]+1;return hit(me.pos)||[...Net.players.values()].some(p=>(p.dim||'overworld')===world.dim&&hit(local(p.pos)))}
 function toggleDoor(c){const id=get(...c);if(!isDoor(id))return;const low=doorUp(id)?[c[0],c[1]-1,c[2]]:c,up=[low[0],low[1]+1,low[2]],a=get(...low),b=get(...up);if(!isDoor(a)||!isDoor(b))return;const d=dOpen(a)?-4:4;edit(...low,a+d);edit(...up,b+d);snd(a,'interact',.8);
  const k=(a-DOOR0)&3;for(const sd of [k+1,k+3]){const q=[low[0]+DX[sd&3],low[1],low[2]+DZ[sd&3]],qa=get(...q),qb=get(q[0],q[1]+1,q[2]);if(isDoor(qa)&&isDoor(qb)&&!doorUp(qa)&&((qa-DOOR0)&3)===k&&dOpen(qa)===dOpen(a)){edit(...q,qa+d);edit(q[0],q[1]+1,q[2],qb+d)}}}
@@ -992,7 +1006,11 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
   else if(n[1]===0&&solidCube(h))id=TORW+kVec(-n[0],-n[2]);else{toast('A tocha precisa de um bloco seco embaixo');return}}
  else if(id===OBUTTON&&!solidCube(h)){toast('O botão precisa de uma superfície inteira');return}
  else if(isSolid(id)&&occupied(c))return;
+ if(id===ID.sugar_cane&&!caneOk(c[0],c[1],c[2])){toast('A cana precisa de água do lado da terra, grama ou areia');return}
  if(isPlant(id)&&!CTORCH[id]){const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u)){toast('Não pode ser colocado aqui');return}}
+ if(DBL[id]){const up=[c[0],c[1]+1,c[2]],uc=get(...up);
+  if(c[1]>=H-2||(uc&&!isWater(uc)&&!isPlant(uc))){toast('A planta grande precisa de 2 blocos de altura');return}
+  edit(...c,id);edit(...up,DBL[id]);if(surv())useOne();snd(id,'place');achPlace();return}
  id=stateFor(id,ray,c);
  if(inNether()&&isWater(id)){toast('A água evaporou no Nether');if(surv())useOne();snd(id,'place');return}
  edit(...c,id);if(surv())useOne();snd(id,'place');achPlace()}
@@ -1110,7 +1128,10 @@ function mineTime(b){const base=bs(b),h=HARD[base];if(h===undefined)return 1;{co
  return Math.max(.04,h*(harvest?1.5:5)/s)}
 function canHarvest(b){const base=bs(b);if(!REQ[base])return true;if(BMINE[base]){const e=mineEntry(base);return!!(e&&e.t.length)}const t=tool(heldId());return!!(t&&t.k===KIND[base]&&(t.t===4?0:t.t)>=(MINT[base]||0))}
 function breakSurv(c,id){const hs=inv[sel],tt=tool(heldId());breakSurv0(c,id);if(hs&&DURA[hs.id]&&inv[sel]===hs&&HARD[bs(id)]>0)wearStack(inv,sel,tt&&tt.k===0?2:1)}
-function breakSurv0(c,id){if(isFurn(id)&&world.furn){const k=ck(c),f=world.furn[k];if(f){for(const x of f.s)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.furn[k]}}if((isChest(id)||CCHEST[id])&&world.chests){const k=ck(c),a=world.chests[k];if(a){for(const x of a)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.chests[k];Net.sendChest(k,null)}}burst(c,id);edit(...c,AIR);const b=bs(id),t=tool(heldId());if(!canHarvest(b))return
+function breakSurv0(c,id){if(isFurn(id)&&world.furn){const k=ck(c),f=world.furn[k];if(f){for(const x of f.s)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.furn[k]}}if((isChest(id)||CCHEST[id])&&world.chests){const k=ck(c),a=world.chests[k];if(a){for(const x of a)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.chests[k];Net.sendChest(k,null)}}burst(c,id);edit(...c,AIR);
+ if(DBL[id]&&get(c[0],c[1]+1,c[2])===DBL[id])edit(c[0],c[1]+1,c[2],AIR);
+ if(DBLTOP[id]&&get(c[0],c[1]-1,c[2])===DBLTOP[id])edit(c[0],c[1]-1,c[2],AIR);
+ const b=bs(id),t=tool(heldId());if(!canHarvest(b))return
  const H0=inv[sel],silk=eLv(H0,'silk_touch'),fort=eLv(H0,'fortune'),rule=Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}];
  if(silk&&rule.some(x=>x.id!==b)&&b!==AIR){dropItem(b,1,[c[0]+.5,c[1]+.35,c[2]+.5]);return}
  for(const [did,n0] of rollDrops(rule)){let n=n0;if(fort&&did!==b&&rule.some(x=>x.id===did&&x.c==null)){const r=Math.floor(Math.random()*(fort+2))-1;if(r>0)n*=1+r}dropItem(did,n,[c[0]+.5,c[1]+.35,c[2]+.5])}spawnOrb([c[0]+.5,c[1]+.5,c[2]+.5],XPB[b]??0)}
@@ -1586,7 +1607,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-21-biomas-certos';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-22-plantas-grandes-cana';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

@@ -66,7 +66,7 @@ const SNDS=new Set(),FILEMAP=new Map();
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
- for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,BSND,MSND,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
+ for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
@@ -147,7 +147,7 @@ async function loadData0(mods,forced){
    for(const [r,p] of Object.entries(roles))put(r,p);
    if(n===WATER){const T=TILE[11]||(TILE[11]={});T.alpha=.72;if(!T.tint)T.tint=tintFor(tint,'all')||'#3f76e4'}
   }else{
-   CB[n]={t:faceTiles(roles,tint,false),model:md};
+   CB[n]={t:o.double?Array(6).fill(8):faceTiles(roles,tint,false),model:md};
    if(md==='plant'||md==='torch')CROSS[n]=1;if(md==='torch')CTORCH[n]=1;
    if(md==='leaves'){CTRANS[n]=1;CLEAVES[n]=1;CNOSPAWN[n]=1}
    if(md==='glass'){CTRANS[n]=1;CGLASS[n]=1}else if(o.transparent)CTRANS[n]=1;
@@ -165,6 +165,11 @@ async function loadData0(mods,forced){
     const sp=pv(o,'strip_to','stripped');if(sp)strips.push([s,norm(sp)])}
    CLIGHT[n]=Number.isFinite(li)?Math.max(0,Math.min(15,li|0)):CTORCH[n]?14:0;
    const po=pv(o,'place_on','plantable_on');if(po)PLACEON[n]=new Set(arr(po).map(x=>ID[norm(x)]).filter(Boolean));
+   if(o.double&&md==='plant'){const v=alloc(s+'#top',BLOCK_RANGES);
+    if(v){DBL[n]=v;DBLTOP[v]=n;const bt=makeTile(roles.down||roles.all,{tint:tintFor(tint,'all')}),tt=makeTile(roles.up||roles.all,{tint:tintFor(tint,'all')});
+     CB[n]={t:Array(6).fill(bt),model:md};CB[v]={t:Array(6).fill(tt),model:md};
+     CROSS[v]=1;VALID[v]=1;LOGBASE[v]=n;NAMES[v]=NAMES[n];HARD[v]=HARD[n];CNOSPAWN[v]=1;CTALL[n]=CTALL[v]=1;DROPS[v]=[];
+     if(SOUND[n]!==undefined)SOUND[v]=SOUND[n];if(BSND[n])BSND[v]=BSND[n];if(TINTB[n])TINTB[v]=TINTB[n]}}
    if(md==='plant'||md==='torch'){if(o.durability===undefined)HARD[n]=.05}
   }
   if(Number.isFinite(li)&&x.slot)CLIGHT[n]=Math.max(0,Math.min(15,li|0));

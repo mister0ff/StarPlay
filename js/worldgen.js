@@ -219,7 +219,7 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
   b[idx(x,y+YOFFW,z)]=id}
  for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER;
  if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
-  for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top))b[idx(x,h+1+YOFFW,z)]=id;break}}}
+  for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top)){b[idx(x,h+1+YOFFW,z)]=id;if(typeof DBL!=='undefined'&&DBL[id])b[idx(x,h+2+YOFFW,z)]=DBL[id]}break}}}
  /* cavernas: gen1 y exibido 2..30; gen2 sobe até perto da superfície nova,
     amostrando de 2 em 2 pra não custar mais que antes */
  for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],
@@ -250,14 +250,51 @@ function treeAt(g,b,ox,oz,wx,wz,colAt){
 function genTrees(g,b,ox,oz,colAt){const M=Math.min(10,TREE_MARGIN());
  for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++)treeAt(g,b,ox,oz,wx,wz,colAt);
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
+/* cana-de-acucar: grupos de 2 a 5 pes na praia/margem, cada pe 1 a 4 de altura.
+   Pe valido = apoio terra/grama/areia na altura da agua (h=seaY) com agua do
+   lado do apoio (vizinho com fundo abaixo do seaY). Deterministico por hash,
+   com margem pra grupo nascido fora da janela nao cortar na costura. */
+function caneFoot(g,colAt,wx,wz){const seaY=g.seaY||17,c=colAt(wx,wz);
+ if(c.h!==seaY)return null;
+ const shore=c.h<=seaY+1||c.river,top=shore&&c.b.shore?c.b.shore:c.b.top;
+ if(top!==ID.grass&&top!==ID.dirt&&top!==ID.sand)return null;
+ for(const [a,bb] of [[1,0],[-1,0],[0,1],[0,-1]])if(colAt(wx+a,wz+bb).h<seaY)return c;
+ return null}
+function genCane(g,b,ox,oz,colAt){const CANE=typeof ID!=='undefined'&&ID.sugar_cane;if(!CANE)return;
+ const seaY=g.seaY||17;
+ for(let wz=oz-3;wz<oz+D+3;wz++)for(let wx=ox-3;wx<ox+W+3;wx++){
+  const r=g.hash(wx*17+5,wz*23+9);if(r>=0.05)continue;
+  if(!caneFoot(g,colAt,wx,wz))continue;
+  let suppressed=false;
+  for(let dz=-5;dz<=5&&!suppressed;dz++)for(let dx=-5;dx<=5;dx++){
+   if(!dx&&!dz)continue;if(dx*dx+dz*dz>25)continue;
+   const r2=g.hash((wx+dx)*17+5,(wz+dz)*23+9);
+   if(r2<r&&caneFoot(g,colAt,wx+dx,wz+dz)){suppressed=true;break}}
+  if(suppressed)continue;
+  const size=2+Math.floor(g.hash(wx*31+1,wz*37+2)*4); /* 2 a 5 pes */
+  const near=[];
+  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){
+   if(!dx&&!dz)continue;
+   if(caneFoot(g,colAt,wx+dx,wz+dz))near.push([g.hash((wx+dx)*41+3,(wz+dz)*43+4),wx+dx,wz+dz])}
+  near.sort((a,bb)=>a[0]-bb[0]);
+  const feet=[[wx,wz],...near.slice(0,size-1).map(p=>[p[1],p[2]])];
+  if(feet.length<2)continue; /* grupo de verdade: no minimo 2 pes */
+  for(const [fx,fz] of feet){
+   const hgt=1+Math.floor(g.hash(fx*53+7,fz*59+8)*4); /* 1 a 4 blocos */
+   const x=fx-ox,z=fz-oz;if(x<0||z<0||x>=W||z>=D)continue;
+   let free=true;
+   for(let y=1;y<=hgt;y++)if(b[idx(x,seaY+y+YOFFW,z)]){free=false;break}
+   if(!free)continue;
+   for(let y=1;y<=hgt;y++)b[idx(x,seaY+y+YOFFW,z)]=CANE}}}
 function generateWindow(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c},grid=flat?null:makeDeepGrid(g,ox,oz);
  for(let z=0;z<D;z++)for(let x=0;x<W;x++)genCol(g,b,ox,oz,x,z,flat,colAt,grid);
- if(!flat)genTrees(g,b,ox,oz,colAt)}
+ if(!flat){genTrees(g,b,ox,oz,colAt);genCane(g,b,ox,oz,colAt)}}
 function* generateWindowG(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{const k=x+','+z;let c=cache.get(k);if(!c){c=g.col(x,z);cache.set(k,c)}return c},grid=flat?null:makeDeepGrid(g,ox,oz);
  for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genCol(g,b,ox,oz,x,z,flat,colAt,grid)}
  if(flat)return;
  const M=Math.min(10,TREE_MARGIN());
  for(let wz=oz-M;wz<oz+D+M;wz++){if(wz%4===0)yield;for(let wx=ox-M;wx<ox+W+M;wx++)treeAt(g,b,ox,oz,wx,wz,colAt)}
+ genCane(g,b,ox,oz,colAt);
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
 /* ================= NETHER =================
    y exibido = interno (0..127): chão/teto de bedrock, netherrack, mar de lava em y<=27,
