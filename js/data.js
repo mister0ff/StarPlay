@@ -17,7 +17,11 @@ const MODELS={block:'block',bloco:'block',cube:'block',plants:'plant',plant:'pla
  furnace:'furnace',fornalha:'furnace',table:'table',crafting_table:'table',log:'log',tronco:'log',leaves:'leaves',folhas:'leaves',glass:'glass',vidro:'glass',liquid:'liquid',water:'liquid',agua:'liquid','água':'liquid',
  door:'door',porta:'door',fence:'fence',cerca:'fence',slab:'slab',laje:'slab',stairs:'stairs',escada:'stairs',trapdoor:'trapdoor',alcapao:'trapdoor','alçapão':'trapdoor',button:'button',botao:'button','botão':'button'};
 const ROLE={top:'up',bottom:'down',side:'sides',north:'sides',south:'sides',east:'sides',west:'sides',back:'sides',cima:'up',baixo:'down',lados:'sides',frente:'front',todos:'all'};
-const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255]],ITEM_RANGES=[[300,9999]];
+/* 133 e 139-143 sao os unicos ids livres de 0-255 (auditoria 0.23): ficam no FIM
+   da lista pras metades de cima das plantas grandes, sem mover id de ninguem.
+   Sem eles a metade de cima nao ganhava numero, a planta ficava de 1 bloco e
+   vestia o quadro 8 (tabuas) — foi o bug do print da 0.22. */
+const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255],[133,133],[139,143]],ITEM_RANGES=[[300,9999]];
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
@@ -94,7 +98,9 @@ async function loadData0(mods,forced){
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
  /* ---- números dos blocos e itens ---- */
  const idmap=store.get('ids',{}),used=new Set([AIR,TORCH,WATER,CHEST,OFENCE,OSLAB,OSTAIR,OTRAP,OBUTTON,ODOORI]);
- for(let i=21;i<=27;i++)used.add(i);for(let i=30;i<=37;i++)used.add(i);for(let i=128;i<=SEND;i++)used.add(i);
+ for(let i=21;i<=27;i++)used.add(i);for(let i=30;i<=37;i++)used.add(i);
+ /* estados fixos 128-196, menos 133 e 139-143 (livres, ver BLOCK_RANGES) */
+ for(let i=128;i<=132;i++)used.add(i);for(let i=134;i<=138;i++)used.add(i);for(let i=144;i<=SEND;i++)used.add(i);
  for(const o of [...blocks,...items])for(const k of ['numeric_id','legacy_id'])if(Number.isInteger(o[k]))used.add(o[k]);
  for(const o of blocks)for(const x of arr(o.rot_ids))if(Number.isInteger(x))used.add(x);
  const reserved=new Set(Object.values(idmap).filter(Number.isInteger));
@@ -115,6 +121,17 @@ async function loadData0(mods,forced){
    if(!n){console.warn('Limite de blocos atingido:',s);continue}}else ID_SLOT.add(n);ID[s]=x.n=n;x.o.__n=n}
  for(const o of items){const s=norm(o.id);if(ID[s])continue;const e=pv(o,'numeric_id','legacy_id');ID[s]=Number.isInteger(e)&&e>=100&&!taken.has(e)?(taken.add(e),e):alloc(s,ITEM_RANGES)}
  LAVA=ID.lava||0;
+ /* metades de cima das plantas grandes reservam numero ANTES das variantes de
+    geometria/tronco: o espaco de ids esta no limite e, na ordem antiga, escada/
+    laje comia os ultimos numeros e a planta ficava sem metade (quadro 8) */
+ const TOPID={},TOPFIX={tall_grass:133,large_fern:139,lilac:140,rose_bush:141};
+ for(const [s,x] of info)if(x.o.double&&x.md==='plant'&&x.n){
+  /* numero fixo pras metades novas: mesmo id em qualquer aparelho (multiplayer),
+     sem depender do historico de alocacao de cada um. Se o aparelho ja tinha
+     numero pra essa metade, mantem o dele (mundo salvo). */
+  const fix=TOPFIX[s];
+  if(fix&&!Number.isInteger(idmap[s+'#top'])&&!used.has(fix)&&!taken.has(fix)&&!reserved.has(fix)){taken.add(fix);idmap[s+'#top']=fix;TOPID[s]=fix}
+  else TOPID[s]=alloc(s+'#top',BLOCK_RANGES)}
  /* ---- geometria dos blocos (geometry/...) ---- */
  const GL=new Map();
  await Promise.all([...new Set([...info.values()].map(x=>x.gp).filter(Boolean))].map(async p=>{try{const g=parseGeo(await readJSONfile(p));if(g)GL.set(p,geoBlockFull(g));else console.warn('geometry inválida:',p)}catch(e){console.warn('geometry:',p,e)}}));
@@ -165,9 +182,13 @@ async function loadData0(mods,forced){
     const sp=pv(o,'strip_to','stripped');if(sp)strips.push([s,norm(sp)])}
    CLIGHT[n]=Number.isFinite(li)?Math.max(0,Math.min(15,li|0)):CTORCH[n]?14:0;
    const po=pv(o,'place_on','plantable_on');if(po)PLACEON[n]=new Set(arr(po).map(x=>ID[norm(x)]).filter(Boolean));
-   if(o.double&&md==='plant'){const v=alloc(s+'#top',BLOCK_RANGES);
-    if(v){DBL[n]=v;DBLTOP[v]=n;const bt=makeTile(roles.down||roles.all,{tint:tintFor(tint,'all')}),tt=makeTile(roles.up||roles.all,{tint:tintFor(tint,'all')});
-     CB[n]={t:Array(6).fill(bt),model:md};CB[v]={t:Array(6).fill(tt),model:md};
+   if(o.double&&md==='plant'){const v=TOPID[s]||0;
+    /* a metade de baixo SEMPRE veste a textura dela, mesmo se a de cima nao
+       ganhar numero (antes caia no quadro 8 = tabuas) */
+    const bt=makeTile(roles.down||roles.all,{tint:tintFor(tint,'all')});CB[n]={t:Array(6).fill(bt),model:md};
+    if(!v)console.warn('Sem numero livre pra metade de cima de',s);
+    if(v){DBL[n]=v;DBLTOP[v]=n;const tt=makeTile(roles.up||roles.all,{tint:tintFor(tint,'all')});
+     CB[v]={t:Array(6).fill(tt),model:md};
      CROSS[v]=1;VALID[v]=1;LOGBASE[v]=n;NAMES[v]=NAMES[n];HARD[v]=HARD[n];CNOSPAWN[v]=1;CTALL[n]=CTALL[v]=1;DROPS[v]=[];
      if(SOUND[n]!==undefined)SOUND[v]=SOUND[n];if(BSND[n])BSND[v]=BSND[n];if(TINTB[n])TINTB[v]=TINTB[n]}}
    if(md==='plant'||md==='torch'){if(o.durability===undefined)HARD[n]=.05}

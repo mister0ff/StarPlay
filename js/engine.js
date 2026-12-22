@@ -788,7 +788,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797969800';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797972000';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -1000,16 +1000,17 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  if(SLABFULL&&id===OSLAB&&((h===OSLAB&&c[1]>ray.hit[1])||(h===OSLABT&&c[1]<ray.hit[1]))&&c[0]===ray.hit[0]&&c[2]===ray.hit[2]){edit(...ray.hit,SLABFULL);if(surv())useOne();snd(OSLAB,'place');achPlace();return}
  const cur=get(...c);if(cur&&!isWater(cur)&&!isPlant(cur))return;
  const n=[c[0]-ray.hit[0],c[1]-ray.hit[1],c[2]-ray.hit[2]];
- if(id===ODOORI){const up=[c[0],c[1]+1,c[2]],uc=get(...up);if(!isSolid(get(c[0],c[1]-1,c[2]))||(uc&&!isWater(uc))||c[1]>=H-2){toast('A porta precisa de um bloco embaixo e 2 de altura');return}
+ if(id===ODOORI){const up=[c[0],c[1]+1,c[2]],uc=get(...up);if(!isSolid(get(c[0],c[1]-1,c[2]))||(uc&&!isWater(uc))||c[1]>=H-2)return
   if(occupied(c)||occupied(up))return;const k=kOf(me.yaw);edit(...c,DOOR0+k);edit(...up,DOOR0+8+k);if(surv())useOne();snd(ODOORI,'place');achPlace();return}
- if(id===TORCH){if(n[1]===1){if(!isSolid(get(c[0],c[1]-1,c[2]))){toast('A tocha precisa de um bloco seco embaixo');return}}
-  else if(n[1]===0&&solidCube(h))id=TORW+kVec(-n[0],-n[2]);else{toast('A tocha precisa de um bloco seco embaixo');return}}
- else if(id===OBUTTON&&!solidCube(h)){toast('O botão precisa de uma superfície inteira');return}
+ if(id===TORCH){if(n[1]===1){if(!isSolid(get(c[0],c[1]-1,c[2])))return}
+  else if(n[1]===0&&solidCube(h))id=TORW+kVec(-n[0],-n[2]);else return}
+ else if(id===OBUTTON&&!solidCube(h))return
  else if(isSolid(id)&&occupied(c))return;
- if(id===ID.sugar_cane&&!caneOk(c[0],c[1],c[2])){toast('A cana precisa de água do lado da terra, grama ou areia');return}
- if(isPlant(id)&&!CTORCH[id]){const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u)){toast('Não pode ser colocado aqui');return}}
+ /* colocacao invalida nao coloca e nao avisa (pedido 0.23: sem texto na tela) */
+ if(id===ID.sugar_cane&&!caneOk(c[0],c[1],c[2]))return
+ if(isPlant(id)&&!CTORCH[id]){const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u))return}
  if(DBL[id]){const up=[c[0],c[1]+1,c[2]],uc=get(...up);
-  if(c[1]>=H-2||(uc&&!isWater(uc)&&!isPlant(uc))){toast('A planta grande precisa de 2 blocos de altura');return}
+  if(c[1]>=H-2||(uc&&!isWater(uc)&&!isPlant(uc)))return
   edit(...c,id);edit(...up,DBL[id]);if(surv())useOne();snd(id,'place');achPlace();return}
  id=stateFor(id,ray,c);
  if(inNether()&&isWater(id)){toast('A água evaporou no Nether');if(surv())useOne();snd(id,'place');return}
@@ -1607,7 +1608,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-22-plantas-grandes-cana';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-22-plantas-textura';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
