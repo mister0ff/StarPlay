@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "0.19",
+  "versionCode": 20,
+  "versionName": "0.20",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "f94a10cf29c105a19949b6aeea312c79ca60f8ce1788e27ce92a305e31c9578a",
-  "notes": "Todos os biomas com tamanho e cor certos."
+  "sha256": "317d22d481442929212c5bc8f220309b499de8c44c8abaff8ec02e7e7b275e20",
+  "notes": "Sons dos blocos por material."
 }
