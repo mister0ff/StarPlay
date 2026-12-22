@@ -14,7 +14,7 @@ onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  try{const r=build(m);postMessage({t:'done',id:m.id,band:m.band,le:m.le,cx:m.cx,cz:m.cz,opq:r.opq,cut:r.cut,dbl:r.dbl,water:r.water,fx:r.fx,shapes:r.shapes},[r.opq.buffer,r.cut.buffer,r.dbl.buffer,r.water.buffer])}
  catch(err){postMessage({t:'fail',id:m.id,cx:m.cx,cz:m.cz,err:String(err)})}};
 function build(job){
- const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,dI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED}=T;
+ const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,dI,pI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED}=T;
  const opq=[],cut=[],dbl=[],water=[],fx=[],shapes=[],AIR=0; /* opq: sem discard+cull; cut: folhas/vidro discard SEM cull (face interna entre folhas so existe num sentido); dbl: cross/tocha sem cull */
  const ix=(x,y,z)=>(x-X0+M)+RW*((z-Z0+M)+RW*y);
  const get=(x,y,z)=>y<0?BED:y>=H?0:blocks[ix(x,y,z)];
@@ -22,7 +22,7 @@ function build(job){
  const dimCell=(x,y,z)=>{if(y<0||y>=H)return false;const b=blocks[ix(x,y,z)];return LB[b]===1&&OPQ[b]!==1};
  const nbMax=(fn,x,y,z)=>{let m=0;for(let k=0;k<6;k++){const v=fn(x+(k===0)-(k===1),y+(k===2)-(k===3),z+(k===4)-(k===5));if(v>m)m=v}return m};
  const skyAt=(x,y,z)=>{const v=skyRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(skyRaw,x,y,z)},blkAt=(x,y,z)=>{const v=blkRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(blkRaw,x,y,z)};
- const tint=(id,f,x,z)=>{const c=TK[id*6+f];return c===0?0:c===1?gI[(x-X0)+16*(z-Z0)]:c===2?lI[(x-X0)+16*(z-Z0)]:c===3?(dI||gI)[(x-X0)+16*(z-Z0)]:(c-100)*129}; /* grade ja vem empacotada (2 biomas+mistura); tint fixo = i+i*128 */
+ const tint=(id,f,x,z)=>{const c=TK[id*6+f];return c===0?0:c===1?gI[(x-X0)+16*(z-Z0)]:c===2?lI[(x-X0)+16*(z-Z0)]:c===3?(dI||gI)[(x-X0)+16*(z-Z0)]:c===4?(pI||gI)[(x-X0)+16*(z-Z0)]:(c-100)*129}; /* grade ja vem empacotada (2 biomas+mistura); tint fixo = i+i*128 */
  for(let y=ymin;y<=ymax;y++)for(let z=Z0;z<Z0+CS;z++)for(let x=X0;x<X0+CS;x++){const id=blocks[ix(x,y,z)];if(!id)continue;const rx=x-X0,rz=z-Z0,Y=y+yoff;
   if(id===TORCH){fx.push(rx+.5,Y+.68,rz+.5);FACES.forEach((f,i)=>{if(i===3)return;const pts=f.c.map(c=>[rx+7/16+c[0]*2/16,Y+c[1]*10/16,rz+7/16+c[2]*2/16]);
      quad(dbl,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}

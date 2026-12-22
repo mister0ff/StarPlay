@@ -50,6 +50,16 @@ function sanitizeChunks(j){const d=structuredClone(CH_DEF);if(!j||typeof j!=='ob
    tint x 0.62 (savana #767135, selva #377d25, taiga #537151). FOLHAGEM = tint da wiki multiplicando a folha cinza, como antes. */
 const GRASS_REF=[78.02/255,118.51/255,42.25/255];
 const DRY_REF=[74.6/255,113.3/255,39.7/255]; /* media medida da textura da grama alta (tallgrass) */
+const PLANT_REF=[140*.6157/255,140/255,140*.2/255]; /* textura cinza da planta (media ~140) pre-tingida #9dff33 no atlas */
+/* cor da planta (grama/samambaia curta e alta): na floresta/planicie e EXATAMENTE
+   a de sempre (multiplicador antigo final/GRASS_REF, dono aprovou). Nos biomas
+   secos/amarelados (savana, deserto, badlands, outono: vermelho >= verde) ela
+   saia clara demais porque a textura cinza clara recebia o multiplicador do
+   bloco; ai o multiplicador passa a mirar a cor FINAL do bloco de grama
+   (final/PLANT_REF = media da planta igual a media do topo do bloco).
+   A transicao entre os dois jeitos e suave pelo quanto o bioma e amarelado. */
+function plantTint(g){const t=Math.max(0,Math.min(1,((g[0]-g[1])*255+8)/13));
+ return g.map((v,i)=>(v/GRASS_REF[i])*(1-t)+(v/PLANT_REF[i])*t)}
 const CM_DEF={raio:8,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#547440','#a4e86e','#547440'],dark_forest:['#324c1f','#59ae30','#324c1f'],jungle:['#377d25','#30bb0b','#377d25'],savanna:['#767135','#aea42a','#654f2b'],desert:['#767135','#c9bd4a','#654f2b'],badlands:['#595030','#9e814d','#654f2b'],taiga:['#537151','#619961','#537151'],snowy:['#4f705e','#7fc49e','#4f705e'],swamp:['#424523','#6a7039','#424523'],cherry_grove:['#71883c','#b6db61','#71883c'],autumn_forest:['#7d753a','#e07b24','#7d753a'],poplar_forest:['#4b7738','#77ab2f','#4b7738'],mountains:['#567155','#6fbf5a','#567155'],beach:['#5a7537','#9dff00','#5a7537'],ocean:['#587346','#6fce6a','#587346'],deep_ocean:['#587346','#5fbf6a','#587346'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
 function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='object')return d;
  const ok=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():null;
@@ -149,10 +159,12 @@ function isoBoxIcon(id){const bx=(GEO[id]!==undefined&&GEO[id].boxes&&GEO[id].bo
   o=P(x0,y1,z1);face(tl,[14/16,7/16,0,14/16,o[0],o[1]],x0*16,(1-y1)*16,w,h,[P(x0,y1,z1),P(x1,y1,z1),P(x1,y0,z1),P(x0,y0,z1)],.22);
   o=P(x1,y1,z1);face(tr===undefined?tl:tr,[14/16,-7/16,0,14/16,o[0],o[1]],(1-z1)*16,(1-y1)*16,d,h,[P(x1,y1,z1),P(x1,y1,z0),P(x1,y0,z0),P(x1,y0,z1)],.38)}
  return c}
-const iconCache={};function iconRaw(id){if(DBL[id]){const c=document.createElement('canvas');c.width=16;c.height=32;const g=c.getContext('2d');
-  const tb=FACE_TILES(id,0),tt=FACE_TILES(DBL[id],0);
-  if(tt!==undefined)g.drawImage(atlas,(tt%8)*16,(tt/8|0)*16,16,16,0,0,16,16);
-  if(tb!==undefined)g.drawImage(atlas,(tb%8)*16,(tb/8|0)*16,16,16,0,16,16,16);return c}
+const iconCache={};function iconRaw(id){if(DBL[id]){/* planta alta no slot: so a textura da metade de cima (top) */
+  const c=document.createElement('canvas');c.width=c.height=16;const tt=FACE_TILES(DBL[id],0);
+  if(tt!==undefined)c.getContext('2d').drawImage(atlas,(tt%8)*16,(tt/8|0)*16,16,16,0,0,16,16);return c}
+ if(typeof ID!=='undefined'&&id===ID.grass){/* bloco de grama no slot: textura do topo, plana */
+  const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,2);
+  if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
 if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
 /* icone de bloco em cache: reconstruir a hotbar nao refaz o desenho iso (limpo em texFinish) */
 function icon(id){if(isItem(id))return itemIcon(id);const c0=iconCache[id]||(iconCache[id]=iconRaw(id));const c=document.createElement('canvas');c.width=c0.width;c.height=c0.height;c.getContext('2d').drawImage(c0,0,0);return c}
@@ -674,7 +686,8 @@ function tintPal(rgb){
   for(const id in CM.biomas){const m=CM.biomas[id];
    tintPal(hexRGB(m[0],DEF_GRASS).map((v,i)=>v/GRASS_REF[i]));
    tintPal(hexRGB(m[1],DEF_LEAVES));
-   tintPal(hexRGB(m[2]||m[0],DEF_GRASS).map((v,i)=>v/DRY_REF[i]))}
+   tintPal(hexRGB(m[2]||m[0],DEF_GRASS).map((v,i)=>v/DRY_REF[i]));
+   tintPal(plantTint(hexRGB(m[0],DEF_GRASS)))}
   for(const hx of ['#30bb0b','#59ae30','#619961','#77ab2f','#80a755','#aea42a','#e07b24','#3f76e4'])tintPal(hexRGB(hx,[1,1,1]))}
  let c=rgb.map(v=>Math.max(0,Math.min(3.5,v))); /* teto 3.5: multiplicador da grama compensa textura escura */const mx=Math.max(...c);if(mx<.12)c=mx>0?c.map(v=>v*.12/mx):[.12,.12,.12]; /* anti-preto sem tocar cor normal */const k=c.map(v=>Math.round(v*31)).join(',');let i=TPM.get(k);if(i)return i;
  if(TPN>=127){let bi=1,bd=1e9;for(let j=1;j<TPN;j++){const d=(TPAL[j*3]-c[0])**2+(TPAL[j*3+1]-c[1])**2+(TPAL[j*3+2]-c[2])**2;if(d<bd){bd=d;bi=j}}TPM.set(k,bi);return bi} /* paleta cheia: cor mais proxima, nunca preto */
@@ -687,8 +700,8 @@ function biomeColSafe(x,z){if(x>=0&&x<W&&z>=0&&z<D)return biomeAtCol(x,z);
   let b=_cmColCache.get(k);if(b===undefined){b=world.gen.col(ax,az).b;if(_cmColCache.size>8192)_cmColCache.clear();_cmColCache.set(k,b)}return b}catch{return null}}
 function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
  if(!c){const m=(id&&CM.biomas[id])||CM.biomas.plains;const g=hexRGB(m[0],DEF_GRASS),dr=hexRGB(m[2]||m[0],DEF_GRASS);
-  c=[g.map((v,i)=>v/GRASS_REF[i]),hexRGB(m[1],DEF_LEAVES),dr.map((v,i)=>v/DRY_REF[i])];_cmCache.set(id,c)}
- return kind==='grass'?c[0]:kind==='dry'?c[2]:c[1]}
+  c=[g.map((v,i)=>v/GRASS_REF[i]),hexRGB(m[1],DEF_LEAVES),dr.map((v,i)=>v/DRY_REF[i]),plantTint(g)];_cmCache.set(id,c)}
+ return kind==='grass'?c[0]:kind==='dry'?c[2]:kind==='plant'?c[3]:c[1]}
 /* cor da coluna = degradacao suave entre biomas: janela Hann de raio CM.raio
    (8 = funde por ate 8 blocos de cada lado da fronteira, savana degradando ate
    virar selva, sem degrau de um bloco so, sem faixa de cor estranha no meio e
@@ -698,16 +711,17 @@ function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
    quadriculava a fronteira). Resultado em cache por chunk, sem remesh ao andar. */
 function tintGrid(X0,Z0){const ck=(typeof world!=='undefined'&&world&&world.gen?world.gen.seed+'|'+(world.genV||1)+'|'+(world.ox||0)+','+(world.oz||0):'')+'|'+_cmVer+'|'+X0+','+Z0;
  const hit=_tgCache.get(ck);if(hit)return hit;
- const R=CM.raio,gI=new Uint32Array(256),lI=new Uint32Array(256),dI=new Uint32Array(256);
- const pure=b=>[tintPal(biomeTint(b,'grass')),tintPal(biomeTint(b,'leaves')),tintPal(biomeTint(b,'dry'))];
- const pack3=(pA,pB,mx,o)=>{gI[o]=pA[0]+(mx?pB[0]:pA[0])*128+mx*16384;lI[o]=pA[1]+(mx?pB[1]:pA[1])*128+mx*16384;dI[o]=pA[2]+(mx?pB[2]:pA[2])*128+mx*16384};
- if(!R){const cache=new Map();for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeColSafe(X0+x,Z0+z),k=b&&b.id;let p=cache.get(k);if(!p){p=pure(b);cache.set(k,p)}pack3(p,p,0,x+16*z)}return{gI,lI,dI}}
+ const R=CM.raio,gI=new Uint32Array(256),lI=new Uint32Array(256),dI=new Uint32Array(256),pI=new Uint32Array(256);
+ const pure=b=>[tintPal(biomeTint(b,'grass')),tintPal(biomeTint(b,'leaves')),tintPal(biomeTint(b,'dry')),tintPal(biomeTint(b,'plant'))];
+ const pack3=(pA,pB,mx,o)=>{gI[o]=pA[0]+(mx?pB[0]:pA[0])*128+mx*16384;lI[o]=pA[1]+(mx?pB[1]:pA[1])*128+mx*16384;dI[o]=pA[2]+(mx?pB[2]:pA[2])*128+mx*16384;pI[o]=pA[3]+(mx?pB[3]:pA[3])*128+mx*16384};
+ if(!R){const cache=new Map();for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeColSafe(X0+x,Z0+z),k=b&&b.id;let p=cache.get(k);if(!p){p=pure(b);cache.set(k,p)}pack3(p,p,0,x+16*z)}return{gI,lI,dI,pI}}
  const S=CS+2*R,ids=[],idxOf=new Map(),bi=new Int16Array(S*S);
  for(let z=0;z<S;z++)for(let x=0;x<S;x++){const b=biomeColSafe(X0-R+x,Z0-R+z),k=b&&b.id;let i=idxOf.get(k);
   if(i===undefined){i=ids.length;idxOf.set(k,i);ids.push(b)}bi[x+S*z]=i}
  const pures=ids.map(pure),n=ids.length;
- if(n===1){const p=pures[0];gI.fill(p[0]*129);lI.fill(p[1]*129);dI.fill(p[2]*129);
-  const out={gI,lI,dI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out} /* chunk dentro de um bioma so: cor pura */
+ if(n===1){const p=pures[0];
+  gI.fill(p[0]*129);lI.fill(p[1]*129);dI.fill(p[2]*129);pI.fill(p[3]*129);
+  const out={gI,lI,dI,pI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out} /* chunk dentro de um bioma so: cor pura */
  const W1=[];for(let d=-R;d<=R;d++)W1.push(.5+.5*Math.cos(Math.PI*d/(R+1))); /* Hann: peso some na ponta do raio */
  const tmp=new Float32Array(S*CS*n); /* passagem horizontal dos pesos por bioma (separavel = barato) */
  for(let z=0;z<S;z++)for(let x=0;x<CS;x++){const o=(z*CS+x)*n,row=z*S+x+R;
@@ -719,11 +733,11 @@ function tintGrid(X0,Z0){const ck=(typeof world!=='undefined'&&world&&world.gen?
   let i1=0,i2=-1;for(let i=1;i<n;i++){if(wts[i]>wts[i1]){i2=i1;i1=i}else if(i2<0||wts[i]>wts[i2])i2=i}
   const mx=i2<0?0:Math.round(wts[i2]/(wts[i1]+wts[i2])*31);
   pack3(pures[i1],i2<0?pures[i1]:pures[i2],mx,x+16*z)}
- const out={gI,lI,dI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out}
+ const out={gI,lI,dI,pI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out}
 let _tg=null; /* grade de cor do chunk em montagem (buildChunk local) */
 const TSEL=(id,face)=>{const s=TINTB[id];if(!s)return null;return face===2?(s.up??s.all):face===3?(s.down??s.all):(s.side??s.all)};
 function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#'){const i=tintPal(hexRGB(k,[1,1,1]));return i+i*128}
- if(_tg&&x>=_tg.X0&&x<_tg.X0+CS&&z>=_tg.Z0&&z<_tg.Z0+CS)return (k==='grass'?_tg.gI:k==='dry'?_tg.dI:_tg.lI)[(x-_tg.X0)+16*(z-_tg.Z0)];
+ if(_tg&&x>=_tg.X0&&x<_tg.X0+CS&&z>=_tg.Z0&&z<_tg.Z0+CS)return (k==='grass'?_tg.gI:k==='dry'?_tg.dI:k==='plant'?_tg.pI:_tg.lI)[(x-_tg.X0)+16*(z-_tg.Z0)];
  {const i=tintPal(biomeTint(biomeColSafe(x,z),k));return i+i*128}}
 /* Faixa vertical de mesh: NÃO monta caverna profunda invisível.
    Superfície/voo: só ~28 blocos abaixo dos pés (ravina/entrada de caverna sem buraco),
@@ -788,21 +802,21 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797972000';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797975600';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
  fail(why){if(!this.ok&&this.tried&&!this.ws.length)return;console.warn('threads de malha desligadas:',why);this.ok=false;this.ws.forEach(w=>w.terminate());this.ws=[];this.inflight.forEach((v,k)=>dirty.add(k));this.inflight.clear();this.q.length=0},
  tables(){const n=1024,mk=()=>new Uint8Array(n),OPQ=mk(),LB=mk(),EM=mk(),SHP=mk(),CTR=mk(),CALLF_=mk(),COPQ_=mk(),CR=mk(),WT=mk(),LV=mk(),LI=mk(),LEAF=mk(),TW=new Uint8Array(n).fill(255),FT=new Int16Array(n*6),TK=new Uint8Array(n*6);
   for(let id=0;id<n;id++){OPQ[id]=isOpaque(id)?1:0;LB[id]=lightBlock(id)?1:0;EM[id]=emit(id)|0;SHP[id]=isShape(id)?1:0;CTR[id]=CTRANS[id]?1:0;CALLF_[id]=CALLF[id];COPQ_[id]=COPQ[id];CR[id]=CROSS[id];WT[id]=isWater(id)?1:0;LV[id]=level(id);LI[id]=isLit(id)?1:0;LEAF[id]=CLEAVES[id]?1:0;if(isTorchW(id))TW[id]=id-TORW;
-   for(let f=0;f<6;f++){let t=8;try{t=FACE_TILES(id,f)??8}catch{}FT[id*6+f]=t;const k=TINTB[id]?TSEL(id,f):null;TK[id*6+f]=!k?0:k[0]==='#'?100+tintPal(hexRGB(k,[1,1,1])):k==='grass'?1:k==='dry'?3:2}}
+   for(let f=0;f<6;f++){let t=8;try{t=FACE_TILES(id,f)??8}catch{}FT[id*6+f]=t;const k=TINTB[id]?TSEL(id,f):null;TK[id*6+f]=!k?0:k[0]==='#'?100+tintPal(hexRGB(k,[1,1,1])):k==='grass'?1:k==='dry'?3:k==='plant'?4:2}}
   return {OPQ,LB,EM,SHP,CTR,CALLF:CALLF_,COPQ:COPQ_,CROSS:CR,WTR:WT,LVL:LV,LIT:LI,LEAF,TWK:TW,FT,TK,TORCH,BED:BEDROCK}},
  pack(cx,cz){const M=3,RW=CS+2*M,X0=cx*CS,Z0=cz*CS,[ymin,ymax]=chunkBand(cx,cz),y0=Math.max(0,ymin-3),yc=Math.min(H-1,ymax+3),sz=RW*RW*(yc-y0+1),
    blocks=new Uint16Array(sz),skyA=new Uint8Array(sz).fill(15),blkA=new Uint8Array(sz),xa=Math.max(0,X0-M),xb=Math.min(W-1,X0+CS+M-1),B=world.blocks;
   for(let y=y0;y<=yc;y++)for(let zr=0;zr<RW;zr++){const z=Z0-M+zr;const o=RW*(zr+RW*(y-y0));if(z<0||z>=D){skyA.fill(15,o,o+RW);continue}
    const i0=idx(xa,y,z),i1=idx(xb,y,z)+1,d=o+(xa-X0+M);blocks.set(B.subarray(i0,i1),d);skyA.set(sky.subarray(i0,i1),d);blkA.set(blkL.subarray(i0,i1),d)}
-  let gI=null,lI=null,dI=null;if(Object.keys(TINTB).length){const tg=tintGrid(X0,Z0);gI=tg.gI;lI=tg.lI;dI=tg.dI}
-  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:true,H:yc-y0+1,gI:gI||new Uint32Array(256),lI:lI||new Uint32Array(256),dI:dI||new Uint32Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
+  let gI=null,lI=null,dI=null,pI=null;if(Object.keys(TINTB).length){const tg=tintGrid(X0,Z0);gI=tg.gI;lI=tg.lI;dI=tg.dI;pI=tg.pI}
+  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:true,H:yc-y0+1,gI:gI||new Uint32Array(256),lI:lI||new Uint32Array(256),dI:dI||new Uint32Array(256),pI:pI||new Uint32Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
   const cap=this.ws.length;if(this.inflight.size>=cap)return true;
@@ -1608,7 +1622,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-22-plantas-textura';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-22-grama-cor-icone';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
