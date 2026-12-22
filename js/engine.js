@@ -44,11 +44,13 @@ function sanitizeChunks(j){const d=structuredClone(CH_DEF);if(!j||typeof j!=='ob
    da grama ja e verde escura (media medida #4e772a), entao o motor divide a cor
    final por essa media pra achar o multiplicador do vertice (pode passar de 1).
    Planicie/floresta final #307700 = exatamente a cor de sempre (multiplicador
-   #9dff00, como antes). Savana #bfb755, selva #59c93c, taiga #86b783: hex exatos
-   pedidos. FOLHAGEM = tint da wiki multiplicando a folha cinza, como antes. */
+   #9dff00, como antes). Hex da wiki (savana #bfb755, selva #59c93c, taiga
+   #86b783) e TINT sobre textura cinza (~0.62), nao cor final: tratar como
+   final clareava 1.6x (taiga menta palido). Guardado = final percebido =
+   tint x 0.62 (savana #767135, selva #377d25, taiga #537151). FOLHAGEM = tint da wiki multiplicando a folha cinza, como antes. */
 const GRASS_REF=[78.02/255,118.51/255,42.25/255];
 const DRY_REF=[74.6/255,113.3/255,39.7/255]; /* media medida da textura da grama alta (tallgrass) */
-const CM_DEF={raio:2,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#2d7012','#a4e86e','#2d7012'],dark_forest:['#1c4e08','#59ae30','#1c4e08'],jungle:['#59c93c','#30bb0b','#59c93c'],savanna:['#bfb755','#aea42a','#a38046'],desert:['#425f12','#c9bd4a','#a38046'],badlands:['#2c3c0d','#9e814d','#a38046'],taiga:['#86b783','#619961','#86b783'],snowy:['#336821','#7fc49e','#336821'],swamp:['#203409','#6a7039','#203409'],cherry_grove:['#386610','#b6db61','#386610'],autumn_forest:['#3d5810','#e07b24','#3d5810'],poplar_forest:['#2c680d','#77ab2f','#2c680d'],mountains:['#2c6517','#6fbf5a','#2c6517'],beach:['#307212','#9dff00','#307212'],ocean:['#276517','#6fce6a','#276517'],deep_ocean:['#225d17','#5fbf6a','#225d17'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
+const CM_DEF={raio:2,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#547440','#a4e86e','#547440'],dark_forest:['#324c1f','#59ae30','#324c1f'],jungle:['#377d25','#30bb0b','#377d25'],savanna:['#767135','#aea42a','#654f2b'],desert:['#767135','#c9bd4a','#654f2b'],badlands:['#595030','#9e814d','#654f2b'],taiga:['#537151','#619961','#537151'],snowy:['#4f705e','#7fc49e','#4f705e'],swamp:['#424523','#6a7039','#424523'],cherry_grove:['#71883c','#b6db61','#71883c'],autumn_forest:['#7d753a','#e07b24','#7d753a'],poplar_forest:['#4b7738','#77ab2f','#4b7738'],mountains:['#567155','#6fbf5a','#567155'],beach:['#5a7537','#9dff00','#5a7537'],ocean:['#587346','#6fce6a','#587346'],deep_ocean:['#587346','#5fbf6a','#587346'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
 function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='object')return d;
  const ok=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():null;
  d.raio=Math.round(_clamp(j.transicao&&j.transicao.raio,0,4,d.raio));
@@ -762,7 +764,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797915600';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797919200';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -1565,7 +1567,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-21-savana-acidentada';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-21-biomas-certos';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

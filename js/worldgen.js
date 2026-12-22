@@ -39,38 +39,43 @@ function mkGen2(seed){
  const peakE=spline([[-1,32],[-0.78,28],[-0.375,17],[-0.2225,9],[0.05,2.5],[0.45,0],[1,0]]);
  /* escalas curtas de proposito: bioma finito estilo Minecraft (troca andando
     algumas centenas de blocos); escala longa = selva infinita. Faixas da wiki iguais. */
+ /* AUDITORIA 0.19: ganho 2.2 em temperatura/umidade clampava 7-9% do mapa
+    em 0 e 7-9% em 1 (print do usuario: Temp 0.00, taiga pegando o mundo,
+    16,1% de frio). Ganho menor + escala mais curta = clima equilibrado,
+    bioma finito e nenhum dominante; faixas da wiki continuam as mesmas. */
  const params=(wx,wz)=>{
-  const C=clamp((fbm(nC,wx,wz,640)-.5)*2.35+0.03,-1.2,1);
-  const E=clamp((fbm(nE,wx+371,wz-193,620)-.5)*2.2,-1,1);
-  const Wd=clamp((fbm(nW,wx-517,wz+281,340)-.5)*2.4,-1,1);
-  const T=clamp(.5+(fbm(nT,wx,wz,430)-.5)*2.2,0,1);
-  const Hu=clamp(.5+(fbm(nH,wx+913,wz-641,370)-.5)*2.2,0,1);
+  const C=clamp((fbm(nC,wx,wz,560)-.5)*2.2+0.02,-1.2,1);
+  const E=clamp((fbm(nE,wx+371,wz-193,540)-.5)*2.05,-1,1);
+  const Wd=clamp((fbm(nW,wx-517,wz+281,300)-.5)*2.3,-1,1);
+  const T=clamp(.5+(fbm(nT,wx,wz,320)-.5)*1.45,0,1);
+  const Hu=clamp(.5+(fbm(nH,wx+913,wz-641,280)-.5)*1.45,0,1);
   return [C,E,Wd,T,Hu]};
  const climate=(wx,wz)=>{const p=params(wx,wz);return [p[3],p[4]]};
  function biomeFor(C,E,Wd,T,Hu,h){
   if(C<-0.455)return deep;
   if(C<-0.19)return B('ocean');
-  if(C<-0.11&&h<=65)return B('beach');
+  if(C<-0.11&&h>=62&&h<=65)return B('beach'); /* praia fina: so a faixa da agua, nao o fundo raso inteiro */
+  if(h<=61)return h<=38?deep:B('ocean'); /* fundo do mar e oceano, nao floresta submersa */
   /* picos: erosion baixa + altura (meadows/snowy slopes/stony/jagged/frozen) */
   /* colina de savana continua savana (cor amarelada) ate bem alto */
-  if(E<-0.30&&h>=76&&!(T>=0.62&&Hu<=0.58&&h<84))return T<0.32?B('snowy'):B('mountains');
-  if(E<-0.55&&h>=72&&!(T>=0.62&&Hu<=0.58&&h<84))return B('mountains');
+  if(E<-0.28&&h>=75&&!(T>=0.62&&Hu<=0.58&&h<84))return T<0.30?B('snowy'):B('mountains');
+  if(E<-0.50&&h>=71&&!(T>=0.62&&Hu<=0.58&&h<84))return B('mountains');
   /* planícies grandes: erosion alta, clima ameno, sem umidade extrema.
      Clima quente e seco (T>=0.62, Hu<=0.55) NÃO vira planície: é savana,
      senão a grama verde de planície roubava a savana amarelada. */
-  if(E>0.28&&T>0.28&&T<0.78&&Hu<0.68&&!(T>=0.62&&Hu<=0.55))return B('plains');
-  if(T<0.20)return Hu>0.42?B('taiga'):B('snowy');
-  if(T<0.36)return Hu>0.62?B('taiga'):Hu>0.38?(Wd>0.25?B('autumn_forest'):B('forest')):B('plains');
+  if(E>0.52&&T>0.30&&T<0.76&&Hu<0.66&&!(T>=0.62&&Hu<=0.55))return B('plains');
+  if(T<0.15)return Hu>0.45?B('taiga'):B('snowy');
+  if(T<0.30)return Hu>0.62?B('taiga'):Hu>0.48?(Wd>0.05?B('autumn_forest'):B('forest')):B('plains');
   if(T<0.62){
-   if(Hu>0.82)return T>0.52?B('swamp'):B('dark_forest');
-   if(Hu>0.62)return Wd>0.3?B('dark_forest'):B('forest');
-   if(Hu>0.42)return Wd>0.45?B('cherry_grove'):Wd>0.15?B('birch_forest'):Wd<-0.35?B('poplar_forest'):B('forest');
-   if(Hu>0.26)return E>0.05?B('plains'):B('forest');
+   if(Hu>0.80)return T>0.52?B('swamp'):B('dark_forest');
+   if(Hu>0.60)return Wd>0.35?B('dark_forest'):Wd>0.12?B('birch_forest'):B('forest');
+   if(Hu>0.36)return Wd>0.35?B('cherry_grove'):Wd>0.05?B('birch_forest'):Wd<-0.45?B('autumn_forest'):Wd<-0.18?B('poplar_forest'):B('forest');
+   if(Hu>0.26)return E>0.0?B('plains'):B('forest');
    return B('plains')}
   if(T<0.80){
-   if(Hu>0.78)return B('jungle');
-   if(Hu>0.55)return B('forest');
-   if(Hu>0.32)return B('savanna');
+   if(Hu>0.66)return B('jungle');
+   if(Hu>0.56)return B('forest');
+   if(Hu>0.34)return B('savanna');
    return Wd>0.3?B('badlands'):B('desert')}
   if(Hu>0.72)return B('jungle');
   if(Hu>0.45)return B('savanna');
@@ -97,6 +102,9 @@ function mkGen2(seed){
    const ridge=1-Math.abs(2*fbm(nS,wx-97,wz+61,34)-1); /* crista/encosta */
    h+=savM*(r+ridge*ridge*7+(nS(wx/11+3.1,wz/11-8.4)-0.5)*3.6);
   }
+  /* terra firme nao fica debaixo d'agua: sem piso, bioma terrestre nascia
+     com altura 54-62 na costa (floresta submersa, sem arvore). Rio escava depois. */
+  if(C>=-0.11)h=Math.max(h,65);else if(C>=-0.19)h=Math.max(h,61);
   let river=false;
   if(C>-0.28&&h<79&&E>-0.62){
    const v=rn(wx/R0.scale+rw(wx/(R0.scale*.5),wz/(R0.scale*.5))*.35,wz/R0.scale),d=Math.abs(v-.5),wid=R0.width*.62;
@@ -223,17 +231,21 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
 /* espaçamento mínimo entre troncos na geração 2: floresta separada, sem copa
    virando teto fechado. Prioridade pelo hash: só cresce quem é o menor do raio,
    então vale igual em qualquer janela (sem costura). Gen1 não muda. */
-const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cherry_grove:4,taiga:4,snowy:4,plains:6,savanna:9,dark_forest:3,jungle:3,swamp:3}; /* savana aberta: acacia isolada, copa (raio 3) nunca encosta */
+const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cherry_grove:4,taiga:3,snowy:3,plains:6,savanna:9,dark_forest:3,jungle:3,swamp:3}; /* taiga densa de pinheiro (referencia); floresta continua separada minimo 4 */ /* savana aberta: acacia isolada, copa (raio 3) nunca encosta */
 function treeAt(g,b,ox,oz,wx,wz,colAt){
  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)return;
  const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)return;
- const seaY=g.seaY||17,top=c.h<=seaY+1||c.river?-1:c.b.top;let acc=0;
+ const seaY=g.seaY||17,top=c.h<=seaY||c.river?-1:c.b.top; /* margem acima da agua tambem tem arvore */let acc=0;
  for(const e of L){acc+=e.chance;if(r<acc){
   if(g.genV>=2||c.b.id==='savanna'){const sp=TREE_SPACING[c.b.id]||3; /* savana aberta tambem na gen1 */
+   /* vizinho so suprime se ele mesmo cresceria uma arvore no bioma DELE:
+      teto global (chance da taiga densa) apagava arvore da floresta, e
+      ignorar o vizinho de outro bioma colava tronco na fronteira */
    for(let dz=-sp+1;dz<sp;dz++)for(let dx=-sp+1;dx<sp;dx++){
     if(!dx&&!dz)continue;if(dx*dx+dz*dz>=sp*sp)continue;
-    const r2=g.hash((wx+dx)*7+3,(wz+dz)*11+5);
-    if(r2<r&&r2<TREE_MAXCHANCE)return}}
+    const r2=g.hash((wx+dx)*7+3,(wz+dz)*11+5);if(r2>=r)continue;
+    const L2=TREES_BY_BIOME[colAt(wx+dx,wz+dz).b.id];if(!L2)continue;
+    if(r2<L2.reduce((a,e2)=>a+e2.chance,0))return}}
   const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}
 function genTrees(g,b,ox,oz,colAt){const M=Math.min(10,TREE_MARGIN());
  for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++)treeAt(g,b,ox,oz,wx,wz,colAt);
