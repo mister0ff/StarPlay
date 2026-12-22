@@ -50,10 +50,10 @@ function sanitizeChunks(j){const d=structuredClone(CH_DEF);if(!j||typeof j!=='ob
    tint x 0.62 (savana #767135, selva #377d25, taiga #537151). FOLHAGEM = tint da wiki multiplicando a folha cinza, como antes. */
 const GRASS_REF=[78.02/255,118.51/255,42.25/255];
 const DRY_REF=[74.6/255,113.3/255,39.7/255]; /* media medida da textura da grama alta (tallgrass) */
-const CM_DEF={raio:2,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#547440','#a4e86e','#547440'],dark_forest:['#324c1f','#59ae30','#324c1f'],jungle:['#377d25','#30bb0b','#377d25'],savanna:['#767135','#aea42a','#654f2b'],desert:['#767135','#c9bd4a','#654f2b'],badlands:['#595030','#9e814d','#654f2b'],taiga:['#537151','#619961','#537151'],snowy:['#4f705e','#7fc49e','#4f705e'],swamp:['#424523','#6a7039','#424523'],cherry_grove:['#71883c','#b6db61','#71883c'],autumn_forest:['#7d753a','#e07b24','#7d753a'],poplar_forest:['#4b7738','#77ab2f','#4b7738'],mountains:['#567155','#6fbf5a','#567155'],beach:['#5a7537','#9dff00','#5a7537'],ocean:['#587346','#6fce6a','#587346'],deep_ocean:['#587346','#5fbf6a','#587346'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
+const CM_DEF={raio:8,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#547440','#a4e86e','#547440'],dark_forest:['#324c1f','#59ae30','#324c1f'],jungle:['#377d25','#30bb0b','#377d25'],savanna:['#767135','#aea42a','#654f2b'],desert:['#767135','#c9bd4a','#654f2b'],badlands:['#595030','#9e814d','#654f2b'],taiga:['#537151','#619961','#537151'],snowy:['#4f705e','#7fc49e','#4f705e'],swamp:['#424523','#6a7039','#424523'],cherry_grove:['#71883c','#b6db61','#71883c'],autumn_forest:['#7d753a','#e07b24','#7d753a'],poplar_forest:['#4b7738','#77ab2f','#4b7738'],mountains:['#567155','#6fbf5a','#567155'],beach:['#5a7537','#9dff00','#5a7537'],ocean:['#587346','#6fce6a','#587346'],deep_ocean:['#587346','#5fbf6a','#587346'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
 function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='object')return d;
  const ok=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():null;
- d.raio=Math.round(_clamp(j.transicao&&j.transicao.raio,0,4,d.raio));
+ d.raio=Math.round(_clamp(j.transicao&&j.transicao.raio,0,8,d.raio));
  const bs=j.biomas&&typeof j.biomas==='object'?j.biomas:{};
  for(const id in d.biomas){const b=bs[id];if(!b||typeof b!=='object')continue;
   const g=ok(b.grama??b.grass),f=ok(b.folhagem??b.leaves??b.foliage),dr=ok(b.seca??b.dry??b.folhagem_seca);
@@ -159,9 +159,9 @@ function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.comp
 /* dois programas: opaco SEM discard (early-Z/HSR das GPUs tile-based funciona)
    e cutout COM discard (folhas/vidro/plantas). So o passe de chunks opacos usa o opaco. */
 function mkProg(cutout){const prog=gl.createProgram();
-gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[64];uniform vec2 aoRad,coff,camXZ;uniform vec4 aoBlk,aoLeaf,faceSh;uniform vec3 lightCfg;varying vec2 vt;varying vec3 col;varying float d,opq;
-void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:l.x;float b=ov.x>.5?ov.z:l.y;
-float sl=pow(s,lightCfg.x)*day;float bl=pow(b,lightCfg.y);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/256.+.001);float lz0=l.z-af*256.;float oq=floor(lz0/128.+.001);opq=oq;float lz=lz0-oq*128.;float ti=floor(lz*.5+.001);float sh=lz-ti*2.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?faceSh.x:fi<1.5?faceSh.y:fi<2.5?faceSh.z:faceSh.w;float ao=lf>.5?(oo<.5?aoLeaf.x:oo<1.5?aoLeaf.y:oo<2.5?aoLeaf.z:aoLeaf.w):(oo<.5?aoBlk.x:oo<1.5?aoBlk.y:oo<2.5?aoBlk.z:aoBlk.w);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+lightCfg.z)*sh;if(ti>.5)col*=tp[int(ti)];}`));
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[128];uniform vec2 aoRad,coff,camXZ;uniform vec4 aoBlk,aoLeaf,faceSh;uniform vec3 lightCfg;varying vec2 vt;varying vec3 col;varying float d,opq;
+void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:floor(l.x/256.+.001)/255.;float b=ov.x>.5?ov.z:mod(l.x,256.)/255.;
+float sl=pow(s,lightCfg.x)*day;float bl=pow(b,lightCfg.y);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/8.+.001);float lz0=l.z-af*8.;float oq=floor(lz0/4.+.001);opq=oq;float sh=lz0-oq*4.;float ti1=mod(l.y,128.);float ti2=mod(floor(l.y/128.+.001),128.);float mx=floor(l.y/16384.+.001)/31.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?faceSh.x:fi<1.5?faceSh.y:fi<2.5?faceSh.z:faceSh.w;float ao=lf>.5?(oo<.5?aoLeaf.x:oo<1.5?aoLeaf.y:oo<2.5?aoLeaf.z:aoLeaf.w):(oo<.5?aoBlk.x:oo<1.5?aoBlk.y:oo<2.5?aoBlk.z:aoBlk.w);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+lightCfg.z)*sh;if(ti1>.5)col*=mix(tp[int(ti1)],tp[int(ti2)],mx);}`));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk,fogA;uniform vec4 gv;
 void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a*(1.-f*fogA))*al);}`));
 gl.linkProgram(prog);
@@ -220,7 +220,8 @@ const FACES=[
  {d:[0,0,1],s:.88,c:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]]},{d:[0,0,-1],s:.88,c:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]]}];
 /* EagleGL: teste de frustum por chunk (AABB contra os 6 planos da câmera) */
 function inFrustum(vp,x,z){const x1=x+CS,z1=z+CS;for(let p=0;p<6;p++){const s=p>>1?-1:1,r=p>>1===0?0:p>>1===1?1:2,sg=p&1?-1:1;let out=true;for(let i=0;i<8;i++){const X=i&1?x1:x,Y=i&2?H:0,Z=i&4?z1:z,w=vp[3]*X+vp[7]*Y+vp[11]*Z+vp[15],c=vp[r]*X+vp[4+r]*Y+vp[8+r]*Z+vp[12+r];if(sg*c>=-w){out=false;break}}if(out)return false}return true}
-function quad(out,pts,u0,v0,u1,v1,sky,blk,sh){const uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];for(const i of [0,3,2,0,2,1])out.push(...pts[i],...uv[i],sky,blk,sh)}
+const packL=(sky,blk)=>Math.round(Math.max(0,Math.min(1,sky))*255)*256+Math.round(Math.max(0,Math.min(1,blk))*255); /* luz do ceu+bloco num float so (1/255, invisivel), libera l.y pro tint de 2 biomas */
+function quad(out,pts,u0,v0,u1,v1,sky,blk,sh,tp=0){const uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],pl=packL(sky,blk);for(const i of [0,3,2,0,2,1])out.push(...pts[i],...uv[i],pl,tp,sh)}
 
 /* ---------- boneco (formato de skin 64x64) ---------- */
 function defaultSkin(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
@@ -655,10 +656,11 @@ function rayBoxes(o,d,c,boxes,max){let best=null;
    if(ta>t0){t0=ta;ax=a;sg=q}if(tb<t1)t1=tb;if(t0>t1)ok=false}
   if(ok&&ax>=0&&(!best||t0<best.t))best={t:t0,ax,sg}}
  return best}
-const TPAL=new Float32Array(64*3).fill(1),TPM=new Map();let TPN=1;gl.uniform3fv(U.tp,TPAL);
+const TPAL=new Float32Array(128*3).fill(1),TPM=new Map();let TPN=1;gl.uniform3fv(U.tp,TPAL);
 let _pureTints=false;
 function tintPal(rgb){
- /* COR PURA NUNCA VIRA "MAIS PROXIMA": a paleta tem 64 vagas e as misturas de
+ /* COR PURA NUNCA VIRA "MAIS PROXIMA": a paleta tem 128 vagas (0.21: era 64,
+    46 puras + so 17 de mistura = fronteira quadriculada) e as misturas de
     transicao entre biomas enchiam tudo; quando a savana pura chegava depois,
     ela caia na cor mais proxima ja registrada e a grama saia verde de outro
     bioma. Agora as cores puras de todos os biomas (grama/folhagem/seca) e os
@@ -670,7 +672,7 @@ function tintPal(rgb){
    tintPal(hexRGB(m[2]||m[0],DEF_GRASS).map((v,i)=>v/DRY_REF[i]))}
   for(const hx of ['#30bb0b','#59ae30','#619961','#77ab2f','#80a755','#aea42a','#e07b24','#3f76e4'])tintPal(hexRGB(hx,[1,1,1]))}
  let c=rgb.map(v=>Math.max(0,Math.min(3.5,v))); /* teto 3.5: multiplicador da grama compensa textura escura */const mx=Math.max(...c);if(mx<.12)c=mx>0?c.map(v=>v*.12/mx):[.12,.12,.12]; /* anti-preto sem tocar cor normal */const k=c.map(v=>Math.round(v*31)).join(',');let i=TPM.get(k);if(i)return i;
- if(TPN>=63){let bi=1,bd=1e9;for(let j=1;j<TPN;j++){const d=(TPAL[j*3]-c[0])**2+(TPAL[j*3+1]-c[1])**2+(TPAL[j*3+2]-c[2])**2;if(d<bd){bd=d;bi=j}}TPM.set(k,bi);return bi} /* paleta cheia: cor mais proxima, nunca preto */
+ if(TPN>=127){let bi=1,bd=1e9;for(let j=1;j<TPN;j++){const d=(TPAL[j*3]-c[0])**2+(TPAL[j*3+1]-c[1])**2+(TPAL[j*3+2]-c[2])**2;if(d<bd){bd=d;bi=j}}TPM.set(k,bi);return bi} /* paleta cheia: cor mais proxima, nunca preto */
  i=TPN++;TPM.set(k,i);TPAL.set(c,i*3);gl.uniform3fv(U.tp,TPAL);return i}
 let _tm=null,_tmK='';
 function biomeAtCol(x,z){if(!world||!world.gen)return null;const k=(world.ox||0)+','+(world.oz||0)+','+world.gen.seed+','+(world.genV||1);if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{b=world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b}
@@ -682,25 +684,42 @@ function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
  if(!c){const m=(id&&CM.biomas[id])||CM.biomas.plains;const g=hexRGB(m[0],DEF_GRASS),dr=hexRGB(m[2]||m[0],DEF_GRASS);
   c=[g.map((v,i)=>v/GRASS_REF[i]),hexRGB(m[1],DEF_LEAVES),dr.map((v,i)=>v/DRY_REF[i])];_cmCache.set(id,c)}
  return kind==='grass'?c[0]:kind==='dry'?c[2]:c[1]}
-/* cor da coluna = media ponderada dos biomas vizinhos (wiki: media dos 8 vizinhos);
-   raio 2 = transicao suave de ~4 blocos, sem degrau reto na borda do bioma/chunk */
+/* cor da coluna = degradacao suave entre biomas: janela Hann de raio CM.raio
+   (8 = funde por ate 8 blocos de cada lado da fronteira, savana degradando ate
+   virar selva, sem degrau de um bloco so, sem faixa de cor estranha no meio e
+   sem xadrez; longe da fronteira, cor pura do bioma). O vertice guarda os DOIS
+   biomas dominantes + mistura 0..31 e o shader interpola: a paleta so tem cor
+   pura (nunca enche de mistura nem cai na "mais proxima" errada, que era o que
+   quadriculava a fronteira). Resultado em cache por chunk, sem remesh ao andar. */
 function tintGrid(X0,Z0){const ck=(typeof world!=='undefined'&&world&&world.gen?world.gen.seed+'|'+(world.genV||1)+'|'+(world.ox||0)+','+(world.oz||0):'')+'|'+_cmVer+'|'+X0+','+Z0;
  const hit=_tgCache.get(ck);if(hit)return hit;
- const R=CM.raio,gI=new Uint8Array(256),lI=new Uint8Array(256),dI=new Uint8Array(256);
- if(!R){for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeColSafe(X0+x,Z0+z);gI[x+16*z]=tintPal(biomeTint(b,'grass'));lI[x+16*z]=tintPal(biomeTint(b,'leaves'));dI[x+16*z]=tintPal(biomeTint(b,'dry'))}return{gI,lI,dI}}
- const S=CS+2*R,gc=new Array(S*S),lc=new Array(S*S),dc=new Array(S*S);
- for(let z=0;z<S;z++)for(let x=0;x<S;x++){const b=biomeColSafe(X0-R+x,Z0-R+z);gc[x+S*z]=biomeTint(b,'grass');lc[x+S*z]=biomeTint(b,'leaves');dc[x+S*z]=biomeTint(b,'dry')}
- if(gc.every(c=>c===gc[0])&&lc.every(c=>c===lc[0])&&dc.every(c=>c===dc[0])){gI.fill(tintPal(gc[0]));lI.fill(tintPal(lc[0]));dI.fill(tintPal(dc[0]));const out={gI,lI,dI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out} /* chunk dentro de um bioma so: sem mistura */
- for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){let gr=0,gg=0,gb=0,lr=0,lg=0,lb=0,dr=0,dg=0,db=0,ws=0;
-  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const w=1/(1+dx*dx+dz*dz),i=(x+R+dx)+S*(z+R+dz),g=gc[i],l=lc[i],d=dc[i];
-   gr+=g[0]*w;gg+=g[1]*w;gb+=g[2]*w;lr+=l[0]*w;lg+=l[1]*w;lb+=l[2]*w;dr+=d[0]*w;dg+=d[1]*w;db+=d[2]*w;ws+=w}
-  gI[x+16*z]=tintPal([gr/ws,gg/ws,gb/ws]);lI[x+16*z]=tintPal([lr/ws,lg/ws,lb/ws]);dI[x+16*z]=tintPal([dr/ws,dg/ws,db/ws])}
+ const R=CM.raio,gI=new Uint32Array(256),lI=new Uint32Array(256),dI=new Uint32Array(256);
+ const pure=b=>[tintPal(biomeTint(b,'grass')),tintPal(biomeTint(b,'leaves')),tintPal(biomeTint(b,'dry'))];
+ const pack3=(pA,pB,mx,o)=>{gI[o]=pA[0]+(mx?pB[0]:pA[0])*128+mx*16384;lI[o]=pA[1]+(mx?pB[1]:pA[1])*128+mx*16384;dI[o]=pA[2]+(mx?pB[2]:pA[2])*128+mx*16384};
+ if(!R){const cache=new Map();for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){const b=biomeColSafe(X0+x,Z0+z),k=b&&b.id;let p=cache.get(k);if(!p){p=pure(b);cache.set(k,p)}pack3(p,p,0,x+16*z)}return{gI,lI,dI}}
+ const S=CS+2*R,ids=[],idxOf=new Map(),bi=new Int16Array(S*S);
+ for(let z=0;z<S;z++)for(let x=0;x<S;x++){const b=biomeColSafe(X0-R+x,Z0-R+z),k=b&&b.id;let i=idxOf.get(k);
+  if(i===undefined){i=ids.length;idxOf.set(k,i);ids.push(b)}bi[x+S*z]=i}
+ const pures=ids.map(pure),n=ids.length;
+ if(n===1){const p=pures[0];gI.fill(p[0]*129);lI.fill(p[1]*129);dI.fill(p[2]*129);
+  const out={gI,lI,dI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out} /* chunk dentro de um bioma so: cor pura */
+ const W1=[];for(let d=-R;d<=R;d++)W1.push(.5+.5*Math.cos(Math.PI*d/(R+1))); /* Hann: peso some na ponta do raio */
+ const tmp=new Float32Array(S*CS*n); /* passagem horizontal dos pesos por bioma (separavel = barato) */
+ for(let z=0;z<S;z++)for(let x=0;x<CS;x++){const o=(z*CS+x)*n,row=z*S+x+R;
+  for(let dx=-R;dx<=R;dx++)tmp[o+bi[row+dx]]+=W1[dx+R]}
+ const wts=new Float32Array(n);
+ for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){wts.fill(0);
+  for(let dz=-R;dz<=R;dz++){const wz=W1[dz+R],o=((z+R+dz)*CS+x)*n;
+   for(let i=0;i<n;i++)wts[i]+=tmp[o+i]*wz}
+  let i1=0,i2=-1;for(let i=1;i<n;i++){if(wts[i]>wts[i1]){i2=i1;i1=i}else if(i2<0||wts[i]>wts[i2])i2=i}
+  const mx=i2<0?0:Math.round(wts[i2]/(wts[i1]+wts[i2])*31);
+  pack3(pures[i1],i2<0?pures[i1]:pures[i2],mx,x+16*z)}
  const out={gI,lI,dI};if(_tgCache.size>128)_tgCache.clear();_tgCache.set(ck,out);return out}
 let _tg=null; /* grade de cor do chunk em montagem (buildChunk local) */
 const TSEL=(id,face)=>{const s=TINTB[id];if(!s)return null;return face===2?(s.up??s.all):face===3?(s.down??s.all):(s.side??s.all)};
-function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#')return tintPal(hexRGB(k,[1,1,1]));
+function tintIdx(id,face,x,z){const k=TSEL(id,face);if(!k)return 0;if(k[0]==='#'){const i=tintPal(hexRGB(k,[1,1,1]));return i+i*128}
  if(_tg&&x>=_tg.X0&&x<_tg.X0+CS&&z>=_tg.Z0&&z<_tg.Z0+CS)return (k==='grass'?_tg.gI:k==='dry'?_tg.dI:_tg.lI)[(x-_tg.X0)+16*(z-_tg.Z0)];
- return tintPal(biomeTint(biomeColSafe(x,z),k))}
+ {const i=tintPal(biomeTint(biomeColSafe(x,z),k));return i+i*128}}
 /* Faixa vertical de mesh: NÃO monta caverna profunda invisível.
    Superfície/voo: só ~28 blocos abaixo dos pés (ravina/entrada de caverna sem buraco),
    topo no terreno/construção. Embaixo da terra: faixa centrada no jogador (-24/+36).
@@ -732,7 +751,7 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
      const pts=f.c.map(c=>{const hh=c[1]*10/16,off=.4375-.25*(hh/(10/16));return [rx+7/16+c[0]*2/16+sx*off,y+.2+hh,rz+7/16+c[2]*2/16+sz*off]});
      quad(dbl,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
   if(isShape(id)){meshShape(dbl,id,x,y,z,rx,rz);continue}
-  if(isPlant(id)){const t=FACE_TILES(id,0),u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15;for(const q of [[[rx,y+1,rz],[rx+1,y+1,rz+1],[rx+1,y,rz+1],[rx,y,rz]],[[rx+1,y+1,rz],[rx,y+1,rz+1],[rx,y,rz+1],[rx+1,y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1+(TINTB[id]?2*tintIdx(id,2,x,z):0));continue}
+  if(isPlant(id)){const t=FACE_TILES(id,0),u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15;for(const q of [[[rx,y+1,rz],[rx+1,y+1,rz+1],[rx+1,y,rz+1],[rx,y,rz]],[[rx+1,y+1,rz],[rx,y+1,rz+1],[rx,y,rz+1],[rx+1,y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,TINTB[id]?tintIdx(id,2,x,z):0);continue}
   if(isLit(id)){const d=FACES[[4,0,5,1][(id-30)%4]].d;fx.push([rx+.5+d[0]*.55,y+.25,rz+.5+d[2]*.55])}
   const w=isWater(id),top=w&&!isWater(get(x,y+1,z))?Math.max(.15,level(id)/9):1;
   for(let i=0;i<6;i++){const f=FACES[i],nx=x+f.d[0],ny=y+f.d[1],nz=z+f.d[2],nb=get(nx,ny,nz);
@@ -746,15 +765,15 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
    if(ny<0||isOpaque(nb))continue;if(w&&isWater(nb))continue;if(CTRANS[id]&&nb===id&&!CALLF[id])continue;if(CALLF[id]&&CTRANS[id]&&CTRANS[nb]&&CALLF[nb]&&(nx<x||ny<y||nz<z))continue;
    const t=FACE_TILES(id,i),u=(t%8)*16,v=(t/8|0)*16,own=isOpaque(nb),lx=own?x:nx,ly=own?y:ny,lz=own?z:nz;
    const u0=(u+.02)/128,v0=(v+.02)/128,u1=(u+15.98)/128,v1=(v+15.98)/128,e=emit(id);
-   const pts=f.c.map(c=>[rx+c[0],y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TI2=(TINTB[id]&&!w?2*tintIdx(id,i,x,z):0)+(COPQ[id]&&!w?128:0);
-   if(w){quad(water,pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s+TI2);continue}
+   const pts=f.c.map(c=>[rx+c[0],y+c[1]*top,rz+c[2]]),sk0=skyAt(lx,ly,lz),bl0=Math.max(e,blkAt(lx,ly,lz)),TP=TINTB[id]&&!w?tintIdx(id,i,x,z):0;
+   if(w){quad(water,pts,u0,v0,u1,v1,sk0/15,bl0/15,f.s);continue}
    const vs=[],oc=[],uv=i===3?[[u0,v1],[u1,v1],[u1,v0],[u0,v0]]:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
    for(let k=0;k<4;k++){const [a,b]=CORN[i][k];let sk=sk0,bl=bl0,n=1;
     const ax=lx+a[0],ay=ly+a[1],az=lz+a[2],bx2=lx+b[0],by=ly+b[1],bz=lz+b[2],occ=(X,Y,Z)=>{const B=get(X,Y,Z);return isOpaque(B)||!!CLEAVES[B]},s1=occ(ax,ay,az),s2=occ(bx2,by,bz);
     const qx=ax+b[0],qy=ay+b[1],qz=az+b[2],s3=occ(qx,qy,qz);
     if(!s1){sk+=skyAt(ax,ay,az);bl+=Math.max(e,blkAt(ax,ay,az));n++}if(!s2){sk+=skyAt(bx2,by,bz);bl+=Math.max(e,blkAt(bx2,by,bz));n++}if(!s3&&!(s1&&s2)){sk+=skyAt(qx,qy,qz);bl+=Math.max(e,blkAt(qx,qy,qz));n++}
-    const o=s1&&s2?3:s1+s2+s3;oc.push(o);vs.push([sk/n/15,bl/n/15,256+TI2+(AOFI[i]*8+(CLEAVES[id]?4:0)+(e?0:o))/16]) /* AO codificado: shader aplica so perto do jogador */}
-   const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],vs[k][0],vs[k][1],vs[k][2])}}}
+    const o=s1&&s2?3:s1+s2+s3;oc.push(o);vs.push([sk/n/15,bl/n/15,8+(COPQ[id]?4:0)+(AOFI[i]*8+(CLEAVES[id]?4:0)+(e?0:o))/16]) /* AO codificado: shader aplica so perto do jogador */}
+   const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],packL(vs[k][0],vs[k][1]),TP,vs[k][2])}}}
  _tg=null;_lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
 let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightDirty=false;LBS=[];LJ=null;LJ_B=null;lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()} /* LJ=null: regiao de luz da janela velha nao continua na nova */
@@ -764,7 +783,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797919200';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797967800';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -778,7 +797,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
   for(let y=y0;y<=yc;y++)for(let zr=0;zr<RW;zr++){const z=Z0-M+zr;const o=RW*(zr+RW*(y-y0));if(z<0||z>=D){skyA.fill(15,o,o+RW);continue}
    const i0=idx(xa,y,z),i1=idx(xb,y,z)+1,d=o+(xa-X0+M);blocks.set(B.subarray(i0,i1),d);skyA.set(sky.subarray(i0,i1),d);blkA.set(blkL.subarray(i0,i1),d)}
   let gI=null,lI=null,dI=null;if(Object.keys(TINTB).length){const tg=tintGrid(X0,Z0);gI=tg.gI;lI=tg.lI;dI=tg.dI}
-  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:true,H:yc-y0+1,gI:gI||new Uint8Array(256),lI:lI||new Uint8Array(256),dI:dI||new Uint8Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
+  return {t:'job',cx,cz,band:BAND_EPOCH,RW,M,X0,Z0,blocks,sky:skyA,blk:blkA,ao:true,H:yc-y0+1,gI:gI||new Uint32Array(256),lI:lI||new Uint32Array(256),dI:dI||new Uint32Array(256),ymin:ymin-y0,ymax:ymax-y0,yoff:y0}},
  pump(){if(!this.start())return false;
   if(this.stale){this.stale=false;const tb=this.tables();this.ws.forEach(w=>w.postMessage({t:'init',tbl:tb}))}
   const cap=this.ws.length;if(this.inflight.size>=cap)return true;
