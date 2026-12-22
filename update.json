@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "0.20",
+  "versionCode": 21,
+  "versionName": "0.21",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "317d22d481442929212c5bc8f220309b499de8c44c8abaff8ec02e7e7b275e20",
-  "notes": "Sons dos blocos por material."
+  "sha256": "9b6ffb22ca69a83d1f6ea79f72e325628bf57c73d318b083f52a7a6dd34f542b",
+  "notes": "Transição de cor dos biomas suave e sons hit só madeira e pedra."
 }
