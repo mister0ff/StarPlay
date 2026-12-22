@@ -24,7 +24,7 @@
  "biomes": [
   {
    "id": "forest",
-   "chance": 0.05
+   "chance": 0.075
   },
   {
    "id": "plains",
@@ -32,7 +32,7 @@
   },
   {
    "id": "swamp",
-   "chance": 0.02
+   "chance": 0.035
   }
  ],
  "branches": {

@@ -24,11 +24,11 @@
  "biomes": [
   {
    "id": "snowy",
-   "chance": 0.015
+   "chance": 0.03
   },
   {
    "id": "taiga",
-   "chance": 0.05
+   "chance": 0.085
   }
  ]
 }
