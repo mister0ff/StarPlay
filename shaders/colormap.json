@@ -1,5 +1,5 @@
 {
- "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor). GRAMA = cor FINAL media que aparece no jogo (o motor compensa a textura verde escura da grama): savana #bfb755, selva #59c93c, taiga #86b783; planicie e floresta #307700 = a cor de sempre, sem mudar nada. FOLHAGEM = tint da wiki multiplicando a folha cinza. Na borda entre biomas a cor e a media dos vizinhos (transicao.raio), entao muda suave, sem corte reto. Edite e recarregue; cor invalida ou arquivo quebrado = padrao embutido, sem travar e sem ficar preto. No APK vale o embutido na versao instalada; no site vale o do repositorio.",
+ "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor). GRAMA e SECA = cor FINAL media que aparece no jogo (o motor compensa a textura verde escura): savana grama #bfb755, folhagem #aea42a, seca #a38046; selva #59c93c; taiga #86b783; planicie e floresta #307700 = a cor de sempre. FOLHAGEM = tint da wiki multiplicando a folha cinza. SECA pinta a grama alta/vegetacao seca; fora de savana/deserto/badlands ela e igual a grama do bioma. Na borda entre biomas a cor e a media dos vizinhos (transicao.raio). Cor invalida ou arquivo quebrado = padrao embutido. No APK vale o embutido; no site vale o do repositorio.",
  "transicao": {
   "_raio": "raio em blocos da media de cor na borda do bioma (0=sem transicao, 2=suave)",
   "raio": 2
@@ -7,83 +7,103 @@
  "biomas": {
   "plains": {
    "grama": "#307700",
-   "folhagem": "#9dff00"
+   "folhagem": "#9dff00",
+   "seca": "#307700"
   },
   "forest": {
    "grama": "#307700",
-   "folhagem": "#9dff00"
+   "folhagem": "#9dff00",
+   "seca": "#307700"
   },
   "birch_forest": {
    "grama": "#2d7012",
-   "folhagem": "#a4e86e"
+   "folhagem": "#a4e86e",
+   "seca": "#2d7012"
   },
   "dark_forest": {
    "grama": "#1c4e08",
-   "folhagem": "#59ae30"
+   "folhagem": "#59ae30",
+   "seca": "#1c4e08"
   },
   "jungle": {
    "grama": "#59c93c",
-   "folhagem": "#30bb0b"
+   "folhagem": "#30bb0b",
+   "seca": "#59c93c"
   },
   "savanna": {
    "grama": "#bfb755",
-   "folhagem": "#aea42a"
+   "folhagem": "#aea42a",
+   "seca": "#a38046"
   },
   "desert": {
    "grama": "#425f12",
-   "folhagem": "#c9bd4a"
+   "folhagem": "#c9bd4a",
+   "seca": "#a38046"
   },
   "badlands": {
    "grama": "#2c3c0d",
-   "folhagem": "#9e814d"
+   "folhagem": "#9e814d",
+   "seca": "#a38046"
   },
   "taiga": {
    "grama": "#86b783",
-   "folhagem": "#619961"
+   "folhagem": "#619961",
+   "seca": "#86b783"
   },
   "snowy": {
    "grama": "#336821",
-   "folhagem": "#7fc49e"
+   "folhagem": "#7fc49e",
+   "seca": "#336821"
   },
   "swamp": {
    "grama": "#203409",
-   "folhagem": "#6a7039"
+   "folhagem": "#6a7039",
+   "seca": "#203409"
   },
   "cherry_grove": {
    "grama": "#386610",
-   "folhagem": "#b6db61"
+   "folhagem": "#b6db61",
+   "seca": "#386610"
   },
   "autumn_forest": {
    "grama": "#3d5810",
-   "folhagem": "#e07b24"
+   "folhagem": "#e07b24",
+   "seca": "#3d5810"
   },
   "poplar_forest": {
    "grama": "#2c680d",
-   "folhagem": "#77ab2f"
+   "folhagem": "#77ab2f",
+   "seca": "#2c680d"
   },
   "mountains": {
    "grama": "#2c6517",
-   "folhagem": "#6fbf5a"
+   "folhagem": "#6fbf5a",
+   "seca": "#2c6517"
   },
   "beach": {
    "grama": "#307212",
-   "folhagem": "#9dff00"
+   "folhagem": "#9dff00",
+   "seca": "#307212"
   },
   "ocean": {
    "grama": "#276517",
-   "folhagem": "#6fce6a"
+   "folhagem": "#6fce6a",
+   "seca": "#276517"
   },
   "deep_ocean": {
    "grama": "#225d17",
-   "folhagem": "#5fbf6a"
+   "folhagem": "#5fbf6a",
+   "seca": "#225d17"
   },
   "river": {
    "grama": "#307700",
-   "folhagem": "#9dff00"
+   "folhagem": "#9dff00",
+   "seca": "#307700"
   },
   "caves": {
    "grama": "#307700",
-   "folhagem": "#9dff00"
+   "folhagem": "#9dff00",
+   "seca": "#307700"
   }
  }
 }
