@@ -67,6 +67,18 @@
     "short_grass"
    ],
    "chance": 0.3
+  },
+  {
+   "blocks": [
+    "fern"
+   ],
+   "chance": 0.06
+  },
+  {
+   "blocks": [
+    "large_fern"
+   ],
+   "chance": 0.04
   }
  ],
  "grass_color": "#6fe84d",

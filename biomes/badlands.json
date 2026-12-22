@@ -67,6 +67,12 @@
     "short_grass"
    ],
    "chance": 0.15
+  },
+  {
+   "blocks": [
+    "dead_bush"
+   ],
+   "chance": 0.025
   }
  ],
  "grass_color": "#b09d5e",

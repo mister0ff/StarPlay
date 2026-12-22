@@ -67,6 +67,12 @@
     "short_grass"
    ],
    "chance": 0.15
+  },
+  {
+   "blocks": [
+    "tall_grass"
+   ],
+   "chance": 0.04
   }
  ],
  "grass_color": "#d8cc6a",

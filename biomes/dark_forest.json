@@ -73,6 +73,18 @@
     "poppy"
    ],
    "chance": 0.015
+  },
+  {
+   "blocks": [
+    "fern"
+   ],
+   "chance": 0.03
+  },
+  {
+   "blocks": [
+    "large_fern"
+   ],
+   "chance": 0.015
   }
  ],
  "grass_color": "#6da344",

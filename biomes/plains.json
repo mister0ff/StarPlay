@@ -95,6 +95,19 @@
     "short_grass"
    ],
    "chance": 0.138
+  },
+  {
+   "blocks": [
+    "tall_grass"
+   ],
+   "chance": 0.03
+  },
+  {
+   "blocks": [
+    "lilac",
+    "rose_bush"
+   ],
+   "chance": 0.01
   }
  ],
  "grass_color": "#a8d95e",

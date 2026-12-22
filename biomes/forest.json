@@ -72,6 +72,20 @@
     "short_grass"
    ],
    "chance": 0.2
+  },
+  {
+   "blocks": [
+    "fern"
+   ],
+   "chance": 0.02
+  },
+  {
+   "blocks": [
+    "lilac",
+    "rose_bush",
+    "peony"
+   ],
+   "chance": 0.012
   }
  ],
  "grass_color": "#8fd94d",

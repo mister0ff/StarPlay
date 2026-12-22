@@ -73,6 +73,12 @@
     "orange_tulip"
    ],
    "chance": 0.025
+  },
+  {
+   "blocks": [
+    "fern"
+   ],
+   "chance": 0.015
   }
  ],
  "grass_color": "#c9bd5e",

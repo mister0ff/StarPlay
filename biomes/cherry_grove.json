@@ -73,6 +73,14 @@
     "pink_tulip"
    ],
    "chance": 0.03
+  },
+  {
+   "blocks": [
+    "lilac",
+    "peony",
+    "rose_bush"
+   ],
+   "chance": 0.02
   }
  ],
  "grass_color": "#c9f07d",

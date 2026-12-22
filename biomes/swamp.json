@@ -73,6 +73,18 @@
     "blue_orchid"
    ],
    "chance": 0.02
+  },
+  {
+   "blocks": [
+    "fern"
+   ],
+   "chance": 0.03
+  },
+  {
+   "blocks": [
+    "large_fern"
+   ],
+   "chance": 0.01
   }
  ],
  "grass_color": "#8a9048",

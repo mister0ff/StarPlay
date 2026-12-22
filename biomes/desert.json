@@ -58,7 +58,14 @@
    "threshold": 0.95
   }
  ],
- "plants": [],
+ "plants": [
+  {
+   "blocks": [
+    "dead_bush"
+   ],
+   "chance": 0.02
+  }
+ ],
  "grass_color": "#d8cc6a",
  "leaves_color": "#c9bd4a"
 }

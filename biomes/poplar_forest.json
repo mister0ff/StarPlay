@@ -69,6 +69,12 @@
     "short_grass"
    ],
    "chance": 0.15
+  },
+  {
+   "blocks": [
+    "fern"
+   ],
+   "chance": 0.015
   }
  ]
 }
