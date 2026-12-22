@@ -749,7 +749,7 @@
     "chance": 0.25
    }
   ],
-  "tint": "grass",
+  "tint": "dry",
   "textures": {
    "all": "textures/blocks/tallgrass"
   },
