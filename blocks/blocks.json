@@ -737,7 +737,7 @@
  },
  {
   "id": "short_grass",
-  "name": "Grama alta",
+  "name": "Grama",
   "durability": 0,
   "model": "Plants",
   "category": "Nature",
@@ -748,9 +748,9 @@
     "chance": 0.25
    }
   ],
-  "tint": "dry",
+  "tint": "grass",
   "textures": {
-   "all": "textures/blocks/tallgrass"
+   "all": "textures/blocks/short_grass"
   },
   "numeric_id": 42,
   "tall": true,
@@ -994,7 +994,8 @@
   "category": "Nature",
   "stack": 64,
   "textures": {
-   "all": "textures/blocks/flower_paeonia"
+   "bottom": "textures/blocks/peony_bottom",
+   "top": "textures/blocks/peony_top"
   },
   "numeric_id": 66,
   "place_on": [
@@ -1011,7 +1012,8 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
-  ]
+  ],
+  "double": true
  },
  {
   "id": "blue_rose",
@@ -3624,6 +3626,221 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ]
+ },
+ {
+  "id": "fern",
+  "name": "Samambaia",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "drop": [
+   {
+    "item": "wheat_seeds",
+    "chance": 0.25
+   }
+  ],
+  "tint": "grass",
+  "textures": {
+   "all": "textures/blocks/fern"
+  },
+  "place_on": [
+   "grass",
+   "dirt"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
+ },
+ {
+  "id": "dead_bush",
+  "name": "Arbusto seco",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "drop": [
+   {
+    "item": "stick",
+    "min": 0,
+    "max": 2
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/dead_bush"
+  },
+  "place_on": [
+   "sand",
+   "red_sandstone",
+   "dirt",
+   "grass"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
+ },
+ {
+  "id": "tall_grass",
+  "name": "Grama alta",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "drop": [
+   {
+    "item": "wheat_seeds",
+    "chance": 0.25
+   }
+  ],
+  "tint": "grass",
+  "textures": {
+   "bottom": "textures/blocks/tall_grass_bottom",
+   "top": "textures/blocks/tall_grass_top"
+  },
+  "double": true,
+  "place_on": [
+   "grass",
+   "dirt"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
+ },
+ {
+  "id": "large_fern",
+  "name": "Samambaia grande",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "drop": [
+   {
+    "item": "wheat_seeds",
+    "chance": 0.25
+   }
+  ],
+  "tint": "grass",
+  "textures": {
+   "bottom": "textures/blocks/large_fern_bottom",
+   "top": "textures/blocks/large_fern_top"
+  },
+  "double": true,
+  "place_on": [
+   "grass",
+   "dirt"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
+ },
+ {
+  "id": "lilac",
+  "name": "Lilás",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "bottom": "textures/blocks/lilac_bottom",
+   "top": "textures/blocks/lilac_top"
+  },
+  "double": true,
+  "place_on": [
+   "grass",
+   "dirt"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
+ },
+ {
+  "id": "rose_bush",
+  "name": "Roseira",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "bottom": "textures/blocks/rose_bush_bottom",
+   "top": "textures/blocks/rose_bush_top"
+  },
+  "double": true,
+  "place_on": [
+   "grass",
+   "dirt"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
+  ]
+ },
+ {
+  "id": "sugar_cane",
+  "name": "Cana-de-açúcar",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/sugar_cane"
+  },
+  "place_on": [
+   "grass",
+   "dirt",
+   "sand",
+   "sugar_cane"
+  ],
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Flowers"
   ]
  }
 ]
