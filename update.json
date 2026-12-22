@@ -1,7 +1,7 @@
 {
-  "versionCode": 23,
-  "versionName": "0.23",
+  "versionCode": 24,
+  "versionName": "0.24",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "4622049f139f86f36614a6e7844c9e44c47cc248465e5b989079930818a37731",
-  "notes": "Corrige textura das plantas e remove avisos de colocacao."
+  "sha256": "ceca471468083f36ca28f590dd20b4562ec7399e453e2a94f802f1ee32cd0aeb",
+  "notes": "Icone da grama e plantas altas pelo topo; cor da grama igual a do bloco na savana."
 }
