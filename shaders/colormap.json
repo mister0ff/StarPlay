@@ -1,8 +1,8 @@
 {
- "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor). IMPORTANTE: o hex da wiki (savana #bfb755, selva #59c93c, taiga #86b783) e TINT que multiplica a textura cinza (~0.62 de luminancia), nao a cor final: tratar como final clareava 1.6x e a taiga saia menta palido. GRAMA e SECA aqui = cor FINAL percebida no jogo = tint wiki x 0.62 (savana #767135, selva #377d25, taiga #537151, seca #654f2b). Planicie e floresta #307700 = a cor de sempre do dono, sem mudar. FOLHAGEM = tint da wiki multiplicando a folha cinza. Na borda entre biomas a cor e a media dos vizinhos (transicao.raio). Cor invalida ou arquivo quebrado = padrao embutido. No APK vale o embutido; no site vale o do repositorio.",
+ "_sobre": "Colormap de bioma do Minicraft (estilo wiki do Minecraft, pagina Cor). IMPORTANTE: o hex da wiki (savana #bfb755, selva #59c93c, taiga #86b783) e TINT que multiplica a textura cinza (~0.62 de luminancia), nao a cor final: tratar como final clareava 1.6x e a taiga saia menta palido. GRAMA e SECA aqui = cor FINAL percebida no jogo = tint wiki x 0.62 (savana #767135, selva #377d25, taiga #537151, seca #654f2b). Planicie e floresta #307700 = a cor de sempre do dono, sem mudar. FOLHAGEM = tint da wiki multiplicando a folha cinza. Na borda entre biomas a cor degrada suave por ate 8 blocos de cada lado (transicao.raio, janela Hann separavel), sem corte reto nem faixa de cor estranha; longe da borda a cor e a pura do bioma. Cor invalida ou arquivo quebrado = padrao embutido. No APK vale o embutido; no site vale o do repositorio.",
  "transicao": {
-  "_raio": "raio em blocos da media de cor na borda do bioma (0=sem transicao, 2=suave)",
-  "raio": 2
+  "_raio": "raio em blocos da degradacao de cor na borda do bioma (0=sem transicao, 8=degrade suave de ate 8 blocos de cada lado)",
+  "raio": 8
  },
  "biomas": {
   "plains": {
