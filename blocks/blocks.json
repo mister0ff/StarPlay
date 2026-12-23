@@ -25,7 +25,17 @@
    "step": "sounds/blocks/grass_step.ogg",
    "interact": "sounds/blocks/grass_interact.ogg"
   },
-  "sound": "grass"
+  "sound": "grass",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "dirt",
@@ -45,7 +55,17 @@
    "step": "sounds/blocks/dirt_step.ogg",
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
-  "sound": "dirt"
+  "sound": "dirt",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "stone",
@@ -72,6 +92,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -98,6 +128,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -123,7 +163,17 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "bedrock",
@@ -144,7 +194,17 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "sand",
@@ -167,7 +227,17 @@
    "step": "sounds/blocks/sand_step.ogg",
    "interact": "sounds/blocks/sand_interact.ogg"
   },
-  "sound": "sand"
+  "sound": "sand",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "snow",
@@ -188,7 +258,17 @@
    "step": "sounds/blocks/snow_step.ogg",
    "interact": "sounds/blocks/snow_interact.ogg"
   },
-  "sound": "snow"
+  "sound": "snow",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "oak_log",
@@ -225,6 +305,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -256,6 +346,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -293,6 +393,16 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -333,6 +443,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -356,7 +476,17 @@
    "step": "sounds/blocks/glass_step.ogg",
    "interact": "sounds/blocks/glass_interact.ogg"
   },
-  "sound": "glass"
+  "sound": "glass",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "water",
@@ -376,7 +506,17 @@
    "place": "sounds/blocks/water.ogg",
    "break": "sounds/blocks/water.ogg",
    "step": "sounds/blocks/water_step.ogg"
-  }
+  },
+  "selection_box": [
+   0,
+   0,
+   0
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
  },
  {
   "id": "torch",
@@ -410,6 +550,16 @@
     },
     "count": 4
    }
+  ],
+  "selection_box": [
+   2,
+   10,
+   2
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -449,6 +599,16 @@
     },
     "count": 1
    }
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -486,6 +646,16 @@
     },
     "count": 1
    }
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -520,6 +690,22 @@
     },
     "count": 1
    }
+  ],
+  "selection_box": [
+   1,
+   0,
+   1,
+   15,
+   14,
+   15
+  ],
+  "collision_box": [
+   1,
+   0,
+   1,
+   15,
+   14,
+   15
   ]
  },
  {
@@ -768,6 +954,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   13,
+   13,
+   13
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -795,6 +991,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -822,6 +1028,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -849,6 +1065,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -876,6 +1102,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -903,6 +1139,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -930,6 +1176,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -957,6 +1213,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -984,6 +1250,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -1013,7 +1289,17 @@
   "item_groups": [
    "Flowers"
   ],
-  "double": true
+  "double": true,
+  "selection_box": [
+   13,
+   16,
+   13
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
  },
  {
   "id": "blue_rose",
@@ -1040,6 +1326,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -1067,6 +1363,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -1094,6 +1400,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -1121,6 +1437,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -1148,6 +1474,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -1166,7 +1502,17 @@
    "step": "sounds/blocks/stone_step.ogg",
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
-  }
+  },
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "deepslate",
@@ -1191,6 +1537,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1215,7 +1571,17 @@
   },
   "sound": "stone",
   "command_block": 0,
-  "no_spawn": true
+  "no_spawn": true,
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "chain_command_block",
@@ -1239,7 +1605,17 @@
   },
   "sound": "stone",
   "command_block": 1,
-  "no_spawn": true
+  "no_spawn": true,
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "repeating_command_block",
@@ -1263,7 +1639,17 @@
   },
   "sound": "stone",
   "command_block": 2,
-  "no_spawn": true
+  "no_spawn": true,
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "structure_block",
@@ -1287,7 +1673,17 @@
   },
   "sound": "stone",
   "structure_block": true,
-  "no_spawn": true
+  "no_spawn": true,
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "granite",
@@ -1311,6 +1707,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1347,6 +1753,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1371,6 +1787,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1407,6 +1833,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1431,6 +1867,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1467,6 +1913,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1491,6 +1947,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1527,6 +1993,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1551,6 +2027,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1575,6 +2061,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1599,6 +2095,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1635,6 +2141,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1659,6 +2175,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1683,6 +2209,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1719,6 +2255,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1743,6 +2289,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1779,6 +2335,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1815,6 +2381,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1851,6 +2427,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1874,6 +2460,16 @@
   "falling": true,
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1898,6 +2494,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1922,6 +2528,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1946,6 +2562,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1970,6 +2596,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -1994,6 +2630,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2018,6 +2664,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2042,6 +2698,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2066,6 +2732,16 @@
   "light": 15,
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2102,6 +2778,16 @@
   ],
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2126,6 +2812,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2519,6 +3215,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2546,6 +3252,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2584,6 +3300,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2616,7 +3342,17 @@
   "item_groups": [
    "Leaves"
   ],
-  "tint": "#619961"
+  "tint": "#619961",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "birch_log",
@@ -2647,6 +3383,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2674,6 +3420,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2712,6 +3468,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2744,7 +3510,17 @@
   "item_groups": [
    "Leaves"
   ],
-  "tint": "#80a755"
+  "tint": "#80a755",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "jungle_log",
@@ -2775,6 +3551,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2802,6 +3588,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2840,6 +3636,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2875,7 +3681,17 @@
   "tint": {
    "all": "leaves",
    "base": "#30bb0b"
-  }
+  },
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "acacia_log",
@@ -2906,6 +3722,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2933,6 +3759,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -2971,6 +3807,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3006,7 +3852,17 @@
   "tint": {
    "all": "leaves",
    "base": "#aea42a"
-  }
+  },
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "dark_oak_log",
@@ -3037,6 +3893,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3064,6 +3930,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3102,6 +3978,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3137,7 +4023,17 @@
   "tint": {
    "all": "leaves",
    "base": "#59ae30"
-  }
+  },
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "cherry_log",
@@ -3168,6 +4064,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3195,6 +4101,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3233,6 +4149,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3264,6 +4190,16 @@
   "sound": "grass",
   "item_groups": [
    "Leaves"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3295,6 +4231,16 @@
   ],
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3322,6 +4268,16 @@
   "sound": "wood",
   "item_groups": [
    "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3360,6 +4316,16 @@
   ],
   "item_groups": [
    "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3395,7 +4361,17 @@
   "tint": {
    "all": "leaves",
    "base": "#77ab2f"
-  }
+  },
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "autumn_leaves",
@@ -3427,7 +4403,17 @@
   "item_groups": [
    "Leaves"
   ],
-  "tint": "#e07b24"
+  "tint": "#e07b24",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "lava",
@@ -3450,7 +4436,17 @@
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/stone_interact.ogg"
   },
-  "sound": "stone"
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  },
  {
   "id": "iron_ore",
@@ -3475,6 +4471,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3500,6 +4506,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3526,6 +4542,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3551,6 +4577,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3576,6 +4612,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3601,6 +4647,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3626,6 +4682,16 @@
   "sound": "stone",
   "item_groups": [
    "Stone"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
   ]
  },
  {
@@ -3658,6 +4724,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -3692,6 +4768,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   6,
+   10,
+   6
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -3726,6 +4812,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   13,
+   16,
+   13
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -3760,6 +4856,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   13,
+   16,
+   13
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -3787,6 +4893,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   13,
+   16,
+   13
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -3814,6 +4930,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   13,
+   16,
+   13
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  },
  {
@@ -3841,6 +4967,16 @@
   "sound": "soft",
   "item_groups": [
    "Flowers"
+  ],
+  "selection_box": [
+   10,
+   16,
+   10
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
   ]
  }
 ]

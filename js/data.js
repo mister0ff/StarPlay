@@ -34,6 +34,31 @@ function faceTiles(roles,tint,rot){const f=Array(6).fill(undefined),set=(ix,r,p)
 function parseDrop(v){if(v==null||v===false||v===''||v==='none'||v==='nada')return [];const out=[];
  for(const x of arr(v)){const o=typeof x==='string'?{item:x}:x||{},id=ID[norm(pv(o,'item','id','block'))];if(!id)continue;const c=pv(o,'chance'),cnt=pv(o,'count','quantidade'),mn=+(pv(o,'min')??cnt??1);
   out.push({id,c:c==null?undefined:+c,min:mn,max:+(pv(o,'max')??cnt??mn)})}return out}
+/* selection_box / collision_box do bloco, em dezesseis avos (16 = bloco cheio):
+   [16,16,16]            tamanho largura,altura,profundidade (centrado em x/z, base no chao)
+   [0,0,0]               sem caixa (collision atravessa / selection nao mira)
+   [x0,y0,z0,x1,y1,z1]   cantos minimo e maximo
+   [[...],[...]]         varias caixas (ex.: escada = base + degrau)
+   {"origin":[x,y,z],"size":[w,h,d]}  canto + tamanho
+   Devolve lista de caixas [x0,y0,z0,x1,y1,z1] em unidades de bloco, [] = sem caixa,
+   undefined = campo ausente (motor deriva do modelo/geometry). */
+function parseBoxes(v){
+ const one=b=>{
+  if(Array.isArray(b)){
+   if(b.length===3&&b.every(Number.isFinite)){const[w,h,d]=b;if(w<=0||h<=0||d<=0)return null;
+    return[(16-w)/32,0,(16-d)/32,(16+w)/32,h/16,(16+d)/32]}
+   if(b.length===6&&b.every(Number.isFinite)){const r=b.map(x=>x/16);
+    return r[3]>r[0]&&r[4]>r[1]&&r[5]>r[2]?r:null}
+   return null}
+  if(b&&typeof b==='object'&&Array.isArray(b.size)&&b.size.length===3&&b.size.every(Number.isFinite)){
+   const[w,h,d]=b.size;if(w<=0||h<=0||d<=0)return null;
+   const o=Array.isArray(b.origin)&&b.origin.length===3&&b.origin.every(Number.isFinite)?b.origin:[(16-w)/2,0,(16-d)/2];
+   return[o[0]/16,o[1]/16,o[2]/16,(o[0]+w)/16,(o[1]+h)/16,(o[2]+d)/16]}
+  return null};
+ if(v===undefined||v===null)return undefined;
+ if(Array.isArray(v)&&v.length&&v.every(x=>Array.isArray(x)||(x&&typeof x==='object')))
+  return v.map(one).filter(Boolean);
+ const b=one(v);return b?[b]:[]}
 function fuelSmelt(o,n){const f=pv(o,'fuel','combustivel','combustível');if(f!=null){if(+f>0)FUEL[n]=+f;else delete FUEL[n]}
  const sm=pv(o,'smelts_to','smelt','assa_para');if(sm!=null){const r=ID[norm(sm)];if(r)SMELT[n]=r;else delete SMELT[n]}}
 /* tags: ITAGS[id]=Set de tags; TAGSETS: nome -> Set de ids; célula de receita negativa = tag (TAGCELL[-c-1]) */
@@ -70,7 +95,7 @@ const SNDS=new Set(),FILEMAP=new Map();
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
- for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
+ for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
@@ -159,6 +184,10 @@ async function loadData0(mods,forced){
   if(tint!==undefined&&tint!==null&&tint!==false){const t=tint,norm2=v=>{v=String(v).toLowerCase();return v==='foliage'||v==='folhas'||v==='leaves'?'leaves':v==='grama'?'grass':v==='planta'||v==='plant'?'plant':v==='seca'||v==='dry'?'dry':v};TINTB[n]=typeof t==='string'?{all:norm2(t)}:{all:t.all?norm2(t.all):undefined,up:t.up?norm2(t.up):undefined,down:t.down?norm2(t.down):undefined,side:(t.side||t.sides)?norm2(t.side||t.sides):undefined}}
   if(o.command_block!==undefined)CMDB[n]=+o.command_block||0;if(o.structure_block)STRB[n]=1;
   if(o.no_spawn)CNOSPAWN[n]=1;
+  {const sb=parseBoxes(pv(o,'selection_box','selectionBox','caixa_selecao'));if(sb!==undefined)SELBOX[n]=sb;
+   let cb=parseBoxes(pv(o,'collision_box','collisionBox','caixa_colisao'));
+   if(cb===undefined&&o.collision===false)cb=[]; /* legado: "collision": false */
+   if(cb!==undefined)COLBOX[n]=cb}
   if(x.slot){ /* modelo com número fixo: as faces são quadros fixos do motor */
    const st=SLOT_TILES[n]||{},put=(r,p)=>{const keys=r==='all'?Object.keys(st):[r];for(const k of keys){let t=st[k];if(t===undefined&&(r==='front'||r==='front_on'))t=st.sides;if(t!==undefined)slotTile(t,p,{tint:tintFor(tint,k)})}};
    for(const [r,p] of Object.entries(roles))put(r,p);

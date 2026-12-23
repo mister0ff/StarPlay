@@ -99,7 +99,7 @@ const RESERVED_TILES=new Set([8,11,12,13,14,15,18,29,30,31,32,33,34,35,40,41,42,
 let BEDROCK=0,BOUND={}; // BEDROCK: bloco "durability":-1 usado abaixo do mundo
 const FLAG=()=>new Uint8Array(1024);
 const COPQ=FLAG(),CALLF=FLAG(),GEO={},GEOV={},CB={},CROSS=FLAG(),CTORCH=FLAG(),CTRANS=FLAG(),CGLASS=FLAG(),CCHEST=FLAG(),CLIGHT=FLAG(),CLEAVES=FLAG(),CFALL=FLAG(),CUNBREAK=FLAG(),CCRAFT=FLAG();
-const LOGBASE=new Int16Array(1024),LOGROT={},STRIP={},PLACEON={},BSND={},MSND={};
+const LOGBASE=new Int16Array(1024),LOGROT={},STRIP={},PLACEON={},BSND={},MSND={},SELBOX={},COLBOX={}; /* selection_box/collision_box dos blocos (ver data.js) */
 const DBL={},DBLTOP={}; /* planta grande de 2 blocos: DBL[baixo]=cima, DBLTOP[cima]=baixo */
 const NAMES={},HARD={},KIND={},FOOD={},SMELT={},FUEL={},STACK={},CAT={},DMG={},TOOLS={},REQ={},MINT={},BMINE={},ITAGS={},TAGSETS=new Map(),DROPS={},XPB={},SOUND={},SHIELD={};
 const RECIPES=[],PLACEABLE=[],ALL=[];let SLABFULL=0;const CNOSPAWN=FLAG(),CTALL=FLAG(),VALID=FLAG();
@@ -162,9 +162,6 @@ function isoBoxIcon(id){const bx=(GEO[id]!==undefined&&GEO[id].boxes&&GEO[id].bo
 const iconCache={};function iconRaw(id){if(DBL[id]){/* planta alta no slot: so a textura da metade de cima (top) */
   const c=document.createElement('canvas');c.width=c.height=16;const tt=FACE_TILES(DBL[id],0);
   if(tt!==undefined)c.getContext('2d').drawImage(atlas,(tt%8)*16,(tt/8|0)*16,16,16,0,0,16,16);return c}
- if(typeof ID!=='undefined'&&id===ID.grass){/* bloco de grama no slot: textura do topo, plana */
-  const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,2);
-  if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
 if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
 /* icone de bloco em cache: reconstruir a hotbar nao refaz o desenho iso (limpo em texFinish) */
 function icon(id){if(isItem(id))return itemIcon(id);const c0=iconCache[id]||(iconCache[id]=iconRaw(id));const c=document.createElement('canvas');c.width=c0.width;c.height=c0.height;c.getContext('2d').drawImage(c0,0,0);return c}
@@ -651,6 +648,24 @@ function shapeBoxes(id,x,y,z,col){
   if(f===0)return [[5/16,0,6/16,11/16,d,10/16]];if(f===1)return [[5/16,1-d,6/16,11/16,1,10/16]];
   const k=f-2,dx=DX[k];return [dx>0?[1-d,6/16,5/16,1,10/16,11/16]:dx<0?[0,6/16,5/16,d,10/16,11/16]:DZ[k]>0?[5/16,6/16,1-d,11/16,10/16,1]:[5/16,6/16,0,11/16,10/16,d]]}
  return []}
+/* ---------- selection_box / collision_box ----------
+   selection_box: onde a mira bate, interage e desenha o outline.
+   collision_box: onde o jogador/mob colide (0,0,0 = atravessa).
+   Sem o campo no JSON, deriva do modelo: escada/laje/cerca/porta/alçapão/
+   botão/baú e geometry já devolvem as caixas quebradas de shapeBoxes;
+   planta/tocha usam smallBoxes; bloco comum é o cubo cheio.
+   Campo presente no JSON sempre manda (inclusive [] / [0,0,0] = sem caixa). */
+const FULLBOX=[[0,0,0,1,1,1]];
+function selectionBoxes(id,x,y,z){const e=SELBOX[id];if(e)return e;
+ if(isSmall(id))return smallBoxes(id);
+ if(isShape(id))return shapeBoxes(id,x,y,z,false);
+ const b=SELBOX[bs(id)];if(b)return b;
+ return isWater(id)?[]:FULLBOX}
+function collisionBoxes(id,x,y,z){const e=COLBOX[id];if(e)return e;
+ if(isBtn(id))return [];
+ if(isShape(id))return shapeBoxes(id,x,y,z,true);
+ const b=COLBOX[bs(id)];if(b)return b;
+ return isSolid(id)?FULLBOX:[]}
 const itemBoxes=id=>GEO[id]!==undefined?GEO[id].boxes:id===OFENCE?[[6/16,0,6/16,10/16,1,10/16],[7/16,6/16,0,9/16,9/16,1],[7/16,12/16,0,9/16,15/16,1]]:id===OSLAB?[[0,0,0,1,.5,1]]:id===OSTAIR?[[0,0,0,1,.5,1],[0,.5,.5,1,1,1]]:id===OTRAP?[[0,0,0,1,3/16,1]]:id===OBUTTON?[[5/16,6/16,0,11/16,10/16,2/16]]:null;
 /* uma caixa: textura cortada pelas coordenadas, sem esticar */
 function boxQuads(out,b,ox,oy,oz,tile,faceOk,light){
@@ -802,7 +817,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1797975600';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1798062000';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -889,7 +904,7 @@ function supported(id,x,y,z){
  return true}
 /* botão de madeira: liga por 1,5 s e abre portas e alçapões por perto */
 function hitsPlayer(x,y,z,id){const ps=[me.pos,...[...Net.players.values()].filter(p=>(p.dim||'overworld')===world.dim).map(p=>local(p.pos))];
- for(const b of shapeBoxes(id,x,y,z,true)){const y0=isDoor(id)?y-doorUp(id):y+b[1],y1=isDoor(id)?y-doorUp(id)+2:y+b[4];
+ for(const b of collisionBoxes(id,x,y,z)){const y0=isDoor(id)?y-doorUp(id):y+b[1],y1=isDoor(id)?y-doorUp(id)+2:y+b[4];
   for(const p of ps)if(p[0]+.3>x+b[0]&&p[0]-.3<x+b[3]&&p[1]+1.8>y0&&p[1]<y1&&p[2]+.3>z+b[2]&&p[2]-.3<z+b[5])return true}return false}
 function powerOn(x,y,z){world.pw=world.pw||[];const ox=world.ox||0,oz=world.oz||0,rec={k:[x+ox,y,z+oz],t:1.5,op:[]};
  for(let dx=-3;dx<=3;dx++)for(let dy=-2;dy<=2;dy++)for(let dz=-3;dz<=3;dz++){const a=x+dx,b=y+dy,c=z+dz,id=get(a,b,c);
@@ -935,13 +950,12 @@ const held={};const joy={x:0,y:0};
 function collideTop(p,h=1.8,hw=.3){let top=-Infinity;const x0=Math.floor(p[0]-hw),x1=Math.floor(p[0]+hw),y0=Math.floor(p[1]),y1=Math.floor(p[1]+h-.001),z0=Math.floor(p[2]-hw),z1=Math.floor(p[2]+hw);
  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){if(x<0||z<0||x>=W||z>=D)return y0+1;
   for(let y=y0-1;y<=y1;y++){const id=get(x,y,z);if(!id)continue;
-   if(isShape(id)){if(isBtn(id))continue;for(const b of shapeBoxes(id,x,y,z,true))if(p[0]+hw>x+b[0]&&p[0]-hw<x+b[3]&&p[1]+h>y+b[1]&&p[1]<y+b[4]&&p[2]+hw>z+b[2]&&p[2]-hw<z+b[5])top=Math.max(top,y+b[4]);continue}
-   if(y>=y0&&isSolid(id))top=Math.max(top,y+1)}}
+   for(const b of collisionBoxes(id,x,y,z))if(p[0]+hw>x+b[0]&&p[0]-hw<x+b[3]&&p[1]+h>y+b[1]&&p[1]<y+b[4]&&p[2]+hw>z+b[2]&&p[2]-hw<z+b[5])top=Math.max(top,y+b[4])}}
  return top}
 const collides=(p,h,hw)=>collideTop(p,h,hw)>-1e8;
 const mw=K=>K.w??(K.model==='humanoid'?.6:.9);
 function rayBox(o,d,mn,mx){let t0=0,t1=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(o[i]<mn[i]||o[i]>mx[i])return null}else{let a=(mn[i]-o[i])/d[i],b=(mx[i]-o[i])/d[i];if(a>b){const t=a;a=b;b=t}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return null}}return t0}
-const suffoc=p=>{const id=get(Math.floor(p[0]),Math.floor(p[1]),Math.floor(p[2]));return !!id&&isSolid(id)&&!isShape(id)&&!isDoor(id)&&!isTrap(id)&&!CLEAVES[id]&&!CGLASS[id]&&!isWater(id)};
+const suffoc=p=>{const id=get(Math.floor(p[0]),Math.floor(p[1]),Math.floor(p[2]));const cb=COLBOX[id]??COLBOX[bs(id)];if(cb&&!cb.length)return false;return !!id&&isSolid(id)&&!isShape(id)&&!isDoor(id)&&!isTrap(id)&&!CLEAVES[id]&&!CGLASS[id]&&!isWater(id)};
 const flowVec=(x,y,z)=>{const c=get(x,y,z);if(!isWater(c))return null;const L=level(c);let fx=0,fz=0;for(let d=0;d<4;d++){const n=get(x+DX[d],y,z+DZ[d]);const nl=isWater(n)?level(n):(n===AIR||!isSolid(n)?0:L);if(nl<L){fx+=DX[d]*(L-nl);fz+=DZ[d]*(L-nl)}}if(isFlow(get(x,y+1,z))||isFlow(c)&&isWater(get(x,y-1,z))&&L<8){}return [fx,fz]};
 const inWater=dy=>isWater(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+dy),Math.floor(me.pos[2])));
 function physics(dt){if(surv()&&me.fly)me.fly=false;
@@ -975,8 +989,11 @@ const eye=()=>[me.pos[0],(me.sy??me.pos[1])+1.62-.27*(me.cc===undefined?me.crouc
 function raycast(o,d,max=surv()?6:12){let c=o.map(Math.floor),prev=c.slice();const step=d.map(Math.sign),del=d.map(v=>v?Math.abs(1/v):1e9),t=o.map((v,i)=>(d[i]>0?c[i]+1-v:v-c[i])*del[i]);let te=0;
  for(let n=0;n<40;n++){const id=get(...c);
   if(c[1]>=0&&id&&!isWater(id)&&inb(...c)){
-   if(isShape(id)||isSmall(id)){const hb=rayBoxes(o,d,c,isSmall(id)?smallBoxes(id):shapeBoxes(id,c[0],c[1],c[2],false),max);if(hb){const pv=c.slice();pv[hb.ax]+=hb.sg;return {hit:c.slice(),prev:pv,id,p:o.map((v,i)=>v+d[i]*hb.t)}}}
-   else return {hit:c.slice(),prev,id,p:o.map((v,i)=>v+d[i]*te)}}
+   const bx=selectionBoxes(id,c[0],c[1],c[2]);
+   if(bx.length){const hb=rayBoxes(o,d,c,bx,max);
+    if(hb){const pv=c.slice();pv[hb.ax]+=hb.sg;return {hit:c.slice(),prev:pv,id,p:o.map((v,i)=>v+d[i]*hb.t)}}
+    if(bx.some(b=>o[0]>=c[0]+b[0]&&o[0]<=c[0]+b[3]&&o[1]>=c[1]+b[1]&&o[1]<=c[1]+b[4]&&o[2]>=c[2]+b[2]&&o[2]<=c[2]+b[5]))
+     return {hit:c.slice(),prev,id,p:o.slice()}}}
   const a=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);if(t[a]>max)break;prev=c.slice();c[a]+=step[a];te=t[a];t[a]+=del[a]}return null}
 function edit(x,y,z,id){if(world.host)setBlock(x,y,z,id);else Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim})}
 const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
@@ -985,7 +1002,7 @@ function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hi
  burst(ray.hit,ray.id);snd(ray.id,'break');edit(...ray.hit,AIR);
  if(DBL[ray.id]&&get(ray.hit[0],ray.hit[1]+1,ray.hit[2])===DBL[ray.id])edit(ray.hit[0],ray.hit[1]+1,ray.hit[2],AIR);
  if(DBLTOP[ray.id]&&get(ray.hit[0],ray.hit[1]-1,ray.hit[2])===DBLTOP[ray.id])edit(ray.hit[0],ray.hit[1]-1,ray.hit[2],AIR)}
-function occupied(c){const hit=p=>p[0]+.3>c[0]&&p[0]-.3<c[0]+1&&p[1]+1.8>c[1]&&p[1]<c[1]+1&&p[2]+.3>c[2]&&p[2]-.3<c[2]+1;return hit(me.pos)||[...Net.players.values()].some(p=>(p.dim||'overworld')===world.dim&&hit(local(p.pos)))}
+function occupied(c,id){const bx=id?collisionBoxes(id,c[0],c[1],c[2]):FULLBOX;if(!bx.length)return false;const hit=p=>bx.some(b=>p[0]+.3>c[0]+b[0]&&p[0]-.3<c[0]+b[3]&&p[1]+1.8>c[1]+b[1]&&p[1]<c[1]+b[4]&&p[2]+.3>c[2]+b[2]&&p[2]-.3<c[2]+b[5]);return hit(me.pos)||[...Net.players.values()].some(p=>(p.dim||'overworld')===world.dim&&hit(local(p.pos)))}
 function toggleDoor(c){const id=get(...c);if(!isDoor(id))return;const low=doorUp(id)?[c[0],c[1]-1,c[2]]:c,up=[low[0],low[1]+1,low[2]],a=get(...low),b=get(...up);if(!isDoor(a)||!isDoor(b))return;const d=dOpen(a)?-4:4;edit(...low,a+d);edit(...up,b+d);snd(a,'interact',.8);
  const k=(a-DOOR0)&3;for(const sd of [k+1,k+3]){const q=[low[0]+DX[sd&3],low[1],low[2]+DZ[sd&3]],qa=get(...q),qb=get(q[0],q[1]+1,q[2]);if(isDoor(qa)&&isDoor(qb)&&!doorUp(qa)&&((qa-DOOR0)&3)===k&&dOpen(qa)===dOpen(a)){edit(...q,qa+d);edit(q[0],q[1]+1,q[2],qb+d)}}}
 function stateFor(id,ray,c){const n=[c[0]-ray.hit[0],c[1]-ray.hit[1],c[2]-ray.hit[2]],py=ray.p?ray.p[1]-c[1]:.5,k=kOf(me.yaw),top=n[1]===0?py>.5:n[1]<0;
@@ -1019,7 +1036,7 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  if(id===TORCH){if(n[1]===1){if(!isSolid(get(c[0],c[1]-1,c[2])))return}
   else if(n[1]===0&&solidCube(h))id=TORW+kVec(-n[0],-n[2]);else return}
  else if(id===OBUTTON&&!solidCube(h))return
- else if(isSolid(id)&&occupied(c))return;
+ else if(occupied(c,id))return; /* collision_box vazia (planta etc.) pode colocar dentro do jogador */
  /* colocacao invalida nao coloca e nao avisa (pedido 0.23: sem texto na tela) */
  if(id===ID.sugar_cane&&!caneOk(c[0],c[1],c[2]))return
  if(isPlant(id)&&!CTORCH[id]){const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u))return}
@@ -1153,13 +1170,13 @@ function breakSurv0(c,id){if(isFurn(id)&&world.furn){const k=ck(c),f=world.furn[
 /* drops: entradas sem chance sempre caem; com chance, um sorteio só escolhe no máximo uma delas */
 const rcr=new Map();
 function remoteCrack(id,a){if(!world||a.length<4)return;if(a[3]<0){rcr.delete(id);return}const l=local([a[0],a[1],a[2]]);rcr.set(id,{c:l,st:Math.max(0,Math.min(9,a[3]|0)),t:performance.now(),m:null,k:''})}
-function drawRemoteCracks(){if(!rcr.size)return;const now=performance.now();for(const [id,r] of rcr){if(now-r.t>450){rcr.delete(id);continue}const [cx,cy,cz]=r.c,cid=get(cx,cy,cz);if(!cid||isWater(cid))continue;const k=r.st+','+cid;if(r.k!==k){r.k=k;const o=[];let bx=[[0,0,0,1,1,1]];if(isSmall(cid))bx=smallBoxes(cid);else if(isShape(cid))bx=shapeBoxes(cid,cx,cy,cz,false);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>40+r.st,()=>true,()=>[1,0]);r.m=mesh(o,r.m)}
+function drawRemoteCracks(){if(!rcr.size)return;const now=performance.now();for(const [id,r] of rcr){if(now-r.t>450){rcr.delete(id);continue}const [cx,cy,cz]=r.c,cid=get(cx,cy,cz);if(!cid||isWater(cid))continue;const k=r.st+','+cid;if(r.k!==k){r.k=k;const o=[];const bx=selectionBoxes(cid,cx,cy,cz);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>40+r.st,()=>true,()=>[1,0]);r.m=mesh(o,r.m)}
  gl.uniform3f(U.ov,1,1,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,curVP);draw(r.m)}}
 function rollDrops(rule){const out=[],r=Math.random();let acc=0,done=false;for(const x of rule||[]){if(x.c!=null){if(done)continue;acc+=x.c;if(r>=acc)continue;done=true}const a=x.min??1,b=x.max??a,n=a+(Math.random()*(b-a+1)|0);if(n>0)out.push([x.id,n])}return out}
 function mineTick(dt){if(!mine.c){if(mine.lc){mine.lc=null;mine.ls=-1;if(world&&(world.server||Net.conns.size||Net.host))Net.sendCrk([0,0,0],-1)}return}if(performance.now()-mine.at>420){mine.c=null;return}const id=get(...mine.c);if(!id||isWater(id)){mine.c=null;return}
  mine.p+=dt/mineTime(id);{const st=Math.min(9,Math.floor(mine.p*10));if((world.server||Net.conns.size||Net.host)&&(st!==mine.ls||mine.lc!==mine.c.join()||performance.now()-(mine.lt||0)>400)){mine.lt=performance.now();mine.ls=st;mine.lc=mine.c.join();Net.sendCrk(global_(mine.c),st)}}mine.s=(mine.s||0)+dt;if(mine.s>.42){mine.s=0;swing();snd(id,'hit',.5);burst(mine.c,id,2)}if(mine.p>=1){snd(id,'break');breakSurv(mine.c,id);mine.c=null}}
 function drawCrack(){if(!surv()||!mine.c||mine.p<=0)return;const st=Math.min(9,Math.floor(mine.p*10)),key=mine.c.join()+st;
- if(crackKey!==key){crackKey=key;const t=40+st,o=[],[cx,cy,cz]=mine.c,cid=get(cx,cy,cz);let bx=[[0,0,0,1,1,1]];if(isSmall(cid))bx=smallBoxes(cid);else if(isShape(cid))bx=shapeBoxes(cid,cx,cy,cz,false);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>t,()=>true,()=>[1,0]);crackM=mesh(o,crackM)}
+ if(crackKey!==key){crackKey=key;const t=40+st,o=[],[cx,cy,cz]=mine.c,cid=get(cx,cy,cz);const bx=selectionBoxes(cid,cx,cy,cz);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>t,()=>true,()=>[1,0]);crackM=mesh(o,crackM)}
  {const [cx,cy,cz]=mine.c;let s=0,b=0;for(const d of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){s=Math.max(s,skyRaw(cx+d[0],cy+d[1],cz+d[2]));b=Math.max(b,blkRaw(cx+d[0],cy+d[1],cz+d[2]))}b=Math.max(b,blkRaw(cx,cy,cz));gl.uniform3f(U.ov,1,s/15,b/15)}
  gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,curVP);draw(crackM)}
 /* inventário */
@@ -1343,8 +1360,8 @@ function drawOrb(vp,o,now){if(!ORBID){ORBID=ALL.find(id=>/emerald|slime|lime/i.t
 const sameDimHost=()=>!GW()||!world.hostDim||world.hostDim===world.dim;
 function dropItem(id,n,p,vel,age=0,x){if(GW()&&sameDimHost()){Net.send({t:'drop',k:'d',id,n,p:global_(p),v:vel?vel.map(v=>+v.toFixed(2)):null,a:age,x:x||undefined});return}drops.push({did:EID++,id,n,pos:p.slice(),vel:vel||[(Math.random()-.5)*3,4,(Math.random()-.5)*3],age,x:x||undefined})}
 function throwItem(id,n,x){swing();const o=eye(),d=dirOf(me.yaw,me.pitch);dropItem(id,n,[o[0]+d[0]*.9,o[1]-.5,o[2]+d[2]*.9],[d[0]*4.5,Math.max(-3,Math.min(8.9,d[1]*9+1.2)),d[2]*4.5],-1.6,x);cf.style.display='none'}
-const solidAt=p=>{const x=Math.floor(p[0]),y=Math.floor(p[1]),z=Math.floor(p[2]);if(x<0||z<0||x>=W||z>=D)return true;const id=get(x,y,z);if(!isSolid(id))return false;
- if(isShape(id)||isDoor(id)||isTrap(id)){const fx=p[0]-x,fy=p[1]-y,fz=p[2]-z;return shapeBoxes(id,x,y,z,true).some(b=>fx>=b[0]&&fx<=b[3]&&fy>=b[1]&&fy<=b[4]&&fz>=b[2]&&fz<=b[5])}return true};
+const solidAt=p=>{const x=Math.floor(p[0]),y=Math.floor(p[1]),z=Math.floor(p[2]);if(x<0||z<0||x>=W||z>=D)return true;const id=get(x,y,z);if(!id)return false;
+ const fx=p[0]-x,fy=p[1]-y,fz=p[2]-z;return collisionBoxes(id,x,y,z).some(b=>fx>=b[0]&&fx<=b[3]&&fy>=b[1]&&fy<=b[4]&&fz>=b[2]&&fz<=b[5])};
 function dropTick(dt){
  if(GW()&&sameDimHost()){const k=Math.min(1,dt*12),now=performance.now();for(const d of drops){if(d.goal&&now-(d.lastEnt||0)<300){d.pos[0]+=(d.goal[0]-d.pos[0])*k;d.pos[2]+=(d.goal[2]-d.pos[2])*k;if(Math.abs(d.goal[1]-d.pos[1])>3)d.pos[1]=d.goal[1]}
    /* gravidade local sempre: longe do host o drop nao flutua esperando update */d.vel=d.vel||[0,0,0];d.vel[1]=Math.max(d.vel[1]-20*dt,-20);const np=[d.pos[0],d.pos[1]+d.vel[1]*dt,d.pos[2]];if(!solidAt(np))d.pos=np;else d.vel[1]=0
@@ -1622,7 +1639,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-22-grama-cor-icone';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-23-selection-collision-box';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -2284,11 +2301,15 @@ const waterFrames=Array.from({length:8},(_,f)=>{const c=document.createElement('
 if(window.requestIdleCallback)requestIdleCallback(()=>{try{skyLoad()}catch{}},{timeout:4000});else setTimeout(()=>{try{skyLoad()}catch{}},1500); /* sol/lua fora do gameplay */
 let waterF=-1;function animWater(now){return;const f=(now/170|0)%8;if(f===waterF)return;waterF=f;gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.texSubImage2D(gl.TEXTURE_2D,0,48,16,gl.RGBA,gl.UNSIGNED_BYTE,waterFrames[f])}
 const lineM=(()=>{const o=[],c=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[u,v]=tileUV(3);for(const [a,b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])for(const k of [a,b])o.push(...c[k],u+.05,v+.05,0,0,0);return mesh(o)})();
-function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))return;const r=mine.c?{hit:mine.c,id:get(...mine.c)}:raycast(eye(),dirOf(me.yaw,me.pitch));if(!r)return;
- const [x,y,z]=r.hit;let bb=[0,0,0,1,1,1];if(isShape(r.id)||isSmall(r.id)){const bx=isSmall(r.id)?smallBoxes(r.id):shapeBoxes(r.id,x,y,z,false);if(bx.length){bb=[1,1,1,0,0,0];for(const b of bx)for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],b[k]);bb[k+3]=Math.max(bb[k+3],b[k+3])}}}
- const w=bb[3]-bb[0]+.004,h=bb[4]-bb[1]+.004,dd=bb[5]-bb[2]+.004;
- gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.002,y+bb[1]-.002,z+bb[2]-.002),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
- gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);gl.drawArrays(gl.LINES,0,24)}
+/* outline do bloco na mira e no alcance: um contorno por selection_box
+   (escada/cerca/geometry quebrada ganham o contorno quebrado, igual Minecraft) */
+function drawOutline(vp){if(screen||(touchOn()&&cfg.tmode!=='mira'&&!mine.c))return;const r=mine.c?{hit:mine.c,id:get(...mine.c)}:raycast(eye(),dirOf(me.yaw,me.pitch));if(!r||!r.id)return;
+ const [x,y,z]=r.hit,bx=selectionBoxes(r.id,x,y,z);if(!bx.length)return;
+ gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);
+ for(const bb of bx){const w=bb[3]-bb[0]+.004,h=bb[4]-bb[1]+.004,dd=bb[5]-bb[2]+.004;
+  gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.002,y+bb[1]-.002,z+bb[2]-.002),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
+  gl.drawArrays(gl.LINES,0,24)}}
 let infoText='',stepN=0;const PERF={},LAGLOG=[];let PERF_PREV={};function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
