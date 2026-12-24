@@ -1,7 +1,7 @@
 {
-  "versionCode": 30,
-  "versionName": "0.30",
+  "versionCode": 31,
+  "versionName": "0.31",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "9b597e42f352673e2456a4524ed6a899a0159e76e65e1aad1283062f29985bec",
-  "notes": "Importar .minipack abrindo o app, versao na tela inicial e editar mundo fullscreen."
+  "sha256": "b5a49739852422fb3b5622b3eb8dbf2fd7eeabd3fd4fc52550a18aa667ddf196",
+  "notes": "Nuvens novas, chuva, fogo, pederneira e portal do Nether."
 }
