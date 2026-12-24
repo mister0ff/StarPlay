@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "0.36",
+  "versionCode": 37,
+  "versionName": "0.37",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "5734b754fee15afce767cbf9cdf212bc531ca579e5a5a1fdd5ca4ee6d8caefd9",
-  "notes": "Armadura com modelo .json de verdade vestida no corpo (ossos acompanham andar/agachar/atacar), Dark Souls com modelo por conjunto e camada de reserva corrigida."
+  "sha256": "f02f6b4a42266cfd38ab1a81672784124426cd870646392c32f6ce9464de9306",
+  "notes": "Armadura no modelo identico ao player (skin separada por peca, calca separada da bota) e netherite fireproof que boia na lava."
 }
