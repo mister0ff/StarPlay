@@ -2470,6 +2470,20 @@
    16,
    16,
    16
+  ],
+  "drop": [
+   {
+    "item": "flint",
+    "min": 1,
+    "max": 1,
+    "chance": 0.1
+   },
+   {
+    "item": "gravel",
+    "min": 1,
+    "max": 1,
+    "chance": 0.9
+   }
   ]
  },
  {
@@ -5598,5 +5612,96 @@
     "count": 4
    }
   ]
+ },
+ {
+  "id": "fire",
+  "name": "Fogo",
+  "durability": 0,
+  "model": "Plant",
+  "category": "Nature",
+  "stack": 64,
+  "hidden": true,
+  "textures": {
+   "all": "textures/blocks/fire"
+  },
+  "light": 15,
+  "collision": false,
+  "drops": [],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [],
+  "sound": "grass",
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "numeric_id": 283
+ },
+ {
+  "id": "nether_portal",
+  "name": "Portal do Nether",
+  "durability": -1,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "hidden": true,
+  "textures": {
+   "all": "textures/blocks/nether_portal"
+  },
+  "light": 11,
+  "transparent": true,
+  "collision": false,
+  "drops": [],
+  "selection_box": [
+   16,
+   16,
+   4
+  ],
+  "collision_box": [],
+  "sound": "stone",
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "numeric_id": 284,
+  "geometry": "geometry/blocks/nether_portal_x"
+ },
+ {
+  "id": "nether_portal_z",
+  "name": "Portal do Nether",
+  "durability": -1,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "hidden": true,
+  "textures": {
+   "all": "textures/blocks/nether_portal"
+  },
+  "light": 11,
+  "transparent": true,
+  "collision": false,
+  "drops": [],
+  "selection_box": [
+   4,
+   16,
+   16
+  ],
+  "collision_box": [],
+  "sound": "stone",
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "numeric_id": 285,
+  "geometry": "geometry/blocks/nether_portal_z"
  }
 ]
