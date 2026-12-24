@@ -250,12 +250,7 @@ function defaultSkin(){const c=document.createElement('canvas');c.width=c.height
  g.fillStyle='#fff';g.fillRect(9,12,2,1);g.fillRect(13,12,2,1);g.fillStyle='#2f7d46';g.fillRect(10,12,1,1);g.fillRect(13,12,1,1);g.fillStyle='#9a5a45';g.fillRect(11,14,2,1);
  box(16,16,8,12,4,'#e08a1e');for(const [u,v] of [[40,16],[32,48]]){box(u,v,4,12,4,'#e08a1e');g.fillStyle='#e0ac7e';g.fillRect(u,v+12,16,4)}
  for(const [u,v] of [[0,16],[16,48]]){box(u,v,4,12,4,'#35424f');g.fillStyle='#222';g.fillRect(u,v+13,16,3)}return c}
-const loadImgCache=new Map();
-const loadImg=src=>{const cacheable=typeof src==='string'&&src.length<400&&!src.startsWith('data:');
- if(cacheable&&loadImgCache.has(src))return Promise.resolve(loadImgCache.get(src));
- return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{if(cacheable){loadImgCache.set(src,i);
-   if(loadImgCache.size>300)loadImgCache.delete(loadImgCache.keys().next().value)}res(i)};
-  i.onerror=rej;i.src=src})}; /* 0.41: armadura/mob nao recarrega do zero a cada reload */
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 function normalizeSkin(img){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.drawImage(img,0,0);
  if(img.height===32){const copy=(sx,sy,w,h,dx,dy)=>{g.save();g.translate(dx+w,dy);g.scale(-1,1);g.drawImage(img,sx,sy,w,h,0,0,w,h);g.restore()};
   for(const [sx,dx] of [[0,16],[40,32]]){copy(sx+4,16,4,4,dx+4,48);copy(sx+8,16,4,4,dx+8,48);copy(sx,20,4,12,dx+8,52);copy(sx+4,20,4,12,dx+4,52);copy(sx+8,20,4,12,dx,52);copy(sx+12,20,4,12,dx+12,52)}}
@@ -338,7 +333,7 @@ function armorTex(id){ /* textura GL skin 64x64 da peca; null enquanto carrega *
    for(let y=0;y<64;y+=16)for(let x=0;x<64;x+=16)g.drawImage(src,x,y,16,16);
    g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,44,64,20)}
   else{g.fillStyle='#8a8f96';g.fillRect(0,0,64,64)}
-  armorTexCache[id]=texture(c);setTimeout(()=>{delete armorTexCache[id]},6000)}; /* 0.41: fallback expira e tenta de novo (antes ficava cinza pra sempre) */
+  armorTexCache[id]=texture(c)};
  if(A.skin){loadImg(texSrc(A.skin.replace(/\.png$/i,''))).then(img=>{
    if(img.width>=32&&img.height>=16){
     const c=document.createElement('canvas');c.width=c.height=64;
@@ -1792,7 +1787,7 @@ function drawShadows(vp,list){
   draw(shadowMesh)}
  gl.uniform1f(U.al,1);gl.uniform3f(U.tint,1,1,1);gl.uniform3f(U.ov,0,0,0);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function pickMob(g){const night=dayNow<.35,pool=[];let tot=0;
- for(const k in MOBS){const M=MOBS[k],sp=M.spawn||'any';if(dimOf()!=='overworld'){if(!M.hostile||sp==='never')continue}else if(!isSolid(g)||(M.spawnOn&&!M.spawnOn.includes(g))||sp==='never'||(sp==='night'&&!night)||(sp==='day'&&night))continue;if(M.spawnMax&&mobs.filter(m=>m.type===k&&m.hp>0&&!m.die).length>=M.spawnMax)continue; /* 0.40: teto de vivos */const w=Math.max(0,M.weight??5);if(w){pool.push([k,w]);tot+=w}}
+ for(const k in MOBS){const M=MOBS[k],sp=M.spawn||'any';if(dimOf()!=='overworld'){if(!M.hostile||sp==='never')continue}else if(!isSolid(g)||(M.spawnOn&&!M.spawnOn.includes(g))||sp==='never'||(sp==='night'&&!night)||(sp==='day'&&night))continue;const w=Math.max(0,M.weight??5);if(w){pool.push([k,w]);tot+=w}}
  if(!tot||Math.random()<.3)return null;let r=Math.random()*tot;for(const [k,w] of pool)if((r-=w)<0)return k;return null}
 function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue;const K=MOBS[m.type];if(K)L.push({m,K,hw:mw(K)/2})}
  const nudge=(m,K,dx,dz)=>{let p=m.pos.slice();p[0]+=dx;if(!collides(p,K.h,mw(K)/2))m.pos=p;p=m.pos.slice();p[2]+=dz;if(!collides(p,K.h,mw(K)/2))m.pos=p};
@@ -2206,7 +2201,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.41';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.42';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

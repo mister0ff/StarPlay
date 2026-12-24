@@ -40,15 +40,6 @@ function validateManifest(m){
  if(m.dependencies!==undefined){if(!Array.isArray(m.dependencies))return 'manifest: "dependencies" precisa ser lista';for(const d of m.dependencies)if(!d||typeof d.uuid!=='string'||!UUID.test(d.uuid))return 'manifest: dependência com uuid inválido'}
  return null}
 
-/* 0.41: URL blob estavel por pack+versao+arquivo. Antes cada loadPacks
-   criava URL nova e o resetData revogava a velha: imagem em voo morria
-   (onerror silencioso) e mob/armadura/bloco vestiam quadriculado. */
-const packUrlCache=new Map();
-function packFileUrl(u,ver,rel,b,mime){const key=u+'|'+verStr(ver)+'|'+rel,old=packUrlCache.get(key);
- if(old&&old.size===b.length)return old.url;
- for(const [k,v] of [...packUrlCache])if(k.startsWith(u+'|')&&k.endsWith('|'+rel)&&k!==key){try{URL.revokeObjectURL(v.url)}catch{}packUrlCache.delete(k)}
- const url=URL.createObjectURL(new Blob([b],{type:mime}));
- packUrlCache.set(key,{url,size:b.length});return url}
 const Minipack={
  db:null,recs:[],
  open(){return this.db||(this.db=new Promise(res=>{const t=setTimeout(()=>res(null),2500);const ok=v=>{clearTimeout(t);res(v)};try{const q=indexedDB.open('cubo-packs',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'uuid'});q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null);q.onblocked=()=>ok(null)}catch{ok(null)}}))},
@@ -89,7 +80,7 @@ const Minipack={
    const mime={json:'application/json',bbmodel:'application/json',structures:'application/json',png:'image/png',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',flac:'audio/flac',opus:'audio/ogg'};
    for(const f of z.files.keys()){if(!f.startsWith(prefix))continue;const rel=f.slice(prefix.length),ext=(rel.match(/\.([a-z0-9]+)$/i)||[])[1];
     if(!ext||!mime[ext.toLowerCase()]||!(rel.startsWith('textures/')||rel.startsWith('sounds/')||rel.startsWith('geometry/')||rel.startsWith('animations/')||rel.startsWith('structures/')))continue;
-    const b=await z.get(f);if(b)pk.files.push([rel,packFileUrl(u,rec.version,rel,b,mime[ext.toLowerCase()])])}
+    const b=await z.get(f);if(b)pk.files.push([rel,URL.createObjectURL(new Blob([b],{type:mime[ext.toLowerCase()]}))])}
    out.push(pk)}catch(e){toast('Plugin com erro ignorado: '+(by[u]?by[u].name:u))}}
   return out},
  ready:null};
@@ -111,9 +102,6 @@ async function activatePack(u){
  if(typeof world!=='undefined'&&world&&!world.server){world.mods=Array.isArray(world.mods)?world.mods:[];if(!world.mods.includes(u))world.mods.push(u);
   try{saveWorld()}catch{} await useMods(world.mods,null,true);
   try{renderHotbar();if(typeof screen!=='undefined'&&screen==='inv')renderInv()}catch{}}
- else if(typeof world==='undefined'||!world){/* 0.41: sem mundo aberto, ja carrega
-    dados+texturas na tela inicial; abrir o mundo nao comeca do rosa */
-  try{await useMods(store.get('autoMods',[]))}catch{}}
  return worlds}
 async function deactivatePack(u){
  try{const auto=store.get('autoMods',[]);if(Array.isArray(auto))store.set('autoMods',auto.filter(x=>x!==u))}catch{}
