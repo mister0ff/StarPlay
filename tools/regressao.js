@@ -1,6 +1,7 @@
 // Trava contra bugs antigos voltarem: roda antes de entregar zip
 const fs=require('fs');const rc=fs.readFileSync('js/recorder.js','utf8'),au=fs.readFileSync('js/audio.js','utf8');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8'),on=fs.readFileSync('js/online.js','utf8'),ad=fs.readFileSync('admin.html','utf8'),ru=fs.readFileSync('firestore.rules','utf8'),ht=fs.readFileSync('minicraft.html','utf8');
 const mp=fs.readFileSync('js/minipack.js','utf8'),css=fs.readFileSync('css/style.css','utf8');
+const geo=fs.readFileSync('js/geometry.js','utf8'),dt=fs.readFileSync('js/data.js','utf8'),tx=fs.readFileSync('js/textures.js','utf8'),cmd=fs.readFileSync('js/commands.js','utf8');
 const checks=[
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
  ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
@@ -76,8 +77,8 @@ const checks=[
  ['dimensions: nether separado salvo junto (other)',e.includes('dimsSave[d]=dimSave(world.dims[d])')&&e.includes('function switchDim')],
  ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
  ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou no Nether')&&b.includes('"id": "lava"')],
- ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-24-0.33'")],
- ['dimensions: cache bump 1798839600',ht.includes('?v=1798839600')&&!ht.includes('1798753200')],
+ ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-24-0.34'")],
+ ['dimensions: cache bump 1798926000',ht.includes('?v=1798926000')&&!ht.includes('1798839600')],
  ['costura: epoch de luz por chunk (edit longe nao descarta job)',e.includes('LIGHT_CH')&&e.includes('lightStaleFor(m.cx,m.cz,m.le)')],
  ['costura: apply reconfere luz/faixa (sem mesh velho)',e.includes('luz mudou depois que o job chegou')],
  ['costura: anel de chunk antigo continua desenhado (sem buraco)',e.includes('anel antigo continua desenhado')&&e.includes('oc.stale')],
@@ -129,7 +130,7 @@ const checks=[
  ['pico: pack tipado rapido + autosave so com mudanca',e.includes('new Uint8Array(b.length*(big?4:3))')&&e.includes("'U2:'")&&e.includes('if(saveDirty||world.server)')&&e.includes('saveDirty=true;')],
  ['pico: thumb readback em idle, warm-up programas, sky preload',e.includes("timed('Thumb',takeThumb)")&&e.includes('warm-up: compila/link os 2 programas')&&e.includes('skyLoad()}catch{}},{timeout:4000}')],
  ['pico: sand/water com teto por tick',e.includes('list.splice(400)')],
- ['cache: scripts/css v=1798839600',ht.includes('js/engine.js?v=1798839600')&&!ht.includes('1798753200')],
+ ['cache: scripts/css v=1798926000',ht.includes('js/engine.js?v=1798926000')&&!ht.includes('1798839600')],
  ['skins: catalogo 30 predefinidas + filtro',e.includes('const SKINS=[')&&e.includes("'moe-10-Lastress'")&&ht.includes('id="skingrid"')&&ht.includes('data-sf="pvp"')],
  ['skins: card imagem plana snapshot 3D cacheado max2/frame',e.includes('skinPrevCache')&&e.includes('done<2')&&e.includes('skinPrevIO')],
  ['skins: aplicar salva dataURL+skinId (multiplayer igual upload)',e.includes('profile.skin=url;profile.skinId=file')&&e.includes("if(kind==='skin')profile.skinId=null")],
@@ -148,7 +149,7 @@ const checks=[
  ['gen2: parametros wiki (continentalness/erosion/weirdness)',fs.readFileSync('js/worldgen.js','utf8').includes('mkGen2')&&fs.readFileSync('js/worldgen.js','utf8').includes('peaks and valleys dobrado')&&fs.readFileSync('js/worldgen.js','utf8').includes('C<-0.455')&&fs.readFileSync('js/worldgen.js','utf8').includes('C<-0.19')],
  ['gen2: mar/rio y63, fundo oceano spline 45/30',fs.readFileSync('js/worldgen.js','utf8').includes('GEN2_SEA=63')&&fs.readFileSync('js/worldgen.js','utf8').includes('[-0.30,45]')&&fs.readFileSync('js/worldgen.js','utf8').includes('seaY:GEN2_SEA')],
  ['gen2: mundo novo gen:2, antigo sem gen = gen1',e.includes('gen:2,wid')&&e.includes('genV:s.gen>=2?2:1')&&e.includes('gen:world.genV||1')],
- ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='2026-12-24-0.33'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
+ ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='2026-12-24-0.34'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
  ['gen2: arvores floresta espacamento minimo 4',fs.readFileSync('js/worldgen.js','utf8').includes('TREE_SPACING')&&fs.readFileSync('js/worldgen.js','utf8').includes('forest:4')],
  ['gen2: deep_ocean no index, gen1 filtra',fs.readFileSync('biomes/index.json','utf8').includes('deep_ocean.json')&&fs.readFileSync('js/worldgen.js','utf8').includes("filter(b=>b.id!=='deep_ocean')")],
  ['colormap: transicao suave media vizinhos + paleta anti-preto',e.includes('function tintGrid')&&e.includes('degradacao suave entre biomas')&&e.includes('paleta cheia: cor mais proxima, nunca preto')&&e.includes('function sanitizeColormap')],
@@ -178,7 +179,7 @@ const checks=[
  ['0.22 cana: grupos 2-5 altura 1-4 na geracao',fs.readFileSync('js/worldgen.js','utf8').includes('function genCane')&&fs.readFileSync('js/worldgen.js','utf8').includes('2+Math.floor')&&fs.readFileSync('js/worldgen.js','utf8').includes('1+Math.floor')],
  ['0.22 dupla: colocar 2 altura, quebrar metade quebra outra',e.includes('DBL={},DBLTOP={}')&&e.includes('edit(...up,DBL[id])')&&e.includes('DBLTOP[ray.id]')],
  ['0.22 texturas renomeadas sem nome de wiki',fs.existsSync('textures/blocks/sugar_cane.png')&&fs.existsSync('textures/blocks/tall_grass_bottom.png')&&!/(96px|JE[0-9])/.test(b)],
- ['0.23 plantas: ids livres 133/139-143 no fim das faixas (metades de cima)',fs.readFileSync('js/data.js','utf8').includes('[216,255],[133,133],[139,143],[256,299]]')&&fs.readFileSync('js/data.js','utf8').includes('TOPFIX={tall_grass:133,large_fern:139,lilac:140,rose_bush:141}')],
+ ['0.23 plantas: ids livres 133/139-143 no fim das faixas (metades de cima)',fs.readFileSync('js/data.js','utf8').includes('[216,255],[133,133],[139,143],[256,299],[512,999]]')&&fs.readFileSync('js/data.js','utf8').includes('TOPFIX={tall_grass:133,large_fern:139,lilac:140,rose_bush:141}')],
  ['0.23 plantas: metade de baixo nunca veste quadro 8 (tabuas)',fs.readFileSync('js/data.js','utf8').includes('a metade de baixo SEMPRE veste a textura dela')],
  ['0.23 sem aviso de colocacao invalida (cana/planta/porta/tocha/botao)',!['A cana precisa de água','A planta grande precisa de 2 blocos','Não pode ser colocado aqui','A porta precisa de um bloco','A tocha precisa de um bloco seco','O botão precisa de uma superfície'].some(t=>e.includes(t))&&e.includes('colocacao invalida nao coloca e nao avisa')],
  ['0.23 regra continua sem texto: cana sem agua e planta sem 2 de altura nao colocam',e.includes('!caneOk(c[0],c[1],c[2]))return')&&e.includes('if(c[1]>=H-2||(uc&&!isWater(uc)))return')],
@@ -192,7 +193,7 @@ const checks=[
  ['0.27 fantasma multiplayer: predicao do convidado + correcao do host',e.includes('else dimSet(x,y,z,id)')&&e.includes('const fix=()=>')],
  ['0.27 pa/enxada: toolUseBlock nos 3 caminhos + desgaste',e.includes('function toolUseBlock')&&(e.match(/toolUseBlock\(tl\.k,ray/g)||[]).length>=3&&e.includes('wearStack(inv,sel,1)')],
  ['0.27 farmland molha/seca/reverte (tick host, raio 4)',e.includes('function farmTick')&&e.includes('dx<=4')&&e.includes('ID.farmland_wet')&&e.includes('acc.farm')],
- ['0.27 ids 256+: faixa nova no fim, numeric_id<512, mundo Uint16',fs.readFileSync('js/data.js','utf8').includes('[256,299]')&&e.includes('blocks:new Uint16Array(N)')&&!e.includes('blocks:new Uint8Array(N)')],
+ ['0.27 ids 256+: faixa nova no fim, mundo Uint16 (0.34 numeric_id<1000)',fs.readFileSync('js/data.js','utf8').includes('[256,299]')&&e.includes('blocks:new Uint16Array(N)')&&!e.includes('blocks:new Uint8Array(N)')],
  ['0.27 pack cogumelos: 12 blocos ids 256-267 + geometry 15',(()=>{const B=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8'));const m={};for(const o of B)m[o.id]=o;return m.dirt_path.numeric_id===256&&m.farmland.numeric_id===257&&m.farmland_wet.numeric_id===258&&m.podzol.numeric_id===259&&m.mycelium.numeric_id===260&&m.brown_mushroom.numeric_id===266&&m.red_mushroom.numeric_id===267&&m.dirt_path.geometry==='geometry/blocks/full_block_15'&&m.farmland.selection_box[1]===15&&fs.existsSync('geometry/blocks/full_block_15.json')&&fs.existsSync('textures/blocks/farmland_wet.png')})()],
  ['0.27 geracao: podzol taiga, micelio pantano, cogumelos nos biomas',fs.readFileSync('js/worldgen.js','utf8').includes('ID.podzol')&&fs.readFileSync('biomes/taiga.json','utf8').includes('brown_mushroom')&&fs.readFileSync('biomes/swamp.json','utf8').includes('red_mushroom')],
  ['0.27 sombra: shiftLight dz<0 ordem reversa + meshBand guard + regiao unica rebase',e.includes('dz<0){for(let z=z1-1')&&e.includes('if(lightDirty&&BAND)return BAND')&&e.includes('for(const R of regs)LBS.push(R)')],
@@ -222,7 +223,7 @@ const checks=[
  ['0.30 emote fora do menu inicial (so preview vestiario)',e.includes("id:screen==='wardrobe'?wardEmote:null")&&e.includes("if(id==='title'){try{stopEmote();wardEmote=null")],
  ['0.30 editar mundo fullscreen abas laterais, opcoes preservadas',ht.includes('id="wetabs"')&&ht.includes('data-wetab="2"')&&['wename','wemode','we_cheats','we_coords','we_days','we_cycle','we_mobs','wemods','wesave','wedel'].every(id=>ht.includes('id="'+id+'"'))&&css.includes('#wedit .body{width:100%;margin:0')&&e.includes('function weTab(i)')],
  ['0.30 excluir principal: rodape grande vermelho com confirmacao',ht.includes('class="wefoot"')&&css.includes('.wefoot button{min-height:58px')&&e.includes("del.textContent='Confirmar apagar? Toque de novo'")],
- ['0.33 APPV/cache novos',e.includes("const APPV='2026-12-24-0.33'")&&ht.includes('?v=1798839600')&&!ht.includes('1798753200')],
+ ['0.34 APPV/cache novos',e.includes("const APPV='2026-12-24-0.34'")&&ht.includes('?v=1798926000')&&!ht.includes('1798839600')],
  ['0.31 nuvens: modos detalhadas/rapidas/nao + clouds.png + y191',e.includes("cloudMode:'detalhadas'")&&e.includes('buildCloudMesh(12,4,false')&&e.includes('buildCloudMesh(8,0,true')&&e.includes("texSrc('textures/environment/clouds')")&&fs.existsSync('textures/environment/clouds.png')&&JSON.parse(fs.readFileSync('shaders/shadows.json','utf8')).nuvens.alturaY===191],
  ['0.31 chuva: duracao/intervalo/bioma seco/neve/sem sol',e.includes('function weatherTick')&&e.includes('DRY_BIOMES')&&e.includes('COLD_BIOMES')&&e.includes('precipAt')&&e.includes('const raining=')],
  ['0.31 plano 5 camadas flat2, antigo flat1 intacto',fs.readFileSync('js/worldgen.js','utf8').includes('if(flat===2)')&&e.includes('flat:flat?2:0')&&e.includes('flat:s.flat|0')],
@@ -240,6 +241,23 @@ const checks=[
  ['0.33 porta do base tem icon door_wood',(()=>{const B=JSON.parse(b);const d=B.find(x=>x.id==='oak_door');return d&&d.icon==='textures/items/door_wood'})()],
  ['0.33 textura que chega depois atualiza slot/mao (texApplyItem+texFinish)',fs.readFileSync('js/textures.js','utf8').includes('extItem[id]=c;delete itemMeshes[id]')&&fs.readFileSync('js/textures.js','utf8').includes('for(const k in iconCache)delete iconCache[k]')&&fs.readFileSync('js/textures.js','utf8').includes('if(!isItem(+k))delete itemMeshes[k]')],
 
+ ['0.34 anim GeckoLib: post/pre .vector + chave "0.0" + easing ignorado',geo.includes('o.post??o.pre??o')&&geo.includes('Array.isArray(o.vector)')&&geo.includes('"0.0" do GeckoLib nao casa')],
+ ['0.34 clips attack/hurt/death/fly por nome e fallback regex',geo.includes("pick(names.attack||names.ataque,/attack|physical|swing|strike/i)")&&geo.includes("pick(names.hurt||names.dano,/hurt|damaged/i)")&&geo.includes("pick(names.death||names.morte,/death|dying/i)")&&geo.includes('fly(ing)?')],
+ ['0.34 animDur + prioridade death>attack>hurt>fly/walk/idle',geo.includes('K.animDur[k]=')&&geo.includes('use(A.death,Math.min(m.die||0')&&geo.indexOf('use(A.hurt')<geo.indexOf('use(A.attack')&&geo.includes('if(K.fly&&A.fly)use(A.fly,now)')],
+ ['0.34 attack/hurt 1x do inicio (atkT/hurtT, once sem loop)',e.includes('m.atkT=0;m.atkDur=')&&e.includes('m.hurtT=0;m.hurtDur=')&&geo.includes('loop=!once&&clip.loop!==false')],
+ ['0.34 morte pelo clip: deathDur, sem rotate/tint com clip',e.includes('const deathDur=K=>Math.max(.7')&&e.includes('m.die>deathDur(MOBS[m.type])')&&e.includes('die=m.die&&!dc?')],
+ ['0.34 convidado anima: remoteTick timers + atk perto + rede atkT/hpf',e.includes('m._atkCd=1')&&e.includes('m.atkT!=null?+m.atkT.toFixed(2):-1')&&e.includes('if(Number.isFinite(r[11]))m.atkT=')&&e.includes('if(Number.isFinite(r[10]))m.atkT=')],
+ ['0.34 fly: sem gravidade, paira alvo+1/chao+2.5, pousa parado',dt.includes("K.fly=!!pv(o,'fly'")&&e.includes('if(chase)ty=tg.pos[1]+1')&&e.includes('gy+2.5:gy+.05')&&e.includes('sp>0&&!K.fly')],
+ ['0.34 boss: barra topo nome+vida, <40, so atualiza quando muda',ht.includes('id="bossbar"')&&css.includes('#bossbar{position:absolute')&&css.includes('#bossfill{')&&e.includes('function bossBarTick')&&e.includes('bossT=.12')&&e.includes('if(sig===bossSig)return')],
+ ['0.34 boss sem despawn por distancia',e.includes('!(MOBS[m.type]&&MOBS[m.type].boss)')&&dt.includes("K.boss=!!pv(o,'boss'")],
+ ['0.34 ranged: data parse + LOS + para e atira + cooldown',dt.includes("pv(o,'ranged'")&&e.includes('linha livre aproximada')&&e.includes('atirador para e atira')&&e.includes('m.rcd=K.ranged.cooldown')],
+ ['0.34 projetil: cubinho brilhante, teto 64, bloco/jogador/guest',e.includes('projs.length>=64')&&e.includes('function fireProj')&&e.includes("hurt(p.dmg,'proj',p.src)")&&e.includes("Net.route({t:'zhit',to:p.tid")&&e.includes('function drawProjs')],
+ ['0.34 ovo spawn_mob: em cima do bloco, consome so sobrevivencia',dt.includes('SPAWN_MOB[n]=norm(sm)')&&e.includes('function useSpawnEgg')&&e.includes('hit[1]+1.01')&&e.includes('criativo nao consome')],
+ ['0.34 heal: cura com teto 20, so sobrevivencia, consome',dt.includes('HEAL[n]=+hl')&&e.includes('function useHeal()')&&e.includes('me.hp=Math.min(20,me.hp+h)')],
+ ['0.34 shield generico: SHIELD data+quickMove+hurt sem 120 fixo',dt.includes('SHIELD[n]=1')&&e.includes('SHIELD[off[0].id]')&&!e.includes('off[0].id===120')&&e.includes('SHIELD[s.id]&&!off[0]')],
+ ['0.34 atlas 128x1024/512 quadros, vs .125, makeTile/reset 512',e.includes('atlas.height=1024')&&(e.match(/U\.vs,\.125/g)||[]).length===1&&e.includes('t===atlasTex?.125:1')&&tx.includes('nextTile>511')&&tx.includes('for(let t=56;t<512;t++)')&&!e.includes('U.vs,.25')],
+ ['0.34 ids bloco 512-999 no fim, unknown ate 1000, item sem colidir',dt.includes('[512,999]]')&&dt.includes('for(let i=1;i<1000;i++)')&&dt.includes('e<1000')&&dt.includes('taken compartilhado')],
+ ['0.34 spawnMobAt unico (natural/ovo/summon)',e.includes('function spawnMobAt(type,pos)')&&cmd.includes('spawnMobAt(ty,')&&e.includes('if(type)spawnMobAt(type,')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
