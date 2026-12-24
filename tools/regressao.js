@@ -3,6 +3,7 @@ const fs=require('fs');const rc=fs.readFileSync('js/recorder.js','utf8'),au=fs.r
 const mp=fs.readFileSync('js/minipack.js','utf8'),css=fs.readFileSync('css/style.css','utf8');
 const geo=fs.readFileSync('js/geometry.js','utf8'),dt=fs.readFileSync('js/data.js','utf8'),tx=fs.readFileSync('js/textures.js','utf8'),cmd=fs.readFileSync('js/commands.js','utf8');
 const checks=[
+ ['spawn_max: teto de vivos do mob de pack',dt.includes('spawn_max')&&e.includes('M.spawnMax&&mobs.filter')],
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
  ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
  ['bate em mob no criativo',e.includes('swing();if(hitMob())return;')],
@@ -77,8 +78,8 @@ const checks=[
  ['dimensions: nether separado salvo junto (other)',e.includes('dimsSave[d]=dimSave(world.dims[d])')&&e.includes('function switchDim')],
  ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
  ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou no Nether')&&b.includes('"id": "lava"')],
- ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-24-0.39'")],
- ['dimensions: cache bump 1832697980',ht.includes('?v=1832697980')&&!ht.includes('1799014800')],
+ ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-24-0.40'")],
+ ['dimensions: cache bump 1832697980',ht.includes('?v=1832697981')&&!ht.includes('1799014800')],
  ['costura: epoch de luz por chunk (edit longe nao descarta job)',e.includes('LIGHT_CH')&&e.includes('lightStaleFor(m.cx,m.cz,m.le)')],
  ['costura: apply reconfere luz/faixa (sem mesh velho)',e.includes('luz mudou depois que o job chegou')],
  ['costura: anel de chunk antigo continua desenhado (sem buraco)',e.includes('anel antigo continua desenhado')&&e.includes('oc.stale')],
@@ -130,7 +131,7 @@ const checks=[
  ['pico: pack tipado rapido + autosave so com mudanca',e.includes('new Uint8Array(b.length*(big?4:3))')&&e.includes("'U2:'")&&e.includes('if(saveDirty||world.server)')&&e.includes('saveDirty=true;')],
  ['pico: thumb readback em idle, warm-up programas, sky preload',e.includes("timed('Thumb',takeThumb)")&&e.includes('warm-up: compila/link os 2 programas')&&e.includes('skyLoad()}catch{}},{timeout:4000}')],
  ['pico: sand/water com teto por tick',e.includes('list.splice(400)')],
- ['cache: scripts/css v=1832697980',ht.includes('js/engine.js?v=1832697980')&&!ht.includes('1799014800')],
+ ['cache: scripts/css v=1832697980',ht.includes('js/engine.js?v=1832697981')&&!ht.includes('1799014800')],
  ['skins: catalogo 30 predefinidas + filtro',e.includes('const SKINS=[')&&e.includes("'moe-10-Lastress'")&&ht.includes('id="skingrid"')&&ht.includes('data-sf="pvp"')],
  ['skins: card imagem plana snapshot 3D cacheado max2/frame',e.includes('skinPrevCache')&&e.includes('done<2')&&e.includes('skinPrevIO')],
  ['skins: aplicar salva dataURL+skinId (multiplayer igual upload)',e.includes('profile.skin=url;profile.skinId=file')&&e.includes("if(kind==='skin')profile.skinId=null")],
@@ -149,7 +150,7 @@ const checks=[
  ['gen2: parametros wiki (continentalness/erosion/weirdness)',fs.readFileSync('js/worldgen.js','utf8').includes('mkGen2')&&fs.readFileSync('js/worldgen.js','utf8').includes('peaks and valleys dobrado')&&fs.readFileSync('js/worldgen.js','utf8').includes('C<-0.455')&&fs.readFileSync('js/worldgen.js','utf8').includes('C<-0.19')],
  ['gen2: mar/rio y63, fundo oceano spline 45/30',fs.readFileSync('js/worldgen.js','utf8').includes('GEN2_SEA=63')&&fs.readFileSync('js/worldgen.js','utf8').includes('[-0.30,45]')&&fs.readFileSync('js/worldgen.js','utf8').includes('seaY:GEN2_SEA')],
  ['gen2: mundo novo gen:2, antigo sem gen = gen1',e.includes('gen:2,wid')&&e.includes('genV:s.gen>=2?2:1')&&e.includes('gen:world.genV||1')],
- ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='2026-12-24-0.39'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
+ ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='2026-12-24-0.40'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
  ['gen2: arvores floresta espacamento minimo 4',fs.readFileSync('js/worldgen.js','utf8').includes('TREE_SPACING')&&fs.readFileSync('js/worldgen.js','utf8').includes('forest:4')],
  ['gen2: deep_ocean no index, gen1 filtra',fs.readFileSync('biomes/index.json','utf8').includes('deep_ocean.json')&&fs.readFileSync('js/worldgen.js','utf8').includes("filter(b=>b.id!=='deep_ocean')")],
  ['colormap: transicao suave media vizinhos + paleta anti-preto',e.includes('function tintGrid')&&e.includes('degradacao suave entre biomas')&&e.includes('paleta cheia: cor mais proxima, nunca preto')&&e.includes('function sanitizeColormap')],
@@ -223,7 +224,7 @@ const checks=[
  ['0.30 emote fora do menu inicial (so preview vestiario)',e.includes("id:screen==='wardrobe'?wardEmote:null")&&e.includes("if(id==='title'){try{stopEmote();wardEmote=null")],
  ['0.30 editar mundo fullscreen abas laterais, opcoes preservadas',ht.includes('id="wetabs"')&&ht.includes('data-wetab="2"')&&['wename','wemode','we_cheats','we_coords','we_days','we_cycle','we_mobs','wemods','wesave','wedel'].every(id=>ht.includes('id="'+id+'"'))&&css.includes('#wedit .body{width:100%;margin:0')&&e.includes('function weTab(i)')],
  ['0.30 excluir principal: rodape grande vermelho com confirmacao',ht.includes('class="wefoot"')&&css.includes('.wefoot button{min-height:58px')&&e.includes("del.textContent='Confirmar apagar? Toque de novo'")],
- ['0.38 APPV/cache novos',e.includes("const APPV='2026-12-24-0.39'")&&ht.includes('?v=1832697980')&&!ht.includes('1799014800')],
+ ['0.40 APPV/cache novos',e.includes("const APPV='2026-12-24-0.40'")&&ht.includes('?v=1832697981')&&!ht.includes('1799014800')],
  ['0.31 nuvens: modos detalhadas/rapidas/nao + clouds.png + y191',e.includes("cloudMode:'detalhadas'")&&e.includes('buildCloudMesh(12,4,false')&&e.includes('buildCloudMesh(8,0,true')&&e.includes("texSrc('textures/environment/clouds')")&&fs.existsSync('textures/environment/clouds.png')&&JSON.parse(fs.readFileSync('shaders/shadows.json','utf8')).nuvens.alturaY===191],
  ['0.31 chuva: duracao/intervalo/bioma seco/neve/sem sol',e.includes('function weatherTick')&&e.includes('DRY_BIOMES')&&e.includes('COLD_BIOMES')&&e.includes('precipAt')&&e.includes('const raining=')],
  ['0.31 plano 5 camadas flat2, antigo flat1 intacto',fs.readFileSync('js/worldgen.js','utf8').includes('if(flat===2)')&&e.includes('flat:flat?2:0')&&e.includes('flat:s.flat|0')],
@@ -281,7 +282,7 @@ const checks=[
  ['0.37 fireproof drop nao some fogo/lava e boia',e.includes('!FIREPROOF[d.id]')&&e.includes('netherite boia na lava')&&dt.includes('FIREPROOF[n]=1')&&e.includes('FIREPROOF={}')&&dt.includes('HEAL,FIREPROOF,ID')] /* 0.39: declarado+limpo no reset */,
  ['0.38 importar plugin ativa em todos os mundos+novos',mp.includes('async function activatePack')&&mp.includes("store.set('autoMods'")&&mp.includes('await activatePack(r.uuid)')&&e.includes("modPicker($('#o_mods'),store.get('autoMods',[]))")],
  ['0.38 mundo aberto recarrega ao importar + tela Plugins ativo/desativar',mp.includes('useMods(world.mods,null,true)')&&mp.includes('Ativo em ')&&mp.includes('async function deactivatePack')],
- ['0.38 APPV 0.39',e.includes("APPV='2026-12-24-0.39'")],
+ ['0.40 APPV',e.includes("APPV='2026-12-24-0.40'")],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
