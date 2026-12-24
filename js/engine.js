@@ -551,9 +551,71 @@ function computeLight(){LIGHT_EPOCH++;for(let cx=0;cx<W/CS;cx++)for(let cz=0;cz<
    break}if(!inNether())sky[i]=15}
  const YT=Math.min(H,Math.max(hm,world.mY||0)+3),LIM=YT*WD;world.mY=Math.max(world.mY||0,hm);
  for(let i=0;i<LIM;i++){const e=emit(b[i]);if(e)blkL[i]=e}
- if(!inNether())spread(sky,LIM);spread(blkL,LIM);lightDirty=false;LBS=[];lightRemesh.clear();if(world.mY!==undefined)markAll()}
+ if(!inNether())spread(sky,LIM);spread(blkL,LIM);lightDirty=false;LBS=[];_ljSnap=null;lightRemesh.clear();if(world.mY!==undefined)markAll()}
 /* luz incremental: só recalcula a região afetada (±15 blocos) em vez do mundo inteiro */
 let LBS=[];
+/* 0.28 piscada: a 0.27 montava o chunk urgente no meio do recalculo da regiao
+   (ceu zerado/parcial assado no mesh) e remontava depois com a luz final:
+   escuro->claro a cada quebrar/interagir. Agora o edit comum resolve a luz na
+   hora, so nas celulas que mudam (BFS diminuir/aumentar, mesmo ponto fixo da
+   regiao/computeLight): nenhum frame ve luz intermediaria, o bloco some na
+   hora (sem fantasma) ja com a luz final, e vizinho remonta direto da luz
+   antiga pra final. Edit que nao muda a luz (porta, botao, planta, vidro,
+   cerca, farmland molha/seca, tronco descascado) nao recalcula nada.
+   Regiao assincrona continua pro rebase/edit com luz pendente; nesse caso o
+   mesh/entidade le o snapshot da luz antiga (_ljSnap) ate a regiao fechar. */
+const lightTop=id=>id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id);
+const lightAtt=id=>CLEAVES[id]||isWater(id)?2:1;
+const lightSig=id=>(lightBlock(id)?1:0)|(lightTop(id)?2:0)|(lightAtt(id)<<2)|(emit(id)<<4);
+const LQ=new Int32Array(N);let _ljSnap=null;
+let _ltT=null,_ltK=-1;function lightTables(){const k=typeof ALL!=='undefined'?ALL.length:0;
+ if(_ltT&&_ltK===k)return _ltT;_ltK=k;const LB=new Uint8Array(1024),AT=new Uint8Array(1024),EM=new Uint8Array(1024);
+ for(let id=0;id<1024;id++){LB[id]=lightBlock(id)?1:0;AT[id]=lightAtt(id);EM[id]=emit(id)}
+ return _ltT={LB,AT,EM}}
+function lightEdit(x,y,z,old,id){
+ if(lightSig(old)===lightSig(id))return;
+ if(lightDirty||LJ||LBS.length){lightMark(x,z,y,lightBlock(old)!==lightBlock(id));return}
+ const b=world.blocks,WD=W*D,e=idx(x,y,z),{LB,AT,EM}=lightTables();
+ const changed=new Set();
+ const touch=(cx,cz)=>{const ax=cx>>4,az=cz>>4;
+  const xs=(cx&15)===0&&ax>0?[ax-1,ax]:(cx&15)===15&&ax<W/CS-1?[ax,ax+1]:[ax];
+  const zs=(cz&15)===0&&az>0?[az-1,az]:(cz&15)===15&&az<D/CS-1?[az,az+1]:[az];
+  for(const px of xs)for(const pz of zs)changed.add(px+','+pz)};
+ const openAbove=()=>{for(let yy=y+1;yy<H;yy++)if(lightTop(b[idx(x,yy,z)]))return false;return true};
+ for(let ch=0;ch<2;ch++){const isSky=ch===0;if(isSky&&inNether())continue;const L=isSky?sky:blkL;
+  const qg=++QGEN;let iHead=0,iTail=0;
+  const seedInc=i=>{if(L[i]>0&&QSTAMP[i]!==qg){QSTAMP[i]=qg;LQ[iTail++]=i}};
+  let dHead=0,dTail=0;const pushDec=(i,v)=>{queue[dTail++]=i*16+v};
+  /* celula editada: valor novo e a fonte (emissor/coluna de ceu) ou 0; o resto
+     volta pela fase de aumentar a partir dos vizinhos que ficaram */
+  const baseE=lightBlock(id)?(isSky?0:emit(id)):isSky?(lightTop(id)?0:openAbove()?15:0):emit(id);
+  if(L[e]>0)pushDec(e,L[e]);if(L[e]!==baseE){L[e]=baseE;touch(x,z)}seedInc(e);
+  if(x>0)seedInc(e-1);if(x<W-1)seedInc(e+1);if(z>0)seedInc(e-W);if(z<D-1)seedInc(e+W);
+  if(y>0)seedInc(e-WD);if(y<H-1)seedInc(e+WD);
+  /* coluna de ceu abriu/fechou: celulas abaixo ate o proximo topo */
+  if(isSky&&lightTop(old)!==lightTop(id)&&openAbove()){
+   if(lightTop(id)){for(let yy=y-1;yy>=0;yy--){const i=idx(x,yy,z);if(lightTop(b[i]))break;
+     if(L[i]>0){pushDec(i,L[i]);L[i]=0;touch(x,z)}}}
+   else for(let yy=y-1;yy>=0;yy--){const i=idx(x,yy,z);if(lightTop(b[i]))break;
+     if(L[i]!==15){L[i]=15;touch(x,z)}seedInc(i)}}
+  /* diminuir: tira o apoio da luz velha; quem tinha outra fonte fica e vira
+     semente do aumentar */
+  while(dHead<dTail){const p=queue[dHead++],i=p>>4,v=p&15,cx=i%W,cz=(i/W|0)%D,cy=i/WD|0;
+   for(let k=0;k<6;k++){const nx=cx+(k===0)-(k===1),ny=cy+(k===2)-(k===3),nz=cz+(k===4)-(k===5);
+    if(nx<0||nx>=W||ny<0||ny>=H||nz<0||nz>=D)continue;const j=i+(k===0?1:k===1?-1:k===2?WD:k===3?-WD:k===4?W:-W),idb=b[j];
+    if(LB[idb]){seedInc(j);continue}
+    const base=isSky?0:EM[idb];
+    if(L[j]>base&&L[j]<=v-AT[idb]){pushDec(j,L[j]);L[j]=base;touch(nx,nz);seedInc(j)}
+    else seedInc(j)}}
+  /* aumentar: propaga das fontes/vizinhos retidos ate o ponto fixo final */
+  while(iHead<iTail){const i=LQ[iHead++];QSTAMP[i]=0;const v=L[i];if(v<=1)continue;
+   const cx=i%W,cz=(i/W|0)%D,cy=i/WD|0;
+   for(let k=0;k<6;k++){const nx=cx+(k===0)-(k===1),ny=cy+(k===2)-(k===3),nz=cz+(k===4)-(k===5);
+    if(nx<0||nx>=W||ny<0||ny>=H||nz<0||nz>=D)continue;const j=i+(k===0?1:k===1?-1:k===2?WD:k===3?-WD:k===4?W:-W),idb=b[j];
+    if(LB[idb])continue;const nv=v-AT[idb];
+    if(nv>L[j]){L[j]=nv;touch(nx,nz);if(nv>1)seedInc(j)}}}}
+ LIGHT_EPOCH++;DIRTYV++;
+ for(const k of changed){dirty.add(k);LIGHT_CH.set(k,LIGHT_EPOCH)}}
 function lightMark(x,z,y,full){const R=SH.luz.raioPropagacao,a=x-R,b=x+R,c=z-R,d=z+R,y0=(y===undefined||full?0:y-R-1),y1=(y===undefined?H-1:y+R+1); /* full: abriu/fechou coluna de ceu, luz muda ate o fundo */lightDirty=true;
  for(const B of LBS){if(a<=B[1]+4&&b>=B[0]-4&&c<=B[3]+4&&d>=B[2]-4&&y0<=B[5]+4&&y1>=B[4]-4){B[0]=Math.min(B[0],a);B[1]=Math.max(B[1],b);B[2]=Math.min(B[2],c);B[3]=Math.max(B[3],d);B[4]=Math.min(B[4],y0);B[5]=Math.max(B[5],y1);return}}
  LBS.push([a,b,c,d,y0,y1])}
@@ -593,6 +655,7 @@ function* lightRegionG(B){LIGHT_EPOCH++;{const cx0=Math.max(0,(B[0]-1)>>4),cx1=M
  if((x1-x0+1)*(z1-z0+1)>W*D*.85){computeLight();return true}
  const b=world.blocks,WD=W*D,YB=Math.max(0,B[4]||0),YT=Math.min(H,Math.max((world.mY||0)+5,(B[5]||0)+1),(B[5]===undefined?H:B[5]+1));let hm=0;
  for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){const i0=idx(x0,y,z),i1=i0+(x1-x0)+1;OLDS.set(sky.subarray(i0,i1),i0);OLDB.set(blkL.subarray(i0,i1),i0)}}
+ _ljSnap={x0,x1,z0,z1,yb:YB,yt:YT}; /* daqui pra frente sky/blkL zeram: quem desenha le OLDS/OLDB (luz antiga) */
  for(let z=z0;z<=z1;z++){if(z%4===0)yield;for(let x=x0;x<=x1;x++){let open=true,v=YT>=H||YT>(world.mY||0)?15:sky[idx(x,YT,z)];for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=inNether()?5:0;
    if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(!inNether()){sky[i]=v;if(v<15&&v>0)v--}}}}} /* ceu da borda preservado */
  for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++){const e=emit(b[i]);if(e)blkL[i]=e}}}
@@ -600,7 +663,7 @@ function* lightRegionG(B){LIGHT_EPOCH++;{const cx0=Math.max(0,(B[0]-1)>>4),cx1=M
  yield* spreadRegionG(blkL,x0,x1,z0,z1,YT,YB);
  if(hm>(world.mY||0))world.mY=hm;const NC=W/CS;
  for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(OLDS[i]!==sky[i]||OLDB[i]!==blkL[i]){const ca=Math.max(0,(x-1)>>4),cb=Math.min(NC-1,(x+1)>>4),da=Math.max(0,(z-1)>>4),db=Math.min(D/CS-1,(z+1)>>4);for(let cx=ca;cx<=cb;cx++)for(let cz=da;cz<=db;cz++){dirty.add(cx+','+cz);LIGHT_CH.set(cx+','+cz,LIGHT_EPOCH);DIRTYV++}}}}
- return false}
+ _ljSnap=null;return false}
 function lightRegion(B){let r;const g=lightRegionG(B);do{r=g.next()}while(!r.done);return r.value}
 const OLDS=new Uint8Array(N),OLDB=new Uint8Array(N);
 /* troca de janela: a luz dos blocos reaproveitados anda junto com eles (mesmo deslocamento).
@@ -610,7 +673,8 @@ const OLDS=new Uint8Array(N),OLDB=new Uint8Array(N);
 function shiftLight(dx,dz){const x0=Math.max(0,-dx),x1=Math.min(W,W-dx),z0=Math.max(0,-dz),z1=Math.min(D,D-dz);if(x1<=x0||z1<=z0)return;
  const off=dx+W*dz,len=x1-x0;
  for(const L of [sky,blkL])for(let y=0;y<H;y++){if(dz<0){for(let z=z1-1;z>=z0;z--){const d=idx(x0,y,z);L.copyWithin(d,d+off,d+off+len)}}else for(let z=z0;z<z1;z++){const d=idx(x0,y,z);L.copyWithin(d,d+off,d+off+len)}}} /* 0.27 sombra: dz<0 em ordem crescente duplicava faixas de luz (cascata) */
-const skyRaw=(x,y,z)=>y>=H||x<0||z<0||x>=W||z>=D?15:y<0?0:sky[idx(x,y,z)], blkRaw=(x,y,z)=>inb(x,y,z)?blkL[idx(x,y,z)]:0;
+const inSnap=(x,y,z)=>_ljSnap&&x>=_ljSnap.x0&&x<=_ljSnap.x1&&z>=_ljSnap.z0&&z<=_ljSnap.z1&&y>=_ljSnap.yb&&y<_ljSnap.yt;
+const skyRaw=(x,y,z)=>y>=H||x<0||z<0||x>=W||z>=D?15:y<0?0:inSnap(x,y,z)?OLDS[idx(x,y,z)]:sky[idx(x,y,z)], blkRaw=(x,y,z)=>inb(x,y,z)?(inSnap(x,y,z)?OLDB[idx(x,y,z)]:blkL[idx(x,y,z)]):0;
 const dimCell=(x,y,z)=>{if(!inb(x,y,z))return false;const b=world.blocks[idx(x,y,z)];return lightBlock(b)&&!isOpaque(b)};
 function nbMax(fn,x,y,z){let m=0;for(let k=0;k<6;k++){const v=fn(x+(k===0)-(k===1),y+(k===2)-(k===3),z+(k===4)-(k===5));if(v>m)m=v}return m}
 const skyAt=(x,y,z)=>{const v=skyRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(skyRaw,x,y,z)}, blkAt=(x,y,z)=>{const v=blkRaw(x,y,z);return v||!dimCell(x,y,z)?v:nbMax(blkRaw,x,y,z)};
@@ -810,14 +874,14 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
    const out=COPQ[id]?opq:cut;for(const k of (oc[0]+oc[2]>oc[1]+oc[3]?TRIF:TRI)){const p=pts[k];out.push(p[0],p[1],p[2],uv[k][0],uv[k][1],packL(vs[k][0],vs[k][1]),TP,vs[k][2])}}}
  _tg=null;_lastData={opq,cut,dbl,water,fx};commitChunk(cx,cz,opq,cut,dbl,water,fx)}
 /* ---------- threads de malha: chunks montados em Web Workers ---------- */
-let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightRemesh.clear();lightDirty=false;LBS=[];LJ=null;LJ_B=null;lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()} /* LJ=null: regiao de luz da janela velha nao continua na nova */
+let MEPOCH=0;function dirtyClear(){dirty.clear();urgent.clear();lightRemesh.clear();lightDirty=false;_ljSnap=null;LBS=[];LJ=null;LJ_B=null;lightDoneCbs=[];MEPOCH++;if(typeof MP!=='undefined')MP.reset()} /* LJ=null: regiao de luz da janela velha nao continua na nova */
 const ENGINE_SRC=(document.currentScript&&document.currentScript.src)||'';
 const workerCount=hc=>Math.max(1,Math.min(CH.threads.maximo,hc||4)); /* 8 threads só pra chunks (ou o que o aparelho tiver) */
 const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.hypot(dx,dz),sp=Math.hypot(vx,vz);
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1798234800';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1798321200';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -867,9 +931,9 @@ function markAround(x,z,r){DIRTYV++;for(let cx=Math.max(0,(x-r)/CS|0);cx<=Math.m
 /* chunk editado perto do jogador: remonta na thread principal no proximo quadro,
    antes de desenhar. Sem bloco fantasma/invisivel esperando a fila dos workers,
    e varios edits no mesmo chunk viram uma remontagem so (sem perda de FPS). */
-function markUrgent(x,z){const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
+let _urgentEdit='';function markUrgent(x,z){_urgentEdit=(x>>4)+','+(z>>4);const cxs=[x>>4],czs=[z>>4];if((x&15)===0)cxs.push((x>>4)-1);if((x&15)===15)cxs.push((x>>4)+1);if((z&15)===0)czs.push((z>>4)-1);if((z&15)===15)czs.push((z>>4)+1);
  for(const cx of cxs)for(const cz of czs)if(cx>=0&&cz>=0&&cx<W/CS&&cz<D/CS)urgent.add(cx+','+cz)}
-function flushUrgent(){if(!urgent.size)return 0;let built=0; /* 0.27 fantasma: monta JA (bloco quebrado some na hora) mesmo com luz recalculando; o chunk entra em lightRemesh e remonta com a luz final, sem assar sombra */const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]);
+function flushUrgent(){if(!urgent.size)return 0;let built=0; /* 0.27 fantasma: monta JA (bloco quebrado some na hora) mesmo com luz recalculando; o chunk entra em lightRemesh e remonta com a luz final, sem assar sombra */const list=[...urgent].map(k=>{const [a,b]=k.split(',').map(Number);return [(k===_urgentEdit?0:1e4)+Math.hypot(a*CS+8-me.pos[0],b*CS+8-me.pos[2]),k,a,b]}).sort((x,y)=>x[0]-y[0]); /* chunk do edit primeiro: bloco some no 1o frame mesmo na fronteira */
  const t0=performance.now();for(const [,k,a,b] of list){if(t0&&performance.now()>Math.max(STREAM_DL,t0+2)&&performance.now()-t0>2)break;urgent.delete(k);if(lightDirty)lightRemesh.add(k);MP.invalid.set(k,MP.jid);if(MP.q.length)MP.q=MP.q.filter(m=>m.cx+','+m.cz!==k);buildChunk(a,b);built++;dirty.delete(k);
   if(screen!=='loadscr')break; /* 1 chunk urgente por frame: build local e caro no mobile */
   if(performance.now()-t0>6||performance.now()>STREAM_DL)break}DIRTYV++;return built}
@@ -878,12 +942,26 @@ function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-
 const isFlow=i=>i>=21&&i<=27;
 function recordTo(st,gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){st.flow.set(k,id);if(st.edits.has(k))st.edits.set(k,AIR);return}st.flow.delete(k);if(!(isFlow(old)&&id===AIR))st.edits.set(k,id)}
 function record(gx,y,gz,id,old){recordTo(world,gx,y,gz,id,old)}
-function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;saveDirty=true;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;lightMark(x,z,y,lightBlock(old)!==lightBlock(id));const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
- markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z)}}
+function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;saveDirty=true;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;lightEdit(x,y,z,old,id);const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
+ markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z);supportBreak(x,y,z)}}
+/* 0.28 apoio: bloco dependente (flor, planta grande, cana, cogumelo, tocha,
+   botao, porta...) que perde o apoio quebra na hora com particulas da textura
+   dele e drop do item, em cascata (cana/planta grande sobem quebrando).
+   So o host decide e dropa; os edits vao no netBatch e o convidado ve a
+   particula de cada segmento no applyNet, sem duplicar drop. Metade de cima
+   da planta grande e da porta nao dropa (o drop e da metade de baixo). */
+function supportBreak(x,y,z){
+ for(const [a,b,c] of [[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0],[1,1,0],[-1,1,0],[0,1,1],[0,1,-1]]){
+  const nx=x+a,ny=y+b,nz=z+c;if(!inb(nx,ny,nz))continue;const id=get(nx,ny,nz);
+  if(!id||supported(id,nx,ny,nz))continue;
+  burst([nx,ny,nz],id);
+  if(!DBLTOP[id]&&!(isDoor(id)&&doorUp(id))){const bb=baseOf(id);
+   for(const [did,n] of rollDrops(Object.hasOwn(DROPS,bb)?DROPS[bb]:[{id:bb}]))dropItem(did,n,[nx+.5,ny+.4,nz+.5])}
+  setBlock(nx,ny,nz,AIR)}}
 const validId=id=>Number.isInteger(id)&&(id===AIR||VALID[id]===1||isFurn(id)||isWater(id)||(id>=128&&id<SEND));
 /* mudança que veio da rede: pode estar fora da minha janela */
 function applyNet(gx,y,gz,id){if(![gx,y,gz].every(Number.isInteger)||y<0||y>=H||!validId(id))return;const x=gx-(world.ox||0),z=gz-(world.oz||0);
- if(inb(x,y,z)){const old=get(x,y,z);if(!world.host&&Math.hypot(x-me.pos[0],z-me.pos[2])>48){world.blocks[idx(x,y,z)]=id;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(gx,y,gz,id,old);lightMark(x,z,y);markAround(x,z,1);return} /* 0.27: edit longe tambem suja mesh/luz, senao fantasma ao aproximar */if(!world.host&&id===AIR&&CFALL[old])fall.push({id:old,gx:gx+.5,y,gz:gz+.5,vy:0,vis:1});if(!world.host&&CFALL[id]&&old!==id){let bi=-1,bd=1e9;for(let i=0;i<fall.length;i++){const f=fall[i];if(f.vis&&Math.floor(f.gx)===gx&&Math.floor(f.gz)===gz&&Math.abs(f.y-y)<bd){bd=Math.abs(f.y-y);bi=i}}if(bi>=0)fall.splice(bi,1)}if(old!==id&&Math.hypot(x-me.pos[0],z-me.pos[2])<40){if(id===AIR&&old!==AIR&&!isWater(old)&&!CFALL[old]){burst([x,y,z],old,7);snd(old,'break',.8)}else if(old===AIR&&id!==AIR&&!isWater(id)&&!isFlow(id)&&!CFALL[id])snd(id,'place',.8)}setBlock(x,y,z,id)}else if(world.inf){record(gx,y,gz,id,AIR);if(world.host)netBatch.push(gx,y,gz,id)}}
+ if(inb(x,y,z)){const old=get(x,y,z);if(!world.host&&Math.hypot(x-me.pos[0],z-me.pos[2])>48){world.blocks[idx(x,y,z)]=id;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(gx,y,gz,id,old);lightEdit(x,y,z,old,id);markAround(x,z,1);return} /* 0.27: edit longe tambem suja mesh/luz, senao fantasma ao aproximar */if(!world.host&&id===AIR&&CFALL[old])fall.push({id:old,gx:gx+.5,y,gz:gz+.5,vy:0,vis:1});if(!world.host&&CFALL[id]&&old!==id){let bi=-1,bd=1e9;for(let i=0;i<fall.length;i++){const f=fall[i];if(f.vis&&Math.floor(f.gx)===gx&&Math.floor(f.gz)===gz&&Math.abs(f.y-y)<bd){bd=Math.abs(f.y-y);bi=i}}if(bi>=0)fall.splice(bi,1)}if(old!==id&&Math.hypot(x-me.pos[0],z-me.pos[2])<40){if(id===AIR&&old!==AIR&&!isWater(old)&&!CFALL[old]){burst([x,y,z],old,7);snd(old,'break',.8)}else if(old===AIR&&id!==AIR&&!isWater(id)&&!isFlow(id)&&!CFALL[id])snd(id,'place',.8)}setBlock(x,y,z,id)}else if(world.inf){record(gx,y,gz,id,AIR);if(world.host)netBatch.push(gx,y,gz,id)}}
 function wakeWater(x0,x1,z0,z1){x0=x0===undefined?0:Math.max(0,x0);x1=x1===undefined?W-1:Math.min(W-1,x1);z0=z0===undefined?0:Math.max(0,z0);z1=z1===undefined?D-1:Math.min(D-1,z1);
  for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++)if(isFlow(world.blocks[i]))waterQ.add(i)}if(world.inf)for(const [k,id] of world.edits){if(id!==WATER)continue;const p=k.split(',');const x=p[0]-world.ox,z=p[2]-world.oz;if(inb(x,+p[1],z))wake(x,+p[1],z)}}
 const xyz=i=>[i%W,i/(W*D)|0,(i/W|0)%D];
@@ -919,7 +997,7 @@ function pwTick(dt){const L=world.pw;if(!L||!L.length)return;const ox=world.ox||
    else if(isTrap(id)&&tOpen(id)){setBlock(a,y,c,id-4);if(tOpen(get(a,y,c)))left.push(q)}}
   if(left.length)L.push({k:r.k,t:.4,op:left})}}
 function sandTick(){const list=[...sandQ];sandQ.clear();list.sort((a,b)=>a-b);if(list.length>400){for(const i of list.splice(400))sandQ.add(i)}for(const i of list){const id=world.blocks[i],[x,y,z]=xyz(i);
-  if(id&&!supported(id,x,y,z)){setBlock(x,y,z,AIR);if(surv()&&world.host&&!(isDoor(id)&&doorUp(id))&&!DBLTOP[id]){const b=baseOf(id);for(const [did,n] of rollDrops(Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}]))dropItem(did,n,[x+.5,y+.4,z+.5])}continue}
+  if(id&&!supported(id,x,y,z)){burst([x,y,z],id);setBlock(x,y,z,AIR);if(world.host&&!(isDoor(id)&&doorUp(id))&&!DBLTOP[id]){const b=baseOf(id);for(const [did,n] of rollDrops(Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}]))dropItem(did,n,[x+.5,y+.4,z+.5])}continue}
   if(!CFALL[id]||y===0)continue;const u=get(x,y-1,z);if(!isSolid(u)){setBlock(x,y,z,AIR);fall.push({id,gx:x+(world.ox||0)+.5,y:y,gz:z+(world.oz||0)+.5,vy:0})}}}
 const fall=[];
 function fallTick(dt){for(let i=fall.length;i--;){const f=fall[i],x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));f.vy=Math.max(f.vy-26*dt,-30);let ny=f.y+f.vy*dt;const fy=Math.floor(ny-.001);
@@ -1032,16 +1110,18 @@ function stateFor(id,ray,c){const n=[c[0]-ray.hit[0],c[1]-ray.hit[1],c[2]-ray.hi
  if(isFurn(id))return id+(k+2)%4;
  return id}
 /* pa (k=3) em grama/terra/podzol/micelio/terra grossa/enraizada vira caminho de
-   terra; enxada (k=4) vira terra arada. So com ar/planta em cima e mirando o
-   topo ou o lado (igual Minecraft). Gasta durabilidade no sobrevivencia. */
+   terra; enxada (k=4) vira terra arada. Com qualquer bloco/planta/flor em cima
+   nao interage (0.28: tem que tirar o que esta em cima primeiro), sem aviso.
+   Gasta durabilidade no sobrevivencia. */
 function toolUseBlock(k,ray){const h=ray.id,[x,y,z]=ray.hit,up=get(x,y+1,z);
- if(up&&!isPlant(up)&&!isWater(up))return false;
+ if(up)return false;
  const soil=h===ID.grass||h===ID.dirt||h===ID.podzol||h===ID.mycelium||h===ID.coarse_dirt||h===ID.rooted_dirt;
  if(!soil)return false;
  const to=k===3?ID.dirt_path:ID.farmland;if(!to)return false;
  edit(x,y,z,to);snd(to,'interact',.9);
  const hs=inv[sel];if(hs&&DURA[hs.id])wearStack(inv,sel,1);
  return true}
+const placeBlocked=(cur,id)=>!!cur&&(!isWater(cur)||id===ID.sugar_cane||isPlant(id));
 function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id))return withOff(()=>doPlace(ray,auto))}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;const tl=tool(hi);if(tl&&tl.k===2&&ray&&STRIP[h0]){swing();edit(...ray.hit,STRIP[h0]);snd(h0,'interact',.9);return}if(tl&&(tl.k===3||tl.k===4)&&ray&&toolUseBlock(tl.k,ray)){swing();return}if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(eat(ray))return;if(!ray)return;
  const h=ray.id;
  if(!held.sneak){
@@ -1057,7 +1137,7 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  let id=heldId();if(!id||(isItem(id)&&id!==ODOORI))return;const c=ray.prev;
  if(!inb(...c)||c[1]>=H-1)return;
  if(SLABFULL&&id===OSLAB&&((h===OSLAB&&c[1]>ray.hit[1])||(h===OSLABT&&c[1]<ray.hit[1]))&&c[0]===ray.hit[0]&&c[2]===ray.hit[2]){edit(...ray.hit,SLABFULL);if(surv())useOne();snd(OSLAB,'place');achPlace();return}
- const cur=get(...c);if(cur&&!isWater(cur)&&!isPlant(cur))return;
+ const cur=get(...c);if(placeBlocked(cur,id))return; /* 0.28: planta/flor/cana nao e substituida; cana/planta nao vai dentro da agua; bloco comum na agua continua */
  const n=[c[0]-ray.hit[0],c[1]-ray.hit[1],c[2]-ray.hit[2]];
  if(id===ODOORI){const up=[c[0],c[1]+1,c[2]],uc=get(...up);if(!isSolid(get(c[0],c[1]-1,c[2]))||(uc&&!isWater(uc))||c[1]>=H-2)return
   if(occupied(c)||occupied(up))return;const k=kOf(me.yaw);edit(...c,DOOR0+k);edit(...up,DOOR0+8+k);if(surv())useOne();snd(ODOORI,'place');achPlace();return}
@@ -1069,7 +1149,7 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  if(id===ID.sugar_cane&&!caneOk(c[0],c[1],c[2]))return
  if(isPlant(id)&&!CTORCH[id]){const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u))return}
  if(DBL[id]){const up=[c[0],c[1]+1,c[2]],uc=get(...up);
-  if(c[1]>=H-2||(uc&&!isWater(uc)&&!isPlant(uc)))return
+  if(c[1]>=H-2||(uc&&!isWater(uc)))return /* metade de cima tambem nao substitui planta */
   edit(...c,id);edit(...up,DBL[id]);if(surv())useOne();snd(id,'place');achPlace();return}
  id=stateFor(id,ray,c);
  if(inNether()&&isWater(id)){toast('A água evaporou no Nether');if(surv())useOne();snd(id,'place');return}
@@ -1552,7 +1632,7 @@ function applyDim(dim){const st=world.dims[dim];world.dim=dim;world.blocks=st.bl
  mobs.length=0;mobs.push(...(st.mobs||[]));drops.length=0;drops.push(...(st.drops||[]));orbs.length=0;orbs.push(...(st.orbs||[]));fall.length=0;fall.push(...(st.fall||[]));parts.length=0;return st}
 function ensureDimBlocks(st){if(!world.inf&&!st.ready){st.blocks=st.dim==='nether'?generateNether(world.seed|0):generate(world.seed|0,false,world.genV||1);st.ready=true}return st}
 function dimSet(x,y,z,id){if(!inb(x,y,z))return;if(world.host){setBlock(x,y,z,id);return}
- const old=world.blocks[idx(x,y,z)];world.blocks[idx(x,y,z)]=id;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);lightMark(x,z,y);markAround(x,z,1);markUrgent(x,z);Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim})}
+ const old=world.blocks[idx(x,y,z)];world.blocks[idx(x,y,z)]=id;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);lightEdit(x,y,z,old,id);markAround(x,z,1);markUrgent(x,z);Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim})}
 function safeSpotAt(p){const ok=q=>!collides(q)&&isSolid(get(Math.floor(q[0]),Math.floor(q[1])-1,Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1])+1,Math.floor(q[2])));
  if(ok(p))return p;
  for(let r=1;r<=12;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
@@ -1668,7 +1748,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-23-estavel-0.27';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-23-estavel-0.28';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -1740,7 +1820,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
    const fix=()=>{if(edim!==world.dim)return;const lx=x-(world.ox||0),lz=z-(world.oz||0);if(inb(lx,y,lz)){const c=this.conns.get(code);if(c&&c.open)c.send({t:'sets',l:[x,y,z,get(lx,y,lz)],dim:edim})}};
    if(now-(p.win||0)>1000){p.win=now;p.n=0}if(++p.n>20){fix();return}
    if(Math.hypot(x-p.goal[0],y-p.goal[1],z-p.goal[2])>10){fix();return}
-   if(edim===world.dim){const lx=x-(world.ox||0),lz=z-(world.oz||0),cur=inb(lx,y,lz)?get(lx,y,lz):world.inf?world.edits.get(x+','+y+','+z):BEDROCK;if(cur===BEDROCK){fix();return}applyNet(x,y,z,id)}
+   if(edim===world.dim){const lx=x-(world.ox||0),lz=z-(world.oz||0),cur=inb(lx,y,lz)?get(lx,y,lz):world.inf?world.edits.get(x+','+y+','+z):BEDROCK;if(cur===BEDROCK){fix();return}if(id!==AIR&&cur!==undefined&&((isPlant(cur)&&id!==cur)||(isWater(cur)&&id===ID.sugar_cane))){fix();return} /* host valida igual: planta nao substitui, cana nao vai na agua */applyNet(x,y,z,id)}
    else{const st=ensureDimBlocks(world.dims[edim]);if(world.inf){const cur=st.edits.get(x+','+y+','+z);if(cur===BEDROCK)return;recordTo(st,x,y,z,id,cur)}else{if(!inb(x,y,z)||st.blocks[idx(x,y,z)]===BEDROCK)return;st.blocks[idx(x,y,z)]=id}
     for(const [k2,c2] of this.conns){const p2=this.players.get(k2);if(k2!==code&&p2&&(p2.dim||'overworld')===edim&&c2.open)c2.send({t:'sets',l:[x,y,z,id],dim:edim})}}}
   else if(d.t==='chat'){if(now-(p.said||0)<800)return;p.said=now;const m=p.info.name+': '+String(d.m).slice(0,100);this.showChat(m);this.broadcast({t:'chat',m},code)}},
@@ -2330,7 +2410,7 @@ const waterFrames=Array.from({length:8},(_,f)=>{const c=document.createElement('
   const w=Math.sin((x+y*.5)*.79+f*.785)+Math.sin((y-x*.3)*1.18-f*.785);g.fillStyle=`hsla(215,70%,${47+w*4}%,.68)`;g.fillRect(x,y,1,1)}return c});
 if(window.requestIdleCallback)requestIdleCallback(()=>{try{skyLoad()}catch{}},{timeout:4000});else setTimeout(()=>{try{skyLoad()}catch{}},1500); /* sol/lua fora do gameplay */
 let waterF=-1;function animWater(now){return;const f=(now/170|0)%8;if(f===waterF)return;waterF=f;gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.texSubImage2D(gl.TEXTURE_2D,0,48,16,gl.RGBA,gl.UNSIGNED_BYTE,waterFrames[f])}
-const lineM=(()=>{const o=[],c=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[u,v]=tileUV(3);for(const [a,b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])for(const k of [a,b])o.push(...c[k],u+.05,v+.05,0,0,0);return mesh(o)})();
+const lineM=(()=>{const o=[],c=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[u,v]=tileUV(3);for(const [a,b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])for(const k of [a,b])o.push(...c[k],u+.05,v+.05,0,0,13.5);return mesh(o)})(); /* l.z=13.5: af=1,opaco,face topo,AO 0 => sh=1 no shader (0.27 era 0 => sh=0, contorno preto mesmo com ov branco) */
 /* outline do bloco na mira e no alcance: um contorno por selection_box
    (escada/cerca/geometry quebrada ganham o contorno quebrado, igual Minecraft) */
 const whiteTex=(()=>{const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1,1);return texture(c)})();
@@ -2338,10 +2418,10 @@ const whiteTex=(()=>{const c=document.createElement('canvas');c.width=c.height=1
    usuario), 1 draw de linhas por caixa, sem alocacao por frame */
 function drawOutline(vp){if(screen)return;const r=mine.c?{hit:mine.c,id:get(...mine.c)}:raycast(eye(),dirOf(me.yaw,me.pitch));if(!r||!r.id)return;
  const [x,y,z]=r.hit,bx=selectionBoxes(r.id,x,y,z);if(!bx.length)return;
- gl.uniform3f(U.ov,1,1,1);gl.uniform3f(U.tint,1,1,1);gl.bindTexture(gl.TEXTURE_2D,whiteTex);gl.lineWidth(1);
+ gl.disable(gl.BLEND);gl.depthMask(true);gl.uniform3f(U.ov,1,1,1);gl.uniform3f(U.tint,1,1,1);gl.uniform1f(U.al,1);gl.uniform4f(U.gv,0,0,0,0);gl.bindTexture(gl.TEXTURE_2D,whiteTex);gl.lineWidth(1);
  gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);
- for(const bb of bx){const w=bb[3]-bb[0]+.004,h=bb[4]-bb[1]+.004,dd=bb[5]-bb[2]+.004;
-  gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.002,y+bb[1]-.002,z+bb[2]-.002),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
+ for(const bb of bx){const w=bb[3]-bb[0]+.01,h=bb[4]-bb[1]+.01,dd=bb[5]-bb[2]+.01;
+  gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.005,y+bb[1]-.005,z+bb[2]-.005),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
   gl.drawArrays(gl.LINES,0,24)}if(inNether())gl.uniform3f(U.tint,1.06,.78,.72)}
 let infoText='',stepN=0;const PERF={},LAGLOG=[];let PERF_PREV={};function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
