@@ -49,6 +49,23 @@ service cloud.firestore {
         );
         allow update, delete: if isAdmin();
       }
+
+      // emotes que a conta tem: users/{uid}/emotes/{emoteId} (basicos nao precisam de doc)
+      // Jogador só cria via redeem (código válido com emoteId, uso incrementado na mesma transação).
+      match /emotes/{emoteId} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if isAdmin() || (
+          signedIn() && request.auth.uid == uid
+          && request.resource.data.code is string
+          && get(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.emoteId == emoteId
+          && getAfter(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)/redeemedBy/$(uid)).data.uid == uid
+          && getAfter(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.uses
+             == get(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.uses + 1
+          && getAfter(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.uses
+             <= get(/databases/$(database)/documents/redeemCodes/$(request.resource.data.code)).data.maxUses
+        );
+        allow update, delete: if isAdmin();
+      }
     }
 
     // catálogo: capes/{id} = { nome, id, textura: "textures/capes/xxx.png", ativo }
@@ -57,7 +74,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // redeemCodes/{CODIGO} = { capeId, uses, maxUses, active, expiresAt? }
+    // redeemCodes/{CODIGO} = { capeId OU emoteId, uses, maxUses, active, expiresAt? }
     match /redeemCodes/{code} {
       allow read: if signedIn();
       allow create, delete: if isAdmin();
