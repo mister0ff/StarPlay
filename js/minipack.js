@@ -93,7 +93,7 @@ function useMods(list,forced){return Minipack.ready.then(()=>{list=(Array.isArra
 
 /* ---------- telas ---------- */
 const verStr=v=>Array.isArray(v)?v.join('.'):'';
-function renderPlugins(){const l=$('#pllist');l.textContent='';
+function renderPlugins(){const l=$('#pllist');if(!l)return;l.textContent='';
  if(!Minipack.recs.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin instalado. Toque em "+ Enviar .minipack".</small>';l.appendChild(c)}
  for(const r of Minipack.recs){const c=document.createElement('div');c.className='pack';
   c.innerHTML='<img alt=""><div class="pm"><b></b><small class="pv"></small><div class="pd"></div></div><button class="red">Apagar</button>';
@@ -146,3 +146,32 @@ const NetMods={st:null,busy:false,
  fail(msg){toast('Falha ao baixar plugins: '+msg);Net.leave();go('worlds')},
  cancel(){if(this.st)this.st.cancelled=true;this.st=null;this.busy=false},
  done(){this.st=null;this.busy=false}};
+
+/* ---------- 0.30: abrir um .minipack pelo Android importa no jogo ----------
+   O APK registra .minipack (intent VIEW) e guarda os bytes; aqui a gente
+   puxa pela ponte MinicraftNative em pedaços (packName/packSize/packChunk),
+   monta o arquivo e instala pelo mesmo caminho do botão "+ Enviar .minipack".
+   Já importado = atualiza (mesmo uuid), inválido = erro legível no toast. */
+let packImporting=false;
+async function importNativePack(){
+ const N=window.MinicraftNative;if(!N||!N.packName||packImporting)return false;
+ let name='';try{name=N.packName()||''}catch{}
+ if(!name)return false;
+ packImporting=true;
+ try{
+  const size=N.packSize();if(!(size>0)||size>60e6)throw new Error('Plugin grande demais (máx. 60 MB)');
+  const buf=new Uint8Array(size);let off=0;
+  while(off<size){const b64=N.packChunk(off);if(!b64)throw new Error('Não deu pra ler o arquivo');
+   const bin=atob(b64);for(let i=0;i<bin.length&&off<size;i++)buf[off++]=bin.charCodeAt(i)}
+  if(!/\.minipack$/i.test(name))name+='.minipack';
+  await Minipack.ready;
+  const r=await Minipack.install(new File([new Blob([buf],{type:'application/zip'})],name));
+  try{N.packConsumed()}catch{}
+  toast((r.updated?'Plugin atualizado: ':'Plugin instalado: ')+r.name);
+  if(typeof world==='undefined'||!world){if(typeof go==='function')go('plugins');renderPlugins()}
+  else if(typeof renderPlugins==='function')renderPlugins();
+  return true;
+ }catch(e){try{N.packConsumed()}catch{}toast('Não deu pra importar o .minipack: '+(e.message||'arquivo inválido'));return false}
+ finally{packImporting=false}}
+window.__packArrived=()=>{importNativePack()};
+Minipack.ready.then(()=>importNativePack());

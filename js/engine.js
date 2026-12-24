@@ -1765,10 +1765,12 @@ function renderWorlds(){const l=$('#worldlist');l.textContent='';let free=-1,cou
 let createMods=()=>[];
 $('#doimport').onclick=()=>toast('Importar: em breve');
 /* editar mundo (✎): nome e plugins */
-let editSlot=-1;function editWorld(slot){editSlot=slot;const del=$('#wedel');if(del){delete del.dataset.sure;del.textContent='Apagar mundo'}const s=store.get('world'+slot);if(!s)return;Minipack.ready.then(()=>{$('#wename').value=s.name||'Mundo';const get=modPicker($('#wemods'),s.mods||[]);$('#wemode').value=s.survival?'1':'';const o0=s.o||{};for(const k of ['cheats','coords','days','cycle','mobs'])$('#we_'+k).classList.toggle('on',o0[k]!==undefined?!!o0[k]:k!=='cheats');$('#weinfo').textContent='Seed: '+(s.seed??s.ws??'?');
+let editSlot=-1;function editWorld(slot){editSlot=slot;weTab(0);const del=$('#wedel');if(del){delete del.dataset.sure;del.textContent='Excluir mundo'}const s=store.get('world'+slot);if(!s)return;Minipack.ready.then(()=>{$('#wename').value=s.name||'Mundo';const get=modPicker($('#wemods'),s.mods||[]);$('#wemode').value=s.survival?'1':'';const o0=s.o||{};for(const k of ['cheats','coords','days','cycle','mobs'])$('#we_'+k).classList.toggle('on',o0[k]!==undefined?!!o0[k]:k!=='cheats');$('#weinfo').textContent='Seed: '+(s.seed??s.ws??'?');
  $('#wesave').onclick=()=>{const w=store.get('world'+slot);if(!w)return go('worlds');w.name=$('#wename').value.trim().slice(0,20)||'Mundo';w.mods=get();w.survival=!!$('#wemode').value;w.o=Object.assign({},w.o,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#we_'+k).classList.contains('on')])));if(!store.set('world'+slot,w))toast('Sem espaço para salvar');renderWorlds();go('worlds')};go('wedit')})}
-{const del=$('#wedel');if(del)del.onclick=()=>{if(editSlot<0)return;if(del.dataset.sure){try{localStorage.removeItem('cubo.world'+editSlot);localStorage.removeItem('cubo.thumb'+editSlot)}catch{}delete del.dataset.sure;del.textContent='Apagar mundo';editSlot=-1;renderWorlds();go('worlds');toast('Mundo apagado')}else{del.dataset.sure=1;del.textContent='Confirmar apagar? Toque de novo'}}} 
+{const del=$('#wedel');if(del)del.onclick=()=>{if(editSlot<0)return;if(del.dataset.sure){try{localStorage.removeItem('cubo.world'+editSlot);localStorage.removeItem('cubo.thumb'+editSlot)}catch{}delete del.dataset.sure;del.textContent='Excluir mundo';editSlot=-1;renderWorlds();go('worlds');toast('Mundo apagado')}else{del.dataset.sure=1;del.textContent='Confirmar apagar? Toque de novo'}}} 
 ['cheats','coords','days','cycle','mobs'].forEach(k=>$('#we_'+k).onclick=e=>e.currentTarget.classList.toggle('on'));
+function weTab(i){$$('#wetabs [data-wetab]').forEach(b=>b.classList.toggle('sel',+b.dataset.wetab===i));$$('#webody [data-wesec]').forEach(x=>x.hidden=+x.dataset.wesec!==i)} /* 0.30: editar mundo fullscreen com abas laterais igual configuracoes */
+$$('#wetabs [data-wetab]').forEach(b=>b.onclick=()=>weTab(+b.dataset.wetab));
 let wantThumb=false;
 function takeThumb(){const t=document.createElement('canvas');t.width=256;t.height=144;const h=Math.min(cv.height,cv.width*9/16),w=h*16/9;
  t.getContext('2d').drawImage(cv,(cv.width-w)/2,(cv.height-h)/2,w,h,0,0,256,144);store.set('thumb'+world.slot,t.toDataURL('image/jpeg',.6))}
@@ -1776,7 +1778,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-estavel-0.29';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.30';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -2036,7 +2038,8 @@ $('#mycode').textContent=profile.code;$('#copy').onclick=()=>navigator.clipboard
 
 /* ---------- telas ---------- */
 let screen='title',back='title';
-function go(id){if(id==='voice')Voice.render();screenT=performance.now();$('#itemname').style.display='none';if(screen==='inv'&&id!=='inv')flushInv();if((id==='friends'||id==='settings')&&!['friends','settings','controls','auth','assistcfg'].includes(screen))back=screen;if(id==='settings'&&!['friends','settings','controls','assistcfg'].includes(screen)&&world&&!world.server)tab='Mundo';
+function go(id){if(id==='title'){try{stopEmote();wardEmote=null;preYaw=.5;prePitch=0;preVel=0;preZoom=1}catch{}} /* 0.30: voltar pra tela inicial encerra emote e reseta o boneco */
+ if(id==='voice')Voice.render();screenT=performance.now();$('#itemname').style.display='none';if(screen==='inv'&&id!=='inv')flushInv();if((id==='friends'||id==='settings')&&!['friends','settings','controls','auth','assistcfg'].includes(screen))back=screen;if(id==='settings'&&!['friends','settings','controls','assistcfg'].includes(screen)&&world&&!world.server)tab='Mundo';
  screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';$('#tags').style.display=id?'none':'';
  for(const k in held)held[k]=false;joy.x=joy.y=0;$('[data-b=sneak]').classList.remove('lock');press.run=false;$('.tb[data-b=sprint]').classList.remove('lock');
  if(id&&document.pointerLockElement)document.exitPointerLock();
@@ -2046,6 +2049,7 @@ function go(id){if(id==='voice')Voice.render();screenT=performance.now();$('#ite
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$$('[data-close]').forEach(b=>b.onclick=()=>go(null));
 $('#friendsx').onclick=$('#setx').onclick=()=>go(back);$('#resume').onclick=$('#resume2').onclick=()=>go(null);$('#quit').onclick=quitWorld;
 $('#chatsend').onclick=sendChat;function tabSel(i){$('#wbody').style.display=i?'none':'';$('#sbody').style.display=i?'':'none';$('#wtabw').classList.toggle('sel',!i);$('#wtabsrv').classList.toggle('sel',!!i)}$('#wtabw').onclick=()=>tabSel(0);$('#wtabsrv').onclick=()=>tabSel(1);$('#starcat').onclick=()=>Net.server();
+{const gv=$('#gamever');if(gv){let v='';try{v=window.MinicraftNative&&MinicraftNative.appVersion?MinicraftNative.appVersion():''}catch{}if(!v)v=(APPV.match(/0\.\d+/)||[''])[0];gv.textContent=v?'v '+v:''}} /* 0.30: versao real no canto esquerdo embaixo */
 $('#splash').textContent=['Agora com StarCat MC!','Cuidado com a areia!','Blocos infinitos!','Miau!','Leve uma tocha!'][Math.random()*5|0];
 $('#chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 
@@ -2501,7 +2505,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   let x=0,y=0,w=screen==='wardrobe'?.38:.52,h=1;
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
   const z=screen==='wardrobe'?preZoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
-  drawPlayer(vp,myLook,[0,0,0],preYaw,prePitch,now/180,0,1,0,{emote:{key:'ward',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});
+  drawPlayer(vp,myLook,[0,0,0],preYaw,prePitch,now/180,0,1,0,{emote:{key:'ward',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}}); /* 0.30: emote nao reproduz no menu inicial, so preview do vestiario */
   if(screen==='wardrobe')pumpSkinPrev(cw,ch);return}
  camStep(dt);const dead=screen==='death';
  if(!screen)timed('Fisica',()=>physics(dt));else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};timed('Fisica',()=>physics(dt));Object.assign(held,keep)}
