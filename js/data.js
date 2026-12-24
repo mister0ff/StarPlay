@@ -21,7 +21,7 @@ const ROLE={top:'up',bottom:'down',side:'sides',north:'sides',south:'sides',east
    da lista pras metades de cima das plantas grandes, sem mover id de ninguem.
    Sem eles a metade de cima nao ganhava numero, a planta ficava de 1 bloco e
    vestia o quadro 8 (tabuas) — foi o bug do print da 0.22. */
-const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255],[133,133],[139,143],[256,299]] /* 0.27: ids acima de 255 (mundo Uint16), pack novo 256-267 fixo */,ITEM_RANGES=[[300,9999]];
+const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255],[133,133],[139,143],[256,299],[512,999]] /* 0.27: ids acima de 255 (mundo Uint16); 0.34: faixa 512-999 no fim (pack grande), itens alocam 300+ sem colidir (taken compartilhado) */,ITEM_RANGES=[[300,9999]];
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
@@ -95,7 +95,7 @@ const SNDS=new Set(),FILEMAP=new Map();
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
- for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
+ for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,SPAWN_MOB,HEAL,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();UNKNOWN.clear();
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
@@ -142,7 +142,7 @@ async function loadData0(mods,forced){
    else{if(!gp&&GEOMODEL[md])gp='geometry/blocks/'+GEOMODEL[md];md='block'}}
   info.set(s,{o,md,md0,gp,slot:slotOf[md]===s&&!gp?slotMap[md]:0})}
  for(const [s,x] of info){let n=x.slot;
-  if(!n){const e=pv(x.o,'numeric_id','legacy_id');n=Number.isInteger(e)&&e>0&&e<512&&!taken.has(e)?(taken.add(e),e):alloc(s,BLOCK_RANGES);
+  if(!n){const e=pv(x.o,'numeric_id','legacy_id');n=Number.isInteger(e)&&e>0&&e<1000&&!taken.has(e)?(taken.add(e),e):alloc(s,BLOCK_RANGES);
    if(!n){console.warn('Limite de blocos atingido:',s);continue}}else ID_SLOT.add(n);ID[s]=x.n=n;x.o.__n=n}
  for(const o of items){const s=norm(o.id);if(ID[s])continue;const e=pv(o,'numeric_id','legacy_id');ID[s]=Number.isInteger(e)&&e>=100&&!taken.has(e)?(taken.add(e),e):alloc(s,ITEM_RANGES)}
  LAVA=ID.lava||0;
@@ -241,7 +241,7 @@ async function loadData0(mods,forced){
  for(const [s,x] of info){const f=pv(x.o,'full_block','bloco_cheio');if(f&&x.md==='slab'&&ID[norm(f)])SLABFULL=ID[norm(f)]}
  /* ---- ids sem dono (plugin removido do mundo): viram "Desconhecido" e voltam ao normal com o plugin ---- */
  if(ID.unknown&&CB[ID.unknown]){const own=new Set(Object.values(ID)),U0=ID.unknown;
-  for(let i=1;i<256;i++){if(used.has(i)||taken.has(i)||own.has(i)||VALID[i]||CB[i])continue;CB[i]=CB[U0];HARD[i]=HARD[U0]??.3;DROPS[i]=[];NAMES[i]='Desconhecido';VALID[i]=1;UNKNOWN.add(i)}}
+  for(let i=1;i<1000;i++){if(used.has(i)||taken.has(i)||own.has(i)||VALID[i]||CB[i])continue;CB[i]=CB[U0];HARD[i]=HARD[U0]??.3;DROPS[i]=[];NAMES[i]='Desconhecido';VALID[i]=1;UNKNOWN.add(i)}}
  /* ---- itens ---- */
  for(const o of items){const s=norm(o.id),n=ID[s];if(!n)continue;
   const nm=pv(o,'name','nome');NAMES[n]=nm!=null?String(nm).slice(0,40):s;
@@ -256,6 +256,9 @@ async function loadData0(mods,forced){
   const tl=pv(o,'tool','ferramenta');if(tl!=null){const k=TOOLK[norm(tl)];if(k!==undefined){TOOLS[n]={k,t:TIERK[norm(pv(o,'tier','material','nivel')??'wood')]??0};if(STACK[n]===undefined)STACK[n]=1;if(!DURA[n])DURA[n]=[59,131,250,1561,32,2031][TOOLS[n].t]||100}}
   if(DURA[n]&&!ECATS[n]){const T=TOOLS[n],A=ARMOR[n];ECATS[n]=new Set(T?[['sword','pickaxe','axe','shovel','hoe'][T.k]]:A?[ARS[A.s]]:['durable'])}
   const tx=pv(o,'texture','textura');if(typeof tx==='string'){regI(baseName(tx),n);loadTex('i',tx)}
+  const sm=pv(o,'spawn_mob','spawnMob','ovo_de_spawn');if(typeof sm==='string'&&norm(sm))SPAWN_MOB[n]=norm(sm); /* 0.34: ovo de spawn */
+  const hl=pv(o,'heal','cura','heals');if(hl!=null&&+hl>0)HEAL[n]=+hl; /* 0.34: item de cura */
+  if(pv(o,'shield','escudo')||s==='shield')SHIELD[n]=1; /* 0.34: escudo generico (base shield id 120 entra pelo nome) */
   VALID[n]=0;if(!o.hidden)ALL.push(n)}
  /* ---- tags ---- */
  {const addT=(n,t)=>{t=norm(t);if(!t)return;(ITAGS[n]||(ITAGS[n]=new Set())).add(t);let S=TAGSETS.get(t);if(!S)TAGSETS.set(t,S=new Set());S.add(n)};
@@ -286,6 +289,8 @@ async function loadData0(mods,forced){
   const so=pv(o,'spawn_on','nasce_em');if(Array.isArray(so)&&so.length)K.spawnOn=so.map(x=>ID[norm(x)]).filter(Boolean);
   if('drops' in o||'drop' in o)K.drops=parseDrop(pv(o,'drops','drop'));
   const md=pv(o,'model','modelo');if(md!=null)K.model=['humanoid','humanoide','player','zombie','zumbi','biped'].includes(norm(md))?'humanoid':'quadruped';
+  K.boss=!!pv(o,'boss','chefe');K.fly=!!pv(o,'fly','voa','voando'); /* 0.34 */
+  {const rg=pv(o,'ranged','distancia','tiro');K.ranged=rg&&typeof rg==='object'?{damage:Math.max(0,num(pv(rg,'damage','dano'),K.damage)),speed:Math.max(1,Math.min(40,num(pv(rg,'speed','velocidade'),14))),cooldown:Math.max(.2,num(pv(rg,'cooldown','espera'),2)),range:Math.max(2,Math.min(48,num(pv(rg,'range','alcance'),16)))}:null}
   const sn=pv(o,'sounds','sons');if(sn&&typeof sn==='object'){K.sounds={};for(const [ev,keys] of [['hit',['hit','dano','bater']],['death',['death','morte']],['ambient',['ambient','ambiente']],['attack',['attack','ataque']]]){const l=sndList(pv(sn,...keys));if(l)K.sounds[ev]=l}
    K.ambMax=Math.max(1,num(pv(o,'ambient_interval','intervalo_ambiente')??pv(sn,'ambient_interval'),K.ambMax));K.ambCool=Math.max(0,num(pv(o,'ambient_cooldown','espera_ambiente')??pv(sn,'ambient_cooldown'),K.ambCool))}
   mobJobs.push(loadMobGeo(K,o).catch(e=>{console.warn('geometry do mob:',s,e);K.geo=null;K.geoPath=null}));

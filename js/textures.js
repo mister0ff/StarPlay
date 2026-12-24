@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- texturas ----------
-   Cada textura de bloco ocupa um quadro do atlas (8 colunas x 32 linhas).
-   Quadros 0-55 são do motor/slots (fornalha, baú, porta, nuvem, rachaduras...), 56-255 são alocados dos JSON. */
+   Cada textura de bloco ocupa um quadro do atlas (8 colunas x 64 linhas = 512 quadros, 0.34).
+   Quadros 0-55 são do motor/slots (fornalha, baú, porta, nuvem, rachaduras...), 56-511 são alocados dos JSON. */
 const TILE={},REG_B={},REG_I={},ENT={},TINT={},CHECK=mkChecker(16,16),texKeys=new Map(),imgReq=new Set();
 let nextTile=56,texDirty=0;
 const isEnv=n=>/^destroy_stage_[0-9]$/.test(n);
@@ -20,7 +20,7 @@ function paintTile(t){const T=TILE[t];if(!T)return;const g=atlas.getContext('2d'
 function applyTile(t,role,img){const T=TILE[t]||(TILE[t]={});if(role==='ov')T.ov=img;else T.base=img;if(t===11&&!T.alpha)T.alpha=.72;paintTile(t)}
 /* quadro novo (ou reaproveitado) para uma textura de bloco. o: {tint, rot, ov, ovTint} */
 function makeTile(path,o={}){const k=[path,o.tint||'',o.rot?1:0,o.ov||'',o.ovTint||''].join('|');if(texKeys.has(k))return texKeys.get(k);
- while(nextTile<256&&RESERVED_TILES.has(nextTile))nextTile++;if(nextTile>255)return 3;const t=nextTile++;
+ while(nextTile<512&&RESERVED_TILES.has(nextTile))nextTile++;if(nextTile>511)return 3;const t=nextTile++;
  TILE[t]={tint:o.tint||null,rot:!!o.rot,ovTint:o.ovTint||null};texKeys.set(k,t);regB(baseName(path),t,'base');loadTex('b',path);
  if(o.ov){regB(baseName(o.ov),t,'ov');loadTex('b',o.ov)}paintTile(t);return t}
 /* quadro fixo do motor (fornalha, baú, água...) recebendo uma textura */
@@ -48,5 +48,5 @@ function texFiles(files){let n=0;for(const f of files){const nm=f.name.replace(/
  toast(n?'Texturas carregadas: '+n+' arquivos':'Nenhuma textura reconhecida')}
 
 /* limpa quadros dinâmicos e volta os quadros fixos ao quadriculado (antes de recarregar os dados) */
-function resetTiles(){const g=atlas.getContext('2d');for(let t=56;t<256;t++)if(!RESERVED_TILES.has(t))g.clearRect((t%8)*16,(t/8|0)*16,16,16);
+function resetTiles(){const g=atlas.getContext('2d');for(let t=56;t<512;t++)if(!RESERVED_TILES.has(t))g.clearRect((t%8)*16,(t/8|0)*16,16,16);
  for(const t of [8,11,12,13,14,15,18,29,50,53,54,55]){g.clearRect((t%8)*16,(t/8|0)*16,16,16);g.drawImage(CHECK,(t%8)*16,(t/8|0)*16)}}

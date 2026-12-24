@@ -135,8 +135,10 @@ function animChan(v,Q,len,loop){
  if(Array.isArray(v))return [evalE(v[0],Q),evalE(v[1],Q),evalE(v[2],Q)];
  if(typeof v==='number'||typeof v==='string'){const n=evalE(v,Q);return [n,n,n]}
  if(!v||typeof v!=='object')return [0,0,0];
- const ks=Object.keys(v).map(Number).filter(Number.isFinite).sort((a,b)=>a-b);if(!ks.length)return [0,0,0];
- const val=k=>{let o=v[k];if(o&&!Array.isArray(o)&&typeof o==='object')o=o.post||o.pre;return Array.isArray(o)?[evalE(o[0],Q),evalE(o[1],Q),evalE(o[2],Q)]:[0,0,0]};
+ if(Array.isArray(v.vector))return [evalE(v.vector[0],Q),evalE(v.vector[1],Q),evalE(v.vector[2],Q)];
+ const ent=Object.keys(v).map(k=>[Number(k),k]).filter(e=>Number.isFinite(e[0])).sort((a,b)=>a[0]-b[0]);if(!ent.length)return [0,0,0];
+ const ks=ent.map(e=>e[0]),raw={};for(const e of ent)raw[e[0]]=e[1]; /* "0.0" do GeckoLib nao casa com v[0] */
+ const val=k=>{let o=v[raw[k]];if(o&&!Array.isArray(o)&&typeof o==='object'){o=o.post??o.pre??o;if(o&&!Array.isArray(o)&&typeof o==='object'&&Array.isArray(o.vector))o=o.vector}return Array.isArray(o)?[evalE(o[0],Q),evalE(o[1],Q),evalE(o[2],Q)]:[0,0,0]};
  let t=Q['query.anim_time'];if(len>0)t=loop?((t%len)+len)%len:Math.min(t,len);
  if(t<=ks[0])return val(ks[0]);if(t>=ks[ks.length-1])return val(ks[ks.length-1]);
  let i=0;while(ks[i+1]<t)i++;const a=val(ks[i]),b=val(ks[i+1]),f=(t-ks[i])/(ks[i+1]-ks[i]);return a.map((x,j)=>x+(b[j]-x)*f)}
@@ -172,13 +174,18 @@ function drawGeoMob(vp,m,K,l,die){
   base=chain(vp,T(...m.pos),RY(m.yaw),RZ(die),S(sc),RY(Math.PI));
  gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,tex);
  const now=performance.now()/1000,moving=m.mv!==false,Q={'query.anim_time':0,'query.life_time':now,'query.modified_distance_moved':m.ph*1.5,'query.ground_speed':moving?1:0,'query.is_moving':moving?1:0,'query.time_stamp':now,'query.delta_time':.016};
- const poses=new Map(),use=(clip,t)=>{if(!clip)return;Q['query.anim_time']=t;const len=+clip.animation_length||0,loop=clip.loop!==false;
+ const poses=new Map(),use=(clip,t,once)=>{if(!clip)return;Q['query.anim_time']=t;const len=+clip.animation_length||0,loop=!once&&clip.loop!==false;
   for(const bn in clip.bones||{}){const c=clip.bones[bn];if(!c||typeof c!=='object')continue;const P=poses.get(bn)||{r:[0,0,0],p:[0,0,0],s:[1,1,1]};
    if(c.rotation!==undefined){const v=animChan(c.rotation,Q,len,loop);for(let i=0;i<3;i++)P.r[i]+=v[i]}
    if(c.position!==undefined){const v=animChan(c.position,Q,len,loop);for(let i=0;i<3;i++)P.p[i]+=v[i]}
    if(c.scale!==undefined){const v=animChan(c.scale,Q,len,loop);for(let i=0;i<3;i++)P.s[i]*=v[i]}
    poses.set(bn,P)}};
- if(A){if(A.idle)use(A.idle,now);if(A.walk&&moving)use(A.walk,m.ph*1.5)}
+ if(A){const D=K.animDur||{};
+  if(A.death&&(m.die>0||m.hp<=0))use(A.death,Math.min(m.die||0,D.death||m.die||0),true); /* morte: so o clip, congela no fim */
+  else{if(A.idle)use(A.idle,now);
+   if(K.fly&&A.fly)use(A.fly,now);else if(A.walk&&moving)use(A.walk,m.ph*1.5);
+   if(A.hurt&&m.hurtT!=null&&m.hurtT<(D.hurt||.35))use(A.hurt,m.hurtT,true);
+   if(A.attack&&m.atkT!=null&&m.atkT<(D.attack||.5))use(A.attack,m.atkT,true)}}
  const W=new Array(M.bones.length);
  for(const i of M.order){const b=M.bones[i],P=poses.get(b.name);let r=P&&P.r,p=P&&P.p,s=P&&P.s;
   if(!A&&moving){const ap=autoPose(b.name,K,Math.sin(m.ph),K.hostile);if(ap[0]||ap[1]||ap[2])r=ap}
@@ -188,17 +195,24 @@ function drawGeoMob(vp,m,K,l,die){
 
 /* carrega a geometria e as animações de um mob (async); guarda em K */
 async function loadMobGeo(K,o){
- const gp=pv(o,'geometry','geometria');if(typeof gp!=='string'||!gp){K.geo=null;K.geoPath=null;return}
+ const gp=pv(o,'geometry','geometria');if(typeof gp!=='string'||!gp){K.geo=null;K.geoPath=null;K.anims=null;K.animDur=null;return}
  K.geoPath=gp;const key=gp+'|'+(pv(o,'geometry_id')||'');
  let M=GEOC.get(key);if(!M){M=readJSONfile(gp).then(j=>{const g=parseGeo(j,pv(o,'geometry_id'));return g?geoMob(g):null});GEOC.set(key,M)}
- K.geo=await M;if(!K.geo){console.warn('geometry não carregou:',gp);K.geoPath=null;return}
+ K.geo=await M;if(!K.geo){console.warn('geometry não carregou:',gp);K.geoPath=null;K.anims=null;K.animDur=null;return}
  let an=pv(o,'animations','animacoes','animation','animacao'),file=null,names={};
  if(typeof an==='string')file=an;else if(an&&typeof an==='object'){file=an.file||an.arquivo||null;names=an}
- if(!file){K.anims=null;return}
- const all=await loadAnim(file);if(!all){K.anims=null;return}
+ if(!file){K.anims=null;K.animDur=null;return}
+ const all=await loadAnim(file);if(!all){K.anims=null;K.animDur=null;return}
  const find=n=>n&&all[n]?all[n]:null,keys=Object.keys(all);
  const walk=find(names.walk||names.andar)||all[keys.find(k=>/walk|andar/i.test(k))||keys[0]],idle=find(names.idle||names.parado)||(keys.find(k=>/idle|parado/i.test(k))?all[keys.find(k=>/idle|parado/i.test(k))]:null);
- K.anims={walk:walk||null,idle:idle&&idle!==walk?idle:null}}
+ const taken=new Set([walk,idle].filter(Boolean));
+ const pick=(nm,re)=>{const c=find(nm)||all[keys.find(k=>re.test(k)&&!taken.has(all[k]))];if(c)taken.add(c);return c||null};
+ const attack=pick(names.attack||names.ataque,/attack|physical|swing|strike/i),
+  hurt=pick(names.hurt||names.dano,/hurt|damaged/i),
+  death=pick(names.death||names.morte,/death|dying/i),
+  fly=pick(names.fly||names.voar,/(^|[._])fly(ing)?([._]|$)|flight/i);
+ K.anims={walk:walk||null,idle:idle&&idle!==walk?idle:null,attack,hurt,death,fly};
+ K.animDur={};for(const k in K.anims)K.animDur[k]=K.anims[k]?+K.anims[k].animation_length||0:0}
 
 /* imagem de textura do mob: se for o dobro da altura declarada (ex.: skin 64x64 num modelo 64x32), usa só a metade de cima */
 function geoTexImg(img,K){const g=K.geo;if(g&&img.width===g.tw&&img.height===g.th*2){const c=document.createElement('canvas');c.width=g.tw;c.height=g.th;c.getContext('2d').drawImage(img,0,0);return c}return img}

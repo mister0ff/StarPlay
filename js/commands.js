@@ -151,7 +151,7 @@ Cmd.H={
   for(const t of ts){if(t.k==='me'){if(me.hp>0){die();n++}}else if(t.k==='pl'){ids.push(t.id);n++}else if(t.ref){t.ref.hp=0;n++}}this.toRemote(ids,{a:'kill'});this.fb('Eliminou '+n+' entidade(s)');return n?1:0},
  summon(a){const ty=String(a[1]||'').toLowerCase().replace(/^minecraft:/,'');if(!MOBS[ty]){this.fb('Mob desconhecido: '+(a[1]||'')+' (disponíveis: '+Object.keys(MOBS).join(', ')+')');return 0}
   const c=a.length>=5?[2,3,4].map(i=>this.crd(a[i],i-2)):this.execPos();if(!c.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}const l=L_(c);if(!inb(Math.floor(l[0]),Math.floor(l[1]),Math.floor(l[2]))){this.fb('Posição fora da região carregada');return 0}
-  mobs.push({mid:Math.random()*1e9|0,type:ty,pos:[l[0],l[1],l[2]],vel:[0,0,0],yaw:0,hp:MOBS[ty].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0});this.fb('Invocou '+ty);return 1},
+  spawnMobAt(ty,[l[0],l[1],l[2]]);this.fb('Invocou '+ty);return 1},
  clear(a){const ts=this.sel(a[1]||'@s');if(!ts)return this.fb('Uso: /clear <seletor> [item]'),0;const id=a[2]?this.blockId(a[2]):0;if(a[2]&&!id){this.fb('Item desconhecido: '+a[2]);return 0}
   const ids=[];let n=0;for(const t of ts){if(t.k==='me')n+=this.clearLocal(id);else if(t.k==='pl')ids.push(t.id)}this.toRemote(ids,{a:'clear',id});this.fb('Removeu '+n+' item(ns)');return 1},
  enchant(a){let who='@s',i=1;if(a[1]&&a[1][0]==='@')who=a[1],i=2;const ts=this.sel(who);if(!ts||!ts.length){this.fb('Seletor inválido: '+who);return 0}
