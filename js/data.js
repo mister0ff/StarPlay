@@ -101,7 +101,13 @@ function resetData(){
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS])a.length=0;buildEnch();
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
- for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
+ /* 0.41: nao revoga blob de pack aqui (imagem em voo morria e vestia
+    quadriculado); loadPacks reusa URL por uuid+versao+arquivo.
+    Caches por id numerico limpam: id pode mudar de dono no reload. */
+ FILEMAP.clear();
+ if(typeof armorTexCache!=='undefined')for(const k in armorTexCache)delete armorTexCache[k];
+ if(typeof iconCache!=='undefined')for(const k in iconCache)delete iconCache[k];
+ if(typeof gmaskCache!=='undefined')for(const k in gmaskCache)delete gmaskCache[k];
  SLABFULL=0;BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
 /* base + plugins: o mesmo id no plugin substitui o do jogo (mantém o número antigo p/ não quebrar mundos salvos) */
 function mergeList(base,extra,keyf){const out=(base||[]).slice(),ix=new Map(out.map((o,i)=>[keyf(o),i]));
@@ -110,7 +116,14 @@ function mergeList(base,extra,keyf){const out=(base||[]).slice(),ix=new Map(out.
 const kRec=o=>o&&o.id?norm(o.id):JSON.stringify(o),kId=o=>norm(o&&o.id),kBio=o=>norm((o&&o.type)||'biome')+':'+norm(o&&o.id);
 function sndList(v){const a=arr(v).filter(x=>typeof x==='string'&&x);a.forEach(p=>SNDS.add(p));return a.length?a:null}
 
-async function loadData(mods=[],forced=null){try{await loadData0(mods,forced)}catch(e){console.error(e);toast('Erro ao carregar os dados do jogo: '+(e&&e.message||e))}}
+async function loadData(mods=[],forced=null){
+ try{await loadData0(mods,forced)}catch(e){console.error(e);toast('Erro ao carregar os dados do jogo: '+(e&&e.message||e))}
+ finally{/* 0.41: mesmo se algo falhar no meio, textura do usuario aplica,
+    atlas sobe pra GPU e chunk remonta com os quadros novos */
+  try{await Promise.race([loadIdbTex(),new Promise(r=>setTimeout(r,5000))])}catch{}
+  try{texFinish()}catch{}
+  try{if(typeof world!=='undefined'&&world&&typeof markAll==='function')markAll()}catch{}
+  try{renderHotbar();if(typeof screen!=='undefined'&&screen==='inv')renderInv()}catch{}}}
 let FORCE_IDS=null;
 async function loadData0(mods,forced){
  resetData();FORCE_IDS=forced||null;
@@ -118,7 +131,7 @@ async function loadData0(mods,forced){
  let [B,I,M,BI,TI,RC,SI,CT,EN]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),getFolder('item_catalogue'),getJSON('enchantments/enchantments.json',['enchantments','encantamentos'])]);buildEnch(EN);
  if(mods.length){const PK=await Minipack.loadPacks(mods);
   for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[])}}
- if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
+ if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
  /* ---- números dos blocos e itens ---- */
@@ -392,5 +405,5 @@ async function loadData0(mods,forced){
  if(!FORCE_IDS)store.set('ids',idmap);
  const go1=()=>{sndPreload([...SNDS]);removeEventListener('pointerdown',go1,true);removeEventListener('keydown',go1,true)};
  addEventListener('pointerdown',go1,true);addEventListener('keydown',go1,true);
- renderHotbar();loadIdbTex()}
+ renderHotbar()}
 const starters=[];

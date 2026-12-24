@@ -475,9 +475,12 @@ function drawGeoMob(vp,m,K,l,die){
 
 /* textura cheia do modelo (nearest sempre, sem borrar): caminho do pack ou data URI embutida */
 function loadModelTex(src,cb){if(!src){cb&&cb(null,null);return}
- const im=new Image();im.onload=()=>{try{cb&&cb(texture(im),im)}catch{cb&&cb(null,null)}};
+ const url=/^data:/.test(src)?src:texSrc(src),ck='model|'+url;
+ const hit=typeof imgCache!=='undefined'&&imgCache.get(ck);
+ if(hit){try{cb&&cb(texture(hit.img),hit.img)}catch{cb&&cb(null,null)}return}
+ const im=new Image();im.onload=()=>{try{if(typeof imgCachePut==='function')imgCachePut(ck,im,3,url);cb&&cb(texture(im),im)}catch{cb&&cb(null,null)}};
  im.onerror=()=>cb&&cb(null,null);
- im.src=/^data:/.test(src)?src:texSrc(src)}
+ im.src=url}
 /* preenche holder.texs/imgs: texture do pack manda no índice 0, embutidas completam */
 function fillModelTexs(holder,g,texPath,skipZero){
  holder.texs=holder.texs||[];holder.imgs=holder.imgs||[];
