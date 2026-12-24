@@ -19,6 +19,7 @@
    faces (sem skinning/armature). */
 const GEOC=new Map(),ANIC=new Map(),GEOPARSE=new Map(),D2R=Math.PI/180;
 var ITEMGEO=typeof ITEMGEO!=='undefined'?ITEMGEO:{}; /* item com geometry 3D, por id */
+var ARMORGEO=typeof ARMORGEO!=='undefined'?ARMORGEO:{}; /* 0.36: armadura com modelo .json vestida, por id */
 var DYNIDS=typeof DYNIDS!=='undefined'?DYNIDS:[]; /* blocos geo dinâmicos (textura cheia/animação) */
 var dynDirty=true;
 const jsonPath=p=>{p=String(p||'');return /\.(json|bbmodel)$/i.test(p)?p:p+'.json'};
@@ -439,15 +440,15 @@ function boneLocalInto(o,b,rot,pos,scl){
  mulInto(m3,m1,m2);
  m2.fill(0);m2[0]=sc[0];m2[5]=sc[1];m2[10]=sc[2];m2[15]=1;mulInto(m1,m3,m2);
  setT(m2,-pv[0],-pv[1],-pv[2]);mulInto(o,m1,m2);return o}
-function drawGeoModel(base,M,texs,poses,skip){
+function drawGeoModel(base,M,texs,poses,skip,roots){
  while(_matPool.length<M.bones.length)_matPool.push(new Float32Array(16));
  const W=_matPool,skipped=drawGeoModel._sk||(drawGeoModel._sk=new Set());skipped.clear();
  const loc=_matScratch[3];
  for(const i of M.order){const b=M.bones[i];
-  if((skip&&skip(b.name))||(b.pi>=0&&skipped.has(b.pi))){skipped.add(i);continue}
+  if((skip&&skip(b.name))||(b.pi>=0&&skipped.has(b.pi)&&!(roots&&roots.has(i)))){skipped.add(i);continue}
   const P=poses&&poses.get(b.name);
   boneLocalInto(loc,b,P&&P.r,P&&P.p,P&&P.s);
-  mulInto(W[i],b.pi>=0&&!skipped.has(b.pi)?W[b.pi]:base,loc);
+  mulInto(W[i],roots&&roots.has(i)?roots.get(i):b.pi>=0&&!skipped.has(b.pi)?W[b.pi]:base,loc);
   for(const mm of b.meshes){gl.bindTexture(gl.TEXTURE_2D,(texs&&texs[mm.t])||(texs&&texs.find(Boolean))||atlasTex);
    gl.uniformMatrix4fv(U.m,false,W[i]);draw(mm.m)}}}
 
@@ -635,3 +636,63 @@ function geoIconCanvas(model,imgs){
   if(sh){g.fillStyle='rgba(0,0,0,'+sh+')';g.beginPath();
    d.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()}}
  return cv}
+
+/* ---------- armadura com modelo .json de verdade (0.36) ----------
+   Pack: armor:{slot,defense,model:"geometry/armor/x.json",texture:"textures/..."}
+   (ou geometry no item). O modelo e um humanoide em pixels (pes y=0, cabeca
+   24..32, igual Blockbench/Bedrock); cada osso e preso a parte do corpo pelo
+   nome (head/cabeca, torso/body/peito, right_arm/braco_direito, left_arm,
+   right_leg/perna_direita, left_leg, waist/cintura) e acompanha andar,
+   agachar, atacar e emote. So desenha os ossos do slot da peca (capacete=
+   cabeca, peitoral=tronco+bracos, calca=pernas+cintura, botas=pernas);
+   armor.bones:[...] no pack manda na lista. Sem modelo, cai pra camada
+   textures/models/armor _1/_2 (fallback no engine). */
+async function loadArmorGeo(id,o,A){
+ const gp=(A&&A.model)||pv(o,'geometry','geometria');
+ if(typeof gp!=='string'||!gp)return;
+ const g=await loadModelGeo(gp,pv(o,'geometry_id')||(A&&A.modelId));
+ if(!g){console.warn('modelo da armadura não carregou:',gp);return}
+ const model=geoMob(g);
+ const holder={model,texs:[],imgs:[],src:g,slot:A?A.s:0,bones:A&&A.bones?A.bones:null};
+ ARMORGEO[id]=holder;
+ const texPath=(A&&A.mtex)||pv(o,'texture','textura');
+ fillModelTexs(holder,g,typeof texPath==='string'?texPath:null)}
+function armorBoneRole(name){
+ const n=String(name||'').toLowerCase();
+ if(/head|cabeca|cabeça|helmet|elmo|capacete|hat|chapeu/.test(n))return 'head';
+ if(/right.*(arm|braco|braço)|(arm|braco|braço).*right|braco_d|arm_r\b|rarm/.test(n))return 'rarm';
+ if(/left.*(arm|braco|braço)|(arm|braco|braço).*left|braco_e|arm_l\b|larm/.test(n))return 'larm';
+ if(/right.*(boot|bota|foot)|(boot|bota).*right|bota_d|rboot/.test(n))return 'rboot';
+ if(/left.*(boot|bota|foot)|(boot|bota).*left|bota_e|lboot/.test(n))return 'lboot';
+ if(/right.*(leg|perna)|(leg|perna).*right|perna_d|leg_r\b|rleg/.test(n))return 'rleg';
+ if(/left.*(leg|perna)|(leg|perna).*left|perna_e|leg_l\b|lleg/.test(n))return 'lleg';
+ if(/waist|hip|cintura|quadril|pelvis/.test(n))return 'waist';
+ if(/torso|body|chest|peito|tronco|spine|upper/.test(n))return 'torso';
+ if(/arm|braco|braço/.test(n))return 'rarm';
+ if(/leg|perna/.test(n))return 'rleg';
+ return null}
+const ARMOR_SLOT_ROLES=[['head'],['torso','rarm','larm'],['rleg','lleg','waist'],['rboot','lboot','rleg','lleg']];
+/* mats: {head,torso,rarm,larm,rleg,lleg,waist} matrizes-raiz em coords do
+   modelo (pixels, pes y=0) ja com a pose do corpo; devolve false se a peca
+   nao tem modelo carregado (engine cai pra camada). */
+function drawArmorGeo(id,mats){
+ const H=ARMORGEO[id];if(!H||!H.model)return false;
+ const M=H.model,roles=M.bones.map(b=>armorBoneRole(b.name));
+ /* papel herdado do pai quando o osso nao diz (ex.: elmo filho da cabeca) */
+ for(const i of M.order){const b=M.bones[i];if(!roles[i]&&b.pi>=0)roles[i]=roles[b.pi]}
+ let want=H.bones&&H.bones.length?null:new Set(ARMOR_SLOT_ROLES[H.slot]||[]);
+ if(want&&H.slot===3&&roles.some(r=>r==='rboot'||r==='lboot'))want=new Set(['rboot','lboot']); /* bota so a bota, nao a perna inteira */
+ const named=H.bones&&H.bones.length?new Set(H.bones.map(x=>String(x).toLowerCase())):null;
+ const roots=new Map();
+ const skip=name=>{
+  const i=M.bones.findIndex(b=>b.name===name),r=roles[i];
+  if(named)return !named.has(String(name).toLowerCase())&&!(M.bones[i]&&M.bones[i].pi>=0&&!skip(M.bones[M.bones[i].pi].name));
+  if(!r)return false; /* osso sem papel (raiz/enfeite): desenha preso ao tronco */
+  return !want.has(r)};
+ for(let i=0;i<M.bones.length;i++){const b=M.bones[i],r=roles[i];
+  const parentRole=b.pi>=0?roles[b.pi]:null;
+  const rm=r&&(mats[r]||(r==='rboot'?mats.rleg:r==='lboot'?mats.lleg:null));
+  if(r&&rm&&parentRole!==r)roots.set(i,rm);
+  else if(!r&&b.pi<0&&mats.torso)roots.set(i,mats.torso)}
+ drawGeoModel(mats.torso||mats.head,M,H.texs.length?H.texs:[atlasTex],null,skip,roots);
+ return true}

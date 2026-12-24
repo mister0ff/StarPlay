@@ -297,14 +297,24 @@ function armorTex(id){ /* textura GL da camada; null enquanto carrega/sem arquiv
   const c=document.createElement('canvas');c.width=64;c.height=32;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   const src=extItem[id];
-  if(src){for(let y=0;y<32;y+=16)for(let x=0;x<64;x+=16)g.drawImage(src,x,y,16,16);
+  if(src){/* 0.36: fundo opaco na cor media do icone — sem metade transparente
+     mostrando a skin (bug do print: capacete metade cinza, braco verde) */
+   try{const t=document.createElement('canvas');t.width=t.height=1;const tg=t.getContext('2d');
+    tg.drawImage(src,0,0,1,1);const d=tg.getImageData(0,0,1,1).data;
+    g.fillStyle=`rgb(${d[0]},${d[1]},${d[2]})`}catch{g.fillStyle='#8a8f96'}
+   g.fillRect(0,0,64,32);
+   for(let y=0;y<32;y+=16)for(let x=0;x<64;x+=16)g.drawImage(src,x,y,16,16);
    g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,20,64,12)}
   else{g.fillStyle='#8a8f96';g.fillRect(0,0,64,32)}
   armorTexCache[id]=texture(c)};
  if(!path){fallback();return armorTexCache[id]}
  loadImg(texSrc(path)).then(img=>{
-  if(img.width>=64){const c=document.createElement('canvas');c.width=64;c.height=32;
-   const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,0,0,64,32);
+  if(img.width>=32&&img.height>=16){const c=document.createElement('canvas');c.width=64;c.height=32;
+   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+   /* 0.36: camada em qualquer escala (64x32, 128x64, 256x128) entra inteira;
+      quadrada (128x128) usa a metade de cima, onde mora o layout 64x32 */
+   const sh=img.width>=img.height*1.5?img.height:img.height/2;
+   g.drawImage(img,0,0,img.width,sh,0,0,64,32);
    armorTexCache[id]=texture(c)}
   else fallback()}).catch(fallback);
  return null}
@@ -312,27 +322,33 @@ function drawArmorParts(an,m,upper,legs,rrot,lrot,headMat){
  const ids=an.armor;if(!ids||!ids.some(Boolean))return;
  const AM=armorModel(m===model(true));
  const put=(mat,mesh_)=>{gl.uniformMatrix4fv(U.m,false,mat);draw(mesh_)};
- const geo=(mat,id,dy)=>{if(typeof ITEMGEO!=='undefined'&&ITEMGEO[id])
-   drawItemGeo(chain(mat,T(0,dy,0),S(16)),id);return !!(typeof ITEMGEO!=='undefined'&&ITEMGEO[id])};
+ /* 0.36: modelo .json de verdade — cada osso preso a parte do corpo na pose
+    atual (andar/agachar/atacar/emote). Matrizes em coords do modelo
+    (pixels, pes y=0): gira em volta do pivo da parte do boneco. */
+ const around=(from,px,py,rot)=>chain(from,T(px,py,0),...rot,T(-px,-py,0));
+ const mats={head:chain(headMat,T(0,-24,0)),torso:upper,waist:upper,
+  rarm:around(upper,m.rarm.px,m.rarm.py,rrot),larm:around(upper,m.larm.px,m.larm.py,lrot),
+  rleg:around(legs,m.rleg.px,m.rleg.py,an._legR||[]),lleg:around(legs,m.lleg.px,m.lleg.py,an._legL||[])};
+ const geo=id=>typeof drawArmorGeo==='function'&&drawArmorGeo(id,mats);
  /* capacete */
- if(ids[0]){if(!geo(headMat,ids[0],0)){const t=armorTex(ids[0]);if(t){gl.bindTexture(gl.TEXTURE_2D,t);put(headMat,AM.head)}}}
+ if(ids[0]&&!geo(ids[0])){const t=armorTex(ids[0]);if(t){gl.bindTexture(gl.TEXTURE_2D,t);put(headMat,AM.head)}}
  /* peitoral: tronco + bracos */
- if(ids[1]){if(!geo(chain(upper,T(0,24,0)),ids[1],-12)){const t=armorTex(ids[1]);
+ if(ids[1]&&!geo(ids[1])){const t=armorTex(ids[1]);
   if(t){gl.bindTexture(gl.TEXTURE_2D,t);
    put(chain(upper,T(0,24,0)),AM.body);
    put(chain(upper,T(m.rarm.px,m.rarm.py,0),...rrot),AM.rarm);
-   put(chain(upper,T(m.larm.px,m.larm.py,0),...lrot),AM.larm)}}}
+   put(chain(upper,T(m.larm.px,m.larm.py,0),...lrot),AM.larm)}}
  /* calca: pernas + cintura */
- if(ids[2]){if(!geo(legs,ids[2],0)){const t=armorTex(ids[2]);
+ if(ids[2]&&!geo(ids[2])){const t=armorTex(ids[2]);
   if(t){gl.bindTexture(gl.TEXTURE_2D,t);
    put(chain(legs,T(m.rleg.px,m.rleg.py,0),...an._legR),AM.rleg);
    put(chain(legs,T(m.lleg.px,m.lleg.py,0),...an._legL),AM.lleg);
-   put(chain(upper,T(0,24,0)),AM.waist)}}}
+   put(chain(upper,T(0,24,0)),AM.waist)}}
  /* botas */
- if(ids[3]){if(!geo(legs,ids[3],0)){const t=armorTex(ids[3]);
+ if(ids[3]&&!geo(ids[3])){const t=armorTex(ids[3]);
   if(t){gl.bindTexture(gl.TEXTURE_2D,t);
    put(chain(legs,T(m.rleg.px,m.rleg.py,0),...an._legR),AM.rboot);
-   put(chain(legs,T(m.lleg.px,m.lleg.py,0),...an._legL),AM.lboot)}}}}
+   put(chain(legs,T(m.lleg.px,m.lleg.py,0),...an._legL),AM.lboot)}}}
 const defSkinCanvas=defaultSkin();
 function makeLook(){return {tex:texture(defSkinCanvas),cape:null,slim:false}}
 const validPng=s=>typeof s==='string'&&s.startsWith('data:image/png;base64,')&&s.length<150000;
@@ -2153,7 +2169,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.35';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.36';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

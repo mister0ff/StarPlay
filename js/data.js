@@ -96,7 +96,7 @@ const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
  for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,SPAWN_MOB,HEAL,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
- GEOC.clear();ANIC.clear();GEOPARSE.clear();UNKNOWN.clear();for(const k in ITEMGEO)delete ITEMGEO[k];DYNIDS.length=0;dynDirty=true; /* 0.35: modelos Blockbench recarregam junto */
+ GEOC.clear();ANIC.clear();GEOPARSE.clear();UNKNOWN.clear();for(const k in ITEMGEO)delete ITEMGEO[k];if(typeof ARMORGEO!=='undefined')for(const k in ARMORGEO)delete ARMORGEO[k];DYNIDS.length=0;dynDirty=true; /* 0.35: modelos Blockbench recarregam junto */
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS])a.length=0;buildEnch();
@@ -281,7 +281,12 @@ async function loadData0(mods,forced){
         sem nada, infere do nome (iron_helmet -> iron) e cai pra textura do item. */
      mat:String(pv(as,'material','material_armadura')??pv(o,'armor_material','material_armadura')??
        (['leather','chainmail','iron','gold','golden','diamond','netherite','copper'].find(m=>s.startsWith(m+'_')||s.includes('_'+m+'_'))||'')).toLowerCase()||null,
-     tex:(v=>typeof v==='string'?v:null)(pv(as,'texture','textura','worn_texture')??pv(o,'armor_texture','worn_texture','textura_armadura'))};
+     tex:(v=>typeof v==='string'?v:null)(pv(as,'texture','textura','worn_texture')??pv(o,'armor_texture','worn_texture','textura_armadura')),
+     /* 0.36: modelo .json de verdade vestido no corpo (Blockbench/Bedrock) */
+     model:(v=>typeof v==='string'?v:null)(pv(as,'model','modelo','geometry','geometria')??pv(o,'armor_model','modelo_armadura')),
+     modelId:pv(as,'model_id','geometry_id')||null,
+     mtex:(v=>typeof v==='string'?v:null)(pv(as,'model_texture','textura_modelo')),
+     bones:arr(pv(as,'bones','ossos')).filter(x=>typeof x==='string')};
      if(STACK[n]===undefined)STACK[n]=1;if(!DURA[n])DURA[n]=[165,240,225,195][si]}}}
   const en=pv(o,'enchants','enchantments','encantamentos');if(en!=null){const C=expCats(en);if(C.size){ECATS[n]=C;STACK[n]=1}}
   const fd=pv(o,'food','fome','comida');if(fd!=null&&+fd>0)FOOD[n]=[+fd,+(pv(o,'saturation','saturacao','saturação')??fd*.6)||0];
@@ -291,7 +296,8 @@ async function loadData0(mods,forced){
   const sm=pv(o,'spawn_mob','spawnMob','ovo_de_spawn');if(typeof sm==='string'&&norm(sm))SPAWN_MOB[n]=norm(sm); /* 0.34: ovo de spawn */
   const hl=pv(o,'heal','cura','heals');if(hl!=null&&+hl>0)HEAL[n]=+hl; /* 0.34: item de cura */
   if(pv(o,'shield','escudo')||s==='shield')SHIELD[n]=1; /* 0.34: escudo generico (base shield id 120 entra pelo nome) */
-  if(typeof pv(o,'geometry','geometria')==='string')itemGeoJobs.push(loadItemGeo(n,o).catch(e=>console.warn('geometry do item:',s,e))); /* 0.35: item 3D Blockbench */
+  if(ARMOR[n]&&(ARMOR[n].model||typeof pv(o,'geometry','geometria')==='string'))itemGeoJobs.push(loadArmorGeo(n,o,ARMOR[n]).catch(e=>console.warn('modelo da armadura:',s,e))); /* 0.36: armadura .json */
+  else if(typeof pv(o,'geometry','geometria')==='string')itemGeoJobs.push(loadItemGeo(n,o).catch(e=>console.warn('geometry do item:',s,e))); /* 0.35: item 3D Blockbench */
   VALID[n]=0;if(!o.hidden)ALL.push(n)}
  await Promise.all(itemGeoJobs);
  /* ---- tags ---- */
