@@ -4978,5 +4978,519 @@
    0,
    0
   ]
+ },
+ {
+  "id": "brown_mushroom_block",
+  "name": "Bloco de cogumelo marrom",
+  "durability": 0.2,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "drop": [
+   {
+    "item": "brown_mushroom",
+    "min": 1,
+    "max": 2
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/brown_mushroom_block"
+  },
+  "numeric_id": 263,
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Mushrooms"
+  ],
+  "tags": [
+   "Mushrooms"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     "MM"
+    ],
+    "key": {
+     "M": "brown_mushroom"
+    },
+    "count": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "red_mushroom_block",
+  "name": "Bloco de cogumelo vermelho",
+  "durability": 0.2,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "drop": [
+   {
+    "item": "red_mushroom",
+    "min": 1,
+    "max": 2
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/red_mushroom_block"
+  },
+  "numeric_id": 264,
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Mushrooms"
+  ],
+  "tags": [
+   "Mushrooms"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     "MM"
+    ],
+    "key": {
+     "M": "red_mushroom"
+    },
+    "count": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "mushroom_stem",
+  "name": "Caule de cogumelo",
+  "durability": 0.2,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "drop": "mushroom_stem",
+  "textures": {
+   "all": "textures/blocks/mushroom_stem"
+  },
+  "numeric_id": 265,
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Mushrooms"
+  ],
+  "tags": [
+   "Mushrooms"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "brown_mushroom",
+  "name": "Cogumelo marrom",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/brown_mushroom"
+  },
+  "numeric_id": 266,
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Mushrooms"
+  ],
+  "tags": [
+   "Mushrooms"
+  ],
+  "place_on": [
+   "podzol",
+   "mycelium",
+   "grass",
+   "dirt",
+   "coarse_dirt",
+   "rooted_dirt"
+  ],
+  "selection_box": [
+   8,
+   10,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "red_mushroom",
+  "name": "Cogumelo vermelho",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/red_mushroom"
+  },
+  "numeric_id": 267,
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "item_groups": [
+   "Mushrooms"
+  ],
+  "tags": [
+   "Mushrooms"
+  ],
+  "place_on": [
+   "podzol",
+   "mycelium",
+   "grass",
+   "dirt",
+   "coarse_dirt",
+   "rooted_dirt"
+  ],
+  "selection_box": [
+   8,
+   10,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "dirt_path",
+  "name": "Caminho de terra",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/dirt_path_top"
+  },
+  "numeric_id": 256,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "geometry": "geometry/blocks/full_block_15",
+  "drop": [
+   {
+    "item": "dirt",
+    "min": 1,
+    "max": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   15,
+   16
+  ],
+  "collision_box": [
+   16,
+   15,
+   16
+  ]
+ },
+ {
+  "id": "farmland",
+  "name": "Terra arada",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "up": "textures/blocks/farmland_dry",
+   "sides": "textures/blocks/dirt",
+   "down": "textures/blocks/dirt"
+  },
+  "numeric_id": 257,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "geometry": "geometry/blocks/full_block_15",
+  "drop": [
+   {
+    "item": "dirt",
+    "min": 1,
+    "max": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   15,
+   16
+  ],
+  "collision_box": [
+   16,
+   15,
+   16
+  ]
+ },
+ {
+  "id": "farmland_wet",
+  "name": "Terra arada molhada",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "up": "textures/blocks/farmland_wet",
+   "sides": "textures/blocks/dirt",
+   "down": "textures/blocks/dirt"
+  },
+  "numeric_id": 258,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "geometry": "geometry/blocks/full_block_15",
+  "drop": [
+   {
+    "item": "dirt",
+    "min": 1,
+    "max": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   15,
+   16
+  ],
+  "collision_box": [
+   16,
+   15,
+   16
+  ],
+  "hidden": true
+ },
+ {
+  "id": "podzol",
+  "name": "Podzol",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/podzol_top"
+  },
+  "numeric_id": 259,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "mycelium",
+  "name": "Micélio",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/mycelium_top"
+  },
+  "numeric_id": 260,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "coarse_dirt",
+  "name": "Terra grossa",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/coarse_dirt"
+  },
+  "numeric_id": 261,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "rooted_dirt",
+  "name": "Terra enraizada",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/rooted_dirt"
+  },
+  "numeric_id": 262,
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "item_groups": [
+   "Dirt"
+  ],
+  "tags": [
+   "Dirt"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  }
 ]
