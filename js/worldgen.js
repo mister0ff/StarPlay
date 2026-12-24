@@ -191,6 +191,13 @@ function genDeepCol(g,b,x,z,wx,wz,flat,grid){const DSL=(typeof ID!=='undefined'&
    if(cv){if(y<=7&&LAVAID)b[idx(x,y,z)]=LAVAID;continue}}
   const o=deepOreId(g,wx,dy,wz);b[idx(x,y,z)]=o||DSL}}
 function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,wx=ox+x,wz=oz+z,gen2=g.genV>=2,seaY=g.seaY||17;
+ if(flat===2){/* 0.31: plano 5 camadas (bedrock y59, terra 60-62, grama 63; spawn y64),
+    infinito e colormap so planicie. Mundo plano antigo: superficie na mesma
+    altura e construcoes (edits) ficam; o miolo de pedra some nas areas geradas. */
+  const B=DEFBIOME,ft=GEN2_SEA;
+  b[idx(x,ft-4+YOFFW,z)]=(typeof BEDROCK!=='undefined'&&BEDROCK)||B.stone;
+  for(let y=ft-3;y<ft;y++)b[idx(x,y+YOFFW,z)]=B.filler;
+  b[idx(x,ft+YOFFW,z)]=B.top;return}
  genDeepCol(g,b,x,z,wx,wz,flat,grid);
  if(flat){const B=DEFBIOME,ft=gen2?GEN2_SEA:18;for(let y=0;y<=ft;y++)b[idx(x,y+YOFFW,z)]=y<ft-3?B.stone:y<ft?B.filler:B.top;return}
  const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=seaY+1||c.river;
@@ -319,7 +326,10 @@ function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack|
   if(id===NR||id===I.basalt||id===I.blackstone){const [n1,n2]=g.dn;
    if(y>30&&y<ceil-6&&Math.abs(n1(wx/16,y/11,wz/16)-.5)<.072&&Math.abs(n2(wx/16,y/11,wz/16)-.5)<.072)id=0}
   if(!id&&glow&&I.glowstone&&y<ceil&&y>=ceil-3&&g.hash(wx*7+y*31,wz*11-y*17)<.75-(ceil-1-y)*.22)id=I.glowstone;
-  if(id)b[idx(x,y,z)]=id}}
+  if(id)b[idx(x,y,z)]=id}
+ /* 0.31: fogo nasce no Nether sobre netherrack/magma expostos */
+ if(I.fire){for(let y=28;y<ceil-4;y++){const u=b[idx(x,y,z)];
+  if((u===NR||u===I.magma_block)&&!b[idx(x,y+1,z)]&&g.hash(wx*17+7,wz*19+3)<.012){b[idx(x,y+1,z)]=I.fire;break}}}}
 function generateNetherWindow(g,b,ox,oz){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}
 function* generateNetherWindowG(g,b,ox,oz){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}}
 function generateNether(seed){const b=new Uint16Array(N);generateNetherWindow(mkGen(seed^0x6e657468),b,0,0);return b}
