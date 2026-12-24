@@ -416,3 +416,20 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 .skincard canvas{width:64px;height:96px;image-rendering:pixelated;pointer-events:none}
 .skincard small{color:#fff;text-shadow:1px 1px #000;font-size:11px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .skincard.sel{outline:3px solid #fff;box-shadow:inset 0 0 0 2px #3c8527}
+
+/* ---- 0.30: versao na tela inicial (canto esquerdo embaixo) ---- */
+#gamever{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:3;color:#fff;font-size:15px;font-weight:700;text-shadow:2px 2px 0 #1e1e1f;pointer-events:none}
+/* ---- 0.30: editar mundo fullscreen igual configuracoes (menu lateral + opcoes) ---- */
+#wedit{padding:0}#wedit .panel{width:100%;height:100%}
+#wedit .body{width:100%;margin:0;flex:1;min-width:0}
+#wedit .tabs{flex-direction:column;justify-content:flex-start;width:34%;max-width:300px;border-right:2px solid #1e1e1f;overflow:auto}
+#wedit .tabs button{flex:0 0 auto;text-align:left;padding:12px 10px;font-size:16px}
+#wedit .tabs button.sel{box-shadow:inset 4px 0 0 #fff}
+#wedit .tabs .wedeltab{color:#ffb3b3}
+#wedit .tabs .wedeltab.sel{background:#5a1f1f;box-shadow:inset 4px 0 0 #ff6b6b}
+.wesec{display:flex;flex-direction:column;gap:8px}
+.wesec[hidden]{display:none}
+.wefoot{display:flex;gap:8px;padding:10px;border-top:2px solid #1e1e1f;background:#3a3b3c}
+.wefoot button{min-height:58px;font-size:19px;font-weight:700}
+.wefoot #wesave{flex:1.4}
+.wefoot #wedel{flex:1}
