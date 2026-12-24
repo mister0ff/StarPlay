@@ -394,7 +394,7 @@
   "name": "Enxada de pedra",
   "stack": 1,
   "texture": "textures/items/stone_hoe",
-  "damage": 2,
+  "damage": 1,
   "category": "Equipment",
   "tool": "hoe",
   "tier": "stone",
@@ -743,5 +743,397 @@
     "count": 1
    }
   ]
+ },
+ {
+  "id": "raw_iron",
+  "name": "Ferro bruto",
+  "stack": 64,
+  "texture": "textures/items/raw_iron",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 300,
+  "smelts_to": "iron_ingot"
+ },
+ {
+  "id": "raw_gold",
+  "name": "Ouro bruto",
+  "stack": 64,
+  "texture": "textures/items/raw_gold",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 301,
+  "smelts_to": "gold_ingot"
+ },
+ {
+  "id": "iron_ingot",
+  "name": "Barra de ferro",
+  "stack": 64,
+  "texture": "textures/items/iron_ingot",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 302
+ },
+ {
+  "id": "gold_ingot",
+  "name": "Barra de ouro",
+  "stack": 64,
+  "texture": "textures/items/gold_ingot",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 303
+ },
+ {
+  "id": "diamond",
+  "name": "Diamante",
+  "stack": 64,
+  "texture": "textures/items/diamond",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 304
+ },
+ {
+  "id": "redstone",
+  "name": "Redstone",
+  "stack": 64,
+  "texture": "textures/items/redstone",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 305
+ },
+ {
+  "id": "lapis_lazuli",
+  "name": "Lápis-lazúli",
+  "stack": 64,
+  "texture": "textures/items/lapis_lazuli",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 306
+ },
+ {
+  "id": "quartz",
+  "name": "Quartzo do Nether",
+  "stack": 64,
+  "texture": "textures/items/quartz",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 307
+ },
+ {
+  "id": "iron_sword",
+  "name": "Espada de ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_sword",
+  "damage": 6,
+  "category": "Equipment",
+  "tool": "sword",
+  "tier": "iron",
+  "numeric_id": 310,
+  "recipe": [
+   {
+    "pattern": [
+     "M",
+     "M",
+     "S"
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 250,
+  "enchants": "Sword"
+ },
+ {
+  "id": "iron_pickaxe",
+  "name": "Picareta de ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_pickaxe",
+  "damage": 4,
+  "category": "Equipment",
+  "tool": "pickaxe",
+  "tier": "iron",
+  "numeric_id": 311,
+  "recipe": [
+   {
+    "pattern": [
+     "MMM",
+     " S ",
+     " S "
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 250,
+  "enchants": "Pickaxe"
+ },
+ {
+  "id": "iron_axe",
+  "name": "Machado de ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_axe",
+  "damage": 9,
+  "category": "Equipment",
+  "tool": "axe",
+  "tier": "iron",
+  "numeric_id": 312,
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     "MS",
+     " S"
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     "MM",
+     "SM",
+     "S "
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 250,
+  "enchants": "Axe"
+ },
+ {
+  "id": "iron_shovel",
+  "name": "Pá de ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_shovel",
+  "damage": 4,
+  "category": "Equipment",
+  "tool": "shovel",
+  "tier": "iron",
+  "numeric_id": 313,
+  "recipe": [
+   {
+    "pattern": [
+     "M",
+     "S",
+     "S"
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 250,
+  "enchants": "Shovel"
+ },
+ {
+  "id": "iron_hoe",
+  "name": "Enxada de ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_hoe",
+  "damage": 2,
+  "category": "Equipment",
+  "tool": "hoe",
+  "tier": "iron",
+  "numeric_id": 314,
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     " S",
+     " S"
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     "MM",
+     "S ",
+     "S "
+    ],
+    "key": {
+     "M": "iron_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 250,
+  "enchants": "Hoe"
+ },
+ {
+  "id": "diamond_sword",
+  "name": "Espada de diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_sword",
+  "damage": 7,
+  "category": "Equipment",
+  "tool": "sword",
+  "tier": "diamond",
+  "numeric_id": 320,
+  "recipe": [
+   {
+    "pattern": [
+     "M",
+     "M",
+     "S"
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 1561,
+  "enchants": "Sword"
+ },
+ {
+  "id": "diamond_pickaxe",
+  "name": "Picareta de diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_pickaxe",
+  "damage": 5,
+  "category": "Equipment",
+  "tool": "pickaxe",
+  "tier": "diamond",
+  "numeric_id": 321,
+  "recipe": [
+   {
+    "pattern": [
+     "MMM",
+     " S ",
+     " S "
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 1561,
+  "enchants": "Pickaxe"
+ },
+ {
+  "id": "diamond_axe",
+  "name": "Machado de diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_axe",
+  "damage": 9,
+  "category": "Equipment",
+  "tool": "axe",
+  "tier": "diamond",
+  "numeric_id": 322,
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     "MS",
+     " S"
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     "MM",
+     "SM",
+     "S "
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 1561,
+  "enchants": "Axe"
+ },
+ {
+  "id": "diamond_shovel",
+  "name": "Pá de diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_shovel",
+  "damage": 5,
+  "category": "Equipment",
+  "tool": "shovel",
+  "tier": "diamond",
+  "numeric_id": 323,
+  "recipe": [
+   {
+    "pattern": [
+     "M",
+     "S",
+     "S"
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 1561,
+  "enchants": "Shovel"
+ },
+ {
+  "id": "diamond_hoe",
+  "name": "Enxada de diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_hoe",
+  "damage": 3,
+  "category": "Equipment",
+  "tool": "hoe",
+  "tier": "diamond",
+  "numeric_id": 324,
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     " S",
+     " S"
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     "MM",
+     "S ",
+     "S "
+    ],
+    "key": {
+     "M": "diamond",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 1561,
+  "enchants": "Hoe"
  }
 ]
