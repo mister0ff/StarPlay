@@ -150,7 +150,7 @@
   "tool": "pickaxe",
   "requires_tool": true,
   "drop": "coal",
-  "xp": 2,
+  "xp": 1,
   "fuel": 80,
   "textures": {
    "all": "textures/blocks/coal_ore"
@@ -2572,6 +2572,18 @@
    16,
    16,
    16
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "QQ",
+     "QQ"
+    ],
+    "key": {
+     "Q": "quartz"
+    },
+    "count": 1
+   }
   ]
  },
  {
@@ -4457,7 +4469,7 @@
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
-  "xp": 1,
+  "xp": 0,
   "textures": {
    "all": "textures/blocks/iron_ore"
   },
@@ -4481,7 +4493,9 @@
    16,
    16,
    16
-  ]
+  ],
+  "drop": "raw_iron",
+  "smelts_to": "iron_ingot"
  },
  {
   "id": "gold_ore",
@@ -4492,7 +4506,7 @@
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
-  "xp": 2,
+  "xp": 0,
   "textures": {
    "all": "textures/blocks/gold_ore"
   },
@@ -4516,7 +4530,9 @@
    16,
    16,
    16
-  ]
+  ],
+  "drop": "raw_gold",
+  "smelts_to": "gold_ingot"
  },
  {
   "id": "redstone_ore",
@@ -4552,6 +4568,13 @@
    16,
    16,
    16
+  ],
+  "drops": [
+   {
+    "item": "redstone",
+    "min": 4,
+    "max": 5
+   }
   ]
  },
  {
@@ -4587,6 +4610,13 @@
    16,
    16,
    16
+  ],
+  "drops": [
+   {
+    "item": "lapis_lazuli",
+    "min": 4,
+    "max": 9
+   }
   ]
  },
  {
@@ -4598,7 +4628,7 @@
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
-  "xp": 7,
+  "xp": 5,
   "textures": {
    "all": "textures/blocks/diamond_ore"
   },
@@ -4622,7 +4652,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "drop": "diamond"
  },
  {
   "id": "nether_quartz_ore",
@@ -4657,7 +4688,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "drop": "quartz"
  },
  {
   "id": "magma_block",
@@ -5215,7 +5247,7 @@
  {
   "id": "dirt_path",
   "name": "Caminho de terra",
-  "durability": 0.5,
+  "durability": 0.65,
   "model": "Block",
   "category": "Nature",
   "stack": 64,
@@ -5259,7 +5291,7 @@
  {
   "id": "farmland",
   "name": "Terra arada",
-  "durability": 0.5,
+  "durability": 0.6,
   "model": "Block",
   "category": "Nature",
   "stack": 64,
@@ -5305,7 +5337,7 @@
  {
   "id": "farmland_wet",
   "name": "Terra arada molhada",
-  "durability": 0.5,
+  "durability": 0.6,
   "model": "Block",
   "category": "Nature",
   "stack": 64,
@@ -5388,7 +5420,7 @@
  {
   "id": "mycelium",
   "name": "Micélio",
-  "durability": 0.5,
+  "durability": 0.6,
   "model": "Block",
   "category": "Nature",
   "stack": 64,
@@ -5491,6 +5523,80 @@
    16,
    16,
    16
+  ]
+ },
+ {
+  "id": "purpur_block",
+  "name": "Bloco de púrpura",
+  "durability": 1.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/purpur_block"
+  },
+  "numeric_id": 281,
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "end_stone_bricks",
+  "name": "Tijolos de pedra do End",
+  "durability": 3,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/end_stone_bricks"
+  },
+  "numeric_id": 282,
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg"
+  },
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "EE",
+     "EE"
+    ],
+    "key": {
+     "E": "end_stone"
+    },
+    "count": 4
+   }
   ]
  }
 ]
