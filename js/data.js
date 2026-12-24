@@ -286,7 +286,11 @@ async function loadData0(mods,forced){
      model:(v=>typeof v==='string'?v:null)(pv(as,'model','modelo','geometry','geometria')??pv(o,'armor_model','modelo_armadura')),
      modelId:pv(as,'model_id','geometry_id')||null,
      mtex:(v=>typeof v==='string'?v:null)(pv(as,'model_texture','textura_modelo')),
-     bones:arr(pv(as,'bones','ossos')).filter(x=>typeof x==='string')};
+     bones:arr(pv(as,'bones','ossos')).filter(x=>typeof x==='string'),
+     /* 0.37: textura tipo skin.png da peca (modelo identico ao player);
+        layout "model" forca o .json, "skin" forca o modelo do player */
+     skin:(v=>typeof v==='string'?v:null)(pv(as,'skin','skin_texture','textura_skin','player_texture')??pv(o,'armor_skin','skin_texture','textura_skin')),
+     layout:(v=>typeof v==='string'?v.toLowerCase():null)(pv(as,'layout','modo')??pv(o,'armor_layout'))};
      if(STACK[n]===undefined)STACK[n]=1;if(!DURA[n])DURA[n]=[165,240,225,195][si]}}}
   const en=pv(o,'enchants','enchantments','encantamentos');if(en!=null){const C=expCats(en);if(C.size){ECATS[n]=C;STACK[n]=1}}
   const fd=pv(o,'food','fome','comida');if(fd!=null&&+fd>0)FOOD[n]=[+fd,+(pv(o,'saturation','saturacao','saturação')??fd*.6)||0];
@@ -295,7 +299,8 @@ async function loadData0(mods,forced){
   const tx=pv(o,'texture','textura');if(typeof tx==='string'){regI(baseName(tx),n);loadTex('i',tx)}
   const sm=pv(o,'spawn_mob','spawnMob','ovo_de_spawn');if(typeof sm==='string'&&norm(sm))SPAWN_MOB[n]=norm(sm); /* 0.34: ovo de spawn */
   const hl=pv(o,'heal','cura','heals');if(hl!=null&&+hl>0)HEAL[n]=+hl; /* 0.34: item de cura */
-  if(pv(o,'shield','escudo')||s==='shield')SHIELD[n]=1; /* 0.34: escudo generico (base shield id 120 entra pelo nome) */
+  if(pv(o,'shield','escudo')||s==='shield')SHIELD[n]=1;
+  if(pv(o,'fireproof','a_prova_de_fogo','imune_fogo','fire_resistant')||s.includes('netherite'))FIREPROOF[n]=1; /* 0.37: nao some no fogo/lava */ /* 0.34: escudo generico (base shield id 120 entra pelo nome) */
   if(ARMOR[n]&&(ARMOR[n].model||typeof pv(o,'geometry','geometria')==='string'))itemGeoJobs.push(loadArmorGeo(n,o,ARMOR[n]).catch(e=>console.warn('modelo da armadura:',s,e))); /* 0.36: armadura .json */
   else if(typeof pv(o,'geometry','geometria')==='string')itemGeoJobs.push(loadItemGeo(n,o).catch(e=>console.warn('geometry do item:',s,e))); /* 0.35: item 3D Blockbench */
   VALID[n]=0;if(!o.hidden)ALL.push(n)}

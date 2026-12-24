@@ -266,85 +266,117 @@ function model(slim){const k=slim?'s':'w';if(modelCache[k])return modelCache[k];
   rarm:part(-5,22,40,16,40,32,a,12,4,1-a,-10,-2,.25),larm:part(5,22,32,48,48,48,a,12,4,-1,-10,-2,.25),
   rleg:part(-2,12,0,16,0,32,4,12,4,-2,-12,-2,.25),lleg:part(2,12,16,48,0,48,4,12,4,-2,-12,-2,.25),
   cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))}}
-/* ---------- armadura vestida (0.35, so suporte: peca vem de pack) ----------
-   Textura da camada estilo Minecraft 64x32 em
-   textures/models/armor/<material>_1.png (capacete/peitoral/botas) e
-   <material>_2.png (calca). Pack define armor:{slot,defense,material:"x"}
-   ou armor_texture:"textures/models/armor/x" (motor poe _1/_2 pelo slot).
-   Sem arquivo: usa a textura do item tingindo as partes do corpo.
-   Peca com geometry Blockbench veste como modelo preso a parte do corpo. */
+/* ---------- armadura vestida (0.37: modelo identico ao player) ----------
+   Mesmo modelo do boneco (cabeca/tronco/bracos/pernas, UV de skin.png
+   64x64 ou 64x32), so com inflate maior que a layer do player, igual ao
+   Minecraft de verdade (HumanoidArmor): capacete 1, peitoral 1.01,
+   bracos 1, cinto da calca 0.51, pernas da calca 0.5, botas 1. A layer
+   da skin e 0.5 na cabeca e 0.25 no resto, entao a armadura passa por
+   cima sem z-fight e o transparente mostra a skin.
+   Pecas separadas: capacete=cabeca+chapeu, peitoral=tronco+bracos,
+   calca=cinto (tronco) + pernas, botas=pernas. Quem decide onde a peca
+   cobre e a transparencia da textura (igual vanilla: calca e bota sao a
+   perna inteira, a bota inflate 1 cobre o pe por cima da calca 0.5).
+   Textura da peca: armor.skin (skin.png da peca/conjunto) OU camadas
+   _1/_2 64x32 de textures/models/armor/<material> convertidas pra layout
+   skin (braco/perna esquerdos espelhados). Modelo .json so veste se o
+   pack pedir armor.layout:"model" ou nao tiver textura nenhuma. */
 const armorModelCache={};
 function armorModel(slim){const k=slim?'s':'w';if(armorModelCache[k])return armorModelCache[k];
- const a=slim?3:4,part=(u,v,w,h,d,ox,oy,oz,g)=>mesh(skinBox(u,v,w,h,d,ox,oy,oz,g,64,32));
+ const a=slim?3:4,part=(u,v,w,h,d,ox,oy,oz,g)=>mesh(skinBox(u,v,w,h,d,ox,oy,oz,g));
  return armorModelCache[k]={
-  head:part(0,0,8,8,8,-4,0,-4,1),
-  body:part(16,16,8,12,4,-4,-12,-2,.7),
-  rarm:part(40,16,a,12,4,1-a,-10,-2,.7),larm:part(40,16,a,12,4,-1,-10,-2,.7),
-  waist:part(16,24,8,4,4,-4,-12,-2,.5),
-  rleg:part(0,16,4,12,4,-2,-12,-2,.5),lleg:part(0,16,4,12,4,-2,-12,-2,.5),
-  rboot:part(0,24,4,4,4,-2,-12,-2,.9),lboot:part(0,24,4,4,4,-2,-12,-2,.9)}}
+  head:part(0,0,8,8,8,-4,0,-4,1),hat:part(32,0,8,8,8,-4,0,-4,1),
+  body:part(16,16,8,12,4,-4,-12,-2,1.01),
+  rarm:part(40,16,a,12,4,1-a,-10,-2,1),larm:part(32,48,a,12,4,-1,-10,-2,1),
+  belt:part(16,16,8,12,4,-4,-12,-2,.51),
+  rleg:part(0,16,4,12,4,-2,-12,-2,.5),lleg:part(16,48,4,12,4,-2,-12,-2,.5),
+  rboot:part(0,16,4,12,4,-2,-12,-2,1),lboot:part(16,48,4,12,4,-2,-12,-2,1)}}
 const armorTexCache={};
 function armorLayerPath(id){const A=ARMOR[id];if(!A)return null;
  const layer=A.s===2?'_2':'_1';
  if(A.tex){let t=A.tex.replace(/\.png$/i,'');if(/_[12]$/.test(t))t=t.slice(0,-2);return t+layer}
  if(A.mat)return 'textures/models/armor/'+A.mat+layer;
  return null}
-function armorTex(id){ /* textura GL da camada; null enquanto carrega/sem arquivo */
+/* camada _1/_2 (64x32) -> canvas skin 64x64 da peca: copia as regioes da
+   peca e espelha braco/perna direitos pros esquerdos (layout moderno). */
+function armorLayerToSkin(img,slot){
+ const lay=document.createElement('canvas');lay.width=64;lay.height=32;
+ const lg=lay.getContext('2d');lg.imageSmoothingEnabled=false;
+ const sh=img.width>=img.height*1.5?img.height:img.height/2; /* quadrada: metade de cima */
+ lg.drawImage(img,0,0,img.width,sh,0,0,64,32);
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+ const cp=(sx,sy,w,h,dx,dy)=>g.drawImage(lay,sx,sy,w,h,dx,dy,w,h);
+ const mirror=(sx,sy,w,h,d,dx,dy)=>{ /* caixa direita -> esquerda espelhada */
+  const seg=(ox,oy,sw,sh2,tx,ty)=>{g.save();g.translate(tx+sw,ty);g.scale(-1,1);
+   g.drawImage(lay,sx+ox,sy+oy,sw,sh2,0,0,sw,sh2);g.restore()};
+  seg(d,0,w,d,dx+d,dy);seg(d+w,0,w,d,dx+d+w,dy);
+  seg(0,d,d,h,dx+w+d,dy+d);seg(d,d,w,h,dx+d,dy+d);
+  seg(d+w,d,d,h,dx,dy+d);seg(2*d+w,d,w,h,dx+2*d+w,dy+d)};
+ if(slot===0)cp(0,0,32,16,0,0); /* capacete: cabeca */
+ else if(slot===1){cp(16,16,24,16,16,16);cp(40,16,16,16,40,16);mirror(40,16,4,12,4,32,48)}
+ else if(slot===2){cp(16,16,24,16,16,16);cp(0,16,16,16,0,16);mirror(0,16,4,12,4,16,48)}
+ else{cp(0,16,16,16,0,16);mirror(0,16,4,12,4,16,48)} /* botas: pernas */
+ return c}
+function armorTex(id){ /* textura GL skin 64x64 da peca; null enquanto carrega */
  if(armorTexCache[id]!==undefined)return armorTexCache[id];
  armorTexCache[id]=null;
- const path=armorLayerPath(id);
- const fallback=()=>{ /* textura do item nas partes (Dark Souls e afins) */
-  const c=document.createElement('canvas');c.width=64;c.height=32;
+ const A=ARMOR[id];if(!A)return null;
+ const fallback=()=>{ /* sem textura: icone do item tingindo as partes, opaco */
+  const c=document.createElement('canvas');c.width=c.height=64;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   const src=extItem[id];
-  if(src){/* 0.36: fundo opaco na cor media do icone — sem metade transparente
-     mostrando a skin (bug do print: capacete metade cinza, braco verde) */
-   try{const t=document.createElement('canvas');t.width=t.height=1;const tg=t.getContext('2d');
+  if(src){try{const t=document.createElement('canvas');t.width=t.height=1;const tg=t.getContext('2d');
     tg.drawImage(src,0,0,1,1);const d=tg.getImageData(0,0,1,1).data;
     g.fillStyle=`rgb(${d[0]},${d[1]},${d[2]})`}catch{g.fillStyle='#8a8f96'}
-   g.fillRect(0,0,64,32);
-   for(let y=0;y<32;y+=16)for(let x=0;x<64;x+=16)g.drawImage(src,x,y,16,16);
-   g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,20,64,12)}
-  else{g.fillStyle='#8a8f96';g.fillRect(0,0,64,32)}
+   g.fillRect(0,0,64,64);
+   for(let y=0;y<64;y+=16)for(let x=0;x<64;x+=16)g.drawImage(src,x,y,16,16);
+   g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,44,64,20)}
+  else{g.fillStyle='#8a8f96';g.fillRect(0,0,64,64)}
   armorTexCache[id]=texture(c)};
+ if(A.skin){loadImg(texSrc(A.skin.replace(/\.png$/i,''))).then(img=>{
+   if(img.width>=32&&img.height>=16){
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    g.drawImage(img,0,0,img.width,img.height,0,0,64,img.height>=img.width?64:32);
+    armorTexCache[id]=texture(normalizeSkin(c))}
+   else fallback()}).catch(fallback);return null}
+ const path=armorLayerPath(id);
  if(!path){fallback();return armorTexCache[id]}
  loadImg(texSrc(path)).then(img=>{
-  if(img.width>=32&&img.height>=16){const c=document.createElement('canvas');c.width=64;c.height=32;
-   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-   /* 0.36: camada em qualquer escala (64x32, 128x64, 256x128) entra inteira;
-      quadrada (128x128) usa a metade de cima, onde mora o layout 64x32 */
-   const sh=img.width>=img.height*1.5?img.height:img.height/2;
-   g.drawImage(img,0,0,img.width,sh,0,0,64,32);
-   armorTexCache[id]=texture(c)}
+  if(img.width>=32&&img.height>=16)armorTexCache[id]=texture(armorLayerToSkin(img,A.s));
   else fallback()}).catch(fallback);
  return null}
 function drawArmorParts(an,m,upper,legs,rrot,lrot,headMat){
  const ids=an.armor;if(!ids||!ids.some(Boolean))return;
  const AM=armorModel(m===model(true));
  const put=(mat,mesh_)=>{gl.uniformMatrix4fv(U.m,false,mat);draw(mesh_)};
- /* 0.36: modelo .json de verdade — cada osso preso a parte do corpo na pose
-    atual (andar/agachar/atacar/emote). Matrizes em coords do modelo
-    (pixels, pes y=0): gira em volta do pivo da parte do boneco. */
+ /* modelo .json preso as partes (0.36): so quando o pack pede layout
+    "model" ou a peca nao tem textura skin/camada nenhuma */
  const around=(from,px,py,rot)=>chain(from,T(px,py,0),...rot,T(-px,-py,0));
  const mats={head:chain(headMat,T(0,-24,0)),torso:upper,waist:upper,
   rarm:around(upper,m.rarm.px,m.rarm.py,rrot),larm:around(upper,m.larm.px,m.larm.py,lrot),
   rleg:around(legs,m.rleg.px,m.rleg.py,an._legR||[]),lleg:around(legs,m.lleg.px,m.lleg.py,an._legL||[])};
- const geo=id=>typeof drawArmorGeo==='function'&&drawArmorGeo(id,mats);
- /* capacete */
- if(ids[0]&&!geo(ids[0])){const t=armorTex(ids[0]);if(t){gl.bindTexture(gl.TEXTURE_2D,t);put(headMat,AM.head)}}
+ const geo=id=>{const A=ARMOR[id];
+  if(!A||A.layout==='skin')return false;
+  if(A.layout!=='model'&&(A.skin||A.mat||A.tex))return false;
+  return typeof drawArmorGeo==='function'&&drawArmorGeo(id,mats)};
+ /* capacete: cabeca + chapeu (segunda camada da skin) */
+ if(ids[0]&&!geo(ids[0])){const t=armorTex(ids[0]);
+  if(t){gl.bindTexture(gl.TEXTURE_2D,t);put(headMat,AM.head);put(headMat,AM.hat)}}
  /* peitoral: tronco + bracos */
  if(ids[1]&&!geo(ids[1])){const t=armorTex(ids[1]);
   if(t){gl.bindTexture(gl.TEXTURE_2D,t);
    put(chain(upper,T(0,24,0)),AM.body);
    put(chain(upper,T(m.rarm.px,m.rarm.py,0),...rrot),AM.rarm);
    put(chain(upper,T(m.larm.px,m.larm.py,0),...lrot),AM.larm)}}
- /* calca: pernas + cintura */
+ /* calca: cinto + pernas (inflate 0.5, por baixo da bota) */
  if(ids[2]&&!geo(ids[2])){const t=armorTex(ids[2]);
   if(t){gl.bindTexture(gl.TEXTURE_2D,t);
+   put(chain(upper,T(0,24,0)),AM.belt);
    put(chain(legs,T(m.rleg.px,m.rleg.py,0),...an._legR),AM.rleg);
-   put(chain(legs,T(m.lleg.px,m.lleg.py,0),...an._legL),AM.lleg);
-   put(chain(upper,T(0,24,0)),AM.waist)}}
- /* botas */
+   put(chain(legs,T(m.lleg.px,m.lleg.py,0),...an._legL),AM.lleg)}}
+ /* botas: pernas inflate 1, cobrem o pe por cima da calca */
  if(ids[3]&&!geo(ids[3])){const t=armorTex(ids[3]);
   if(t){gl.bindTexture(gl.TEXTURE_2D,t);
    put(chain(legs,T(m.rleg.px,m.rleg.py,0),...an._legR),AM.rboot);
@@ -1871,7 +1903,7 @@ function dropTick(dt){
    /* gravidade local sempre: longe do host o drop nao flutua esperando update */d.vel=d.vel||[0,0,0];d.vel[1]=Math.max(d.vel[1]-20*dt,-20);const np=[d.pos[0],d.pos[1]+d.vel[1]*dt,d.pos[2]];if(!solidAt(np))d.pos=np;else d.vel[1]=0
    if(d.age>0&&surv()&&me.hp>0&&now-(d.req||0)>900&&Math.hypot(me.pos[0]-d.pos[0],me.pos[1]+.7-d.pos[1],me.pos[2]-d.pos[2])<2&&inv.some(s=>!s||(!d.x&&!s.e&&!s.d&&s.id===d.id&&s.n<maxS(d.id)))){d.req=now;Net.send({t:'pick',i:d.did})}}return}
  const canTake=d=>d.x?inv.some(q=>!q):(inv.some(q=>!q||(!q.e&&!q.d&&q.id===d.id&&q.n<maxS(d.id)))||(off[0]&&!off[0].e&&!off[0].d&&off[0].id===d.id&&off[0].n<maxS(d.id)));
- for(let i=drops.length;i--;){const d=drops[i];d.age+=dt;if(isLava(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2])))||isFire(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2])))){drops.splice(i,1);continue}
+ for(let i=drops.length;i--;){const d=drops[i];d.age+=dt;if(!FIREPROOF[d.id]&&(isLava(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2])))||isFire(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2]))))){drops.splice(i,1);continue} /* 0.37: fireproof (netherite) nao some no fogo/lava */
   if(d.pos[0]<1||d.pos[0]>W-1||d.pos[2]<1||d.pos[2]>D-1){if(d.age>240)drops.splice(i,1);continue}
   if(d.age>240||d.pos[1]<-90){drops.splice(i,1);continue}
   let dd=1e9,dx=0,dy=0,dz=0;if(d.age>.4&&!me.spec&&me.hp>0){dx=me.pos[0]-d.pos[0];dy=me.pos[1]+.7-d.pos[1];dz=me.pos[2]-d.pos[2];dd=Math.hypot(dx,dy,dz)}
@@ -1880,7 +1912,7 @@ function dropTick(dt){
   /* fusão: item igual a menos de 1 bloco é atraído por quem tem mais */
   if(!d.x&&d.age>.5){d.mt=(d.mt||0)-dt;if(d.mt<=0){d.mt=.25+Math.random()*.1;let bt=null;for(const o of drops){if(o===d||o.x||o.id!==d.id||o.age<=.5)continue;if(Math.abs(o.pos[0]-d.pos[0])>1||Math.abs(o.pos[2]-d.pos[2])>1||Math.abs(o.pos[1]-d.pos[1])>1)continue;if(o.n>d.n||(o.n===d.n&&o.did<d.did))bt=o}d.tg=bt}
    if(d.tg){if(!drops.includes(d.tg)||d.tg.x){d.tg=null}else{const t=d.tg,mx=t.pos[0]-d.pos[0],my=t.pos[1]-d.pos[1],mz=t.pos[2]-d.pos[2],md=Math.hypot(mx,my,mz);if(md<.25){t.n+=d.n;t.age=Math.min(t.age,d.age);drops.splice(i,1);continue}d.vel[0]=d.vel[1]=d.vel[2]=0;const k=Math.min(md,dt*5)/md;d.pos[0]+=mx*k;d.pos[1]+=my*k;d.pos[2]+=mz*k;continue}}}
-  const dx0=Math.floor(d.pos[0]),dz0=Math.floor(d.pos[2]),dy0=Math.floor(d.pos[1]+.1),inW=isWater(get(dx0,dy0,dz0));
+  const dx0=Math.floor(d.pos[0]),dz0=Math.floor(d.pos[2]),dy0=Math.floor(d.pos[1]+.1),inW=isWater(get(dx0,dy0,dz0))||(FIREPROOF[d.id]&&isLava(get(dx0,dy0,dz0))); /* 0.37: netherite boia na lava igual Minecraft */
   if(inW){const surf=isWater(get(dx0,dy0+1,dz0));d.vel[1]+=((surf?2.2:-.4)-d.vel[1])*Math.min(1,dt*5)+(surf?0:(dy0+.75-d.pos[1])*dt*8);const fv=flowVec(dx0,dy0,dz0);if(fv){d.vel[0]+=(fv[0]*1.6-d.vel[0])*Math.min(1,dt*3);d.vel[2]+=(fv[1]*1.6-d.vel[2])*Math.min(1,dt*3)}else{d.vel[0]*=1-Math.min(1,dt*3);d.vel[2]*=1-Math.min(1,dt*3)}}
   else d.vel[1]=Math.max(d.vel[1]-20*dt,-20);
   for(const a of [1,0,2]){const p=d.pos.slice();p[a]+=d.vel[a]*dt;if(!solidAt(p))d.pos=p;else{if(a===1&&d.vel[1]<0){d.vel[0]*=.5;d.vel[2]*=.5}d.vel[a]=0}}
@@ -2169,7 +2201,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.36';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.37';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
