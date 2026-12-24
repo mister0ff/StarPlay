@@ -119,6 +119,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;background:#31
 .slot{position:relative}.cnt{position:absolute;right:2px;bottom:0;font-size:12px;text-shadow:1px 1px #000;color:#fff}
 #stats{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:calc(9*min(44px,10.4vw) + 4px);justify-content:space-between;font-size:15px;line-height:1;text-shadow:1px 1px #000;display:none}
 #hearts,#food{white-space:nowrap}#food{direction:rtl}
+#armorbar{position:absolute;left:0;bottom:100%;white-space:nowrap}#armorbar:empty{display:none}
 #xp{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);width:calc(9*min(44px,10.4vw) + 4px);height:5px;background:#222;border:1px solid #000;display:none}
 #xp i{display:block;height:100%;background:#7f3;width:0}#xp b{position:absolute;left:50%;top:-17px;transform:translateX(-50%);color:#8f4;font-size:14px;text-shadow:1px 1px #000}
 #hurt{position:absolute;inset:0;background:#f00;opacity:0;transition:opacity .3s}
