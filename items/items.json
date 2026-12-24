@@ -1135,5 +1135,46 @@
   ],
   "durability": 1561,
   "enchants": "Hoe"
+ },
+ {
+  "id": "flint",
+  "name": "Sílex",
+  "stack": 64,
+  "texture": "textures/items/flint",
+  "category": "Nature",
+  "numeric_id": 325
+ },
+ {
+  "id": "flint_and_steel",
+  "name": "Pederneira",
+  "stack": 1,
+  "texture": "textures/items/flint_and_steel",
+  "category": "Equipment",
+  "numeric_id": 326,
+  "durability": 64,
+  "recipe": [
+   {
+    "pattern": [
+     "I ",
+     " F"
+    ],
+    "key": {
+     "I": "iron_ingot",
+     "F": "flint"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     " I",
+     "F "
+    ],
+    "key": {
+     "I": "iron_ingot",
+     "F": "flint"
+    },
+    "count": 1
+   }
+  ]
  }
 ]
