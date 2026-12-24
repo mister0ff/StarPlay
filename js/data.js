@@ -21,7 +21,7 @@ const ROLE={top:'up',bottom:'down',side:'sides',north:'sides',south:'sides',east
    da lista pras metades de cima das plantas grandes, sem mover id de ninguem.
    Sem eles a metade de cima nao ganhava numero, a planta ficava de 1 bloco e
    vestia o quadro 8 (tabuas) — foi o bug do print da 0.22. */
-const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255],[133,133],[139,143]],ITEM_RANGES=[[300,9999]];
+const BLOCK_RANGES=[[11,12],[15,19],[47,47],[50,50],[127,127],[28,29],[51,56],[58,59],[72,99],[105,109],[121,124],[199,199],[216,255],[133,133],[139,143],[256,299]] /* 0.27: ids acima de 255 (mundo Uint16), pack novo 256-267 fixo */,ITEM_RANGES=[[300,9999]];
 
 function texRoles(o){const tx=pv(o,'textures','texture','texturas','textura');if(!tx)return {};if(typeof tx==='string')return {all:tx};
  const r={};for(const k in tx)if(typeof tx[k]==='string'){const kk=k.toLowerCase();r[ROLE[kk]||kk]=tx[k]}return r}
@@ -142,7 +142,7 @@ async function loadData0(mods,forced){
    else{if(!gp&&GEOMODEL[md])gp='geometry/blocks/'+GEOMODEL[md];md='block'}}
   info.set(s,{o,md,md0,gp,slot:slotOf[md]===s&&!gp?slotMap[md]:0})}
  for(const [s,x] of info){let n=x.slot;
-  if(!n){const e=pv(x.o,'numeric_id','legacy_id');n=Number.isInteger(e)&&e>0&&e<256&&!taken.has(e)?(taken.add(e),e):alloc(s,BLOCK_RANGES);
+  if(!n){const e=pv(x.o,'numeric_id','legacy_id');n=Number.isInteger(e)&&e>0&&e<512&&!taken.has(e)?(taken.add(e),e):alloc(s,BLOCK_RANGES);
    if(!n){console.warn('Limite de blocos atingido:',s);continue}}else ID_SLOT.add(n);ID[s]=x.n=n;x.o.__n=n}
  for(const o of items){const s=norm(o.id);if(ID[s])continue;const e=pv(o,'numeric_id','legacy_id');ID[s]=Number.isInteger(e)&&e>=100&&!taken.has(e)?(taken.add(e),e):alloc(s,ITEM_RANGES)}
  LAVA=ID.lava||0;

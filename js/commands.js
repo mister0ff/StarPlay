@@ -28,7 +28,7 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   else if(k==='r'){l=l.filter(t=>t.k!=='mob'||A.type);l=l.length?[l[Math.floor(Math.random()*l.length)]]:[]}
   else if(k==='a')l=l.filter(t=>t.k!=='mob');
   if(A.limit)l=l.slice(0,Math.max(0,+A.limit||0));return l},
- blockId(tok){if(tok===undefined)return null;let n=String(tok).toLowerCase().replace(/^minecraft:/,'').replace(/[\[{].*$/,'');if(n==='air'||n==='ar')return 0;if(/^\d+$/.test(n))return +n<256?+n:null;const v=ID[n];return v===undefined?null:v},
+ blockId(tok){if(tok===undefined)return null;let n=String(tok).toLowerCase().replace(/^minecraft:/,'').replace(/[\[{].*$/,'');if(n==='air'||n==='ar')return 0;if(/^\d+$/.test(n))return +n<512?+n:null;const v=ID[n];return v===undefined?null:v},
  /* ---------- feedback ---------- */
  fb(m){chat(m)},
  /* ---------- executa um texto de comando ---------- */

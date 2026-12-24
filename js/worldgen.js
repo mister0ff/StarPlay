@@ -217,6 +217,10 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
     if((id===B.stone||id===DSL)&&y>=2){const r=g.hash(wx*41+y*19,wz*43-y*23);
      if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore}}}
   b[idx(x,y+YOFFW,z)]=id}
+ /* manchas de podzol na taiga e micelio raro no pantano (hash global, sem costura) */
+ if(!shore&&top===ID.grass&&typeof ID!=='undefined'){
+  if(B.id==='taiga'&&ID.podzol&&g.hash((wx>>2)*13+7,(wz>>2)*17+3)<.16&&g.hash(wx*13+7,wz*17+3)<.75){b[idx(x,h+YOFFW,z)]=ID.podzol;top=ID.podzol}
+  else if(B.id==='swamp'&&ID.mycelium&&g.hash((wx>>2)*29+11,(wz>>2)*31+5)<.05&&g.hash(wx*29+11,wz*31+5)<.7){b[idx(x,h+YOFFW,z)]=ID.mycelium;top=ID.mycelium}}
  for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER;
  if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top)){b[idx(x,h+1+YOFFW,z)]=id;if(typeof DBL!=='undefined'&&DBL[id])b[idx(x,h+2+YOFFW,z)]=DBL[id]}break}}}
@@ -318,7 +322,7 @@ function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack|
   if(id)b[idx(x,y,z)]=id}}
 function generateNetherWindow(g,b,ox,oz){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}
 function* generateNetherWindowG(g,b,ox,oz){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}}
-function generateNether(seed){const b=new Uint8Array(N);generateNetherWindow(mkGen(seed^0x6e657468),b,0,0);return b}
+function generateNether(seed){const b=new Uint16Array(N);generateNetherWindow(mkGen(seed^0x6e657468),b,0,0);return b}
 function growTree(g,b,ox,oz,wx,wz,h,T){
  const pick=(a,x,y)=>a[0]+Math.floor(g.hash2(wx*x+y,wz*y+x)*(a[1]-a[0]+1)),
   th=pick(T.height,3,1),tw=T.width,R=pick(T.radius,5,2),CH=pick(T.crownH,7,3),half=(tw-1)/2,lx=wx-ox,lz=wz-oz,cx=half,cz=half;
@@ -349,7 +353,7 @@ function growTree(g,b,ox,oz,wx,wz,h,T){
 const TREE_MARGIN=()=>Object.values(TREEDEFS).reduce((m,T)=>Math.max(m,T.radius[1]+T.width+1),3);
 let TREE_MAXCHANCE=0;
 
-function generate(seed,flat,genV){const b=new Uint8Array(N);generateWindow(mkGen(seed,genV),b,0,0,flat);return b}
+function generate(seed,flat,genV){const b=new Uint16Array(N);generateWindow(mkGen(seed,genV),b,0,0,flat);return b}
 
 /* ================= ESTRUTURAS (pasta structures/) ================= */
 /* .structures = JSON: {format:1,name,size:[x,y,z],palette:["air","stone","#190"],blocks:[idxPaleta,qtd,idxPaleta,qtd,...]}
@@ -357,7 +361,7 @@ function generate(seed,flat,genV){const b=new Uint8Array(N);generateWindow(mkGen
 function decodeStruct(j){if(!j||!Array.isArray(j.size)||!Array.isArray(j.palette)||!Array.isArray(j.blocks))return null;
  const [sx,sy,sz]=j.size.map(v=>Math.max(1,v|0)),n=sx*sy*sz;if(n>2e6)return null;
  const pal=j.palette.map(nm=>{nm=String(nm).toLowerCase().replace(/^minecraft:/,'');if(nm==='air')return 0;if(nm[0]==='#')return Math.max(0,Math.min(255,+nm.slice(1)|0));const v=ID[nm];return v===undefined?(ID.unknown||0):v});
- const d=new Uint8Array(n);let k=0;for(let i=0;i+1<j.blocks.length&&k<n;i+=2){const v=pal[j.blocks[i]]||0,c=j.blocks[i+1]|0;if(v)d.fill(v,k,Math.min(n,k+c));k+=c}
+ const d=new Uint16Array(n);let k=0;for(let i=0;i+1<j.blocks.length&&k<n;i+=2){const v=pal[j.blocks[i]]||0,c=j.blocks[i+1]|0;if(v)d.fill(v,k,Math.min(n,k+c));k+=c}
  return {sx,sy,sz,d,ents:Array.isArray(j.entities)?j.entities:[]}}
 function encodeStruct(name,sx,sy,sz,get,ents){const pal=['air'],pm={0:0},inv_={};for(const k in ID)if(inv_[ID[k]]===undefined)inv_[ID[k]]=k;
  const out=[];let last=-1,cnt=0;
