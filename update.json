@@ -1,7 +1,7 @@
 {
-  "versionCode": 39,
-  "versionName": "0.39",
+  "versionCode": 40,
+  "versionName": "0.40",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "2cb7dae66734b41cf61954cea2a611c58367296a14577dfe8d574b5269433e61",
-  "notes": "Correcao urgente: erro FIREPROOF ao carregar dados com plugin ativo (hotbar rosa) resolvido."
+  "sha256": "4273b04f50953f9b4a68ddc6f5bd9dc20096c74f7baba63f798e786ac9ab5df9",
+  "notes": "Mob de plugin pode ter teto de vivos (spawn_max): Demonio do Asilo do Netherite nasce sozinho dia e noite, comum, max 3 vivos."
 }
