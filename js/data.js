@@ -95,7 +95,7 @@ const SNDS=new Set(),FILEMAP=new Map();
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
- for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,SPAWN_MOB,HEAL,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
+ for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,SPAWN_MOB,HEAL,FIREPROOF,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();GEOPARSE.clear();UNKNOWN.clear();for(const k in ITEMGEO)delete ITEMGEO[k];if(typeof ARMORGEO!=='undefined')for(const k in ARMORGEO)delete ARMORGEO[k];DYNIDS.length=0;dynDirty=true; /* 0.35: modelos Blockbench recarregam junto */
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();

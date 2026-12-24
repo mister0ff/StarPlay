@@ -101,7 +101,7 @@ const FLAG=()=>new Uint8Array(1024);
 const COPQ=FLAG(),CALLF=FLAG(),GEO={},GEOV={},CB={},CROSS=FLAG(),CTORCH=FLAG(),CTRANS=FLAG(),CGLASS=FLAG(),CCHEST=FLAG(),CLIGHT=FLAG(),CLEAVES=FLAG(),CFALL=FLAG(),CUNBREAK=FLAG(),CCRAFT=FLAG();
 const LOGBASE=new Int16Array(1024),LOGROT={},STRIP={},PLACEON={},BSND={},MSND={},SELBOX={},COLBOX={}; /* selection_box/collision_box dos blocos (ver data.js) */
 const DBL={},DBLTOP={}; /* planta grande de 2 blocos: DBL[baixo]=cima, DBLTOP[cima]=baixo */
-const NAMES={},HARD={},KIND={},FOOD={},SMELT={},FUEL={},STACK={},CAT={},DMG={},TOOLS={},REQ={},MINT={},BMINE={},ITAGS={},TAGSETS=new Map(),DROPS={},XPB={},SOUND={},SHIELD={},SPAWN_MOB={},HEAL={}; /* 0.34: ovo de spawn / cura por id de item */
+const NAMES={},HARD={},KIND={},FOOD={},SMELT={},FUEL={},STACK={},CAT={},DMG={},TOOLS={},REQ={},MINT={},BMINE={},ITAGS={},TAGSETS=new Map(),DROPS={},XPB={},SOUND={},SHIELD={},SPAWN_MOB={},HEAL={},FIREPROOF={}; /* 0.39: FIREPROOF declarado (faltava, quebrava loadData) */ /* 0.34: ovo de spawn / cura por id de item */
 const RECIPES=[],PLACEABLE=[],ALL=[];let SLABFULL=0;const CNOSPAWN=FLAG(),CTALL=FLAG(),VALID=FLAG();
 const isItem=id=>id>=100&&!CB[id];
 const isPlant=i=>CROSS[i]===1;
@@ -2201,7 +2201,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.38';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.39';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
