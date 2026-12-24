@@ -1787,7 +1787,7 @@ function drawShadows(vp,list){
   draw(shadowMesh)}
  gl.uniform1f(U.al,1);gl.uniform3f(U.tint,1,1,1);gl.uniform3f(U.ov,0,0,0);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function pickMob(g){const night=dayNow<.35,pool=[];let tot=0;
- for(const k in MOBS){const M=MOBS[k],sp=M.spawn||'any';if(dimOf()!=='overworld'){if(!M.hostile||sp==='never')continue}else if(!isSolid(g)||(M.spawnOn&&!M.spawnOn.includes(g))||sp==='never'||(sp==='night'&&!night)||(sp==='day'&&night))continue;const w=Math.max(0,M.weight??5);if(w){pool.push([k,w]);tot+=w}}
+ for(const k in MOBS){const M=MOBS[k],sp=M.spawn||'any';if(dimOf()!=='overworld'){if(!M.hostile||sp==='never')continue}else if(!isSolid(g)||(M.spawnOn&&!M.spawnOn.includes(g))||sp==='never'||(sp==='night'&&!night)||(sp==='day'&&night))continue;if(M.spawnMax&&mobs.filter(m=>m.type===k&&m.hp>0&&!m.die).length>=M.spawnMax)continue; /* 0.40: teto de vivos */const w=Math.max(0,M.weight??5);if(w){pool.push([k,w]);tot+=w}}
  if(!tot||Math.random()<.3)return null;let r=Math.random()*tot;for(const [k,w] of pool)if((r-=w)<0)return k;return null}
 function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue;const K=MOBS[m.type];if(K)L.push({m,K,hw:mw(K)/2})}
  const nudge=(m,K,dx,dz)=>{let p=m.pos.slice();p[0]+=dx;if(!collides(p,K.h,mw(K)/2))m.pos=p;p=m.pos.slice();p[2]+=dz;if(!collides(p,K.h,mw(K)/2))m.pos=p};
@@ -2201,7 +2201,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.39';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.40';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
