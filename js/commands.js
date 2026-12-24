@@ -43,7 +43,7 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   else if(d.a==='give')this.giveLocal(d.id|0,d.n|0,d.slot);
   else if(d.a==='kill'){if(me.hp>0)die()}
   else if(d.a==='clear')this.clearLocal(d.id);
-  else if(d.a==='dimension'&&DIMS.includes(d.dim)){if(switchDim(d.dim))chat(d.dim==='nether'?'Você entrou no Nether':'Você voltou ao Overworld')}},
+  else if(d.a==='dimension'&&DIMS.includes(d.dim)){if(switchDim(d.dim))chat(d.dim==='nether'?'Você entrou no Nether':d.dim==='end'?'Você entrou no End':'Você voltou ao Overworld')}},
  /* ---------- títulos ---------- */
  tEl:null,tT:{},
  titleInit(){if(this.tEl)return;const d=document.createElement('div');d.id='ttl';d.innerHTML='<div class="tt"></div><div class="ts"></div><div class="ta"></div>';document.body.appendChild(d);this.tEl={t:d.querySelector('.tt'),s:d.querySelector('.ts'),a:d.querySelector('.ta')}},
@@ -192,8 +192,8 @@ Cmd.H={
     this.fb('Use: '+k+' block|entity ...');return 0}
    this.fb('Subcomando desconhecido: '+toks[i]);return 0};
   return go(0,{e:this.ctxE,pos:this.ctxPos},0)},
- dimension(a){const raw=(a[1]||'').toLowerCase().replace(/^minecraft:/,''),dim={nether:'nether',the_nether:'nether',overworld:'overworld'}[raw];
-  if(!dim){this.fb('Uso: /dimension <nether|overworld> [@s|@a|@p]');return 0}
+ dimension(a){const raw=(a[1]||'').toLowerCase().replace(/^minecraft:/,''),dim={nether:'nether',the_nether:'nether',overworld:'overworld',end:'end',the_end:'end'}[raw];
+  if(!dim){this.fb('Uso: /dimension <nether|end|overworld> [@s|@a|@p]');return 0}
   const ts=a[2]?this.sel(a[2]):[this.self()];if(!ts||!ts.length){this.fb('Nenhum alvo encontrado');return 0}
   let n=0;const ids=[];
   for(const t of ts){if(t.k==='me'){if(dim===world.dim)this.fb('Você já está '+(dim==='nether'?'no Nether':'no Overworld'));else if(switchDim(dim)){this.fb(dim==='nether'?'Você entrou no Nether':'Você voltou ao Overworld');n++}}
@@ -207,7 +207,7 @@ const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const c0=t.slice(1).tr
 const SELH='@s você · @a todos jogadores · @e todas entidades · @r aleatório · @p mais próximo';
 CMDS0.length=0;
 CMDS0.push(
- {key:'dimension',n:'Dimensão (Nether)',syn:'/dimension <nether|overworld> [@s]',sub:[['Entrar no Nether','/dimension nether @s'],['Voltar ao Overworld','/dimension overworld @s']]},
+ {key:'dimension',n:'Dimensão (Nether/End)',syn:'/dimension <nether|end|overworld> [@s]',sub:[['Entrar no Nether','/dimension nether @s'],['Entrar no End','/dimension end @s'],['Voltar ao Overworld','/dimension overworld @s']]},
  {key:'enchant',n:'Encantar item da mão',syn:'/enchant @s <encantamento> [nível]',sub:[['Afiação V','/enchant @s sharpness 5'],['Eficiência V','/enchant @s efficiency 5'],['Inquebrável III','/enchant @s unbreaking 3'],['Remendo','/enchant @s mending 1'],['Todos compatíveis','/enchant @s all']]},
  {key:'gamemode',n:'Modo de jogo',syn:'/gamemode <c|s>',sub:[['Criativo','/gamemode c'],['Sobrevivência','/gamemode s']]},
  {key:'setworldspawn',n:'Definir spawn do mundo',c:'/setworldspawn',syn:'/setworldspawn'},

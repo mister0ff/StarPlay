@@ -323,6 +323,33 @@ function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack|
 function generateNetherWindow(g,b,ox,oz){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}
 function* generateNetherWindowG(g,b,ox,oz){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}}
 function generateNether(seed){const b=new Uint16Array(N);generateNetherWindow(mkGen(seed^0x6e657468),b,0,0);return b}
+/* ================= END (0.29) =================
+   Ilha principal de end stone centrada em 0,0 (raio ~42, topo y~64), pilares
+   de obsidiana em anel, ilhotas longe. y interno = exibido (igual Nether). */
+function genEndCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,ES=I.end_stone||ID.stone;
+ const d=Math.hypot(wx,wz),edge=42+g.nh(wx/17+3.1,wz/17-8.4)*7;
+ let top=-1,bot=0;
+ if(d<edge){const t=1-d/edge;top=63+Math.floor(g.nh(wx/11-2.2,wz/11+5.6)*3+t*2);bot=Math.max(38,Math.floor(top-4-t*t*22-g.nh(wx/7+9.3,wz/7-1.7)*3))}
+ else{const cx=Math.floor(wx/64),cz=Math.floor(wz/64);
+  for(let a=-1;a<=1&&top<0;a++)for(let c=-1;c<=1;c++){const hx=cx+a,hz=cz+c;
+   if(Math.hypot(hx,hz)<2)continue;const h=g.hash2(hx*733+11,hz*911-7);if(h>.42)continue;
+   const px=hx*64+8+g.hash2(hx*31,hz*57)*48,pz=hz*64+8+g.hash2(hx*71,hz*13)*48,r=5+g.hash2(hx*17,hz*41)*8,dd=Math.hypot(wx-px,wz-pz);
+   if(dd<r){const t=1-dd/r;top=56+Math.floor(g.hash2(hx*3,hz*9)*14+t*2);bot=Math.floor(top-3-t*t*10)}}}
+ if(top<0)return;
+ for(let y=bot;y<=top;y++)b[idx(x,y,z)]=ES;
+ /* pilares de obsidiana em anel (10, raio 27) */
+ for(let k=0;k<10;k++){const a=k/10*Math.PI*2,px=Math.round(Math.cos(a)*27),pz=Math.round(Math.sin(a)*27);
+  if(Math.abs(wx-px)<=1&&Math.abs(wz-pz)<=1){const h=76+((k*37)%23);
+   for(let y=top+1;y<=h;y++)b[idx(x,y,z)]=I.obsidian||ES;
+   if(wx===px&&wz===pz)b[idx(x,h+1,z)]=BEDROCK}}
+ /* fonte de retorno simples no centro: bedrock + purpur */
+ if(Math.abs(wx)<=2&&Math.abs(wz)<=2&&d<edge){const pb=I.purpur_block||ES;
+  if(Math.abs(wx)===2||Math.abs(wz)===2)b[idx(x,top+1,z)]=pb;
+  if(wx===0&&wz===0){b[idx(x,top+1,z)]=BEDROCK;b[idx(x,top+2,z)]=BEDROCK;b[idx(x,top+3,z)]=BEDROCK}}}
+function generateEndWindow(g,b,ox,oz){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genEndCol(g,b,ox,oz,x,z)}
+function* generateEndWindowG(g,b,ox,oz){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genEndCol(g,b,ox,oz,x,z)}}
+function generateEnd(seed){const b=new Uint16Array(N);generateEndWindow(mkGen(seed^0x656e6421),b,-40,-40);return b}
+
 function growTree(g,b,ox,oz,wx,wz,h,T){
  const pick=(a,x,y)=>a[0]+Math.floor(g.hash2(wx*x+y,wz*y+x)*(a[1]-a[0]+1)),
   th=pick(T.height,3,1),tw=T.width,R=pick(T.radius,5,2),CH=pick(T.crownH,7,3),half=(tw-1)/2,lx=wx-ox,lz=wz-oz,cx=half,cz=half;
