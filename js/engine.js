@@ -2184,7 +2184,7 @@ function renderWorlds(){const l=$('#worldlist');l.textContent='';let free=-1,cou
   c.querySelector('.meta div div').textContent=w.name;c.querySelector('.badge').textContent=w.survival?'Sobrevivência':'Criativo';c.querySelector('small').textContent=w.date?new Date(w.date).toLocaleDateString('pt-BR'):'';
   c.querySelector('.green').onclick=c.firstChild.onclick=()=>openWorld(s);c.querySelector('.edit').onclick=()=>editWorld(s);l.appendChild(c)}
  const b=$('#newworld');b.disabled=free<0;b.textContent=free<0?`Limite de ${MAXW} mundos atingido`:`Criar novo mundo (${count}/${MAXW})`;
- b.onclick=()=>{$('#wname').value='Mundo '+(free+1);$('#wseed').value='';setCreateDef();try{Minipack.ready.then(()=>{createMods=modPicker($('#o_mods'),[])})}catch(er){createMods=()=>[]};go('create')};$('#docreate').onclick=()=>createWorld(free,$('#wname').value.trim()||'Mundo',$('#wtype').value==='1',!!$('#wmode').value,$('#wtype').value==='inf',$('#wseed').value,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#o_'+k).classList.contains('on')])),createMods())}
+ b.onclick=()=>{$('#wname').value='Mundo '+(free+1);$('#wseed').value='';setCreateDef();try{Minipack.ready.then(()=>{createMods=modPicker($('#o_mods'),store.get('autoMods',[]))})}catch(er){createMods=()=>[]};go('create')};$('#docreate').onclick=()=>createWorld(free,$('#wname').value.trim()||'Mundo',$('#wtype').value==='1',!!$('#wmode').value,$('#wtype').value==='inf',$('#wseed').value,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#o_'+k).classList.contains('on')])),createMods())}
 let createMods=()=>[];
 $('#doimport').onclick=()=>toast('Importar: em breve');
 /* editar mundo (✎): nome e plugins */
@@ -2201,7 +2201,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.37';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.38';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

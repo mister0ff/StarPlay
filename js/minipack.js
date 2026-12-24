@@ -66,7 +66,7 @@ const Minipack={
   if(ib&&ib.length<2e6)icon=await new Promise(r=>{const im=new Image(),u=URL.createObjectURL(new Blob([ib],{type:'image/png'}));im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0,64,64);URL.revokeObjectURL(u);r(c.toDataURL('image/png'))};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u});
   const h=man.header,old=this.recs.find(r=>r.uuid===h.uuid);
   await this.put({uuid:h.uuid,name:h.name.trim().slice(0,40),description:String(h.description||'').slice(0,300),version:h.version,icon,date:old?old.date:Date.now(),deps:(man.dependencies||[]).map(d=>d.uuid),zip:file.slice(0,file.size,'application/zip')});
-  await this.refresh();return {name:h.name.trim(),updated:!!old}},
+  await this.refresh();return {name:h.name.trim(),updated:!!old,uuid:h.uuid}},
  /* lê os JSON/texturas/sons dos plugins ativos (dependências primeiro) */
  async loadPacks(list){const out=[],seen=new Set(),by=Object.fromEntries(this.recs.map(r=>[r.uuid,r]));
   const order=[],visit=u=>{if(seen.has(u)||!by[u])return;seen.add(u);for(const d of by[u].deps||[])if(list.includes(d))visit(d);order.push(u)};list.forEach(visit);
@@ -88,21 +88,39 @@ Minipack.ready=Minipack.refresh().catch(()=>{Minipack.recs=[]});
 
 /* troca o conjunto de plugins carregado (recarrega os dados do jogo se mudou) */
 let curMods='';
-function useMods(list,forced){return Minipack.ready.then(()=>{list=(Array.isArray(list)?list:[]).filter(u=>typeof u==='string'&&Minipack.has(u));const key=list.join(',')+(forced?'|'+JSON.stringify(forced):'');
+function useMods(list,forced,force){return Minipack.ready.then(()=>{list=(Array.isArray(list)?list:[]).filter(u=>typeof u==='string'&&Minipack.has(u));const key=list.join(',')+(forced?'|'+JSON.stringify(forced):'')+(force?'|f'+Date.now():'');
  dataReady=dataReady.catch(()=>{}).then(async()=>{if(key===curMods)return;curMods=key;try{await loadData(list,forced)}catch(e){console.error(e);toast('Erro ao carregar os dados: '+(e&&e.message||e))}});return dataReady})}
+
+/* 0.38: importar = ativar. Antes o pack so instalava e cada mundo precisava
+   ligar a chave em Editar Mundo > Plugins, entao "mod nao adicionou nada".
+   Agora importar ativa em todos os mundos salvos, nos mundos novos e, se um
+   mundo local estiver aberto, recarrega os dados na hora. */
+function packWorldCount(u){let n=0;try{for(let i=0;i<5;i++){const w=store.get('world'+i);if(w&&Array.isArray(w.mods)&&w.mods.includes(u))n++}}catch{}return n}
+async function activatePack(u){
+ try{const auto=store.get('autoMods',[]);if(Array.isArray(auto)&&!auto.includes(u))store.set('autoMods',[...auto,u])}catch{}
+ let worlds=0;try{for(let i=0;i<5;i++){const w=store.get('world'+i);if(!w)continue;w.mods=Array.isArray(w.mods)?w.mods:[];if(!w.mods.includes(u)){w.mods.push(u);if(store.set('world'+i,w))worlds++}}}catch{}
+ if(typeof world!=='undefined'&&world&&!world.server){world.mods=Array.isArray(world.mods)?world.mods:[];if(!world.mods.includes(u))world.mods.push(u);
+  try{saveWorld()}catch{} await useMods(world.mods,null,true);
+  try{renderHotbar();if(typeof screen!=='undefined'&&screen==='inv')renderInv()}catch{}}
+ return worlds}
+async function deactivatePack(u){
+ try{const auto=store.get('autoMods',[]);if(Array.isArray(auto))store.set('autoMods',auto.filter(x=>x!==u))}catch{}
+ try{for(let i=0;i<5;i++){const w=store.get('world'+i);if(w&&Array.isArray(w.mods)&&w.mods.includes(u)){w.mods=w.mods.filter(x=>x!==u);store.set('world'+i,w)}}}catch{}
+ if(typeof world!=='undefined'&&world&&!world.server&&Array.isArray(world.mods)&&world.mods.includes(u)){world.mods=world.mods.filter(x=>x!==u);try{saveWorld()}catch{}await useMods(world.mods,null,true);try{renderHotbar()}catch{}}}
 
 /* ---------- telas ---------- */
 const verStr=v=>Array.isArray(v)?v.join('.'):'';
 function renderPlugins(){const l=$('#pllist');if(!l)return;l.textContent='';
  if(!Minipack.recs.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin instalado. Toque em "+ Enviar .minipack".</small>';l.appendChild(c)}
  for(const r of Minipack.recs){const c=document.createElement('div');c.className='pack';
-  c.innerHTML='<img alt=""><div class="pm"><b></b><small class="pv"></small><div class="pd"></div></div><button class="red">Apagar</button>';
+  c.innerHTML='<img alt=""><div class="pm"><b></b><small class="pv"></small><div class="pd"></div><small class="ps"></small></div><button class="act"></button><button class="red">Apagar</button>';
   const im=c.querySelector('img');im.src=r.icon||PACK_ICON;c.querySelector('b').textContent=r.name;c.querySelector('.pv').textContent=' v'+verStr(r.version);c.querySelector('.pd').textContent=r.description;
+  const nw=packWorldCount(r.uuid),act=c.querySelector('.act');c.querySelector('.ps').textContent=nw?('Ativo em '+nw+' mundo(s) — itens no inventario criativo'):'Desativado — toque em Ativar';act.textContent=nw?'Desativar':'Ativar';act.onclick=async()=>{act.disabled=true;if(nw){await deactivatePack(r.uuid);toast('Plugin desativado: '+r.name)}else{await activatePack(r.uuid);toast('Plugin ativado: '+r.name)}renderPlugins()};
   const del=c.querySelector('.red');del.onclick=async()=>{if(del.dataset.sure){await Minipack.del(r.uuid);renderPlugins()}else{del.dataset.sure=1;del.textContent='Confirmar?'}};l.appendChild(c)}}
 const PACK_ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#555"/><path d="M3 5l5-3 5 3v6l-5 3-5-3z" fill="#8c8" stroke="#222"/></svg>');
 if($('#plup'))$('#plup').onclick=()=>$('#plfile').click();
 if($('#plfile'))$('#plfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
- for(const f of fs){try{const r=await Minipack.install(f);toast((r.updated?'Plugin atualizado: ':'Plugin instalado: ')+r.name)}catch(er){toast(er.message||'Falha ao instalar o plugin')}}renderPlugins()};
+ for(const f of fs){try{const r=await Minipack.install(f);await activatePack(r.uuid);toast((r.updated?'Plugin atualizado e ativado: ':'Plugin instalado e ativado: ')+r.name)}catch(er){toast(er.message||'Falha ao instalar o plugin')}}renderPlugins()};
 /* lista de plugins com chaves liga/desliga; devolve função que lê a seleção */
 function modPicker(box,sel){box.textContent='';const set=new Set(sel||[]);
  if(!Minipack.recs.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin instalado (Título → + Plugins).</small>';box.appendChild(c)}
@@ -167,7 +185,7 @@ async function importNativePack(){
   await Minipack.ready;
   const r=await Minipack.install(new File([new Blob([buf],{type:'application/zip'})],name));
   try{N.packConsumed()}catch{}
-  toast((r.updated?'Plugin atualizado: ':'Plugin instalado: ')+r.name);
+  await activatePack(r.uuid);toast((r.updated?'Plugin atualizado e ativado: ':'Plugin instalado e ativado: ')+r.name+' — abra o mundo e o inventario criativo');
   if(typeof world==='undefined'||!world){if(typeof go==='function')go('plugins');renderPlugins()}
   else if(typeof renderPlugins==='function')renderPlugins();
   return true;
