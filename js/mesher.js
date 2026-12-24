@@ -14,7 +14,7 @@ onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  try{const r=build(m);postMessage({t:'done',id:m.id,band:m.band,le:m.le,cx:m.cx,cz:m.cz,opq:r.opq,cut:r.cut,dbl:r.dbl,water:r.water,fx:r.fx,shapes:r.shapes},[r.opq.buffer,r.cut.buffer,r.dbl.buffer,r.water.buffer])}
  catch(err){postMessage({t:'fail',id:m.id,cx:m.cx,cz:m.cz,err:String(err)})}};
 function build(job){
- const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,dI,pI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED,FIRE}=T;
+ const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,dI,pI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED,FIRE,FLM,SOL,ETR}=T;
  const opq=[],cut=[],dbl=[],water=[],fx=[],shapes=[],AIR=0; /* opq: sem discard+cull; cut: folhas/vidro discard SEM cull (face interna entre folhas so existe num sentido); dbl: cross/tocha sem cull */
  const ix=(x,y,z)=>(x-X0+M)+RW*((z-Z0+M)+RW*y);
  const get=(x,y,z)=>y<0?BED:y>=H?0:blocks[ix(x,y,z)];
@@ -30,7 +30,22 @@ function build(job){
      const pts=f.c.map(c=>{const hh=c[1]*10/16,off=.4375-.25*(hh/(10/16));return [rx+7/16+c[0]*2/16+sx*off,Y+.2+hh,rz+7/16+c[2]*2/16+sz*off]});
      quad(dbl,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
   if(SHP[id]){shapes.push(x,Y,z,id);continue}
-  if(id===FIRE&&FIRE)fx.push(rx+.5,Y+.45,rz+.5);
+  if(id===FIRE&&FIRE){fx.push(rx+.5,Y+.45,rz+.5);
+   /* 0.32 modelo do fogo igual ao engine: cima=cruzada, lateral=plano na
+      parede, embaixo=pendurada (uv invertido) */
+   const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,U0=u/128,V0=v/128,U1=(u+16)/128,V1=(v+16)/128;
+   const below=get(x,y-1,z),belowOk=SOL[below]||ETR[below],above=FLM[get(x,y+1,z)]===1;
+   const sides=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>FLM[get(x+a,y,z+b)]===1);
+   const cross=(flip)=>{for(const q of [[[rx,Y+1,rz],[rx+1,Y+1,rz+1],[rx+1,Y,rz+1],[rx,Y,rz]],[[rx+1,Y+1,rz],[rx,Y+1,rz+1],[rx,Y,rz+1],[rx+1,Y,rz]]])
+    quad(dbl,q,U0,flip?V1:V0,U1,flip?V0:V1,1,1,1)};
+   if(belowOk||(!above&&!sides.length))cross(false);
+   else{for(const [a,b] of sides){const o=.06;
+     if(a===1)quad(dbl,[[rx+1-o,Y+1,rz],[rx+1-o,Y+1,rz+1],[rx+1-o,Y,rz+1],[rx+1-o,Y,rz]],U0,V0,U1,V1,1,1,1);
+     else if(a===-1)quad(dbl,[[rx+o,Y+1,rz+1],[rx+o,Y+1,rz],[rx+o,Y,rz],[rx+o,Y,rz+1]],U0,V0,U1,V1,1,1,1);
+     else if(b===1)quad(dbl,[[rx+1,Y+1,rz+1-o],[rx,Y+1,rz+1-o],[rx,Y,rz+1-o],[rx+1,Y,rz+1-o]],U0,V0,U1,V1,1,1,1);
+     else quad(dbl,[[rx,Y+1,rz+o],[rx+1,Y+1,rz+o],[rx+1,Y,rz+o],[rx,Y,rz+o]],U0,V0,U1,V1,1,1,1)}
+    if(above)cross(true)}
+   continue}
   if(CROSS[id]===1){const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,tn=tint(id,2,x,z);for(const q of [[[rx,Y+1,rz],[rx+1,Y+1,rz+1],[rx+1,Y,rz+1],[rx,Y,rz]],[[rx+1,Y+1,rz],[rx,Y+1,rz+1],[rx,Y,rz+1],[rx+1,Y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,TK[id*6+2]?tn:0);continue}
   if(LIT[id]){const k=[4,0,5,1][(id-30)%4],d=FACES[k].d;fx.push(rx+.5+d[0]*.55,Y+.25,rz+.5+d[2]*.55)}
   const w=WTR[id]===1,top=w&&!(WTR[get(x,y+1,z)]===1)?Math.max(.15,LVL[id]/9):1;
