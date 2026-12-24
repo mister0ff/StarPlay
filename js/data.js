@@ -234,7 +234,7 @@ async function loadData0(mods,forced){
     GEO[v]=mk(k,f);for(let q=0;q<(vr.rot?1:4);q++)ids[f][vr.rot?k:q]=v}
    if(vr.flip||vr.rot)GEOV[n]={ids,flip:!!vr.flip,rot:!!vr.rot};GEO[n]=GEO[n]||G0}
   VALID[n]=1;if(!o.hidden&&(!CUNBREAK[n]||n===BEDROCK))ALL.push(n);if(!PLACEABLE.includes(n))PLACEABLE.push(n);
-  const ic=pv(o,'icon','icone','ícone');if(ic){regI(baseName(ic),n);loadTex('i',ic)}
+  const ic=pv(o,'icon','icone','ícone','item_texture','itemTexture','textura_item');if(typeof ic==='string'&&ic){regI(baseName(ic),n);loadTex('i',ic)} /* 0.33: textura de item separada do bloco (tipo porta) */
   if(o.starter&&starters.length<9)starters.push(n)}
  /* troncos: descascar com machado (cada variante vira a variante equivalente) */
  for(const [a,b] of strips){const A=ID[a],Bn=ID[b];if(!A||!Bn)continue;STRIP[A]=Bn;if(LOGROT[A]&&LOGROT[Bn]){STRIP[LOGROT[A][0]]=LOGROT[Bn][0];STRIP[LOGROT[A][1]]=LOGROT[Bn][1]}}

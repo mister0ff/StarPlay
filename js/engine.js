@@ -160,7 +160,9 @@ function isoBoxIcon(id){const bx=(GEO[id]!==undefined&&GEO[id].boxes&&GEO[id].bo
   o=P(x0,y1,z1);face(tl,[14/16,7/16,0,14/16,o[0],o[1]],x0*16,(1-y1)*16,w,h,[P(x0,y1,z1),P(x1,y1,z1),P(x1,y0,z1),P(x0,y0,z1)],.22);
   o=P(x1,y1,z1);face(tr===undefined?tl:tr,[14/16,-7/16,0,14/16,o[0],o[1]],(1-z1)*16,(1-y1)*16,d,h,[P(x1,y1,z1),P(x1,y1,z0),P(x1,y0,z0),P(x1,y0,z1)],.38)}
  return c}
-const iconCache={};function iconRaw(id){if(DBL[id]){/* planta alta no slot: so a textura da metade de cima (top) */
+var extItem={}; /* textura de item por id (bloco com icon tambem) */
+const iconCache={};function iconRaw(id){if(extItem[id])return itemIcon(id); /* 0.33: bloco com icon/item_texture usa a textura de item no slot (antes de iso/shape/planta) */
+if(DBL[id]){/* planta alta no slot: so a textura da metade de cima (top) */
   const c=document.createElement('canvas');c.width=c.height=16;const tt=FACE_TILES(DBL[id],0);
   if(tt!==undefined)c.getContext('2d').drawImage(atlas,(tt%8)*16,(tt/8|0)*16,16,16,0,0,16,16);return c}
 if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon(id);if(q)return q}catch(e){}}if(SHAPEICON.has(id))return iconShape(id);if(!isSpr(id)&&!isShape(id)&&!isWater(id)&&id!==AIR&&!isDoor(id)&&!isTrap(id)){try{const q=isoIcon(id);if(q)return q}catch(e){}}const c=document.createElement('canvas');c.width=c.height=16;const t=FACE_TILES(id,isFurn(id)||id===CHEST||CB[id]?4:0);if(t!==undefined)c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c}
@@ -914,7 +916,7 @@ const chunkScore=(cx,cz,px,pz,vx,vz)=>{const dx=cx*CS+8-px,dz=cz*CS+8-pz,d=Math.
  return d-(sp>.5&&d>1?(dx*vx+dz*vz)/(d*sp)*CH.threads.bonusDirecaoMovimento:0)}; /* perto primeiro; na direção do movimento ganha bônus */
 const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr:0,
  start(){if(this.tried)return this.ok;this.tried=true;
-  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1798753200';
+  try{if(typeof Worker==='undefined'||cfg.threads===false)return false;const url=ENGINE_SRC?ENGINE_SRC.replace(/engine\.js/,'mesher.js'):'js/mesher.js?v=1798839600';
    const n=workerCount(navigator.hardwareConcurrency);
    for(let i=0;i<n;i++){const w=new Worker(url);w.onmessage=e=>this.msg(e.data);w.onerror=()=>this.fail('erro no worker');this.ws.push(w)}
    this.ok=true}catch(err){this.fail(String(err))}return this.ok},
@@ -1385,7 +1387,7 @@ const UNDEAD=/zombie|zumbi|skeleton|esqueleto|husk|drowned|wither|phantom|stray|
 /* grupos de itens (catálogo) */
 function groupOfId(id){return GROUPOF[id]||null}
 const tool=id=>TOOLS[id]||null;
-var extItem={};
+/* extItem declarado junto do iconCache (0.33) */
 function itemIcon(id){if(extItem[id]){const c=document.createElement('canvas');c.width=c.height=16;c.getContext('2d').drawImage(extItem[id],0,0);return c}return mkChecker(16,16)}
 const gmaskCache={};function gmask(cv,id){if(id&&gmaskCache[id])return gmaskCache[id];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv,0,0,64,64);const u='url('+c.toDataURL()+')';if(id)gmaskCache[id]=u;return u}
 function slotEl(id,n,st){const s=document.createElement('div');s.className='slot';if(id){s._id=id;const ic=icon(id);s.appendChild(ic);if(n>1){const b=document.createElement('b');b.className='cnt';b.textContent=n;s.appendChild(b)}
@@ -1675,10 +1677,10 @@ function dropTick(dt){
   for(const a of [1,0,2]){const p=d.pos.slice();p[a]+=d.vel[a]*dt;if(!solidAt(p))d.pos=p;else{if(a===1&&d.vel[1]<0){d.vel[0]*=.5;d.vel[2]*=.5}d.vel[a]=0}}
   if(solidAt(d.pos)){const q=d.pos.slice();let ok=false;for(const o of [[0,.6,0],[.7,0,0],[-.7,0,0],[0,0,.7],[0,0,-.7],[0,1.2,0],[0,2.2,0]]){const t=[q[0]+o[0],q[1]+o[1],q[2]+o[2]];if(!solidAt(t)){d.pos=t;ok=true;break}}if(!ok)d.pos[1]=Math.floor(d.pos[1])+1.05;d.vel[1]=0}
   if(FW()&&d.age>.4)for(const p of Net.players.values()){if(p.dead||(p.dim||'overworld')!==world.dim)continue;const q=local(p.goal||p.pos),ex=q[0]-d.pos[0],ey=q[1]+.7-d.pos[1],ez=q[2]-d.pos[2],ed=Math.hypot(ex,ey,ez);if(ed<2&&ed>.05){d.pos[0]+=ex/ed*dt*7;d.pos[1]+=ey/ed*dt*7;d.pos[2]+=ez/ed*dt*7;break}}}}
-const itemMeshes={};const tileCv=t=>{const c=document.createElement('canvas');c.width=c.height=16;c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c};const isSpr=id=>isItem(id)||isPlant(id)||id===TORCH;
+const itemMeshes={};const tileCv=t=>{const c=document.createElement('canvas');c.width=c.height=16;c.getContext('2d').drawImage(atlas,(t%8)*16,(t/8|0)*16,16,16,0,0,16,16);return c};const isSpr=id=>isItem(id)||isPlant(id)||id===TORCH||!!extItem[id]; /* 0.33: bloco com icon vira sprite plano na mao/drop (escala e viewmodel de item) */
 function itemMesh(id){if(itemMeshes[id])return itemMeshes[id];const out=[];let tex=null;
- if(itemBoxes(id)){for(const b of itemBoxes(id))boxQuads(out,b,-.5,0,-.5,i=>GEO[id]!==undefined?FACE_TILES(id,i):id===OTRAP?55:8,()=>true,()=>[1,0])}else if(!isSpr(id))FACES.forEach((F,i)=>{const t=FACE_TILES(id,i),u=(t%8)/8,v=(t/8|0)/8;quad(out,F.c.map(c=>[c[0]-.5,c[1],c[2]-.5]),u+.002,v+.002,u+.123,v+.123,1,0,F.s)});
- else{const ic=!isItem(id)?tileCv(FACE_TILES(id,0)):itemIcon(id),dd=ic.getContext('2d').getImageData(0,0,16,16).data,a=(x,y)=>x>=0&&y>=0&&x<16&&y<16&&dd[(y*16+x)*4+3]>20;tex=texture(ic);const e=1/16,z=1/32;
+ if(itemBoxes(id)&&!extItem[id]){for(const b of itemBoxes(id))boxQuads(out,b,-.5,0,-.5,i=>GEO[id]!==undefined?FACE_TILES(id,i):id===OTRAP?55:8,()=>true,()=>[1,0])}else if(!isSpr(id))FACES.forEach((F,i)=>{const t=FACE_TILES(id,i),u=(t%8)/8,v=(t/8|0)/8;quad(out,F.c.map(c=>[c[0]-.5,c[1],c[2]-.5]),u+.002,v+.002,u+.123,v+.123,1,0,F.s)});
+ else{const ic=isItem(id)||extItem[id]?itemIcon(id):tileCv(FACE_TILES(id,0)), /* 0.33: sprite do bloco com icon desenha a textura de item, nao o tile do mundo */dd=ic.getContext('2d').getImageData(0,0,16,16).data,a=(x,y)=>x>=0&&y>=0&&x<16&&y<16&&dd[(y*16+x)*4+3]>20;tex=texture(ic);const e=1/16,z=1/32;
   for(let y=0;y<16;y++)for(let x=0;x<16;x++){if(!a(x,y))continue;const u0=(x+.3)/16,u1=(x+.7)/16,v0=(y+.3)/16,v1=(y+.7)/16,X=x/16-.5,Y=1-(y+1)/16,Q=(p,sh)=>quad(out,p,u0,v0,u1,v1,1,0,sh);
    Q([[X,Y+e,z],[X+e,Y+e,z],[X+e,Y,z],[X,Y,z]],1);Q([[X+e,Y+e,-z],[X,Y+e,-z],[X,Y,-z],[X+e,Y,-z]],.8);
    if(!a(x-1,y))Q([[X,Y+e,-z],[X,Y+e,z],[X,Y,z],[X,Y,-z]],.7);if(!a(x+1,y))Q([[X+e,Y+e,z],[X+e,Y+e,-z],[X+e,Y,-z],[X+e,Y,z]],.7);
@@ -1951,7 +1953,7 @@ function quitWorld(){saveWorld();parts.length=0;Net.leave();world=null;$('#tags'
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.32';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.33';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
