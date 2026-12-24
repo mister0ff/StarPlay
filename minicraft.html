@@ -40,7 +40,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1798926000" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="css/style.css?v=1799012400" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
 <div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
@@ -54,7 +54,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <canvas id="c"></canvas><div id="rotate">⟳<br>Gire o aparelho para jogar deitado</div>
 <div id="tags"></div>
 <div id="hud">
-  <div id="cross">+</div><div id="info"></div><div id="hurt"></div><div id="bossbar"><div id="bossname"></div><div id="bosstrack"><i id="bossfill"></i></div></div><div id="stats"><div id="hearts"></div><div id="food"></div><div id="air"></div></div><div id="xp"><i></i><b></b></div>
+  <div id="cross">+</div><div id="info"></div><div id="hurt"></div><div id="bossbar"><div id="bossname"></div><div id="bosstrack"><i id="bossfill"></i></div></div><div id="stats"><div id="armorbar"></div><div id="hearts"></div><div id="food"></div><div id="air"></div></div><div id="xp"><i></i><b></b></div>
   <div id="touch">
     <div class="tb" data-b="joy" id="joy"><div id="knob"></div><div class="arrow" style="top:0;left:39px">▲</div><div class="arrow" style="bottom:0;left:39px">▼</div><div class="arrow" style="left:0;top:39px">◀</div><div class="arrow" style="right:0;top:39px">▶</div></div>
     <div class="tb" data-b="sprint"></div><div class="tb" data-b="drop">Q</div><div class="tb" data-b="offuse" style="font-size:13px">OFF</div><div class="tb" data-b="jump"><svg viewBox="0 0 16 16"><path d="M8 1l6 6h-4v4H6V7H2zM3 13h10v2H3z"/></svg></div><div class="tb" data-b="sneak"><svg viewBox="0 0 16 16"><path d="M6 1h4v4h4l-6 6-6-6h4zM3 13h10v2H3z"/></svg></div><div class="tb" data-b="break"><svg viewBox="0 0 16 16"><path d="M2 4l4-3h4l4 3v3l-3-3H9v11H7V4H5L2 7z"/></svg></div><div class="tb" data-b="place"><svg viewBox="0 0 16 16"><path d="M2 2h8v2H4v6H2zM6 6h8v8H6zm3 1v2H7v2h2v2h2v-2h2V9h-2V7z"/></svg></div><div class="tb" data-b="fly"><svg viewBox="0 0 16 16"><path d="M1 5l7-3 7 3-1 3-3-1-1 3-2-2-2 2-1-3-3 1z"/></svg></div><div class="tb assist" data-b="assist1">✦</div><div class="tb" data-b="camera"><svg viewBox="0 0 16 16"><path d="M8 3c4 0 7 5 7 5s-3 5-7 5-7-5-7-5 3-5 7-5zm0 2a3 3 0 100 6 3 3 0 000-6z"/></svg></div><div class="tb" data-b="chat"><svg viewBox="0 0 16 16"><path d="M2 2h12v9H8l-4 4v-4H2z"/></svg></div><div class="tb" data-b="voice"><svg viewBox="0 0 16 16"><path d="M8 1a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM3 7h2v1a3 3 0 0 0 6 0V7h2v1a5 5 0 0 1-4 4.9V15H7v-2.1A5 5 0 0 1 3 8z"/></svg></div><div class="tb" data-b="pause"><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg></div>
@@ -320,17 +320,17 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=1798926000" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=1798926000" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=1798926000" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=1798926000" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=1798926000" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=1798926000" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=1798926000" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=1798926000" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=1798926000" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/main.js?v=1798926000" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=1798926000" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=1798926000" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<script src="js/engine.js?v=1799012400" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=1799012400" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=1799012400" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=1799012400" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=1799012400" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=1799012400" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=1799012400" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=1799012400" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=1799012400" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/main.js?v=1799012400" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=1799012400" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=1799012400" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
