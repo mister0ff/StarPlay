@@ -1,5 +1,6 @@
 // Trava contra bugs antigos voltarem: roda antes de entregar zip
 const fs=require('fs');const rc=fs.readFileSync('js/recorder.js','utf8'),au=fs.readFileSync('js/audio.js','utf8');const e=fs.readFileSync('js/engine.js','utf8'),b=fs.readFileSync('blocks/blocks.json','utf8'),on=fs.readFileSync('js/online.js','utf8'),ad=fs.readFileSync('admin.html','utf8'),ru=fs.readFileSync('firestore.rules','utf8'),ht=fs.readFileSync('minicraft.html','utf8');
+const mp=fs.readFileSync('js/minipack.js','utf8'),css=fs.readFileSync('css/style.css','utf8');
 const checks=[
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
  ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
@@ -75,8 +76,8 @@ const checks=[
  ['dimensions: nether separado salvo junto (other)',e.includes('dimsSave[d]=dimSave(world.dims[d])')&&e.includes('function switchDim')],
  ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
  ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou no Nether')&&b.includes('"id": "lava"')],
- ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-24-estavel-0.29'")],
- ['dimensions: cache bump 1798494000',ht.includes('?v=1798494000')&&!ht.includes('1798407600')],
+ ['dimensions: APPV novo forca mesma versao',e.includes("APPV='2026-12-24-0.30'")],
+ ['dimensions: cache bump 1798580400',ht.includes('?v=1798580400')&&!ht.includes('1798494000')],
  ['costura: epoch de luz por chunk (edit longe nao descarta job)',e.includes('LIGHT_CH')&&e.includes('lightStaleFor(m.cx,m.cz,m.le)')],
  ['costura: apply reconfere luz/faixa (sem mesh velho)',e.includes('luz mudou depois que o job chegou')],
  ['costura: anel de chunk antigo continua desenhado (sem buraco)',e.includes('anel antigo continua desenhado')&&e.includes('oc.stale')],
@@ -128,7 +129,7 @@ const checks=[
  ['pico: pack tipado rapido + autosave so com mudanca',e.includes('new Uint8Array(b.length*(big?4:3))')&&e.includes("'U2:'")&&e.includes('if(saveDirty||world.server)')&&e.includes('saveDirty=true;')],
  ['pico: thumb readback em idle, warm-up programas, sky preload',e.includes("timed('Thumb',takeThumb)")&&e.includes('warm-up: compila/link os 2 programas')&&e.includes('skyLoad()}catch{}},{timeout:4000}')],
  ['pico: sand/water com teto por tick',e.includes('list.splice(400)')],
- ['cache: scripts/css v=1798494000',ht.includes('js/engine.js?v=1798494000')&&!ht.includes('1798407600')],
+ ['cache: scripts/css v=1798580400',ht.includes('js/engine.js?v=1798580400')&&!ht.includes('1798494000')],
  ['skins: catalogo 30 predefinidas + filtro',e.includes('const SKINS=[')&&e.includes("'moe-10-Lastress'")&&ht.includes('id="skingrid"')&&ht.includes('data-sf="pvp"')],
  ['skins: card imagem plana snapshot 3D cacheado max2/frame',e.includes('skinPrevCache')&&e.includes('done<2')&&e.includes('skinPrevIO')],
  ['skins: aplicar salva dataURL+skinId (multiplayer igual upload)',e.includes('profile.skin=url;profile.skinId=file')&&e.includes("if(kind==='skin')profile.skinId=null")],
@@ -147,7 +148,7 @@ const checks=[
  ['gen2: parametros wiki (continentalness/erosion/weirdness)',fs.readFileSync('js/worldgen.js','utf8').includes('mkGen2')&&fs.readFileSync('js/worldgen.js','utf8').includes('peaks and valleys dobrado')&&fs.readFileSync('js/worldgen.js','utf8').includes('C<-0.455')&&fs.readFileSync('js/worldgen.js','utf8').includes('C<-0.19')],
  ['gen2: mar/rio y63, fundo oceano spline 45/30',fs.readFileSync('js/worldgen.js','utf8').includes('GEN2_SEA=63')&&fs.readFileSync('js/worldgen.js','utf8').includes('[-0.30,45]')&&fs.readFileSync('js/worldgen.js','utf8').includes('seaY:GEN2_SEA')],
  ['gen2: mundo novo gen:2, antigo sem gen = gen1',e.includes('gen:2,wid')&&e.includes('genV:s.gen>=2?2:1')&&e.includes('gen:world.genV||1')],
- ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='2026-12-24-estavel-0.29'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
+ ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='2026-12-24-0.30'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
  ['gen2: arvores floresta espacamento minimo 4',fs.readFileSync('js/worldgen.js','utf8').includes('TREE_SPACING')&&fs.readFileSync('js/worldgen.js','utf8').includes('forest:4')],
  ['gen2: deep_ocean no index, gen1 filtra',fs.readFileSync('biomes/index.json','utf8').includes('deep_ocean.json')&&fs.readFileSync('js/worldgen.js','utf8').includes("filter(b=>b.id!=='deep_ocean')")],
  ['colormap: transicao suave media vizinhos + paleta anti-preto',e.includes('function tintGrid')&&e.includes('degradacao suave entre biomas')&&e.includes('paleta cheia: cor mais proxima, nunca preto')&&e.includes('function sanitizeColormap')],
@@ -216,6 +217,12 @@ const checks=[
  ['0.29 durezas reais (path .65 farmland .6 obsidiana 50)',(()=>{const B=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8'));const bm={};for(const o of B)bm[o.id]=o;return bm.dirt_path.durability===0.65&&bm.farmland.durability===0.6&&bm.obsidian.durability===50&&bm.stone.durability===1.5})()],
  ['0.29 End: DIMS/comando/ilha/save 3 dims/ceu estrelado',e.includes("const DIMS=['overworld','nether','end']")&&fs.readFileSync('js/commands.js','utf8').includes("the_end:'end'")&&fs.readFileSync('js/worldgen.js','utf8').includes('function generateEndWindow')&&e.includes('dimsSave')&&e.includes('inEnd())draw(starM)')],
  ['0.29 blocos End ids 281/282 + texturas',(()=>{const B=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8'));const bm={};for(const o of B)bm[o.id]=o;return bm.purpur_block.numeric_id===281&&bm.end_stone_bricks.numeric_id===282&&fs.existsSync('textures/blocks/purpur_block.png')&&fs.existsSync('textures/blocks/end_stone.png')})()],
+ ['0.30 minipack: abrir arquivo importa pela ponte (install+toast+plugins)',mp.includes('async function importNativePack()')&&mp.includes('Minipack.install(new File(')&&mp.includes("'Plugin atualizado: '")&&mp.includes("go('plugins')")&&mp.includes('window.__packArrived')],
+ ['0.30 versao na tela inicial: v + versao real (ponte/APPV)',ht.includes('id="gamever"')&&e.includes('MinicraftNative.appVersion()')&&e.includes("gv.textContent=v?'v '+v:''")&&css.includes('#gamever{position:absolute;left:')],
+ ['0.30 emote fora do menu inicial (so preview vestiario)',e.includes("id:screen==='wardrobe'?wardEmote:null")&&e.includes("if(id==='title'){try{stopEmote();wardEmote=null")],
+ ['0.30 editar mundo fullscreen abas laterais, opcoes preservadas',ht.includes('id="wetabs"')&&ht.includes('data-wetab="2"')&&['wename','wemode','we_cheats','we_coords','we_days','we_cycle','we_mobs','wemods','wesave','wedel'].every(id=>ht.includes('id="'+id+'"'))&&css.includes('#wedit .body{width:100%;margin:0')&&e.includes('function weTab(i)')],
+ ['0.30 excluir principal: rodape grande vermelho com confirmacao',ht.includes('class="wefoot"')&&css.includes('.wefoot button{min-height:58px')&&e.includes("del.textContent='Confirmar apagar? Toque de novo'")],
+ ['0.30 APPV/cache novos',e.includes("const APPV='2026-12-24-0.30'")&&ht.includes('?v=1798580400')&&!ht.includes('1798494000')],
 ];
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
