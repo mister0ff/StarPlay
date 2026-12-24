@@ -40,7 +40,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=1798494000" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="css/style.css?v=1798580400" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
 <div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
@@ -72,7 +72,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="notes"></div>
 <div id="achpop" aria-live="polite"></div>
 
-<div class="screen on" id="title"><div id="titlestage" title="Arraste para girar"></div>
+<div class="screen on" id="title"><div id="titlestage" title="Arraste para girar"></div><div id="gamever" aria-label="Versão do jogo"></div>
   <button id="achbtn" title="Conquistas" aria-label="Conquistas"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg></button>
   <h1>MINICRAFT</h1><div id="splash"></div>
   <div class="menu">
@@ -188,7 +188,13 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 
 <div class="screen dim" id="wedit"><div class="panel">
   <div class="head"><button class="x" data-go="worlds">‹</button><b>Editar mundo</b><span style="width:36px"></span></div>
-  <div class="body">
+  <div class="split"><div class="tabs" id="wetabs">
+    <div class="cat">Mundo</div><button data-wetab="0" class="sel">Jogo</button>
+    <div class="cat">Plugins</div><button data-wetab="1">Plugins (.minipack)</button>
+    <div class="cat">Excluir</div><button data-wetab="2" class="wedeltab">Excluir mundo</button>
+  </div>
+  <div class="body" id="webody">
+    <div class="wesec" data-wesec="0">
     <div class="card"><div>Nome do mundo</div><input type="text" id="wename" maxlength="20"></div>
     <div class="card"><div>Modo de jogo</div><select id="wemode"><option value="1">Sobrevivência</option><option value="">Criativo</option></select></div>
     <div class="card opt"><div>Comandos?</div><button class="sw" id="we_cheats"></button></div>
@@ -197,11 +203,16 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
     <div class="card opt"><div>Ciclo de dias?</div><button class="sw" id="we_cycle"></button></div>
     <div class="card opt"><div>Nascer mobs?</div><button class="sw" id="we_mobs"></button></div>
     <small id="weinfo"></small>
+    </div>
+    <div class="wesec" data-wesec="1" hidden>
     <div class="card"><div>Plugins (.minipack)</div></div><div id="wemods"></div>
     <small>Blocos, itens e mobs de um plugin desligado somem do mundo (voltam se você ligar de novo).</small>
-    <button class="green" id="wesave">Salvar</button>
-    <button class="red" id="wedel">Apagar mundo</button>
-  </div>
+    </div>
+    <div class="wesec" data-wesec="2" hidden>
+    <div class="card"><div>Excluir este mundo?</div><small>Apaga o mundo e tudo que foi construído nele. Não tem volta. Toque no botão vermelho aqui embaixo e confirme.</small></div>
+    </div>
+  </div></div>
+  <div class="wefoot"><button class="green" id="wesave">Salvar</button><button class="red" id="wedel">Excluir mundo</button></div>
 </div></div>
 
 <div class="screen" id="loadscr"><div id="lbox2"><b id="ltitle">Carregando o mundo</b><div id="ltip"></div><div class="lbar"><i id="lfill"></i></div><small id="lpct">0%</small></div></div>
@@ -310,17 +321,17 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=1798494000" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=1798494000" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=1798494000" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=1798494000" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=1798494000" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=1798494000" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=1798494000" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=1798494000" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=1798494000" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/main.js?v=1798494000" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=1798494000" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=1798494000" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<script src="js/engine.js?v=1798580400" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=1798580400" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=1798580400" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=1798580400" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=1798580400" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=1798580400" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=1798580400" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=1798580400" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=1798580400" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/main.js?v=1798580400" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=1798580400" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=1798580400" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
