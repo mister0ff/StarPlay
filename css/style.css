@@ -433,3 +433,8 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 .wefoot button{min-height:58px;font-size:19px;font-weight:700}
 .wefoot #wesave{flex:1.4}
 .wefoot #wedel{flex:1}
+
+#bossbar{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(640px,86vw);display:none;pointer-events:none;text-align:center}
+#bossname{color:#e8dcc0;font-size:17px;letter-spacing:3px;text-shadow:0 2px 3px #000,0 0 12px #000;margin-bottom:5px;text-transform:uppercase}
+#bosstrack{height:11px;background:rgba(10,5,5,.72);border:1px solid #8a7a52;box-shadow:0 0 0 1px #000,0 2px 8px rgba(0,0,0,.8);padding:1px}
+#bossfill{display:block;height:100%;width:100%;background:linear-gradient(#e33,#8f0f0f);transition:width .18s}
