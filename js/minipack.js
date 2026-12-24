@@ -77,7 +77,7 @@ const Minipack={
     if(!idx.length)idx=[...z.files.keys()].filter(n=>n.startsWith(prefix+dir+'/')&&/\.json$/i.test(n)&&!/\/index\.json$/i.test(n)&&n.slice((prefix+dir+'/').length).indexOf('/')<0).map(n=>n.slice((prefix+dir+'/').length)); /* sem index.json: lê todos os .json da pasta */
    for(const f of idx){const o=await js(dir+'/'+(/\.json$/i.test(f)?f:f+'.json'));if(o&&typeof o==='object'&&!Array.isArray(o))r.push(o)}return r};
    const pk={uuid:u,name:rec.name,blocks:lst(await js('blocks/blocks.json'),['blocks']),items:lst(await js('items/items.json'),['items']),mobs:lst(await js('entities/mobs.json'),['mobs','entities']),biomes:await folder('biomes'),trees:await folder('tree'),structs:await folder('structures'),recipes:lst(await js('recipes/recipes.json'),['recipes']),files:[]};
-   const mime={json:'application/json',structures:'application/json',png:'image/png',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',flac:'audio/flac',opus:'audio/ogg'};
+   const mime={json:'application/json',bbmodel:'application/json',structures:'application/json',png:'image/png',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',flac:'audio/flac',opus:'audio/ogg'};
    for(const f of z.files.keys()){if(!f.startsWith(prefix))continue;const rel=f.slice(prefix.length),ext=(rel.match(/\.([a-z0-9]+)$/i)||[])[1];
     if(!ext||!mime[ext.toLowerCase()]||!(rel.startsWith('textures/')||rel.startsWith('sounds/')||rel.startsWith('geometry/')||rel.startsWith('animations/')||rel.startsWith('structures/')))continue;
     const b=await z.get(f);if(b)pk.files.push([rel,URL.createObjectURL(new Blob([b],{type:mime[ext.toLowerCase()]}))])}

@@ -96,7 +96,7 @@ const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
  for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,SPAWN_MOB,HEAL,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
- GEOC.clear();ANIC.clear();UNKNOWN.clear();
+ GEOC.clear();ANIC.clear();GEOPARSE.clear();UNKNOWN.clear();for(const k in ITEMGEO)delete ITEMGEO[k];DYNIDS.length=0;dynDirty=true; /* 0.35: modelos Blockbench recarregam junto */
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS])a.length=0;buildEnch();
@@ -140,7 +140,7 @@ async function loadData0(mods,forced){
    else if(slotOf[md]===undefined)slotOf[md]=s;
    else if(md==='torch'||md==='chest'){if(md==='chest'&&!gp)gp='geometry/blocks/chest'}
    else{if(!gp&&GEOMODEL[md])gp='geometry/blocks/'+GEOMODEL[md];md='block'}}
-  info.set(s,{o,md,md0,gp,slot:slotOf[md]===s&&!gp?slotMap[md]:0})}
+  info.set(s,{o,md,md0,gp,gid:pv(o,'geometry_id')||null,slot:slotOf[md]===s&&!gp?slotMap[md]:0})}
  for(const [s,x] of info){let n=x.slot;
   if(!n){const e=pv(x.o,'numeric_id','legacy_id');n=Number.isInteger(e)&&e>0&&e<1000&&!taken.has(e)?(taken.add(e),e):alloc(s,BLOCK_RANGES);
    if(!n){console.warn('Limite de blocos atingido:',s);continue}}else ID_SLOT.add(n);ID[s]=x.n=n;x.o.__n=n}
@@ -159,7 +159,7 @@ async function loadData0(mods,forced){
   else TOPID[s]=alloc(s+'#top',BLOCK_RANGES)}
  /* ---- geometria dos blocos (geometry/...) ---- */
  const GL=new Map();
- await Promise.all([...new Set([...info.values()].map(x=>x.gp).filter(Boolean))].map(async p=>{try{const g=parseGeo(await readJSONfile(p));if(g)GL.set(p,geoBlockFull(g));else console.warn('geometry inválida:',p)}catch(e){console.warn('geometry:',p,e)}}));
+ await Promise.all([...new Map([...info.values()].filter(x=>x.gp).map(x=>[x.gp+'|'+(x.gid||''),x])).values()].map(async x=>{try{const g=await loadModelGeo(x.gp,x.gid);if(g)GL.set(x.gp+'|'+(x.gid||''),{g,G:geoBlockFull(g)});else console.warn('geometry inválida:',x.gp)}catch(e){console.warn('geometry:',x.gp,e)}})); /* 0.35: .json Bedrock ou .bbmodel, com geometry_id */
  /* ---- blocos ---- */
  const strips=[];let sawBedrock=false;
  for(const [s,x] of info){const o=x.o,n=x.n,md=x.md;if(!n)continue;
@@ -223,10 +223,23 @@ async function loadData0(mods,forced){
    if(md==='plant'||md==='torch'){if(o.durability===undefined)HARD[n]=.05}
   }
   if(Number.isFinite(li)&&x.slot)CLIGHT[n]=Math.max(0,Math.min(15,li|0));
-  if(x.gp&&!x.slot&&GL.has(x.gp)&&CB[n]){const G0=GL.get(x.gp),gm=Object.keys(GEOMODEL).find(k=>'geometry/blocks/'+GEOMODEL[k]===x.gp.replace(/\.json$/i,''))||null,vr=Object.assign({},GEOVAR[gm]||{}),fl=pv(o,'flip','metades'),rt=pv(o,'rotate','rotacionar');
+  if(x.gp&&!x.slot&&GL.has(x.gp+'|'+(x.gid||''))&&CB[n]){const gl=GL.get(x.gp+'|'+(x.gid||'')),G0=gl.G,g=gl.g,gm=Object.keys(GEOMODEL).find(k=>'geometry/blocks/'+GEOMODEL[k]===x.gp.replace(/\.(json|bbmodel)$/i,''))||null,vr=Object.assign({},GEOVAR[gm]||{}),fl=pv(o,'flip','metades'),rt=pv(o,'rotate','rotacionar');
    if(fl!==undefined)vr.flip=fl?1:0;if(rt!==undefined)vr.rot=rt?1:0;
-   G0.group=G0.conn?x.gp:'';G0.nocol=o.collision===false;CB[n].model='geo';if(x.md0==='chest')CCHEST[n]=1;
-   const mk=(k,f)=>{if(!k&&!f)return G0;const g=geoFinish(geoXform(G0,k,f));g.group=G0.group;g.nocol=G0.nocol;if(gm==='stairs')g.stair={k,top:f};return g};
+   CB[n].model='geo';if(x.md0==='chest')CCHEST[n]=1;
+   /* 0.35: geometry + "texture" cheia, animations ou textura/animação embutida
+      do .bbmodel = bloco dinâmico (textura inteira + idle), fora do chunk/atlas.
+      Sem isso, bloco geo comum continua no chunk como sempre (cerca, escada...). */
+   const texFull=typeof pv(o,'texture','textura')==='string'&&pv(o,'texture','textura')?pv(o,'texture','textura'):null;
+   const embedded=!!((g.textures&&g.textures.some(t=>t&&t.source))||g.animations);
+   let dynBase=null;
+   if(texFull||pv(o,'animations','animacoes','animation','animacao')||embedded){
+    dynBase={model:geoMob(g,true),clip:null,texs:[],imgs:[],conn:!!G0.conn,useAtlas:!texFull&&!embedded,src:g};
+    fillModelTexs(dynBase,g,texFull);
+    loadClips(o,g).then(pk=>{if(pk)dynBase.clip=pk.anims.idle||pk.anims.walk||null}).catch(()=>{})}
+   const mk=(k,f)=>{const gg=(!k&&!f)?(dynBase?Object.assign({},G0):G0):geoFinish(geoXform(G0,k,f));
+    gg.group=G0.conn?x.gp:'';gg.nocol=o.collision===false;
+    if(dynBase)gg.dyn={base:dynBase,k,flip:!!f};
+    if(gm==='stairs')gg.stair={k,top:f};return gg};
    if(gm==='stairs')G0.stair={k:0,top:0};
    const ids=[[n,n,n,n],[n,n,n,n]];
    for(const f of vr.flip?[0,1]:[0])for(const k of vr.rot?[0,1,2,3]:[0]){let v=n;
@@ -236,6 +249,10 @@ async function loadData0(mods,forced){
   VALID[n]=1;if(!o.hidden&&(!CUNBREAK[n]||n===BEDROCK))ALL.push(n);if(!PLACEABLE.includes(n))PLACEABLE.push(n);
   const ic=pv(o,'icon','icone','ícone','item_texture','itemTexture','textura_item');if(typeof ic==='string'&&ic){regI(baseName(ic),n);loadTex('i',ic)} /* 0.33: textura de item separada do bloco (tipo porta) */
   if(o.starter&&starters.length<9)starters.push(n)}
+ DYNIDS.length=0;GEO_BIG_R=0;
+ for(const k in GEO){if(GEO[k].dyn)DYNIDS.push(+k);
+  if(GEO[k].big)GEO_BIG_R=Math.max(GEO_BIG_R,GEO[k].reach||1,GEO[k].reachY||0)}
+ dynDirty=true; /* 0.35: dinamicos + alcance dos modelos maiores que 1 bloco */
  /* troncos: descascar com machado (cada variante vira a variante equivalente) */
  for(const [a,b] of strips){const A=ID[a],Bn=ID[b];if(!A||!Bn)continue;STRIP[A]=Bn;if(LOGROT[A]&&LOGROT[Bn]){STRIP[LOGROT[A][0]]=LOGROT[Bn][0];STRIP[LOGROT[A][1]]=LOGROT[Bn][1]}}
  for(const [s,x] of info){const f=pv(x.o,'full_block','bloco_cheio');if(f&&x.md==='slab'&&ID[norm(f)])SLABFULL=ID[norm(f)]}
@@ -243,14 +260,29 @@ async function loadData0(mods,forced){
  if(ID.unknown&&CB[ID.unknown]){const own=new Set(Object.values(ID)),U0=ID.unknown;
   for(let i=1;i<1000;i++){if(used.has(i)||taken.has(i)||own.has(i)||VALID[i]||CB[i])continue;CB[i]=CB[U0];HARD[i]=HARD[U0]??.3;DROPS[i]=[];NAMES[i]='Desconhecido';VALID[i]=1;UNKNOWN.add(i)}}
  /* ---- itens ---- */
+ const itemGeoJobs=[];
  for(const o of items){const s=norm(o.id),n=ID[s];if(!n)continue;
   const nm=pv(o,'name','nome');NAMES[n]=nm!=null?String(nm).slice(0,40):s;
   const st=pv(o,'stack','max_stack','pilha');if(st!=null)STACK[n]=Math.max(1,Math.min(64,st|0));
   const ca=pv(o,'category','categoria');if(ca!=null&&CATK[norm(ca)]!==undefined)CAT[n]=CATK[norm(ca)];fuelSmelt(o,n);
   const dm=pv(o,'damage','dano');if(dm!=null)DMG[n]=+dm||0;
   const du=pv(o,'durability','durabilidade','max_damage');if(du!=null&&+du>0){DURA[n]=Math.floor(+du);STACK[n]=1}
-  const ar=pv(o,'armor','armadura');{const as=ar&&typeof ar==='object'?ar:{},slot=pv(as,'slot','encaixe')??pv(o,'armor_slot','armadura_slot','slot_armadura');
-   if(slot!=null||(ar&&typeof ar==='object')){const sk=ek(slot),si=ARS.findIndex((x,i)=>x===(CEXP[sk]&&CEXP[sk][0]||sk));if(si>=0)ARMOR[n]={s:si,d:num(pv(as,'defense','defesa')??pv(o,'defense','defesa'),0),t:num(pv(as,'toughness','dureza')??pv(o,'toughness','dureza'),0),k:num(pv(as,'knockback_resistance','resistencia_repulsao'),0)};if(si>=0&&STACK[n]===undefined)STACK[n]=1;if(si>=0&&!DURA[n])DURA[n]=[165,240,225,195][si]}}
+  const ar=pv(o,'armor','armadura');{const as=ar&&typeof ar==='object'&&!Array.isArray(ar)?ar:{};
+   let slot=pv(as,'slot','encaixe')??pv(o,'armor_slot','armadura_slot','slot_armadura');
+   if(slot==null&&(ar!=null||pv(o,'defense','defesa')!=null)) /* sem slot: infere do nome (helmet/capacete...) */
+    slot=ARS.find(x=>s.endsWith('_'+x)||s===x)||[['capacete','helmet'],['elmo','helmet'],['peitoral','chestplate'],['calca','leggings'],['calcas','leggings'],['botas','boots'],['bota','boots']].find(([k])=>s.includes(k))?.[1];
+   if(slot!=null){const sk=ek(slot),si=ARS.findIndex((x,i)=>x===(CEXP[sk]&&CEXP[sk][0]||sk));
+    if(si>=0){ARMOR[n]={s:si,
+     d:num(pv(as,'defense','defesa','armor_points','protection','pontos')??pv(o,'defense','defesa','armor_points','protection','pontos'),0),
+     t:num(pv(as,'toughness','dureza')??pv(o,'toughness','dureza'),0),
+     k:num(pv(as,'knockback_resistance','resistencia_repulsao'),0),
+     /* 0.35 vestida: textures/models/armor/<material>_1.png (capacete/peitoral/
+        botas) e _2.png (calca), 64x32. material ou armor_texture definem;
+        sem nada, infere do nome (iron_helmet -> iron) e cai pra textura do item. */
+     mat:String(pv(as,'material','material_armadura')??pv(o,'armor_material','material_armadura')??
+       (['leather','chainmail','iron','gold','golden','diamond','netherite','copper'].find(m=>s.startsWith(m+'_')||s.includes('_'+m+'_'))||'')).toLowerCase()||null,
+     tex:(v=>typeof v==='string'?v:null)(pv(as,'texture','textura','worn_texture')??pv(o,'armor_texture','worn_texture','textura_armadura'))};
+     if(STACK[n]===undefined)STACK[n]=1;if(!DURA[n])DURA[n]=[165,240,225,195][si]}}}
   const en=pv(o,'enchants','enchantments','encantamentos');if(en!=null){const C=expCats(en);if(C.size){ECATS[n]=C;STACK[n]=1}}
   const fd=pv(o,'food','fome','comida');if(fd!=null&&+fd>0)FOOD[n]=[+fd,+(pv(o,'saturation','saturacao','saturação')??fd*.6)||0];
   const tl=pv(o,'tool','ferramenta');if(tl!=null){const k=TOOLK[norm(tl)];if(k!==undefined){TOOLS[n]={k,t:TIERK[norm(pv(o,'tier','material','nivel')??'wood')]??0};if(STACK[n]===undefined)STACK[n]=1;if(!DURA[n])DURA[n]=[59,131,250,1561,32,2031][TOOLS[n].t]||100}}
@@ -259,7 +291,9 @@ async function loadData0(mods,forced){
   const sm=pv(o,'spawn_mob','spawnMob','ovo_de_spawn');if(typeof sm==='string'&&norm(sm))SPAWN_MOB[n]=norm(sm); /* 0.34: ovo de spawn */
   const hl=pv(o,'heal','cura','heals');if(hl!=null&&+hl>0)HEAL[n]=+hl; /* 0.34: item de cura */
   if(pv(o,'shield','escudo')||s==='shield')SHIELD[n]=1; /* 0.34: escudo generico (base shield id 120 entra pelo nome) */
+  if(typeof pv(o,'geometry','geometria')==='string')itemGeoJobs.push(loadItemGeo(n,o).catch(e=>console.warn('geometry do item:',s,e))); /* 0.35: item 3D Blockbench */
   VALID[n]=0;if(!o.hidden)ALL.push(n)}
+ await Promise.all(itemGeoJobs);
  /* ---- tags ---- */
  {const addT=(n,t)=>{t=norm(t);if(!t)return;(ITAGS[n]||(ITAGS[n]=new Set())).add(t);let S=TAGSETS.get(t);if(!S)TAGSETS.set(t,S=new Set());S.add(n)};
   for(const o of blocks){const n=ID[norm(o.id)];if(n){addT(n,'blocks');for(const t of arr(pv(o,'tags','etiquetas')))addT(n,t)}}
@@ -290,6 +324,16 @@ async function loadData0(mods,forced){
   if('drops' in o||'drop' in o)K.drops=parseDrop(pv(o,'drops','drop'));
   const md=pv(o,'model','modelo');if(md!=null)K.model=['humanoid','humanoide','player','zombie','zumbi','biped'].includes(norm(md))?'humanoid':'quadruped';
   K.boss=!!pv(o,'boss','chefe');K.fly=!!pv(o,'fly','voa','voando'); /* 0.34 */
+  {const av=pv(o,'armor','armadura');K.armor=null; /* 0.35: mob com armadura do pack */
+   if(av!=null){let d=0,t=0;const pieces=[0,0,0,0];
+    const addPiece=id=>{const A=ARMOR[id];if(A){pieces[A.s]=id;d+=A.d;t+=A.t}};
+    if(typeof av==='number')d=av;
+    else if(Array.isArray(av))for(const x of av)addPiece(typeof x==='string'?ID[norm(x)]:x|0);
+    else if(typeof av==='object'){d=num(pv(av,'defense','defesa','points','pontos'),0);t=num(pv(av,'toughness','dureza'),0);
+     for(const x of arr(pv(av,'pieces','pecas','items','itens')))addPiece(typeof x==='string'?ID[norm(x)]:x|0);
+     for(const [k,si] of [['helmet',0],['capacete',0],['chestplate',1],['peitoral',1],['leggings',2],['calca',2],['boots',3],['botas',3]]){
+      const x=pv(av,k);if(typeof x==='string')addPiece(ID[norm(x)])}}
+    if(d>0||pieces.some(Boolean))K.armor={d,t,pieces}}}
   {const rg=pv(o,'ranged','distancia','tiro');K.ranged=rg&&typeof rg==='object'?{damage:Math.max(0,num(pv(rg,'damage','dano'),K.damage)),speed:Math.max(1,Math.min(40,num(pv(rg,'speed','velocidade'),14))),cooldown:Math.max(.2,num(pv(rg,'cooldown','espera'),2)),range:Math.max(2,Math.min(48,num(pv(rg,'range','alcance'),16)))}:null}
   const sn=pv(o,'sounds','sons');if(sn&&typeof sn==='object'){K.sounds={};for(const [ev,keys] of [['hit',['hit','dano','bater']],['death',['death','morte']],['ambient',['ambient','ambiente']],['attack',['attack','ataque']]]){const l=sndList(pv(sn,...keys));if(l)K.sounds[ev]=l}
    K.ambMax=Math.max(1,num(pv(o,'ambient_interval','intervalo_ambiente')??pv(sn,'ambient_interval'),K.ambMax));K.ambCool=Math.max(0,num(pv(o,'ambient_cooldown','espera_ambiente')??pv(sn,'ambient_cooldown'),K.ambCool))}
