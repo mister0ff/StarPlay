@@ -79,6 +79,13 @@
     "large_fern"
    ],
    "chance": 0.02
+  },
+  {
+   "blocks": [
+    "brown_mushroom",
+    "red_mushroom"
+   ],
+   "chance": 0.02
   }
  ],
  "grass_color": "#9fd19c",
