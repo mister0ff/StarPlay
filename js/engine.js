@@ -330,7 +330,7 @@ const armorModelCache={};
 function armorModel(slim){const k=slim?'s':'w';if(armorModelCache[k])return armorModelCache[k];
  const a=slim?3:4,part=(u,v,w,h,d,ox,oy,oz,g)=>mesh(skinBox(u,v,w,h,d,ox,oy,oz,g));
  return armorModelCache[k]={
-  head:part(0,0,8,8,8,-4,0,-4,1),hat:part(32,0,8,8,8,-4,0,-4,1),
+  head:part(0,0,8,8,8,-4,-2,-4,1),hat:part(32,0,8,8,8,-4,-2,-4,1), /* 0.57: capacete 2px mais baixo (pedido dele) */
   body:part(16,16,8,12,4,-4,-12,-2,1.01),
   rarm:part(40,16,a,12,4,1-a,-10,-2,1),larm:part(32,48,a,12,4,-1,-10,-2,1),
   belt:part(16,16,8,12,4,-4,-12,-2,.51),
@@ -399,7 +399,7 @@ function drawArmorParts(an,m,upper,legs,rrot,lrot,headMat){
  /* modelo .json preso as partes (0.36): so quando o pack pede layout
     "model" ou a peca nao tem textura skin/camada nenhuma */
  const around=(from,px,py,rot)=>chain(from,T(px,py,0),...rot,T(-px,-py,0));
- const mats={head:chain(headMat,T(0,-24,0)),torso:upper,waist:upper,
+ const mats={head:chain(headMat,T(0,-26,0)),torso:upper,waist:upper, /* 0.57: capacete geo tambem 2px mais baixo */
   rarm:around(upper,m.rarm.px,m.rarm.py,rrot),larm:around(upper,m.larm.px,m.larm.py,lrot),
   rleg:around(legs,m.rleg.px,m.rleg.py,an._legR||[]),lleg:around(legs,m.lleg.px,m.lleg.py,an._legL||[])};
  const geo=id=>{const A=ARMOR[id];
@@ -714,7 +714,13 @@ const sky=new Uint8Array(N),blkL=new Uint8Array(N),queue=new Int32Array(N*4),QST
 const chunks=new Map(),dirty=new Set(),urgent=new Set(),lightRemesh=new Set(); /* chunks montados com luz ainda recalculando: remontam quando a luz fecha */
 let lightDirty=false,lightTime=0,LIGHT_EPOCH=0;const LIGHT_CH=new Map(); /* epoch da ultima mudanca de luz por chunk: edit longe nao descarta job de mesh */
 const lightStaleFor=(cx,cz,le)=>le!==undefined&&(LIGHT_CH.get(cx+','+cz)||0)>le;const sandQ=new Set(),waterQ=new Set();let netBatch=[];
-function findSpawn(){const yTop=Math.min(H-3,dimDef().heightLimit+(dimDef().template==='overworld'?YOFF:0));for(let r=0;r<40;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){const x=40+dx,z=40+dz;if(!inb(x,0,z))continue;
+function findSpawn(){const dd=dimDef(),yTop=Math.min(H-3,dd.heightLimit+(dd.template==='overworld'?YOFF:0));
+ if(dd.bedrockTop){ /* 0.57: com teto (Nether y127) nunca nasce em cima da bedrock: chao com 2 de ar, abaixo do teto */
+  const yMax=Math.min(112,(dd.ceilingHeight||127)-8);
+  for(let r=0;r<40;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){const x=40+dx,z=40+dz;if(!inb(x,0,z))continue;
+   for(let y=yMax;y>2;y--){const id=get(x,y,z);if(isSolid(id)&&!CNOSPAWN[id]&&!isSolid(get(x,y+1,z))&&!isSolid(get(x,y+2,z))&&!isLava(get(x,y+1,z)))return [x+.5,y+1.01,z+.5]}}
+  return [40.5,64.01,40.5]}
+ for(let r=0;r<40;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){const x=40+dx,z=40+dz;if(!inb(x,0,z))continue;
   for(let y=yTop;y>0;y--){const id=get(x,y,z);if(id===AIR)continue;if(isPlant(id))continue;if(isSolid(id)&&!CNOSPAWN[id]&&!isWater(id)&&!isLava(get(x,y+1,z)))return [x+.5,y+1.01,z+.5];break}}return [40.5,yTop,40.5]}
 function spawnNear(p){for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,-2]])for(const dy of [0,1,2,-1]){const q=[p[0]+a,Math.floor(p[1])+dy+.01,p[2]+b];if(!collides(q)&&isSolid(get(Math.floor(q[0]),Math.floor(q[1])-1,Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2]))))return q}return findSpawn()}
 function spread(L,LIM){let head=0,tail=0;const b=world.blocks,WD=W*D;LIM=LIM||N;
@@ -1930,7 +1936,7 @@ function drawInvPlayer(now,cw,ch){const r=rectApp(ip.getBoundingClientRect()),dp
  drawPlayer(chain(persp(.7,w/h,.1,50),T(0,-.95,-3.4)),myLook,[0,0,0],UIP.inv.yaw,UIP.inv.pitch,0,0,1,0,{armor:uiArmor(),item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-inv',block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);ipc.drawImage(cv,x,ch-y-h,w,h,0,0,ip.width,ip.height)}
 function drawPausePlayer(cw,ch){const w=.34,h=.8,x=.04,y=.1;const X=Math.round(x*cw),Y=Math.round(y*ch),Wd=Math.round(w*cw),Ht=Math.round(h*ch);
  gl.enable(gl.SCISSOR_TEST);gl.viewport(X,Y,Wd,Ht);gl.scissor(X,Y,Wd,Ht);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
- drawPlayer(chain(persp(.7,Wd/Ht,.1,50),T(0,-.95,-3.4)),myLook,[0,0,0],UIP.pause.yaw,UIP.pause.pitch,0,0,1,0,{armor:uiArmor(),item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-pause',block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch)}
+ drawPlayer(chain(persp(.7,Wd/Ht,.1,50),T(0,-.95,-3.4)),myLook,[0,0,0],UIP.pause.yaw,UIP.pause.pitch,0,0,1,0,{armor:uiArmorUI(),item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-pause',block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch)}
 /* mobs */
 function bx(t,x,y,z,w,h,d){const o=[],u=(t%8)/8+.01,v=(t/8|0)/8+.01;FACES.forEach(F=>quad(o,F.c.map(c=>[x+c[0]*w,y+c[1]*h,z+c[2]*d]),u,v,u+.1,v+.1,1,0,F.s));return o}
 /* os mobs vêm de entities/mobs.json */
@@ -2314,27 +2320,27 @@ const _dname=v=>String(v||'').trim().toLowerCase().replace(/^minecraft:/,'');
 const _dhex=v=>{v=String(v||'');return /^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null};
 const _drgbC={};const _drgb=v=>{if(v in _drgbC)return _drgbC[v];const h=_dhex(v);return _drgbC[v]=h?[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]:null}; /* 0.53: cor do ceu cacheada, sem regex por frame */
 function dimDefDefault(id){
- if(id==='nether')return {id,name:'Nether',template:'nether',bedrockBottom:true,bedrockTop:true,voidIslands:false,
+ if(id==='nether')return {id,name:'Nether',template:'nether',bedrockBottom:true,bedrockTop:true,ceilingHeight:127,voidIslands:false, /* 0.57: teto igual original, bedrock em y127 */
   generation:{type:'caverna',amplitude:1,baseHeight:64,seaLevel:27},heightLimit:127,depth:0,
   blocks:{surface:'netherrack',subsurface:'netherrack',stone:'netherrack',shore:'soul_sand'},
   water:{enabled:false,color:'#3f76e4'},weather:{rain:false,snow:false},
   sky:{sun:false,moon:false,color:'#290b09',fog:'#290b09',ambientLight:5},
   spawns:{trees:false,mobs:{dimension:'nether'}},tags:['nether'],
   portals:[{frameBlock:'obsidian',portalBlock:'nether_portal',size:null,targetDimension:'overworld',loadingBackground:'textures/blocks/nether_portal',scale:8,owner:'nether'}]};
- if(id==='end')return {id,name:'End',template:'end',bedrockBottom:false,bedrockTop:false,voidIslands:true,
+ if(id==='end')return {id,name:'End',template:'end',bedrockBottom:false,bedrockTop:false,ceilingHeight:127,voidIslands:true,
   generation:{type:'ilhas',amplitude:1,baseHeight:64,seaLevel:0},heightLimit:127,depth:0,
   blocks:{surface:'end_stone',subsurface:'end_stone',stone:'end_stone',shore:'end_stone'},
   water:{enabled:false,color:'#3f76e4'},weather:{rain:false,snow:false},
   sky:{sun:false,moon:false,color:'#09060f',fog:'#09060f',ambientLight:9},
   spawns:{trees:false,mobs:{dimension:'end'}},tags:['end','void'],portals:[]};
- if(id==='teste')return {id,name:'Dimensão Teste',template:'overworld',bedrockBottom:true,bedrockTop:false,voidIslands:false,
+ if(id==='teste')return {id,name:'Dimensão Teste',template:'overworld',bedrockBottom:true,bedrockTop:false,ceilingHeight:120,voidIslands:false,
   generation:{type:'acidentado',amplitude:2.2,baseHeight:68,seaLevel:63},heightLimit:120,depth:-64,
   blocks:{surface:'mycelium',subsurface:'dirt',stone:'stone',shore:'sand'},
   water:{enabled:true,color:'#22ccaa'},weather:{rain:true,snow:false},
   sky:{sun:true,moon:true,color:'#7fd8c8',fog:'#7fd8c8',ambientLight:0},
   spawns:{trees:{biomes:['savanna','plains']},mobs:true},tags:['teste','exemplo'],
   portals:[{frameBlock:'quartz_block',portalBlock:'portal_teste',size:[5,5,1],targetDimension:'overworld',loadingBackground:'textures/blocks/portal_teste',scale:1,owner:'teste'}]};
- return {id,name:id==='overworld'?'Overworld':id,template:'overworld',bedrockBottom:true,bedrockTop:false,voidIslands:false,
+ return {id,name:id==='overworld'?'Overworld':id,template:'overworld',bedrockBottom:true,bedrockTop:false,ceilingHeight:95,voidIslands:false,
   generation:{type:'normal',amplitude:1,baseHeight:64,seaLevel:63},heightLimit:95,depth:-64,
   blocks:{surface:'grass',subsurface:'dirt',stone:'stone',shore:'sand'},
   water:{enabled:true,color:'#3f76e4'},weather:{rain:true,snow:true},
@@ -2420,13 +2426,14 @@ function normalizeDimDef(o){
  const def={id,name:String(_dget(o,'name','nome')||base.name).slice(0,40),template,
   bedrockBottom:_dbool(_dget(o,'bedrockBottom','bedrock_bottom','bedrock_fundo'),base.bedrockBottom),
   bedrockTop:_dbool(_dget(o,'bedrockTop','bedrock_top','bedrock_teto'),base.bedrockTop),
+  ceilingHeight:Math.max(32,Math.min(127,_dnum(_dget(o,'ceilingHeight','ceiling_height','altura_teto','teto_y'),base.ceilingHeight??(template==='nether'?127:base.heightLimit))|0)), /* 0.57: altura do teto (bedrock) do template nether; padrao 127 */
   voidIslands:_dbool(_dget(o,'voidIslands','void_islands','ilhas_void'),template==='end'||template==='void'?true:base.voidIslands),
   generation:{type:genType,amplitude:Math.max(0,Math.min(6,_dnum(_dget(genIn,'amplitude','relevo'),base.generation.amplitude))),
    baseHeight:Math.max(-32,Math.min(120,_dnum(_dget(genIn,'baseHeight','base_height','altura_base'),base.generation.baseHeight))),
    seaLevel:Math.max(-32,Math.min(120,_dnum(_dget(genIn,'seaLevel','sea_level','nivel_agua'),base.generation.seaLevel))),
    biomeScale:Math.max(32,Math.min(320,_dnum(_dget(genIn,'biomeScale','biome_scale','escala_bioma'),120)))},
-  heightLimit:Math.max(16,Math.min(127,_dnum(_dget(o,'heightLimit','height_limit','altura_limite','altura_maxima'),base.heightLimit)|0)),
-  depth:Math.max(-64,Math.min(64,_dnum(_dget(o,'depth','profundidade','min_y','minY'),base.depth)|0)),
+  heightLimit:Math.max(16,Math.min(127,_dnum(_dget(o,'heightLimit','height_limit','altura_limite','altura_maxima'),template==='nether'?127:base.heightLimit)|0)), /* 0.57: template nether nasce com teto em 127 */
+  depth:Math.max(-64,Math.min(64,_dnum(_dget(o,'depth','profundidade','min_y','minY'),template==='nether'?0:base.depth)|0)),
   blocks:{surface:_dname(_dget(blkIn,'surface','superficie','topo'))||base.blocks.surface,
    subsurface:_dname(_dget(blkIn,'subsurface','subsolo','meio'))||base.blocks.subsurface,
    stone:_dname(_dget(blkIn,'stone','pedra'))||base.blocks.stone,
@@ -2458,7 +2465,7 @@ function normalizeDimDef(o){
  if(!pIn&&base.portals)def.portals=base.portals.map(q=>({...q}));
  /* geracao custom so se for dimensao nova ou o JSON mudou campo de geracao
     das bases; shipped overworld/nether/end = caminho antigo, byte a byte */
- const genKey=d=>JSON.stringify([d.template,d.bedrockBottom,d.bedrockTop,d.voidIslands,
+ const genKey=d=>JSON.stringify([d.template,d.bedrockBottom,d.bedrockTop,d.ceilingHeight??d.heightLimit,d.voidIslands,
   d.generation.type,d.generation.amplitude,d.generation.baseHeight,d.generation.seaLevel,
   d.heightLimit,d.depth,d.blocks,d.water.enabled,(d.biomes&&d.biomes.length)?d.biomes:[]]);
  /* 0.56: whitelist de campos. biomeScale fora da comparacao: campo novo do
@@ -2623,7 +2630,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-25-0.56';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-25-0.57';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3070,6 +3077,7 @@ const UIP0=()=>({yaw:.5,pitch:0,vel:0,zoom:1,drag:false});
 const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0()};
 const uiReset=id=>{if(UIP[id])UIP[id]=UIP0()};
 const uiArmor=()=>arm.map(x=>x?x.id:0);
+const uiArmorUI=()=>{const a=uiArmor();return [0,isElytraId(a[1])?a[1]:0,0,0]}; /* 0.57: title/pausa/vestiario sem armadura (elitra/capa ficam); inventario e mundo mostram */
 /* skins predefinidas (pasta skins/): [arquivo, nome]; card = imagem plana (snapshot
    2D) do boneco 3D vestindo a skin, gerado 1x no canvas GL principal e cacheado */
 const SKINS=[['trending-01-Dark1nfinity','Dark1nfinity'],['trending-02-skin','Trending 2'],['trending-03-skin','Trending 3'],['trending-04-XhereX','XhereX'],['trending-05-pvow','pvow'],['trending-06-Javontex','Javontex'],['trending-07-skin','Trending 7'],['trending-08-Aphelidiales','Aphelidiales'],['trending-09-crybnby','crybnby'],['trending-10-Lastress','Lastress'],['pvp-01-Straight','Straight'],['pvp-02-KinovaKNV','KinovaKNV'],['pvp-03-RiceFarmer11','RiceFarmer11'],['pvp-04-pvp','PvP 4'],['pvp-05-skracker','skracker'],['pvp-06-MewgueL','MewgueL'],['pvp-07-pvp','PvP 7'],['pvp-08-tihenzy','tihenzy'],['pvp-09-pvp','PvP 9'],['pvp-10-pvp','PvP 10'],['moe-01-Raydiance101','Raydiance101'],['moe-02-moe','Moe 2'],['moe-03-geia','geia'],['moe-04-xbb','xbb'],['moe-05-luvcie','luvcie'],['moe-06-SyncSc','SyncSc'],['moe-07-moe','Moe 7'],['moe-08-Mazielx','Mazielx'],['moe-09-nvura','nvura'],['moe-10-Lastress','Lastress Moe']];
@@ -3521,7 +3529,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   let x=0,y=0,w=screen==='wardrobe'?.38:.52,h=1;
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
   const z=screen==='wardrobe'?ui.zoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
-  drawPlayer(vp,myLook,[0,0,0],ui.yaw,ui.pitch,now/180,0,1,0,{armor:uiArmor(),capeKey:'ui-'+screen,emote:{key:'ui-wardrobe',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}}); /* 0.50: player proprio da UI, emote so no vestiario */
+  drawPlayer(vp,myLook,[0,0,0],ui.yaw,ui.pitch,now/180,0,1,0,{armor:uiArmorUI(),capeKey:'ui-'+screen,emote:{key:'ui-wardrobe',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}}); /* 0.50: player proprio da UI, emote so no vestiario */
   if(screen==='wardrobe')pumpSkinPrev(cw,ch);return}
  camStep(dt);const dead=screen==='death';
  if(!screen)timed('Fisica',()=>physics(dt));else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};timed('Fisica',()=>physics(dt));Object.assign(held,keep)}
@@ -3605,7 +3613,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(screen==='inv')drawInvPlayer(now,cw,ch);
  if(screen==='pause')drawPausePlayer(cw,ch);
  if(screen==='wardrobe'){const Wd=Math.round(.38*cw);gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,Wd,ch);gl.scissor(0,0,Wd,ch);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
-  drawPlayer(chain(persp(.7,Wd/ch,.1,50),T(0,-.95,-3.4/UIP.wardrobe.zoom)),myLook,[0,0,0],UIP.wardrobe.yaw,UIP.wardrobe.pitch,now/180,0,1,0,{armor:uiArmor(),capeKey:'ui-wardrobe',emote:{key:'ui-wardrobe',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});
+  drawPlayer(chain(persp(.7,Wd/ch,.1,50),T(0,-.95,-3.4/UIP.wardrobe.zoom)),myLook,[0,0,0],UIP.wardrobe.yaw,UIP.wardrobe.pitch,now/180,0,1,0,{armor:uiArmorUI(),capeKey:'ui-wardrobe',emote:{key:'ui-wardrobe',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});
   gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);pumpSkinPrev(cw,ch)}
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;

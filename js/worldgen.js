@@ -318,14 +318,29 @@ function* generateWindowG(g,b,ox,oz,flat){const cache=new Map(),colAt=(x,z)=>{co
   genGeravel(dimDef('overworld'),g,b,ox,oz,(wx,wz)=>{const c=colAt(wx,wz);return {h:c.h,biomeId:c.b.id,biomeName:c.b.name}},null);
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
 /* ================= NETHER =================
-   y exibido = interno (0..127): chão/teto de bedrock, netherrack, mar de lava em y<=27,
-   glowstone pendurado, quartzo/ouro, basalto/blackstone/magma. */
-function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack||ID.stone,LAVAID=I.lava||0;
- const ceil=116+Math.floor(g.nh(wx/38+91.7,wz/38-47.3)*10);
+   y exibido = interno (0..127): chao de bedrock, mar de lava em y<=27,
+   glowstone pendurado, quartzo/ouro, basalto/blackstone/magma.
+   0.57 teto igual ao Minecraft original (pedido dele): a caverna fecha com
+   netherrack (parte de baixo do teto ondulando ~112..121), netherrack
+   compondo o teto ate perto do topo e bedrock irregular nas ultimas
+   camadas com a camada de cima garantida em ceilingHeight (padrao 127).
+   Template nether em dimension.json: bedrockTop + ceilingHeight mandam;
+   bedrockTop:false = sem teto (comportamento antigo via dimRemapWindow). */
+function genNetherCol(g,b,ox,oz,x,z,def){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack||ID.stone,LAVAID=I.lava||0;
+ const ceilTop=Math.max(32,Math.min(127,(def&&def.ceilingHeight)||127));
+ const hasCeil=!def||def.bedrockTop!==false;
+ const ceil=hasCeil?Math.min(ceilTop-6,112+Math.floor(g.nh(wx/38+91.7,wz/38-47.3)*10))
+                   :116+Math.floor(g.nh(wx/38+91.7,wz/38-47.3)*10);
  const fh=17+Math.floor(g.nh(wx/30+13.1,wz/30+71.9)*27+g.nh(wx/9-5.5,wz/9+2.2)*7);
  const patch=g.nh(wx/22-31.4,wz/22+19.8),glow=g.nh(wx/7+31.7,wz/7+17.9)>.855;
  for(let y=0;y<=127;y++){let id=0;
-  if(y===0||y>=ceil||(y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.18)||(y>=ceil-4&&y<ceil&&g.hash(wx*17-y*91,wz*13+y*7)<(y-(ceil-5))*.16))id=BEDROCK;
+  if(y===0||(y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.18))id=BEDROCK;
+  else if(hasCeil&&y===ceilTop)id=BEDROCK; /* camada de cima do teto, sempre */
+  else if(hasCeil&&y>ceilTop-4&&y<ceilTop&&g.hash(wx*17-y*91,wz*13+y*7)<(y-(ceilTop-4))*.24)id=BEDROCK; /* bedrock irregular abaixo do topo */
+  else if(!hasCeil&&(y>=ceil||(y>=ceil-4&&y<ceil&&g.hash(wx*17-y*91,wz*13+y*7)<(y-(ceil-5))*.16)))id=BEDROCK;
+  else if(hasCeil&&y>=ceil&&y<ceilTop){id=NR;const r=g.hash(wx*29+y*11,wz*31-y*7); /* netherrack do teto, com minerio igual ao chao */
+   if(I.nether_quartz_ore&&r<.006)id=I.nether_quartz_ore;
+   else if(I.nether_gold_ore&&r<.009)id=I.nether_gold_ore}
   else if(y<=fh){id=NR;const r=g.hash(wx*29+y*11,wz*31-y*7);
    if(I.nether_quartz_ore&&r<.006)id=I.nether_quartz_ore; /* 0.46: Nether so quartzo e pepita de ouro */
    else if(I.nether_gold_ore&&r<.009)id=I.nether_gold_ore;
@@ -340,8 +355,8 @@ function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack|
  /* 0.31: fogo nasce no Nether sobre netherrack/magma expostos */
  if(I.fire){for(let y=28;y<ceil-4;y++){const u=b[idx(x,y,z)];
   if((u===NR||u===I.magma_block)&&!b[idx(x,y+1,z)]&&g.hash(wx*17+7,wz*19+3)<.012){b[idx(x,y+1,z)]=I.fire;break}}}}
-function generateNetherWindow(g,b,ox,oz){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}
-function* generateNetherWindowG(g,b,ox,oz){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z)}}
+function generateNetherWindow(g,b,ox,oz,def){for(let z=0;z<D;z++)for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z,def)}
+function* generateNetherWindowG(g,b,ox,oz,def){for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genNetherCol(g,b,ox,oz,x,z,def)}}
 function generateNether(seed){const b=new Uint16Array(N);generateNetherWindow(mkGen(seed^0x6e657468),b,0,0);return b}
 /* ================= END (0.29) =================
    Ilha principal de end stone centrada em 0,0 (raio ~42, topo y~64), pilares
@@ -756,17 +771,17 @@ function dimRemapWindow(def,b){ /* template nether/end com blocos/teto/fundo tro
   if(def.template==='nether'&&stone&&(id===ID.netherrack))id=stone;
   if((def.template==='end'||def.template==='void')&&surf&&id===ID.end_stone)id=surf;
   if(id===BEDROCK&&!def.bedrockBottom&&y<=depthI+3)id=stone||surf||id;
-  if(id===BEDROCK&&!def.bedrockTop&&def.template==='nether'&&y>110)id=0;
+  if(id===BEDROCK&&!def.bedrockTop&&def.template==='nether'&&y>110)id=0; /* sem teto: limpa a bedrock do alto */
   b[i]=id}
  if(def.bedrockBottom&&BEDROCK&&def.template!=='overworld')
   for(let i=depthI*W*D;i<(depthI+1)*W*D;i++)if(!b[i])b[i]=BEDROCK;
  if(!def.water.enabled)for(let i=0;i<b.length;i++)if(isWater(b[i]))b[i]=0}
 function dimGenWindow(def,g,b,ox,oz,flat){
  if(!def||!def._customGen){ /* base intacta: caminho de sempre */
-  if(def&&def.template==='nether')return generateNetherWindow(g,b,ox,oz);
+  if(def&&def.template==='nether')return generateNetherWindow(g,b,ox,oz,def);
   if(def&&(def.template==='end'||def.template==='void'))return generateEndWindow(g,b,ox,oz);
   return generateWindow(g,b,ox,oz,flat)}
- if(def.template==='nether'){generateNetherWindow(g,b,ox,oz);dimRemapWindow(def,b);return}
+ if(def.template==='nether'){generateNetherWindow(g,b,ox,oz,def);dimRemapWindow(def,b);return}
  if(def.template==='end'||def.template==='void'||def.voidIslands){generateEndWindow(g,b,ox,oz);dimRemapWindow(def,b);return}
  const infos=new Array(W*D);
  for(let z=0;z<D;z++)for(let x=0;x<W;x++)infos[x+W*z]=dimColumnInfo(def,g,ox+x,oz+z);
@@ -782,7 +797,7 @@ function dimGenWindow(def,g,b,ox,oz,flat){
  genGeravel(def,g,b,ox,oz,geravelInfoCustom(def,g),['plants'])}
 function* dimGenWindowG(def,g,b,ox,oz,flat){ /* fatiado igual ao rebase atual, sem lag */
  if(!def||!def._customGen){
-  if(def&&def.template==='nether'){yield* generateNetherWindowG(g,b,ox,oz);return}
+  if(def&&def.template==='nether'){yield* generateNetherWindowG(g,b,ox,oz,def);return}
   if(def&&(def.template==='end'||def.template==='void')){yield* generateEndWindowG(g,b,ox,oz);return}
   yield* generateWindowG(g,b,ox,oz,flat);return}
  if(def.template==='nether'||def.template==='end'||def.template==='void'||def.voidIslands){
