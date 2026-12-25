@@ -741,7 +741,40 @@
   "texture": "textures/items/gold_ingot",
   "damage": 0,
   "category": "Items",
-  "numeric_id": 303
+  "numeric_id": 303,
+  "recipe": [
+   {
+    "pattern": [
+     "NNN",
+     "NNN",
+     "NNN"
+    ],
+    "key": {
+     "N": "gold_nugget"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "gold_nugget",
+  "name": "Pepita de ouro",
+  "stack": 64,
+  "texture": "textures/items/gold_nugget",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 327,
+  "recipe": [
+   {
+    "pattern": [
+     "G"
+    ],
+    "key": {
+     "G": "gold_ingot"
+    },
+    "count": 9
+   }
+  ]
  },
  {
   "id": "diamond",
