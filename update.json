@@ -1,7 +1,7 @@
 {
-  "versionCode": 49,
-  "versionName": "0.49",
+  "versionCode": 50,
+  "versionName": "0.50",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "311889be6a1d6818244b9aa0f354949a013e4f689c43492f451cbcf567bedd1d",
-  "notes": "Élitra refeita fiel ao skinview3d: asas dobradas proporcionais nas costas, abertas planando com corpo horizontal, mão em 1ª pessoa com a skin do player, e dois pulos decolam subindo 1,5 bloco e planando pelo olhar (olhar pra baixo mergulha rápido)."
+  "sha256": "5f01cc19f13a71d376c865d2a1e8ebaff3b4e231689299a77b0113329eb35f5f",
+  "notes": "Cada tela com seu player (girar na inicial nao vaza pro inventario/pausa), elitra com impulso de verdade (mergulhar ganha velocidade, subir perde e cai, foguete empurra, pular cancela e dois pulos voam de novo, mergulho de falcao olhando pra baixo), escudo real de madeira com borda de ferro (receita 6 tabuas + ferro, agachar defende) e texturas novas de minerios, drops e foguete."
 }
