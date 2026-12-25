@@ -116,15 +116,23 @@ const doorUp=i=>((i-DOOR0)>>3)&1, dOpen=i=>((i-DOOR0)>>2)&1, tOpen=i=>((i-TRAP0)
 const baseOf=i=>LOGBASE[i]||(i>=130&&i<=132?CHEST:isTorchW(i)?TORCH:i===OSLABT?OSLAB:isStair(i)?OSTAIR:isDoor(i)?ODOORI:isTrap(i)?OTRAP:isBtn(i)?OBUTTON:i);
 const bs=i=>isFurn(i)?FURN:baseOf(i);
 let LAVA=0;const isLava=i=>!!i&&i===LAVA;
-let _portalIds=null,_portalIdsKey='',_portalFrameIds=new Set(),_portalAxis={};
-const portalIdSet=()=>{const key=DIMS.join(',')+'|'+(ID.portal_teste||0)+'|'+Object.keys(ID).length;
- if(key!==_portalIdsKey){_portalIdsKey=key;_portalIds=new Set();_portalFrameIds=new Set();_portalAxis={};
+/* 0.53 anti-congelamento: a 0.52 montava a chave do cache de portais a CADA
+   chamada (DIMS.join + Object.keys(ID) com 242 chaves) e isPortal e chamado
+   via isSolid/isOpaque milhares de vezes ao remontar o chunk ao quebrar/
+   colocar bloco -> tela congelava a cada acao. Agora: tabela Uint8Array
+   reconstruida SO quando dimensoes/ids mudam (invalidacao explicita em
+   registerDimensions/resetDimensions/fim do loadData), isPortal = 1 leitura. */
+let _portalIds=new Set(),_portalFrameIds=new Set(),_portalAxis={},_portalTab=new Uint8Array(1024),_portalDirty=true;
+function portalIdsInvalidate(){_portalDirty=true}
+const portalIdSet=()=>{if(_portalDirty){_portalDirty=false;_portalIds=new Set();_portalFrameIds=new Set();_portalAxis={};_portalTab.fill(0);
   for(const d of DIMS)for(const q of (typeof DIMDEF!=='undefined'&&DIMDEF[d]||{}).portals||[]){
    if(ID[q.frameBlock])_portalFrameIds.add(ID[q.frameBlock]);
-   if(ID[q.portalBlock]){_portalIds.add(ID[q.portalBlock]);_portalAxis[ID[q.portalBlock]]=[1,0]}
-   if(ID[q.portalBlock+'_z']){_portalIds.add(ID[q.portalBlock+'_z']);_portalAxis[ID[q.portalBlock+'_z']]=[0,1]}}}
- return _portalIds}; /* 0.52: bloco de portal de qualquer dimensao atravessa */
-const isPortal=i=>!!i&&(i===ID.nether_portal||i===ID.nether_portal_z||portalIdSet().has(i)),isFire=i=>!!i&&i===ID.fire;
+   if(ID[q.portalBlock]){_portalIds.add(ID[q.portalBlock]);_portalTab[ID[q.portalBlock]]=1;_portalAxis[ID[q.portalBlock]]=[1,0]}
+   if(ID[q.portalBlock+'_z']){_portalIds.add(ID[q.portalBlock+'_z']);_portalTab[ID[q.portalBlock+'_z']]=1;_portalAxis[ID[q.portalBlock+'_z']]=[0,1]}}
+  if(ID.nether_portal)_portalTab[ID.nether_portal]=1;
+  if(ID.nether_portal_z)_portalTab[ID.nether_portal_z]=1}
+ return _portalIds}; /* bloco de portal de qualquer dimensao atravessa */
+const isPortal=i=>{if(!i)return false;if(_portalDirty)portalIdSet();return i<1024&&_portalTab[i]===1},isFire=i=>!!i&&i===ID.fire;
 const isSolid=i=>i!==AIR&&i!==TORCH&&!isTorchW(i)&&!isBtn(i)&&!isWater(i)&&!isPlant(i)&&!isLava(i)&&!isPortal(i)&&!isFire(i);
 const isOpaque=i=>isSolid(i)&&!isShape(i)&&!CTRANS[i];
 const lightBlock=i=>isOpaque(i)||isSlab(i)||isStair(i)||isDoor(i)||(isTrap(i)&&!tOpen(i));
@@ -829,8 +837,9 @@ function* lightRegionG(B){LIGHT_EPOCH++;{const cx0=Math.max(0,(B[0]-1)>>4),cx1=M
  const b=world.blocks,WD=W*D,YB=Math.max(0,B[4]||0),YT=Math.min(H,Math.max((world.mY||0)+5,(B[5]||0)+1),(B[5]===undefined?H:B[5]+1));let hm=0;
  for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){const i0=idx(x0,y,z),i1=i0+(x1-x0)+1;OLDS.set(sky.subarray(i0,i1),i0);OLDB.set(blkL.subarray(i0,i1),i0)}}
  _ljSnap={x0,x1,z0,z1,yb:YB,yt:YT}; /* daqui pra frente sky/blkL zeram: quem desenha le OLDS/OLDB (luz antiga) */
- for(let z=z0;z<=z1;z++){if(z%4===0)yield;for(let x=x0;x<=x1;x++){let open=true,v=YT>=H||YT>(world.mY||0)?15:sky[idx(x,YT,z)];for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=dimDef().sky.ambientLight;
-   if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(dimDef().sky.sun){sky[i]=v;if(v<15&&v>0)v--}}}}} /* ceu da borda preservado */
+ {const _amb=dimDef().sky.ambientLight,_sun=dimDef().sky.sun; /* 0.53: fora do loop por celula */
+ for(let z=z0;z<=z1;z++){if(z%4===0)yield;for(let x=x0;x<=x1;x++){let open=true,v=YT>=H||YT>(world.mY||0)?15:sky[idx(x,YT,z)];for(let y=YT-1;y>=YB;y--){const i=x+W*z+WD*y,id=b[i];blkL[i]=0;sky[i]=_amb;
+   if(open){if(id!==AIR&&!CGLASS[id]&&id!==TORCH&&!CROSS[id]&&!isTorchW(id)&&id!==OFENCE&&!isBtn(id)){open=false;if(y>hm)hm=y}else if(_sun){sky[i]=v;if(v<15&&v>0)v--}}}}}} /* ceu da borda preservado */
  for(let y=YB;y<YT;y++){if(y%8===0)yield;for(let z=z0;z<=z1;z++){let i=idx(x0,y,z);for(let x=x0;x<=x1;x++,i++){const e=emit(b[i]);if(e)blkL[i]=e}}}
  if(dimDef().sky.sun)yield* spreadRegionG(sky,x0,x1,z0,z1,YT,YB);
  yield* spreadRegionG(blkL,x0,x1,z0,z1,YT,YB);
@@ -1583,9 +1592,9 @@ function portalTransTick(dt){if(!portalTrans)return;
 function portalTick(dt){if(!world||me.spec)return;
  if(portalCd>0)portalCd-=dt;
  if(portalTrans){portalTransTick(dt);return}
- const bids=[get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2])),
-             get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+1.4),Math.floor(me.pos[2]))];
- const found=bids.map(findPortalDef).find(Boolean)||null;
+ const b0=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2])),
+       b1=get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+1.4),Math.floor(me.pos[2]));
+ const found=(isPortal(b0)&&findPortalDef(b0))||(isPortal(b1)&&findPortalDef(b1))||null; /* 0.53: sem varrer dimensoes todo frame fora do portal */
  if(!found){portalT=0;if(portalCd<0)portalCd=0;return}
  if(portalCd>0)return; /* nasceu dentro do portal: nao redispara no delay */
  portalT+=dt;if(portalT<(surv()?.7:.1))return;portalT=0;
@@ -2295,7 +2304,7 @@ const _dnum=(v,d)=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(+v)?+v:d;
 const _dbool=(v,d)=>v===undefined||v===null?d:!!v;
 const _dname=v=>String(v||'').trim().toLowerCase().replace(/^minecraft:/,'');
 const _dhex=v=>{v=String(v||'');return /^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null};
-const _drgb=v=>{v=_dhex(v);return v?[parseInt(v.slice(1,3),16)/255,parseInt(v.slice(3,5),16)/255,parseInt(v.slice(5,7),16)/255]:null};
+const _drgbC={};const _drgb=v=>{if(v in _drgbC)return _drgbC[v];const h=_dhex(v);return _drgbC[v]=h?[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]:null}; /* 0.53: cor do ceu cacheada, sem regex por frame */
 function dimDefDefault(id){
  if(id==='nether')return {id,name:'Nether',template:'nether',bedrockBottom:true,bedrockTop:true,voidIslands:false,
   generation:{type:'caverna',amplitude:1,baseHeight:64,seaLevel:27},heightLimit:127,depth:0,
@@ -2378,8 +2387,8 @@ function normalizeDimDef(o){
  return def}
 for(const _id of DIMS)DIMDEF[_id]=normalizeDimDef(dimDefDefault(_id));
 function registerDimensions(list){let n=0;for(const o of list||[]){try{const def=normalizeDimDef(o);
-  if(!def)continue;DIMDEF[def.id]=def;if(!DIMS.includes(def.id))DIMS.push(def.id);n++}catch(e){console.warn('dimensao ignorada',e)}}return n}
-function resetDimensions(){for(const id of DIMS)DIMDEF[id]=normalizeDimDef(dimDefDefault(id));_portalIdsKey=''} /* plugin removido: volta ao padrao, estado do mundo fica */
+  if(!def)continue;DIMDEF[def.id]=def;if(!DIMS.includes(def.id))DIMS.push(def.id);n++}catch(e){console.warn('dimensao ignorada',e)}}portalIdsInvalidate();return n}
+function resetDimensions(){for(const id of DIMS)DIMDEF[id]=normalizeDimDef(dimDefDefault(id));portalIdsInvalidate()} /* plugin removido: volta ao padrao, estado do mundo fica */
 function dimDef(id){return DIMDEF[id||dimOf()]||DIMDEF.overworld}
 const dimName=id=>(DIMDEF[id]&&DIMDEF[id].name)||id;
 const dimSeed=(seed,dim)=>dim==='nether'?(seed^0x6e657468)|0:dim==='end'?(seed^0x656e6421)|0:dim==='overworld'?seed|0:(seed^seedHash(dim))|0;
@@ -2531,7 +2540,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-25-0.52';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-25-0.53';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

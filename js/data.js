@@ -408,5 +408,6 @@ async function loadData0(mods,forced){
  if(!FORCE_IDS)store.set('ids',idmap);
  const go1=()=>{sndPreload([...SNDS]);removeEventListener('pointerdown',go1,true);removeEventListener('keydown',go1,true)};
  addEventListener('pointerdown',go1,true);addEventListener('keydown',go1,true);
+ if(typeof portalIdsInvalidate==='function')portalIdsInvalidate(); /* 0.53: ids novos -> tabela de portais refeita 1x */
  renderHotbar();loadIdbTex()}
 const starters=[];
