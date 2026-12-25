@@ -4497,6 +4497,46 @@
   "drop": "quartz"
  },
  {
+  "id": "nether_gold_ore",
+  "name": "Minério de ouro do Nether",
+  "durability": 3,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "xp": 0,
+  "textures": {
+   "all": "textures/blocks/nether_gold_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/netherrack_interact.ogg"
+  },
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "drops": [
+   {
+    "item": "gold_nugget",
+    "min": 2,
+    "max": 6
+   }
+  ],
+  "smelts_to": "gold_ingot"
+ },
+ {
   "id": "magma_block",
   "name": "Bloco de magma",
   "durability": 0.5,
