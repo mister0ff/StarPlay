@@ -1,7 +1,7 @@
 {
-  "versionCode": 43,
-  "versionName": "0.43",
+  "versionCode": 44,
+  "versionName": "0.44",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "bacb760afc04f55b5c19b466dd34c349b14babefd7bc8aa197fefb38ef3bd290",
-  "notes": "Social lateral igual Minecraft (online verde, offline preto e branco), tela de mundos dark com abas Mundos/Realms/Servidores, gerando mundo com logo e fundo da inicial, cara e nome no canto da tela inicial."
+  "sha256": "e220129a28bd4d81211f53bc4dbbc157fda28bb6dd336d07b60d3c2d426b8f54",
+  "notes": "Laje dupla generica: laje + laje vira bloco cheio em qualquer material (base e plugins, ex. mod Deepslate)."
 }
