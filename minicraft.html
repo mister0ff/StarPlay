@@ -6,32 +6,77 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cubolândia</title>
 <style>
-/* Loading screen: CSS inline pinta no primeiro frame */
-html,body{background:#1D181E}
-#loadscreen{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6vh 6vw;background:radial-gradient(circle at 50% 22%,rgba(239,50,61,.14) 0%,transparent 58%),#1D181E;color:#fff;font-family:'Pixelify Sans',system-ui,sans-serif;text-align:center;transition:opacity .35s ease;user-select:none;-webkit-user-select:none}
-#loadscreen.done{opacity:0;pointer-events:none}
-#loadscreen .ls-brand{font-size:clamp(13px,2.4vw,20px);font-weight:700;letter-spacing:8px;color:#EF323D;text-transform:uppercase}
-#loadscreen .ls-logo{font-size:clamp(38px,9vw,84px);font-weight:700;letter-spacing:5px;line-height:1;color:#D5D1CE;text-shadow:0 5px 0 #0B080C;text-transform:uppercase}
-#loadscreen .ls-spin{width:26px;height:26px;margin-top:8px;background:#EF323D;box-shadow:inset -5px -5px 0 rgba(0,0,0,.28),inset 5px 5px 0 rgba(255,255,255,.18);animation:lsspin .9s steps(8) infinite}
+/* Loading screen azul dungeon (0.47): CSS inline pinta no primeiro frame */
+html,body{background:#141c2f}
+#loadscreen{position:fixed;inset:0;z-index:10000;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(27,79,156,.35) 0%,rgba(20,28,47,.55) 100%),url('img/loading-dungeon.jpg') center/cover no-repeat,#141c2f;color:#fff;font-family:'Fredoka',system-ui,sans-serif;text-align:center;user-select:none;-webkit-user-select:none}
+#loadscreen .ls-bricks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.35}
+#loadscreen .ls-beam{position:absolute;top:-10%;left:50%;transform:translateX(-50%);width:65vw;height:90vh;background:radial-gradient(ellipse at top,rgba(96,190,255,.45) 0%,rgba(56,140,255,.15) 45%,rgba(0,0,0,0) 75%);clip-path:polygon(25% 0%,75% 0%,100% 100%,0% 100%);pointer-events:none;z-index:1;animation:lsbeam 5s ease-in-out infinite alternate}
+@keyframes lsbeam{0%{opacity:.85;transform:translateX(-50%) scaleX(1)}100%{opacity:1;transform:translateX(-50%) scaleX(1.06)}}
+#loadscreen .ls-particles{position:absolute;inset:0;pointer-events:none;z-index:2}
+#loadscreen .ls-particle{position:absolute;border-radius:50%;animation:lsfloat linear infinite;opacity:.6}
+@keyframes lsfloat{0%{transform:translateY(105vh) scale(.8);opacity:0}20%{opacity:.7}80%{opacity:.7}100%{transform:translateY(-10vh) scale(1.2);opacity:0}}
+#loadscreen .ls-titlewrap{position:relative;z-index:10;margin:auto;text-align:center;padding:0 1rem;animation:lstitlefloat 3.5s ease-in-out infinite}
+@keyframes lstitlefloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#loadscreen .ls-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:110%;height:120%;background:radial-gradient(ellipse,rgba(186,230,253,.35) 0%,rgba(186,230,253,0) 65%);z-index:-1;pointer-events:none}
+#loadscreen .ls-logo{font-family:'Luckiest Guy','Fredoka',cursive;font-size:clamp(40px,min(11vw,20vh),152px);letter-spacing:.04em;line-height:.95;background:linear-gradient(180deg,#fff 0%,#e0f2fe 35%,#7dd3fc 65%,#3b82f6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #172554) drop-shadow(0 8px 0 #0f172a) drop-shadow(0 18px 30px rgba(0,0,0,.55));display:inline-block}
+#loadscreen .ls-tm{font-family:'Fredoka',sans-serif;font-size:clamp(14px,1.8vw,24px);font-weight:700;color:#e0f2fe;text-shadow:2px 2px 0 #0f172a;vertical-align:bottom;margin-left:4px}
+#loadscreen .ls-hud{position:relative;width:100%;background:linear-gradient(180deg,rgba(20,28,47,0) 0%,rgba(20,28,47,.72) 100%);padding:1.2rem 1.5rem min(5.5rem,12vh);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity .6s ease}
+#loadscreen .ls-label{color:#fff;font-size:clamp(15px,1.6vw,20px);font-weight:700;letter-spacing:.14em;text-shadow:0 2px 0 #2a0e10,0 4px 8px rgba(0,0,0,.4);margin-bottom:.5rem;text-transform:uppercase;display:inline-flex;align-items:center;gap:.55rem}
+#loadscreen .ls-spin{display:inline-block;width:clamp(20px,2.4vw,26px);height:clamp(20px,2.4vw,26px);flex-shrink:0;animation:lsspin .9s linear infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+#loadscreen .ls-spin.hidden{display:none}
 @keyframes lsspin{to{transform:rotate(360deg)}}
-#loadscreen .ls-status{font-size:clamp(12px,1.8vw,15px);color:rgba(255,255,255,.72);min-height:18px}
-#loadscreen .ls-frame{width:min(820px,88vw);height:20px;border:2px solid #D9D5DC;border-radius:4px;background:rgba(255,255,255,.04);padding:2px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-#loadscreen .ls-fill{width:0%;height:100%;border-radius:2px;background:linear-gradient(180deg,#fff 0%,#ECE8F0 100%);transition:width .12s linear}
-#loadscreen .ls-pct{font-size:clamp(15px,2.1vw,19px);font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+#loadscreen .ls-frame{position:relative;width:min(85vw,760px);height:clamp(26px,4.2vh,36px);background:#2b1315;border:3px solid #1b0b0d;border-radius:6px;box-shadow:inset 0 3px 6px rgba(0,0,0,.7),0 2px 0 rgba(255,255,255,.12);overflow:hidden}
+#loadscreen .ls-fill{height:100%;width:0%;background:linear-gradient(180deg,#ff7b72 0%,#f14a44 45%,#d6302d 100%);border-right:3px solid #ffaba6;box-shadow:0 0 14px rgba(255,90,82,.65);transition:width .25s ease-out;position:relative}
+#loadscreen .ls-fill::after{content:'';position:absolute;top:2px;left:0;right:0;height:35%;background:rgba(255,255,255,.28);border-radius:2px}
+#loadscreen .ls-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:clamp(14px,1.5vw,18px);text-shadow:0 2px 2px #1a0708,1px 1px 0 #1a0708,-1px -1px 0 #1a0708;letter-spacing:.04em;z-index:2}
+#loadscreen .ls-status{margin-top:.45rem;font-size:clamp(11px,1.4vw,14px);color:rgba(255,255,255,.78);min-height:16px;text-shadow:0 1px 2px #000}
+#loadscreen .ls-vignette{position:absolute;inset:0;z-index:15;pointer-events:none;opacity:0;background:radial-gradient(circle at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.98) 100%)}
+#loadscreen.cinematic .ls-vignette{opacity:1;animation:lsvigclose 2.2s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes lsvigclose{0%{background:radial-gradient(circle at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.85) 100%)}65%{background:radial-gradient(circle at center,rgba(0,0,0,.2) 15%,rgba(0,0,0,.98) 55%)}100%{background:radial-gradient(circle at center,rgba(0,0,0,1) 0%,rgba(0,0,0,1) 100%)}}
+#loadscreen.cinematic .ls-titlewrap{z-index:25;animation:lstitlezoom 2.2s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes lstitlezoom{0%{transform:scale(1);opacity:1}60%{transform:scale(1.65);opacity:1}100%{transform:scale(2.8);opacity:0}}
+#loadscreen.cinematic .ls-hud{opacity:0;pointer-events:none}
+/* Reverso na home: preto abre do centro e sai, revelando a tela inicial */
+@property --lsrr{syntax:'<length>';inherits:false;initial-value:0vmin}
+#homereveal{position:fixed;inset:0;z-index:9999;background:#000;pointer-events:auto;--lsrr:0vmin;-webkit-mask-image:radial-gradient(circle at center,transparent var(--lsrr),#000 calc(var(--lsrr) + 22vmin));mask-image:radial-gradient(circle at center,transparent var(--lsrr),#000 calc(var(--lsrr) + 22vmin))}
+#homereveal{animation:lssafety .1s linear 16s forwards}
+#homereveal.open{animation:lsreveal 1.7s cubic-bezier(.4,0,.2,1) forwards}
+#loadscreen{animation:lssafety .1s linear 16s forwards}
+@keyframes lssafety{to{opacity:0;visibility:hidden;pointer-events:none}}
+@keyframes lsreveal{0%{--lsrr:0vmin;opacity:1}70%{opacity:1}100%{--lsrr:130vmin;opacity:0}}
 </style>
 <script>
-/* Controlador da loading: progresso por marcos reais, sem delay fake longo.
+/* Controlador da loading (0.47): progresso por marcos reais, sem timer fake.
    __loadMark(pct,msg) nos scripts, __loadData() quando os dados carregam,
-   __loadFrame() no primeiro frame do título. Teto de segurança de 10s. */
-(function(){var t0=performance.now(),target=4,shown=0,data=false,frame=false,finished=false;
+   __loadFrame() no primeiro frame do título. Teto de segurança de 10s.
+   Ao terminar: cinemática (vinheta fecha até preto + zoom do título) e a
+   home abre no reverso (preto sai do centro). Timeouts garantem que nada
+   fica preso em tela preta mesmo se algo falhar. */
+(function(){var t0=performance.now(),target=4,shown=0,data=false,frame=false,finished=false,revealed=false;
+var reduced=false;try{reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+var CINE=reduced?60:2200,REVEAL=reduced?60:1700;
 function el(id){return document.getElementById(id)}
 function paint(){var f=el('ls-fill'),p=el('ls-pct');if(f)f.style.width=shown+'%';if(p)p.textContent=shown+'%'}
 var timer=setInterval(function(){if(shown<target){shown=Math.min(target,shown+Math.max(1,Math.ceil((target-shown)/4)));paint()}},50);
+function cleanup(){var o=el('loadscreen');if(o&&o.parentNode)o.parentNode.removeChild(o);
+ var r=el('homereveal');if(r&&r.parentNode)r.parentNode.removeChild(r)}
+function revealHome(){if(revealed)return;revealed=true;
+ var r=el('homereveal'),o=el('loadscreen');
+ if(o&&o.parentNode)o.parentNode.removeChild(o);
+ if(!r)return;
+ /* força o preto total por um frame antes de abrir o reverso */
+ void r.offsetWidth;
+ r.classList.add('open');
+ setTimeout(cleanup,REVEAL+250)}
 function finish(msg){if(finished)return;finished=true;clearInterval(timer);target=100;shown=100;paint();
  var s=el('ls-status');if(s&&msg)s.textContent=msg;
- var wait=Math.max(0,750-(performance.now()-t0));
- setTimeout(function(){var o=el('loadscreen');if(!o)return;o.classList.add('done');
-  setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},400)},wait)}
+ var sp=el('ls-spin');if(sp)sp.classList.add('hidden');
+ var wait=Math.max(0,750-(performance.now()-t0))+350;
+ setTimeout(function(){var o=el('loadscreen');if(!o){revealHome();return}
+  o.classList.add('cinematic');
+  setTimeout(revealHome,CINE+150)},wait);
+ /* segurança absoluta: nunca fica preso no preto */
+ setTimeout(cleanup,wait+CINE+REVEAL+3000)}
 function maybe(){if(data&&frame)finish('Carregamento concluído')}
 window.__loadMark=function(p,msg){if(p>target)target=Math.min(99,p);var s=el('ls-status');if(s&&msg)s.textContent=msg};
 window.__loadData=function(ok){data=true;window.__loadMark(92,ok?'Dados do jogo carregados':'Abrindo sem dados completos...');maybe()};
@@ -40,17 +85,24 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261225046" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Luckiest+Guy&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css?v=20261225047" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
 <div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
-  <div class="ls-brand">StarCat Studios</div>
-  <div class="ls-logo">Minicraft</div>
-  <div class="ls-spin" aria-hidden="true"></div>
-  <div class="ls-status" id="ls-status">Inicializando...</div>
-  <div class="ls-frame"><div class="ls-fill" id="ls-fill"></div></div>
-  <div class="ls-pct" id="ls-pct">0%</div>
+  <div class="ls-vignette"></div>
+  <svg class="ls-bricks" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#0f1b33" stroke="#091020" stroke-width="5" stroke-linejoin="round"><rect x="40" y="60" width="180" height="72" rx="8"/><rect x="140" y="150" width="210" height="68" rx="8"/><rect x="60" y="250" width="150" height="64" rx="8"/><rect x="380" y="120" width="160" height="66" rx="8"/><rect x="760" y="80" width="190" height="64" rx="8"/><rect x="980" y="110" width="140" height="60" rx="8"/><rect x="830" y="190" width="170" height="66" rx="8"/><rect x="1420" y="90" width="200" height="70" rx="8"/><rect x="1660" y="70" width="180" height="68" rx="8"/><rect x="1520" y="190" width="190" height="66" rx="8"/><rect x="1740" y="260" width="140" height="62" rx="8"/><rect x="110" y="470" width="180" height="66" rx="8"/><rect x="1600" y="450" width="210" height="68" rx="8"/><rect x="1480" y="540" width="150" height="60" rx="8"/><rect x="280" y="640" width="170" height="64" rx="8"/><rect x="1120" y="590" width="180" height="68" rx="8"/><rect x="1320" y="610" width="160" height="64" rx="8"/><rect x="1220" y="675" width="175" height="60" rx="8"/></g></svg>
+  <div class="ls-beam" aria-hidden="true"></div>
+  <div class="ls-particles" id="ls-particles" aria-hidden="true"></div>
+  <div class="ls-titlewrap"><div class="ls-glow"></div><div class="ls-logo">MINICRAFT<span class="ls-tm">TM</span></div></div>
+  <div class="ls-hud">
+    <div class="ls-label"><span>LOADING...</span><svg id="ls-spin" class="ls-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path><polyline points="21 3 21 9 15 9"></polyline></svg></div>
+    <div class="ls-frame"><div class="ls-fill" id="ls-fill"></div><div class="ls-pct" id="ls-pct">0%</div></div>
+    <div class="ls-status" id="ls-status">Inicializando...</div>
+  </div>
 </div>
+<div id="homereveal" aria-hidden="true"></div>
+<script>(function(){var c=document.getElementById('ls-particles');if(!c)return;var colors=['#bae6fd','#7dd3fc','#fde68a','#fca5a5'];for(var i=0;i<24;i++){var d=document.createElement('div');d.className='ls-particle';var sz=Math.random()*5+2;d.style.width=sz+'px';d.style.height=sz+'px';d.style.left=(Math.random()*100)+'%';d.style.background=colors[Math.floor(Math.random()*colors.length)];d.style.animationDuration=(Math.random()*8+6)+'s';d.style.animationDelay=(Math.random()*6)+'s';c.appendChild(d)}})();</script>
 <canvas id="c"></canvas><div id="rotate">⟳<br>Gire o aparelho para jogar deitado</div>
 <div id="tags"></div>
 <div id="hud">
@@ -328,17 +380,17 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=20261225046" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=20261225046" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=20261225046" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=20261225046" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=20261225046" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=20261225046" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=20261225046" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=20261225046" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=20261225046" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/main.js?v=20261225046" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=20261225046" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=20261225046" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<script src="js/engine.js?v=20261225047" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=20261225047" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=20261225047" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=20261225047" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=20261225047" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=20261225047" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=20261225047" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=20261225047" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=20261225047" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/main.js?v=20261225047" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=20261225047" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=20261225047" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
