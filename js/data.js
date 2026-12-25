@@ -92,6 +92,15 @@ async function getJSON(u,keys){const j=await getObj(u);if(!j)return null;if(Arra
 async function getFolder(dir){const l=await getJSON(dir+'/index.json',['files','list',dir]);if(!l)return [];
  const out=await Promise.all(l.map(f=>{f=String(f);return getObj(dir+'/'+(/\.json$/i.test(f)?f:f+'.json'))}));return out.filter(o=>o&&typeof o==='object')}
 const SNDS=new Set(),FILEMAP=new Map();
+/* 0.56 geravel no JSON do BLOCO (nao precisa dimension.json):
+   {"geravel":true,"tipo":"ore"|"plants"|"tree","biome":[...],"dimension":"sift",
+    "raridade":0.01 ou {"singer_meadow":0.03},"grupo":{"min":3,"max":8},
+    ore: "minY":-48,"maxY":32 (altura que nasce), grupo = quantidade juntas no veio;
+    plants: raridade = chance/coluna de nascer um grupo, grupo = juntas perto;
+    tree (no tronco): "folhas":"singer_leaves","altura_tronco":[8,12],"raio":[2,3],
+    "copa":[3,5],"formato":"flat","cipo":{...},"cresce_em":[...]}.
+   Aliases EN: generatable/type/biomes/dimensions/rarity/group/leaves. */
+const GENBLOCKS=[];
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
@@ -99,7 +108,7 @@ function resetData(){
  GEOC.clear();ANIC.clear();GEOPARSE.clear();UNKNOWN.clear();for(const k in ITEMGEO)delete ITEMGEO[k];if(typeof ARMORGEO!=='undefined')for(const k in ARMORGEO)delete ARMORGEO[k];DYNIDS.length=0;dynDirty=true; /* 0.35: modelos Blockbench recarregam junto */
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
- for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS])a.length=0;buildEnch();
+ for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS,GENBLOCKS])a.length=0;buildEnch();
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
  for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
  SLABFULL=0;for(const k in SLABFULLS)delete SLABFULLS[k];BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
@@ -122,6 +131,20 @@ async function loadData0(mods,forced){
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
+ /* 0.56: pack pode definir so o plano X do portal; sem a variante _z o
+    portal de lado virava tiras. Sintetiza o _z oculto com a geometria Z.
+    Clone SEM numeric_id/legacy_id/rot_ids: herdar numero do portal podia
+    roubar slot e deslocar metade de planta/variante em aparelho sem idmap. */
+ try{const have=new Set(blocks.map(o=>norm(o.id)));
+  for(const def of Object.values(typeof DIMDEF!=='undefined'?DIMDEF:{}))for(const q of def.portals||[]){
+   const base=norm(q.portalBlock),zid=base+'_z';if(!base||have.has(zid))continue;
+   const src=blocks.find(o=>norm(o.id)===base);if(!src)continue;
+   const geo=String(pv(src,'geometry','geometria')||'geometry/blocks/nether_portal_x');
+   const clone={...src,id:zid,name:String(pv(src,'name','nome')||base)+' (lado)',hidden:true,
+    geometry:/_x$/i.test(geo)?geo.replace(/_x$/i,'_z'):'geometry/blocks/nether_portal_z',
+    selection_box:[4,16,16],collision_box:[],item_groups:[]};
+   delete clone.numeric_id;delete clone.legacy_id;delete clone.rot_ids;
+   blocks.push(clone);have.add(zid)}}catch(e){console.warn('portal _z',e)}
  /* ---- números dos blocos e itens ---- */
  const idmap=store.get('ids',{}),used=new Set([AIR,TORCH,WATER,CHEST,OFENCE,OSLAB,OSTAIR,OTRAP,OBUTTON,ODOORI]);
  for(let i=21;i<=27;i++)used.add(i);for(let i=30;i<=37;i++)used.add(i);
@@ -250,6 +273,38 @@ async function loadData0(mods,forced){
   VALID[n]=1;if(!o.hidden&&(!CUNBREAK[n]||n===BEDROCK))ALL.push(n);if(!PLACEABLE.includes(n))PLACEABLE.push(n);
   const ic=pv(o,'icon','icone','ícone','item_texture','itemTexture','textura_item');if(typeof ic==='string'&&ic){regI(baseName(ic),n);loadTex('i',ic)} /* 0.33: textura de item separada do bloco (tipo porta) */
   if(o.starter&&starters.length<9)starters.push(n)}
+
+ /* ---- 0.56: blocos geraveis (geracao no JSON do bloco) ---- */
+ for(const [slug,x] of info){const o=x.o;let gv=pv(o,'geravel','generatable','generate','gerável');
+  if(!gv||!x.n)continue;const cfg=(gv&&typeof gv==='object')?{...gv,...o}:o;
+  const tipoRaw=norm(pv(cfg,'tipo','type','geracao_tipo','generation_type')||'plants');
+  const tipo=['ore','minerio','minério'].includes(tipoRaw)?'ore':['tree','arvore','árvore'].includes(tipoRaw)?'tree':'plants';
+  const grp=pv(cfg,'grupo','group','quantidade','cluster','veio');
+  let gMin=1,gMax=1;
+  if(Array.isArray(grp)){gMin=+grp[0]||1;gMax=+grp[1]||gMin}
+  else if(grp&&typeof grp==='object'){gMin=+(pv(grp,'min','minimo','mínimo'))||1;gMax=+(pv(grp,'max','maximo','máximo'))||gMin}
+  else if(grp!=null){gMin=gMax=+grp||1}
+  gMin=Math.max(1,Math.min(64,+(pv(cfg,'grupo_min','quantidade_min','min_grupo'))||gMin));
+  gMax=Math.max(gMin,Math.min(64,+(pv(cfg,'grupo_max','quantidade_max','max_grupo'))||gMax));
+  const faixa=pv(cfg,'faixa_altura','altura_faixa','y_range','height_range');
+  const rar=pv(cfg,'raridade','rarity','chance','probabilidade');
+  const rarMap=(rar&&typeof rar==='object'&&!Array.isArray(rar))?Object.fromEntries(Object.entries(rar).map(([k,v])=>[norm(k),Math.max(0,Math.min(1,+v||0))])):null;
+  const rng2=(v,d)=>Array.isArray(v)?[Math.min(+v[0]||d[0],+v[1]||d[1]),Math.max(+v[0]||d[0],+v[1]||d[1])]:d;
+  GENBLOCKS.push({id:x.n,slug,tipo,
+   biomes:arr(pv(cfg,'biome','bioma','biomes','biomas')).map(norm).filter(Boolean),
+   dimensions:arr(pv(cfg,'dimension','dimensao','dimensão','dimensions','dimensoes')).map(norm).filter(Boolean),
+   raridade:rarMap?0:Math.max(0,Math.min(1,+(rar??(tipo==='ore'?.004:tipo==='tree'?.006:.02))||0)),rarMap,
+   grupoMin:gMin,grupoMax:gMax,raioGrupo:Math.max(0,Math.min(6,+(pv(cfg,'raio_grupo','cluster_radius'))||2)),
+   minY:Math.max(-64,Math.min(127,+(pv(cfg,'minY','min_y','altura_min','y_min')??(Array.isArray(faixa)?faixa[0]:-32))||0)),
+   maxY:Math.max(-64,Math.min(127,+(pv(cfg,'maxY','max_y','altura_max','y_max')??(Array.isArray(faixa)?faixa[1]:48))||0)),
+   substitui:arr(pv(cfg,'substitui','replaces','replace')).map(norm).filter(Boolean),
+   folhas:norm(pv(cfg,'folhas','leaves','folha'))||null,
+   alturaTronco:rng2(pv(cfg,'altura_tronco','tree_height','tronco_altura'),[5,8]),
+   raio:rng2(pv(cfg,'raio','radius'),[2,3]),copa:rng2(pv(cfg,'copa','crownHeight','crown_height','altura_copa'),[3,4]),
+   formato:norm(pv(cfg,'formato','shape'))||'flat',
+   larguraTronco:Math.max(1,Math.min(2,+(pv(cfg,'largura_tronco','trunkWidth','trunk_width'))||1)),
+   cipo:(()=>{const v=pv(cfg,'cipo','cipó','vines');return v&&typeof v==='object'?{block:norm(pv(v,'block','id','bloco'))||null,chance:Math.max(0,Math.min(1,+(pv(v,'chance'))||.25)),length:rng2(pv(v,'length','comprimento'),[2,4])}:null})(),
+   cresceEm:arr(pv(cfg,'cresce_em','growsOn','grows_on','sobre','place_on')).map(norm).filter(Boolean)})}
  DYNIDS.length=0;GEO_BIG_R=0;
  for(const k in GEO){if(GEO[k].dyn)DYNIDS.push(+k);
   if(GEO[k].big)GEO_BIG_R=Math.max(GEO_BIG_R,GEO[k].reach||1,GEO[k].reachY||0)}

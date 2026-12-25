@@ -958,7 +958,7 @@ function tintPal(rgb){
  if(TPN>=127){let bi=1,bd=1e9;for(let j=1;j<TPN;j++){const d=(TPAL[j*3]-c[0])**2+(TPAL[j*3+1]-c[1])**2+(TPAL[j*3+2]-c[2])**2;if(d<bd){bd=d;bi=j}}TPM.set(k,bi);return bi} /* paleta cheia: cor mais proxima, nunca preto */
  i=TPN++;TPM.set(k,i);TPAL.set(c,i*3);gl.uniform3fv(U.tp,TPAL);return i}
 let _tm=null,_tmK='';
-function biomeAtCol(x,z){if(world&&world.flat&&world.dim==='overworld')return{id:'plains',name:'Planície'};if(!world||!world.gen)return null;const k=(world.ox||0)+','+(world.oz||0)+','+world.gen.seed+','+(world.genV||1);if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{b=world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b}
+function biomeAtCol(x,z){if(world&&world.flat&&world.dim==='overworld')return{id:'plains',name:'Planície'};if(!world||!world.gen)return null;const k=world.dim+'|'+(world.ox||0)+','+(world.oz||0)+','+world.gen.seed+','+(world.genV||1);if(_tmK!==k||!_tm){_tmK=k;_tm=new Array(W*D)}const i=x+W*z;let b=_tm[i];if(b===undefined){try{const def=typeof dimDef==='function'?dimDef():null;b=def&&def.biomes&&def.biomes.length&&typeof dimBiomeAt==='function'?dimBiomeAt(def,world.gen,(world.ox||0)+x,(world.oz||0)+z):world.gen.col((world.ox||0)+x,(world.oz||0)+z).b}catch{b=null}_tm[i]=b}return b} /* 0.54: bioma da dimensao custom (cache por janela/dimensao) */
 const _cmCache=new Map(),_cmColCache=new Map(),_tgCache=new Map();let _cmVer=0;
 function biomeColSafe(x,z){if(world&&world.flat&&world.dim==='overworld')return{id:'plains',name:'Planície'};if(x>=0&&x<W&&z>=0&&z<D)return biomeAtCol(x,z);
  try{if(!world||!world.gen)return null;const ax=(world.ox||0)+x,az=(world.oz||0)+z,k=world.gen.seed+'|'+(world.genV||1)+'|'+ax+','+az;
@@ -974,7 +974,7 @@ function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
    biomas dominantes + mistura 0..31 e o shader interpola: a paleta so tem cor
    pura (nunca enche de mistura nem cai na "mais proxima" errada, que era o que
    quadriculava a fronteira). Resultado em cache por chunk, sem remesh ao andar. */
-function tintGrid(X0,Z0){const ck=(typeof world!=='undefined'&&world&&world.gen?world.gen.seed+'|'+(world.genV||1)+'|'+(world.ox||0)+','+(world.oz||0):'')+'|'+_cmVer+'|'+X0+','+Z0;
+function tintGrid(X0,Z0){const ck=(typeof world!=='undefined'&&world&&world.gen?world.dim+'|'+world.gen.seed+'|'+(world.genV||1)+'|'+(world.ox||0)+','+(world.oz||0):'')+'|'+_cmVer+'|'+X0+','+Z0;
  const hit=_tgCache.get(ck);if(hit)return hit;
  const R=CM.raio,gI=new Uint32Array(256),lI=new Uint32Array(256),dI=new Uint32Array(256),pI=new Uint32Array(256);
  const pure=b=>[tintPal(biomeTint(b,'grass')),tintPal(biomeTint(b,'leaves')),tintPal(biomeTint(b,'dry')),tintPal(biomeTint(b,'plant'))];
@@ -1575,20 +1575,28 @@ function portalOverlay(){let el=document.getElementById('portalwarp');
   document.body.appendChild(el)}return el}
 function startPortalTransition(def,target,targetPos){
  if(portalTrans)return true;
- portalTrans={t:0,dur:cfg.dyncam?4:.4,def,target,targetPos,from:dimOf()}; /* 4s de distorsao; toggle desligado = minimo */
+ portalTrans={t:0,t0:performance.now(),dur:cfg.dyncam?4:.4,opacity:0,def,target,targetPos,from:dimOf()}; /* 0.56: 4s reais de distorcao + fundo transparente->opaco */
  const el=portalOverlay(),src=typeof texSrc==='function'?texSrc(def.loadingBackground||('textures/blocks/'+def.portalBlock)):def.loadingBackground;
- el.style.background=`url("${src}") center/96px repeat`;el.style.display='block';
+ el.style.background=`url("${src}") center/96px repeat`;el.style.opacity='0';el.style.display='block';
  return true}
 function portalTransTick(dt){if(!portalTrans)return;
- portalTrans.t+=dt;
+ portalTrans.t=(performance.now()-portalTrans.t0)/1000; /* tempo real: dt capado em FPS baixo nao estica nem para a transicao */
  const el=portalOverlay(),k=Math.min(1,portalTrans.t/portalTrans.dur);
- el.style.opacity=String((cfg.dyncam?.55:.25)*Math.sin(k*Math.PI));
- if(portalTrans.t<portalTrans.dur)return;
- const pt=portalTrans;portalTrans=null;el.style.opacity='0';el.style.display='none';
+ portalTrans.opacity=k;el.style.opacity=String(k); /* fade-in continuo 0->1, sem voltar a transparente nem parar no fim */
+ if(k<1)return;
+ const pt=portalTrans;portalTrans=null;
  portalCd=PORTAL_COOLDOWN;portalT=0;
  portalEvent={type:'acabou-de-atravessar-portal',from:pt.from,to:pt.target,cooldown:PORTAL_COOLDOWN,at:performance.now()};
  try{dispatchEvent(new CustomEvent('minicraft:portal-crossed',{detail:portalEvent}))}catch{}
- switchDim(pt.target,{target:pt.targetPos,portal:true,portalDef:pt.def,loadingBackground:pt.def.loadingBackground,insidePortal:true,forceLoad:true})}
+ /* no tick em que fica opaco, o loading (mesma textura) assume a tela;
+    teleporta logo apos ele pintar, sem a transicao parar/congelar no fim
+    nem a geracao da dimensao travar o fade ainda transparente. */
+ el.style.opacity='1';el.style.display='block';
+ try{$('#ltitle').textContent='Carregando o mundo';$('#ltip').textContent='Entrando: '+dimName(pt.target)+'...';
+  setPortalLoadingBg(pt.def.loadingBackground);$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}catch{}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(world&&dimOf()===pt.from)switchDim(pt.target,{target:pt.targetPos,portal:true,portalDef:pt.def,loadingBackground:pt.def.loadingBackground,insidePortal:true,forceLoad:true});
+  el.style.opacity='0';el.style.display='none'}))}
 function portalTick(dt){if(!world||me.spec)return;
  if(portalCd>0)portalCd-=dt;
  if(portalTrans){portalTransTick(dt);return}
@@ -2334,6 +2342,72 @@ function dimDefDefault(id){
   spawns:{trees:true,mobs:true},tags:['overworld'],
   portals:id==='overworld'?[{frameBlock:'obsidian',portalBlock:'nether_portal',size:null,targetDimension:'nether',loadingBackground:'textures/blocks/nether_portal',scale:8,owner:'overworld'},
    {frameBlock:'quartz_block',portalBlock:'portal_teste',size:[5,5,1],targetDimension:'teste',loadingBackground:'textures/blocks/portal_teste',scale:1,owner:'overworld'}]:[]}}
+/* 0.56 biomas (refeito da 0.54 rejeitada) de dimensao custom: dimensions/<id>.json pode trazer
+   biomes:[{id,name,weight,climate:[x,y],blocks:{surface,subsurface,stone,shore},
+   heightOffset,amplitudeScale,roughness,plants:[{block,chance}],
+   trees:[{log,leaves,chance,height:[min,max],radius,crownHeight,shape,vines}],
+   features:[{type:'pillars'|'floating_islands',...}],ores:[{block,chance,minY,maxY}],
+   sky:{color,fog}}]. Regioes deterministicas por ruido (worldgen.js),
+   sem varredura por frame/bloco. Campo invalido cai no padrao da dimensao. */
+const _dclamp=(v,lo,hi,d)=>Math.max(lo,Math.min(hi,_dnum(v,d)));
+const _drange=(v,lo,hi,d)=>{const a=Array.isArray(v)?v:[v,v];let x=_dclamp(a[0],lo,hi,d[0]),y=_dclamp(a[1]===undefined?a[0]:a[1],lo,hi,d[1]);if(y<x)[x,y]=[y,x];return [x,y]};
+function normalizeDimBiomes(o,baseBlocks){
+ const list=_dget(o,'biomes','biomas');if(!Array.isArray(list)||!list.length)return [];
+ const out=[],seen=new Set();
+ for(const q of list.slice(0,16)){if(!q||typeof q!=='object')continue;
+  const id=_dname(_dget(q,'id','biome','bioma'));if(!/^[a-z][a-z0-9_]{0,39}$/.test(id)||seen.has(id))continue;seen.add(id);
+  const blk=_dget(q,'blocks','blocos')||{},sky=_dget(q,'sky','ceu','céu')||{};
+  const plants=[],trees=[],features=[],ores=[];
+  for(const p of (Array.isArray(_dget(q,'plants','plantas'))?_dget(q,'plants','plantas'):[]).slice(0,12)){
+   if(!p||typeof p!=='object')continue;const block=_dname(_dget(p,'block','id','bloco'));if(!block)continue;
+   plants.push({block,chance:_dclamp(_dget(p,'chance','probabilidade'),0,1,.05)})}
+  for(const t of (Array.isArray(_dget(q,'trees','arvores','árvores'))?_dget(q,'trees','arvores','árvores'):[]).slice(0,6)){
+   if(!t||typeof t!=='object')continue;const log=_dname(_dget(t,'log','tronco')),leaves=_dname(_dget(t,'leaves','folhas'));
+   if(!log||!leaves)continue;
+   const vines=_dget(t,'vines','cipos','cipós');
+   trees.push({log,leaves,chance:_dclamp(_dget(t,'chance','probabilidade'),0,.2,.01),
+    height:_drange(_dget(t,'height','altura'),2,24,[5,8]),radius:_drange(_dget(t,'radius','raio'),1,7,[2,3]),
+    crownHeight:_drange(_dget(t,'crownHeight','crown_height','altura_copa'),1,12,[3,4]),
+    shape:['flat','oak','dark_oak','round'].includes(_dname(_dget(t,'shape','formato')))?_dname(_dget(t,'shape','formato')):'flat',
+    trunkWidth:Math.max(1,Math.min(2,_dnum(_dget(t,'trunkWidth','trunk_width','largura_tronco'),1)|0)),
+    vines:vines&&typeof vines==='object'?{block:_dname(_dget(vines,'block','id','bloco'))||leaves,
+      chance:_dclamp(_dget(vines,'chance'),0,1,.25),length:_drange(_dget(vines,'length','comprimento'),1,8,[2,4])}:null,
+    growsOn:(Array.isArray(_dget(t,'growsOn','grows_on','cresce_em'))?_dget(t,'growsOn','grows_on','cresce_em'):[]).map(_dname).filter(Boolean).slice(0,12)})}
+  for(const f of (Array.isArray(_dget(q,'features','estruturas','formacoes','formações'))?_dget(q,'features','estruturas','formacoes','formações'):[]).slice(0,6)){
+   if(!f||typeof f!=='object')continue;const type=_dname(_dget(f,'type','tipo'));
+   if(!['pillars','pilares','floating_islands','ilhas_flutuantes','sky_islands'].includes(type))continue;
+   features.push({type:type==='pillars'||type==='pilares'?'pillars':'floating_islands',
+    block:_dname(_dget(f,'block','id','bloco'))||baseBlocks.stone,
+    surface:_dname(_dget(f,'surface','superficie','topo'))||_dname(_dget(blk,'surface','superficie','topo'))||baseBlocks.surface,
+    subsurface:_dname(_dget(f,'subsurface','subsolo','meio'))||_dname(_dget(blk,'subsurface','subsolo','meio'))||baseBlocks.subsurface,
+    chance:_dclamp(_dget(f,'chance'),0,1,.35),cell:Math.max(12,Math.min(96,_dnum(_dget(f,'cell','celula','célula'),36)|0)),
+    radius:_drange(_dget(f,'radius','raio'),2,18,[4,7]),height:_drange(_dget(f,'height','altura'),3,48,[12,24]),
+    y:_drange(_dget(f,'y','altura_base'),-32,120,[86,98]),
+    topBlock:_dname(_dget(f,'topBlock','top_block','bloco_topo'))||null,
+    cap:_dbool(_dget(f,'cap','chapeu','chapéu'),true)})}
+  for(const r of (Array.isArray(_dget(q,'ores','minerios','minérios'))?_dget(q,'ores','minerios','minérios'):[]).slice(0,8)){
+   if(!r||typeof r!=='object')continue;const block=_dname(_dget(r,'block','id','bloco'));if(!block)continue;
+   ores.push({block,chance:_dclamp(_dget(r,'chance'),0,.05,.001),
+    minY:_dclamp(_dget(r,'minY','min_y','y_min'),-64,127,-32),maxY:_dclamp(_dget(r,'maxY','max_y','y_max'),-64,127,48)})}
+  const strata=[];
+  for(const r of (Array.isArray(_dget(q,'strata','camadas','estratos'))?_dget(q,'strata','camadas','estratos'):[]).slice(0,8)){
+   if(!r||typeof r!=='object')continue;const block=_dname(_dget(r,'block','id','bloco'));if(!block)continue;
+   strata.push({block,depth:Math.max(1,Math.min(64,_dnum(_dget(r,'depth','profundidade','espessura'),3)|0))})}
+  const climate=Array.isArray(_dget(q,'climate','clima'))?_dget(q,'climate','clima'):null;
+  out.push({id,name:String(_dget(q,'name','nome')||id).slice(0,48),
+   weight:_dclamp(_dget(q,'weight','peso'),.05,10,1),
+   climate:climate?[_dclamp(climate[0],0,1,.5),_dclamp(climate[1],0,1,.5)]:null,
+   blocks:{surface:_dname(_dget(blk,'surface','superficie','topo'))||baseBlocks.surface,
+    subsurface:_dname(_dget(blk,'subsurface','subsolo','meio'))||baseBlocks.subsurface,
+    stone:_dname(_dget(blk,'stone','pedra'))||baseBlocks.stone,
+    shore:_dname(_dget(blk,'shore','margem'))||baseBlocks.shore},
+   heightOffset:_dclamp(_dget(q,'heightOffset','height_offset','deslocamento_altura'),-32,32,0),
+   amplitudeScale:_dclamp(_dget(q,'amplitudeScale','amplitude_scale','escala_relevo'),0,4,1),
+   roughness:_dclamp(_dget(q,'roughness','rugosidade'),0,4,1),
+   terrace:_dclamp(_dget(q,'terrace','terraco','terraço'),0,8,0),
+   plants,trees,features,ores,strata,
+   sky:{color:_dhex(_dget(sky,'color','cor')),fog:_dhex(_dget(sky,'fog','nevoa','névoa'))}})}
+ return out}
 function normalizeDimDef(o){
  if(!o||typeof o!=='object'||Array.isArray(o))return null;
  const id=_dname(_dget(o,'id','nome_id'));if(!/^[a-z][a-z0-9_]{0,31}$/.test(id))return null;
@@ -2349,7 +2423,8 @@ function normalizeDimDef(o){
   voidIslands:_dbool(_dget(o,'voidIslands','void_islands','ilhas_void'),template==='end'||template==='void'?true:base.voidIslands),
   generation:{type:genType,amplitude:Math.max(0,Math.min(6,_dnum(_dget(genIn,'amplitude','relevo'),base.generation.amplitude))),
    baseHeight:Math.max(-32,Math.min(120,_dnum(_dget(genIn,'baseHeight','base_height','altura_base'),base.generation.baseHeight))),
-   seaLevel:Math.max(-32,Math.min(120,_dnum(_dget(genIn,'seaLevel','sea_level','nivel_agua'),base.generation.seaLevel)))},
+   seaLevel:Math.max(-32,Math.min(120,_dnum(_dget(genIn,'seaLevel','sea_level','nivel_agua'),base.generation.seaLevel))),
+   biomeScale:Math.max(32,Math.min(320,_dnum(_dget(genIn,'biomeScale','biome_scale','escala_bioma'),120)))},
   heightLimit:Math.max(16,Math.min(127,_dnum(_dget(o,'heightLimit','height_limit','altura_limite','altura_maxima'),base.heightLimit)|0)),
   depth:Math.max(-64,Math.min(64,_dnum(_dget(o,'depth','profundidade','min_y','minY'),base.depth)|0)),
   blocks:{surface:_dname(_dget(blkIn,'surface','superficie','topo'))||base.blocks.surface,
@@ -2366,7 +2441,8 @@ function normalizeDimDef(o){
   spawns:{trees:_dget(spIn,'trees','arvores','árvores')!==undefined?_dget(spIn,'trees','arvores','árvores'):base.spawns.trees,
    mobs:_dget(spIn,'mobs','monstros')!==undefined?_dget(spIn,'mobs','monstros'):base.spawns.mobs},
   tags:Array.isArray(o.tags)?o.tags.map(_dname).filter(Boolean).slice(0,16):base.tags.slice(),
-  portals:[]};
+  biomes:[],portals:[]};
+ def.biomes=normalizeDimBiomes(o,def.blocks);
  if(def.depth>=def.heightLimit-8)def.depth=def.heightLimit-16;
  const pIn=_dget(o,'portals','portais')||_dget(o,'portal');
  for(const q of (Array.isArray(pIn)?pIn:pIn?[pIn]:[])){if(!q||typeof q!=='object')continue;
@@ -2382,7 +2458,14 @@ function normalizeDimDef(o){
  if(!pIn&&base.portals)def.portals=base.portals.map(q=>({...q}));
  /* geracao custom so se for dimensao nova ou o JSON mudou campo de geracao
     das bases; shipped overworld/nether/end = caminho antigo, byte a byte */
- const genKey=d=>JSON.stringify([d.template,d.bedrockBottom,d.bedrockTop,d.voidIslands,d.generation,d.heightLimit,d.depth,d.blocks,d.water.enabled]);
+ const genKey=d=>JSON.stringify([d.template,d.bedrockBottom,d.bedrockTop,d.voidIslands,
+  d.generation.type,d.generation.amplitude,d.generation.baseHeight,d.generation.seaLevel,
+  d.heightLimit,d.depth,d.blocks,d.water.enabled,(d.biomes&&d.biomes.length)?d.biomes:[]]);
+ /* 0.56: whitelist de campos. biomeScale fora da comparacao: campo novo do
+    normalizador nunca pode, sozinho, trocar o caminho de geracao das bases
+    (foi o bug da 0.54: biomeScale:120 injetado != default cru -> _customGen
+    sempre -> overworld custom sem planta e spawn caindo). Biomas declarados
+    no JSON contam: base com biomas novos gera custom de proposito. */
  def._customGen=!['overworld','nether','end'].includes(id)||genKey(def)!==genKey(base);
  return def}
 for(const _id of DIMS)DIMDEF[_id]=normalizeDimDef(dimDefDefault(_id));
@@ -2540,7 +2623,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-25-0.55';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-25-0.56';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3454,8 +3537,11 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(dirty.size&&!lightDirty&&!builtUrgent&&!timed('Chunks',()=>MP.pump())){timed('Chunks',()=>{const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}})}
  const _r0=performance.now();const t=world.time/600,_def=dimDef();dayNow=inNether()?.55:inEnd()?.5:!_def.sky.sun&&!_def.sky.moon?.55:Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather&&_def.weather.rain)dayNow*=world.weather===2?.5:.72;
  const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=!_def.sky.sun?0:Math.max(0,1-Math.abs(dayNow-.45)*3.2);
- const _skyCol=_drgb(_def.sky.color),col=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05]; /* 0.52: cor do ceu do JSON */
- gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...col);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
+ const _bioSky=_def.biomes&&_def.biomes.length?biomeAtCol(Math.max(0,Math.min(W-1,Math.floor(me.pos[0]))),Math.max(0,Math.min(D-1,Math.floor(me.pos[2])))):null; /* 0.54: ceu/fog do bioma atual, 1 consulta cacheada por frame */
+ const _skyCol=_drgb((_bioSky&&_bioSky.sky&&_bioSky.sky.color)||_def.sky.color),_fogCol=_drgb((_bioSky&&_bioSky.sky&&_bioSky.sky.fog)||_def.sky.fog);
+ const col=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05]; /* 0.52/0.54: cor do ceu do JSON/bioma */
+ const fogCol=inLav||under||!_fogCol||dimOf()==='overworld'?col:_fogCol.map(v=>v*(.35+.65*dayNow));
+ gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...fogCol);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
  {const wk=portalWarpK();if(wk>0){const nw=performance.now();roll+=Math.sin(nw/180)*.18*wk;pitch+=Math.sin(nw/230)*.05*wk;yaw+=Math.sin(nw/260)*.04*wk}} /* 0.52: camera tonta/distorsao no portal */
  me.bobG=(me.bobG||0)+(((me.ground&&cfg.bob)?1:0)-(me.bobG||0))*(1-Math.exp(-dt*11));if(!me.cam&&me.bobG>.01){const a=me.amp*me.bobG,sn=Math.sin(me.phase)*.045*a;cam[1]+=(1-Math.cos(2*me.phase))*.03*a;cam[0]+=Math.cos(me.yaw)*sn;cam[2]-=Math.sin(me.yaw)*sn;roll+=Math.sin(me.phase)*.006*a}
@@ -3480,11 +3566,11 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  vis.sort((a,b)=>a[0]-b[0]);frame._visN=vis.length; /* frente pra tras: early-Z descarta o que esta atras */
  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  useOpq(true);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
- gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ gl.uniform3f(U.fog,...fogCol);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.o)}
  useOpq(false);gl.disable(gl.CULL_FACE); /* cutout dupla-face: folha/vidro fechados de qualquer angulo (face interna so existe num sentido) */
  gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
- gl.uniform3f(U.fog,...col);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ gl.uniform3f(U.fog,...fogCol);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.c)}
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.x)}
  {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim)continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
