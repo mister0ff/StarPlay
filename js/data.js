@@ -102,7 +102,7 @@ function resetData(){
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS])a.length=0;buildEnch();
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
  for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
- SLABFULL=0;BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
+ SLABFULL=0;for(const k in SLABFULLS)delete SLABFULLS[k];BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
 /* base + plugins: o mesmo id no plugin substitui o do jogo (mantém o número antigo p/ não quebrar mundos salvos) */
 function mergeList(base,extra,keyf){const out=(base||[]).slice(),ix=new Map(out.map((o,i)=>[keyf(o),i]));
  for(const o of extra||[]){if(!o||typeof o!=='object')continue;const k=keyf(o),i=ix.get(k);
@@ -255,7 +255,7 @@ async function loadData0(mods,forced){
  dynDirty=true; /* 0.35: dinamicos + alcance dos modelos maiores que 1 bloco */
  /* troncos: descascar com machado (cada variante vira a variante equivalente) */
  for(const [a,b] of strips){const A=ID[a],Bn=ID[b];if(!A||!Bn)continue;STRIP[A]=Bn;if(LOGROT[A]&&LOGROT[Bn]){STRIP[LOGROT[A][0]]=LOGROT[Bn][0];STRIP[LOGROT[A][1]]=LOGROT[Bn][1]}}
- for(const [s,x] of info){const f=pv(x.o,'full_block','bloco_cheio');if(f&&x.md==='slab'&&ID[norm(f)])SLABFULL=ID[norm(f)]}
+ for(const [s,x] of info){const f=pv(x.o,'full_block','bloco_cheio');if(f&&x.md0==='slab'&&ID[norm(f)]){SLABFULL=ID[norm(f)];SLABFULLS[x.n]=ID[norm(f)]}} /* 0.44: mapa laje->bloco cheio p/ laje dupla de qualquer material */
  /* ---- ids sem dono (plugin removido do mundo): viram "Desconhecido" e voltam ao normal com o plugin ---- */
  if(ID.unknown&&CB[ID.unknown]){const own=new Set(Object.values(ID)),U0=ID.unknown;
   for(let i=1;i<1000;i++){if(used.has(i)||taken.has(i)||own.has(i)||VALID[i]||CB[i])continue;CB[i]=CB[U0];HARD[i]=HARD[U0]??.3;DROPS[i]=[];NAMES[i]='Desconhecido';VALID[i]=1;UNKNOWN.add(i)}}

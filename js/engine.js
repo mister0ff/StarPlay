@@ -102,7 +102,7 @@ const COPQ=FLAG(),CALLF=FLAG(),GEO={},GEOV={},CB={},CROSS=FLAG(),CTORCH=FLAG(),C
 const LOGBASE=new Int16Array(1024),LOGROT={},STRIP={},PLACEON={},BSND={},MSND={},SELBOX={},COLBOX={}; /* selection_box/collision_box dos blocos (ver data.js) */
 const DBL={},DBLTOP={}; /* planta grande de 2 blocos: DBL[baixo]=cima, DBLTOP[cima]=baixo */
 const NAMES={},HARD={},KIND={},FOOD={},SMELT={},FUEL={},STACK={},CAT={},DMG={},TOOLS={},REQ={},MINT={},BMINE={},ITAGS={},TAGSETS=new Map(),DROPS={},XPB={},SOUND={},SHIELD={},SPAWN_MOB={},HEAL={},FIREPROOF={}; /* 0.39: FIREPROOF declarado (faltava, quebrava loadData) */ /* 0.34: ovo de spawn / cura por id de item */
-const RECIPES=[],PLACEABLE=[],ALL=[];let SLABFULL=0;const CNOSPAWN=FLAG(),CTALL=FLAG(),VALID=FLAG();
+const RECIPES=[],PLACEABLE=[],ALL=[];let SLABFULL=0;const SLABFULLS={}; /* 0.44: laje dupla generica (base+pack) */const CNOSPAWN=FLAG(),CTALL=FLAG(),VALID=FLAG();
 const isItem=id=>id>=100&&!CB[id];
 const isPlant=i=>CROSS[i]===1;
 const isWater=i=>i>=20&&i<=27, level=i=>i===20?8:isWater(i)?28-i:0;
@@ -1455,7 +1455,8 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  if(id&&id===ID.flint_and_steel){if(useFlint(ray)){const hs=inv[sel];if(surv()&&hs&&DURA[hs.id])wearStack(inv,sel,1)}return}
  if(!id||(isItem(id)&&id!==ODOORI))return;const c=ray.prev;
  if(!inb(...c)||c[1]>=H-1)return;
- if(SLABFULL&&id===OSLAB&&((h===OSLAB&&c[1]>ray.hit[1])||(h===OSLABT&&c[1]<ray.hit[1]))&&c[0]===ray.hit[0]&&c[2]===ray.hit[2]){edit(...ray.hit,SLABFULL);if(surv())useOne();snd(OSLAB,'place');achPlace();return}
+ {const sf=SLABFULLS[id]||(id===OSLAB?SLABFULL:0),V=GEOV[id],bot=id===OSLAB?OSLAB:V&&V.ids[0][0],top=id===OSLAB?OSLABT:V&&V.ids[1][0];
+  if(sf&&baseOf(h)===id&&c[0]===ray.hit[0]&&c[2]===ray.hit[2]&&((h===bot&&c[1]>ray.hit[1])||(h===top&&c[1]<ray.hit[1]))&&!occupied(ray.hit,sf)){edit(...ray.hit,sf);if(surv())useOne();snd(id,'place');achPlace();return}} /* 0.44: laje+laje = bloco cheio, qualquer laje com full_block */
  const cur=get(...c);if(placeBlocked(cur,id))return;
  if(isChest(id)||CCHEST[id]){for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=[c[0]+dx,c[1],c[2]+dz],n=get(q[0],q[1],q[2]);
   if((isChest(n)||CCHEST[n])&&chestPartner(q))return}} /* 0.29: sem bau triplo */ /* 0.28: planta/flor/cana nao e substituida; cana/planta nao vai dentro da agua; bloco comum na agua continua */
@@ -2204,7 +2205,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.43';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.44';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
