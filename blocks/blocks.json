@@ -5476,6 +5476,68 @@
   "geometry": "geometry/blocks/nether_portal_z"
  },
  {
+  "id": "portal_teste",
+  "name": "Portal Teste",
+  "durability": -1,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "hidden": false,
+  "textures": {
+   "all": "textures/blocks/portal_teste"
+  },
+  "light": 11,
+  "transparent": true,
+  "collision": false,
+  "drops": [],
+  "selection_box": [
+   16,
+   16,
+   4
+  ],
+  "collision_box": [],
+  "sound": "stone",
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "numeric_id": 286,
+  "geometry": "geometry/blocks/nether_portal_x"
+ },
+ {
+  "id": "portal_teste_z",
+  "name": "Portal Teste",
+  "durability": -1,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "hidden": false,
+  "textures": {
+   "all": "textures/blocks/portal_teste"
+  },
+  "light": 11,
+  "transparent": true,
+  "collision": false,
+  "drops": [],
+  "selection_box": [
+   4,
+   16,
+   16
+  ],
+  "collision_box": [],
+  "sound": "stone",
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "numeric_id": 287,
+  "geometry": "geometry/blocks/nether_portal_z"
+ },
+ {
   "id": "cobbled_deepslate_wall",
   "name": "Parede de ardósia profunda pedregulhosa",
   "durability": 3.5,
