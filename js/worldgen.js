@@ -151,13 +151,16 @@ function mkGen(seed,genV){
    continua nos mesmos números, subsolo novo ocupa -64..-1). */
 const YOFFW=typeof YOFF!=='undefined'?YOFF:64;
 function deepOreId(g,wx,dy,wz){const I=ID;let r=g.hash(wx*31+dy*17,wz*37-dy*13);
- if(dy<-24&&I.diamond_ore){const p=.0012+(-dy-24)*.00004;if(r<p)return I.diamond_ore;r-=p}
- if(dy<-32&&I.redstone_ore){if(r<.003)return I.redstone_ore;r-=.003}
- if(dy<-16&&I.gold_ore){if(r<.002)return I.gold_ore;r-=.002}
- if(dy>=-40&&dy<=-8&&I.lapis_ore){if(r<.0015)return I.lapis_ore;r-=.0015}
- if(I.iron_ore){if(r<.004)return I.iron_ore;r-=.004}
- if(I.coal_ore){if(r<.003)return I.coal_ore;r-=.003}
- if(r<.012){const t=[I.granite,I.diorite,I.andesite,I.tuff,I.gravel][Math.floor(r*416)%5];if(t)return t}
+ /* 0.46: camada de deepslate so gera minerio de deepslate, nunca o normal de pedra */
+ if(dy<-24&&I.deepslate_diamond_ore){const p=.0012+(-dy-24)*.00004;if(r<p)return I.deepslate_diamond_ore;r-=p}
+ if(dy<-32&&I.deepslate_redstone_ore){if(r<.003)return I.deepslate_redstone_ore;r-=.003}
+ if(dy<-16&&I.deepslate_gold_ore){if(r<.002)return I.deepslate_gold_ore;r-=.002}
+ if(dy>=-40&&dy<=-8&&I.deepslate_lapis_ore){if(r<.0015)return I.deepslate_lapis_ore;r-=.0015}
+ if(I.deepslate_copper_ore){if(r<.0025)return I.deepslate_copper_ore;r-=.0025}
+ if(dy<-32&&I.deepslate_emerald_ore){if(r<.0006)return I.deepslate_emerald_ore;r-=.0006}
+ if(I.deepslate_iron_ore){if(r<.004)return I.deepslate_iron_ore;r-=.004}
+ if(I.deepslate_coal_ore){if(r<.003)return I.deepslate_coal_ore;r-=.003}
+ if(r<.008&&I.tuff)return I.tuff;
  return 0}
 function makeDeepGrid(g,ox,oz){if(!g.dn)return null;const [n1,n2,n3]=g.dn,GX=23,GY=18,GZ=23;
  const A=new Float32Array(GX*GY*GZ),B=new Float32Array(GX*GY*GZ),C=new Float32Array(GX*GY*GZ);
@@ -215,14 +218,17 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
   if((id===B.stone||id===DSL)&&y>0){
    if(gen2){/* minério por hash único: superfície no y63 sem custo de ruído por bloco */
     const r=g.hash(wx*41+y*19,wz*43-y*23);
-    if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;
-    else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore;
-    else if(ID.coal_ore&&r<.0075)id=ID.coal_ore;
+    const deep=id===DSL; /* 0.46: onde ja e deepslate, minerio de deepslate */
+    if(y<=24&&(deep?ID.deepslate_iron_ore:ID.iron_ore)&&r<.0025)id=deep?ID.deepslate_iron_ore:ID.iron_ore;
+    else if(y<8&&(deep?ID.deepslate_gold_ore:ID.gold_ore)&&r<.0033)id=deep?ID.deepslate_gold_ore:ID.gold_ore;
+    else if((deep?ID.deepslate_coal_ore:ID.coal_ore)&&r<.0075)id=deep?ID.deepslate_coal_ore:ID.coal_ore;
     else if(r<.0195){const t=[ID.granite,ID.diorite,ID.andesite,ID.tuff][Math.floor(r*1000)%4];if(t)id=t}
     else if(ID.gravel&&r<.0225)id=ID.gravel}
-   else{for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
+   else{const deep=id===DSL; /* 0.46: gen1 idem, sem minerio normal na deepslate */
+    if(!deep)for(const o of B.ores)if(y>=o.min&&y<=o.max&&g.oreNoise(o.id)(wx*o.scale+y*3.1,wz*o.scale+y*1.7)>o.threshold){id=o.id;break}
     if((id===B.stone||id===DSL)&&y>=2){const r=g.hash(wx*41+y*19,wz*43-y*23);
-     if(y<=24&&ID.iron_ore&&r<.0025)id=ID.iron_ore;else if(y<8&&ID.gold_ore&&r<.0033)id=ID.gold_ore}}}
+     if(y<=24&&(deep?ID.deepslate_iron_ore:ID.iron_ore)&&r<.0025)id=deep?ID.deepslate_iron_ore:ID.iron_ore;
+     else if(y<8&&(deep?ID.deepslate_gold_ore:ID.gold_ore)&&r<.0033)id=deep?ID.deepslate_gold_ore:ID.gold_ore}}}
   b[idx(x,y+YOFFW,z)]=id}
  /* manchas de podzol na taiga e micelio raro no pantano (hash global, sem costura) */
  if(!shore&&top===ID.grass&&typeof ID!=='undefined'){
@@ -317,8 +323,8 @@ function genNetherCol(g,b,ox,oz,x,z){const wx=ox+x,wz=oz+z,I=ID,NR=I.netherrack|
  for(let y=0;y<=127;y++){let id=0;
   if(y===0||y>=ceil||(y<=4&&g.hash(wx*13+y*101,wz*17+y*7)<(5-y)*.18)||(y>=ceil-4&&y<ceil&&g.hash(wx*17-y*91,wz*13+y*7)<(y-(ceil-5))*.16))id=BEDROCK;
   else if(y<=fh){id=NR;const r=g.hash(wx*29+y*11,wz*31-y*7);
-   if(I.nether_quartz_ore&&r<.006)id=I.nether_quartz_ore;
-   else if(I.gold_ore&&r<.009)id=I.gold_ore;
+   if(I.nether_quartz_ore&&r<.006)id=I.nether_quartz_ore; /* 0.46: Nether so quartzo e pepita de ouro */
+   else if(I.nether_gold_ore&&r<.009)id=I.nether_gold_ore;
    else if(patch>.78&&I.basalt)id=g.hash(wx+y,wz-y)<.3&&I.smooth_basalt?I.smooth_basalt:I.basalt;
    else if(patch<.16&&I.blackstone)id=I.blackstone;
    else if(y<=30&&I.magma_block&&g.hash(wx*3-y,wz*5+y)<.25)id=I.magma_block}

@@ -369,8 +369,10 @@ const Bridge={dir:null,t:0,
    this.dir=Math.abs(vx)>Math.abs(vz)?[Math.sign(vx),0]:[0,Math.sign(vz)||1]}
   const d=this.dir;let tx=px,tz=pz,found=false;for(let k=1;k<=5;k++){tx=px+d[0]*k;tz=pz+d[1]*k;if(!inb(tx,fy,tz))return false;if(!this.solidAt(tx,fy,tz)){found=true;break}}
   if(!found)return false;
-  // só assume o controle se a mira não aponta para um bloco acima do nível do chão
-  if(ray&&ray.hit&&ray.hit[1]>=fy&&Math.hypot(ray.hit[0]+.5-me.pos[0],ray.hit[2]+.5-me.pos[2])<4)return false;
+  // 0.46: colocar a frente SO se nao der pra colocar onde a mira esta.
+  // Mira alcanca face valida e a celula dela esta livre: coloca ali (normal).
+  if(ray&&ray.hit&&ray.prev){const pv=ray.prev,cur=inb(...pv)?get(...pv):-1;
+   if(cur===0||isWater(cur)){if(!occupied(pv))return false}}
   if(Math.hypot(tx+.5-me.pos[0],tz+.5-me.pos[2])>4.6)return true;
   const o=eye(),dv=dirOf(me.yaw,me.pitch);
   if(me.pitch<.12)return true; // olhando reto/para cima: não coloca
