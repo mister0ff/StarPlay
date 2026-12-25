@@ -439,3 +439,88 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 #bossname{color:#e8dcc0;font-size:17px;letter-spacing:3px;text-shadow:0 2px 3px #000,0 0 12px #000;margin-bottom:5px;text-transform:uppercase}
 #bosstrack{height:11px;background:rgba(10,5,5,.72);border:1px solid #8a7a52;box-shadow:0 0 0 1px #000,0 2px 8px rgba(0,0,0,.8);padding:1px}
 #bossfill{display:block;height:100%;width:100%;background:linear-gradient(#e33,#8f0f0f);transition:width .18s}
+
+/* ---- 0.43: social lateral, mundos dark, gerando mundo, perfil na inicial ---- */
+/* perfil canto esquerdo em cima da tela inicial */
+#profilecard{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:3;display:flex;align-items:center;gap:9px;width:auto;min-height:0;padding:6px 12px 6px 6px;background:rgba(20,20,22,.72);border:2px solid #1e1e1f;box-shadow:inset 2px 2px 0 rgba(255,255,255,.18);color:#fff;text-align:left}
+#profileface{width:40px;height:40px;image-rendering:pixelated;background:#333;border:2px solid #111;flex:none}
+#profiletx{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+#profilename{font-size:17px;white-space:nowrap}
+#profilestate{font-size:11px;color:#c6c6c6;white-space:nowrap}
+#profiledot{width:11px;height:11px;border-radius:50%;background:#4cd24c;border:2px solid #111;flex:none;align-self:flex-start;margin-top:2px}
+
+/* social: painel lateral deslizando da direita, fundo escurece */
+#friends{padding:0;background:rgba(0,0,0,.55);align-items:stretch;justify-content:flex-end}
+#friends .socpanel{width:min(430px,92vw);height:100%;max-height:none;background:#2b2b2c;border:0;border-left:2px solid #1e1e1f;box-shadow:-6px 0 18px rgba(0,0,0,.5)}
+#friends.on .socpanel{animation:socslide .28s ease-out}
+@keyframes socslide{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.socsearch{display:flex;align-items:center;gap:6px;padding:8px;background:#2b2b2c;flex:none}
+.socsearch .socmag{font-size:20px;color:#ddd;padding-left:4px}
+.socsearch input{flex:1;min-width:0;background:#1e1e1f;border:2px solid #111;color:#fff;padding:10px}
+.socsearch #friendsx{flex:0 0 44px;min-height:44px;background:#48494a;color:#fff;border:2px solid #1e1e1f;box-shadow:inset 2px 2px 0 #6d6e6f;font-size:17px}
+.soctabs{display:flex;gap:4px;padding:0 8px;flex:none}
+.soctabs button{flex:1;background:#3a3b3c;color:#ddd;border:2px solid #1e1e1f;box-shadow:none;min-height:42px;font-size:18px}
+.soctabs button.sel{background:#48494a;color:#fff;box-shadow:inset 0 -4px 0 #fff}
+.socbody{flex:1;min-height:0;background:#2b2b2c;padding:8px;gap:0}
+.socsec{background:#1e1e1f;color:#fff;text-align:center;font-weight:700;letter-spacing:2px;padding:7px;margin-bottom:8px}
+.socstrip{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;margin:12px 0 0}
+.socstrip.on{background:#a8e063;color:#1e1e1f;box-shadow:0 3px 0 #a8e063}
+.socstrip.off{background:#e8e8e8;color:#1e1e1f;box-shadow:0 3px 0 #e8e8e8}
+.soclist{border-top:3px solid #a8e063;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.soclist.offlist{border-top-color:#e8e8e8}
+.socrow{position:relative;display:flex;align-items:center;gap:10px;background:#3b3c3d;border:2px solid #1e1e1f;padding:7px}
+.socavwrap{position:relative;flex:none}
+.socav{width:46px;height:46px;image-rendering:pixelated;background:#222;border:2px solid #111;display:block}
+.socdot{position:absolute;right:-3px;top:-3px;width:12px;height:12px;border-radius:50%;background:#4cd24c;border:2px solid #1e1e1f}
+.soctx{flex:1;min-width:0;line-height:1.2}
+.soctx b{display:block;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soctx small{display:block;color:#c6c6c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.socdots{flex:0 0 42px;min-height:46px;background:#48494a;color:#fff;border:2px solid #1e1e1f;box-shadow:none;font-size:19px;padding:0}
+.socmenu{position:absolute;right:7px;top:calc(100% - 4px);z-index:5;display:flex;flex-direction:column;background:#1e1e1f;border:2px solid #111;box-shadow:4px 4px 0 rgba(0,0,0,.45);min-width:170px}
+.socmenu button{background:#3b3c3d;color:#fff;border:0;border-bottom:1px solid #1e1e1f;box-shadow:none;text-align:left;padding:11px 12px;min-height:44px}
+.socmenu button:last-child{border-bottom:0}
+.socmenu button.red{background:#5a1f1f}
+.socrow.offline .socav{filter:grayscale(1)}
+.socrow.offline .soctx{filter:grayscale(1);opacity:.75}
+.socempty{color:#c6c6c6;text-align:center;padding:16px 8px}
+#socmanage{gap:8px}
+#socmanage .card{background:#3b3c3d}
+
+/* mundos: tema dark igual print */
+#worlds{background:rgba(8,10,14,.78)}
+#worlds .panel{background:transparent;border:0;box-shadow:none}
+#worlds .whead{background:#e8e8e8;color:#222;flex:none;padding:5px 8px}
+#worlds .whead b{letter-spacing:3px}
+#worlds .whead .x{color:#222}
+#wsocial{flex:0 0 auto;min-height:36px;padding:5px 12px;background:transparent;border:0;box-shadow:none;color:#222;font-weight:700}
+#wtabs{flex:none;gap:4px;padding:8px 10px 0}
+#wtabs button{flex:1;background:#48494a;color:#fff;border:2px solid #1e1e1f;box-shadow:inset 2px 2px 0 #6d6e6f,inset -2px -2px 0 #333334;min-height:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wtabs button.sel{background:#3a3b3c;box-shadow:inset 0 -4px 0 #fff}
+#worlds .body{background:transparent}
+.wtoolbar{display:flex;gap:8px;align-items:stretch}
+#wgridbtn{flex:0 0 52px;background:#48494a;color:#fff;border:2px solid #1e1e1f;box-shadow:inset 2px 2px 0 #6d6e6f;font-size:19px}
+#newworld{flex:1}
+#worlds .world{background:#2b2b2c;border:2px solid #111;cursor:pointer}
+#worlds .world:hover{outline:2px solid #fff}
+#worlds .thumb{border-bottom:0}
+#worlds .thumb .badge{left:0;top:0;bottom:auto;background:rgba(120,180,230,.92);color:#10222e;font-weight:700}
+#worlds .thumb .wmode{position:absolute;left:0;bottom:0;background:rgba(20,20,22,.78);color:#fff;padding:2px 8px;font-size:12px}
+#worlds .meta{background:#2b2b2c;color:#fff;padding:8px}
+#worlds .meta small{color:#c6c6c6}
+#worlds .meta .edit{min-width:0;background:#48494a;color:#fff;border:2px solid #1e1e1f;box-shadow:inset 2px 2px 0 #6d6e6f}
+#worlds .wbackup,#worlds .srvcard,#worlds .realmcard{background:#2b2b2c;border:2px solid #111}
+.srvcard,.realmcard{display:flex;gap:10px;align-items:center;padding:10px}
+.srvicon,.realmicon{width:54px;height:54px;flex:none;background:#7a2fd0;border:2px solid #111;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff}
+.realmicon{background:#3c5a8a}
+
+/* gerando mundo: mesmo fundo da tela inicial, logo + caixa clara */
+#loadscr{background:url(../img/background.png) center/cover no-repeat;justify-content:flex-start;padding-top:7vh;gap:4vh}
+#llogo{font-size:clamp(34px,9vmin,64px);letter-spacing:3px;color:#e8e8e8;text-shadow:4px 4px 0 #1e1e1f}
+#lbox2{width:min(760px,88vw);background:#d8d8d8;border:3px solid #f4f4f4;box-shadow:inset -3px -3px 0 #9a9a9a,0 6px 18px rgba(0,0,0,.45);padding:10px;text-align:left;text-shadow:none;gap:8px}
+#lbox2 b{color:#222;font-size:17px}
+#ltip{color:#444;min-height:20px;font-size:13px}
+#lbox2 .lbar{background:#121212;border:2px solid #000;height:26px;padding:5px 6px}
+#lpct{color:#444;font-weight:700}
+#worlds .thumb{background:#6f9be0 url(../img/background.png) center/cover no-repeat}
+#worlds .meta small{display:block;font-size:12px;line-height:1.35}
+#worlds .meta .edit{flex:0 0 auto;min-width:0;min-height:40px;padding:6px 9px;font-size:14px}
