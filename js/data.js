@@ -122,16 +122,6 @@ async function loadData0(mods,forced){
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
- /* 0.54: pack pode definir so o plano X do portal; sem a variante _z o
-    portal de lado virava tiras. Sintetiza o _z oculto com a geometria Z. */
- try{const have=new Set(blocks.map(o=>norm(o.id)));
-  for(const def of Object.values(typeof DIMDEF!=='undefined'?DIMDEF:{}))for(const q of def.portals||[]){
-   const base=norm(q.portalBlock),zid=base+'_z';if(!base||have.has(zid))continue;
-   const src=blocks.find(o=>norm(o.id)===base);if(!src)continue;
-   const geo=String(pv(src,'geometry','geometria')||'geometry/blocks/nether_portal_x');
-   blocks.push({...src,id:zid,name:String(pv(src,'name','nome')||base)+' (lado)',hidden:true,
-    geometry:/_x$/i.test(geo)?geo.replace(/_x$/i,'_z'):'geometry/blocks/nether_portal_z',
-    selection_box:[4,16,16],collision_box:[],item_groups:[]});have.add(zid)}}catch(e){console.warn('portal _z',e)}
  /* ---- números dos blocos e itens ---- */
  const idmap=store.get('ids',{}),used=new Set([AIR,TORCH,WATER,CHEST,OFENCE,OSLAB,OSTAIR,OTRAP,OBUTTON,ODOORI]);
  for(let i=21;i<=27;i++)used.add(i);for(let i=30;i<=37;i++)used.add(i);

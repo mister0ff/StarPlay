@@ -472,210 +472,57 @@ function dimSpawnAllowed(rule,dimId,biomeId){ /* tag: true/false ou {biomes:[...
   return true}
  return true}
 const dimBlockId=(name,fb)=>{const v=typeof ID!=='undefined'?ID[String(name||'').toLowerCase().replace(/^minecraft:/,'')]:0;return v||fb||0};
-/* 0.54 biomas por regiao em dimensao custom (JSON do pack):
-   selecao deterministica por dois campos de ruido suaves + clima/peso do
-   bioma; altura mescla os dois biomas dominantes pra nao abrir penhasco na
-   fronteira. Tudo calculado na geracao da janela/chunk (cache local de
-   coluna), nada por frame e nada por bloco alem do hash de planta/minerio. */
-function dimBiomeWeights(def,g,wx,wz){
- const list=def&&def.biomes;if(!list||!list.length)return null;
- const scale=Math.max(32,(def.generation&&def.generation.biomeScale)||120);
- const fbm=(ox,oz)=>g.nh(wx/scale+ox,wz/scale+oz)*.68+g.nh(wx/(scale*.42)+ox*1.7+13.7,wz/(scale*.42)+oz*1.7-7.9)*.32;
- const u=Math.max(0,Math.min(1,.5+(fbm(101.3,-57.1)-.5)*1.85));
- const v=Math.max(0,Math.min(1,.5+(fbm(-73.9,149.7)-.5)*1.85));
- const out=[];
- for(let i=0;i<list.length;i++){const B=list[i];
-  const c=B.climate||[.5+.42*Math.cos(i*2.399963),.5+.42*Math.sin(i*2.399963)];
-  const d2=(u-c[0])*(u-c[0])+(v-c[1])*(v-c[1]);
-  out.push({biome:B,w:Math.max(.05,B.weight||1)*Math.exp(-d2/(2*.24*.24))})}
- out.sort((a,b)=>b.w-a.w);return out}
-function dimBiomeAt(def,g,wx,wz){const w=dimBiomeWeights(def,g,wx,wz);return w?w[0].biome:null}
-function dimTerrainNoise(g,wx,wz){
- return {broad:g.nh(wx/38+5.3,wz/38-9.1),detail:g.nh(wx/11-2.2,wz/11+6.6),
-  ridge:1-Math.abs(2*g.nh(wx/34-7.7,wz/34+11.9)-1),
-  normal:g.nh(wx/45+1.9,wz/45-4.4),normalDetail:g.nh(wx/13-6.1,wz/13+2.8),
-  island:g.nh(wx/52+31.7,wz/52-17.3),islandDetail:g.nh(wx/13+3.1,wz/13-8.4)}}
-function dimHeightFor(def,biome,n){
- const gen=def.generation||{},type=gen.type||'normal';
- const amp=Math.max(0,Math.min(6,+gen.amplitude||1))*(biome?biome.amplitudeScale:1);
- const rough=biome?biome.roughness:1,base=(+gen.baseHeight||64)+(biome?biome.heightOffset:0);
- let h;
- if(type==='plano')h=base;
- else if(type==='ilhas')h=base+(n.island-.52)*46+(n.islandDetail-.5)*4*rough;
- else if(type==='acidentado')h=base+(n.broad-.5)*amp*22+(n.detail-.5)*amp*6*rough+n.ridge*n.ridge*amp*8;
- else h=base+(n.normal-.5)*amp*10+(n.normalDetail-.5)*amp*3*rough;
- if(biome&&biome.terrace>0){const t=biome.terrace,q=Math.floor(h/t)*t;h=q*.62+h*.38}
- return h}
-function dimColumnInfo(def,g,wx,wz){
- const weights=dimBiomeWeights(def,g,wx,wz),n=dimTerrainNoise(g,wx,wz);
- let h;
- if(!weights||!weights.length)h=dimHeightFor(def,null,n);
- else{let sw=0,sh=0;for(let i=0;i<Math.min(2,weights.length);i++){
-   const w=Math.pow(weights[i].w,2.2);sw+=w;sh+=w*dimHeightFor(def,weights[i].biome,n)}
-  h=sh/Math.max(1e-9,sw)}
- const type=(def.generation||{}).type||'normal';
- const voidCol=type==='ilhas'&&n.island<.52&&!(weights&&weights.length);
- h=Math.max(def.depth+2,Math.min(def.heightLimit-2,Math.floor(h)));
- return {biome:weights&&weights.length?weights[0].biome:null,weights,h,voidCol}}
-function genCustomCol(def,g,b,ox,oz,x,z,info){
+function genCustomCol(def,g,b,ox,oz,x,z){
  const wx=ox+x,wz=oz+z,gen=def.generation||{},type=gen.type||'normal';
  const yOff=def.template==='overworld'?YOFFW:0;
  const depthI=Math.max(0,Math.min(H-8,(def.depth|0)+yOff));
  const heightI=Math.max(depthI+8,Math.min(H-1,(def.heightLimit|0)+yOff));
  const seaI=Math.max(0,Math.min(H-2,Math.round((gen.seaLevel??63)+yOff)));
- info=info||dimColumnInfo(def,g,wx,wz);
- if(info.voidCol){if(def.bedrockBottom&&BEDROCK)b[idx(x,depthI,z)]=BEDROCK;return info}
- const B=info.biome,blk=(B&&B.blocks)||def.blocks;
- const surf=dimBlockId(blk.surface,ID.grass||ID.stone),sub=dimBlockId(blk.subsurface,ID.dirt||surf),
-  stone=dimBlockId(blk.stone,ID.stone||surf),shore=dimBlockId(blk.shore,surf);
- const h=info.h,hI=h+yOff;
- let top=(h<=(gen.seaLevel??63)+1&&def.water.enabled)?shore:surf;
- if(info.slope>=8)top=stone;else if(info.slope>=5)top=sub; /* encosta expoe subsolo/pedra */
- const strata=B&&B.strata?B.strata.map(r=>({id:dimBlockId(r.block,stone),depth:r.depth})):null;
- const ores=B&&B.ores?B.ores.map(r=>({id:dimBlockId(r.block,0),chance:r.chance,minY:r.minY,maxY:r.maxY})).filter(r=>r.id):null;
+ const surf=dimBlockId(def.blocks.surface,ID.grass||ID.stone),sub=dimBlockId(def.blocks.subsurface,ID.dirt||surf),
+  stone=dimBlockId(def.blocks.stone,ID.stone||surf),shore=dimBlockId(def.blocks.shore,surf);
+ const amp=Math.max(0,Math.min(6,+gen.amplitude||1)),base=+gen.baseHeight||64;
+ let h;
+ if(type==='plano')h=base;
+ else if(type==='ilhas'){const m=g.nh(wx/52+31.7,wz/52-17.3);if(m<.52){ /* void entre ilhas */
+   if(def.bedrockBottom&&BEDROCK)b[idx(x,depthI,z)]=BEDROCK;return}
+  h=base+(m-.52)*46+(g.nh(wx/13+3.1,wz/13-8.4)-.5)*4}
+ else if(type==='acidentado'){const r=1-Math.abs(2*g.nh(wx/34-7.7,wz/34+11.9)-1);
+  h=base+(g.nh(wx/38+5.3,wz/38-9.1)-.5)*amp*22+(g.nh(wx/11-2.2,wz/11+6.6)-.5)*amp*6+r*r*amp*8}
+ else h=base+(g.nh(wx/45+1.9,wz/45-4.4)-.5)*amp*10+(g.nh(wx/13-6.1,wz/13+2.8)-.5)*amp*3; /* normal/caverna */
+ h=Math.max(def.depth+2,Math.min(def.heightLimit-2,Math.floor(h)));
+ const hI=h+yOff,top=(h<= (gen.seaLevel??63)+1&&def.water.enabled)?shore:surf;
  for(let y=depthI;y<=hI&&y<heightI;y++){
-  const dy=hI-y;let id;
-  if(dy===0)id=top;
-  else if(strata&&strata.length){let acc=0;id=stone;
-   for(const r of strata){acc+=r.depth;if(dy<=acc){id=r.id;break}}}
-  else id=dy<4?sub:stone;
+  let id=y===hI?top:y>hI-4?sub:stone;
   if(def.bedrockBottom&&BEDROCK&&(y===depthI||(y<=depthI+3&&g.hash(wx*13+y*101,wz*17+y*7)<(depthI+4-y)*.18)))id=BEDROCK;
-  else if(ores&&dy>2&&id!==top){const yy=y-yOff,r=g.hash(wx*41+y*19,wz*43-y*23);let acc=0;
-   for(const o of ores){acc+=o.chance;if(yy>=o.minY&&yy<=o.maxY&&r<acc){id=o.id;break}}}
   if(type==='caverna'&&y>depthI+4&&y<hI-3&&g.dn){const [n1,n2]=g.dn;
    if(Math.abs(n1(wx/15,y/10,wz/15)-.5)<.07&&Math.abs(n2(wx/15,y/10,wz/15)-.5)<.07)continue}
   b[idx(x,y,z)]=id}
  if(def.water.enabled&&WATER)for(let y=hI+1;y<=seaI&&y<heightI;y++)b[idx(x,y,z)]=WATER;
  if(def.bedrockTop&&BEDROCK){b[idx(x,heightI,z)]=BEDROCK;
-  for(let y=heightI-3;y<heightI;y++)if(g.hash(wx*17-y*91,wz*13+y*7)<(y-(heightI-4))*.16)b[idx(x,y,z)]=BEDROCK}
- return info}
-function dimSurfaceY(def,b,x,z,seaI){
- for(let y=H-3;y>seaI;y--){const id=b[idx(x,y,z)];if(id&&!isWater(id))return y}
- return -1}
-function genCustomPlants(def,g,b,ox,oz,infos){
- const yOff=def.template==='overworld'?YOFFW:0,seaI=((def.generation.seaLevel??63)+yOff)|0;
- for(let z=0;z<D;z++)for(let x=0;x<W;x++){
-  const info=infos[x+W*z],B=info&&info.biome;if(!B||!B.plants||!B.plants.length||info.voidCol)continue;
-  const wx=ox+x,wz=oz+z,r=g.hash(wx*3+101,wz*5+202);let acc=0,pick=null;
-  for(const p of B.plants){acc+=p.chance;if(r<acc){pick=p;break}}
-  if(!pick)continue;
-  const top=info.h+yOff;if(top<=seaI)continue;
-  const ground=b[idx(x,top,z)],pid=dimBlockId(pick.block,0);
-  if(!pid||b[idx(x,top+1,z)])continue;
-  const po=typeof PLACEON!=='undefined'?PLACEON[pid]:null;
-  if(po&&!po.has(ground))continue;
-  if(!po&&ground!==dimBlockId(B.blocks.surface,0)&&ground!==dimBlockId(B.blocks.shore,0))continue;
-  b[idx(x,top+1,z)]=pid;
-  if(typeof DBL!=='undefined'&&DBL[pid]&&!b[idx(x,top+2,z)])b[idx(x,top+2,z)]=DBL[pid]}}
-function genCustomTreeAt(def,g,b,ox,oz,wx,wz,info,T){
- const x=wx-ox,z=wz-oz,yOff=def.template==='overworld'?YOFFW:0;
- const top=info.h+yOff,ground=b[idx(x,top,z)];
- const log=dimBlockId(T.log,0),leaves=dimBlockId(T.leaves,0);if(!log||!leaves)return;
- if(T.growsOn&&T.growsOn.length&&!T.growsOn.some(nm=>dimBlockId(nm,0)===ground))return;
- if(!T.growsOn||!T.growsOn.length){const surf=dimBlockId(info.biome?info.biome.blocks.surface:def.blocks.surface,0);
-  if(ground!==surf&&ground!==ID.grass&&ground!==ID.dirt&&ground!==ID.mycelium&&ground!==ID.podzol)return}
- const pick=(range,a,bb)=>range[0]+Math.floor(g.hash2(wx*a+bb,wz*bb+a)*(range[1]-range[0]+1));
- const th=pick(T.height,3,1),R=pick(T.radius,5,2),CH=pick(T.crownHeight,7,3),tw=T.trunkWidth||1,half=(tw-1)/2;
- const base=th-2;
- for(let j=0;j<CH;j++){let rr;
-  if(T.shape==='flat')rr=j===0?Math.max(1,R-1):R;
-  else if(T.shape==='dark_oak')rr=j===0?R:j<CH-1?R:Math.max(1,R-1);
-  else rr=j<Math.ceil(CH/2)?R:Math.max(1,R-1);
-  const Y=top+base+j;
-  for(let dz=-rr;dz<=rr+tw-1;dz++)for(let dx=-rr;dx<=rr+tw-1;dx++){
-   const ax=Math.abs(dx-half),az=Math.abs(dz-half),lim=rr+half;if(ax>lim||az>lim)continue;
-   if(rr>=2&&ax===lim&&az===lim&&g.hash2(wx*3+dx*7+j*131,wz*5+dz*11+j*17)<.55)continue;
-   const X=x+dx,Z=z+dz;if(!inb(X,Y,Z))continue;const k=idx(X,Y,Z);
-   if(b[k]===0||CROSS[b[k]]===1)b[k]=leaves}}
- for(let y=1;y<=th;y++)for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){
-  const X=x+dx,Z=z+dz;if(inb(X,top+y,Z))b[idx(X,top+y,Z)]=log}
- if(T.vines){const vid=dimBlockId(T.vines.block,leaves),Y=top+base;
-  for(let dz=-R;dz<=R+tw-1;dz++)for(let dx=-R;dx<=R+tw-1;dx++){
-   if(Math.abs(dx-half)<R-0.5&&Math.abs(dz-half)<R-0.5)continue;
-   if(g.hash2(wx*17+dx*7,wz*19+dz*11)>=T.vines.chance)continue;
-   const len=T.vines.length[0]+Math.floor(g.hash2(wx*23+dx,wz*29+dz)*(T.vines.length[1]-T.vines.length[0]+1));
-   for(let y=1;y<=len;y++){const X=x+dx,Z=z+dz,YY=Y-y;
-    if(inb(X,YY,Z)&&!b[idx(X,YY,Z)])b[idx(X,YY,Z)]=vid;else break}}}}
-function genCustomTrees(def,g,b,ox,oz,infos){
+  for(let y=heightI-3;y<heightI;y++)if(g.hash(wx*17-y*91,wz*13+y*7)<(y-(heightI-4))*.16)b[idx(x,y,z)]=BEDROCK}}
+function genCustomTrees(def,g,b,ox,oz){
  const rule=def.spawns?def.spawns.trees:true;
  if(rule===false)return;
- if(!dimSpawnAllowed(rule,def.id,null))return;
+ if(!dimSpawnAllowed(rule,def.id,null))return; /* tag dimension decide antes */
+ const log=ID.oak_log||ID.log,leaves=ID.oak_leaves||ID.leaves;if(!log||!leaves)return;
  const yOff=def.template==='overworld'?YOFFW:0,sea=(def.generation.seaLevel??63)+yOff;
- const hasBiomeTrees=def.biomes&&def.biomes.some(B=>B.trees&&B.trees.length);
- if(!hasBiomeTrees){ /* caminho antigo: carvalho generico */
-  const log=ID.oak_log||ID.log,leaves=ID.oak_leaves||ID.leaves;if(!log||!leaves)return;
-  for(let z=2;z<D-2;z++)for(let x=2;x<W-2;x++){const wx=ox+x,wz=oz+z,r=g.hash(wx*7+3,wz*11+5);
-   if(r>=.012)continue;
-   let suppressed=false;
-   for(let dz=-3;dz<=3&&!suppressed;dz++)for(let dx=-3;dx<=3;dx++)
-    if((dx||dz)&&g.hash((wx+dx)*7+3,(wz+dz)*11+5)<r)suppressed=true;
-   if(suppressed)continue;
-   if(rule&&typeof rule==='object'&&(rule.biomes||rule.biome)){let bid=null;try{bid=g.col(wx,wz).b.id}catch{}
-    if(!dimSpawnAllowed(rule,def.id,bid))continue}
-   const info=infos&&infos[x+W*z];let top=info?info.h+yOff:-1;
-   if(!info){top=-1;for(let y=H-3;y>sea;y--){if(b[idx(x,y,z)]){top=y;break}}}
-   if(top<=sea)continue;const ground=b[idx(x,top,z)];
-   if(ground!==ID.grass&&ground!==ID.dirt&&ground!==ID.mycelium&&ground!==ID.podzol)continue;
-   genCustomTreeAt(def,g,b,ox,oz,wx,wz,{h:top-yOff,biome:null},
-    {log:'oak_log',leaves:'oak_leaves',height:[4,5],radius:[2,2],crownHeight:[3,3],shape:'oak',trunkWidth:1,growsOn:[]})}
-  return}
- /* arvores do JSON por bioma, com margem pra copa nao cortar na costura */
- const M=8;
- for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++){
-  const info=dimColumnInfo(def,g,wx,wz),B=info.biome;
-  if(!B||!B.trees||!B.trees.length||info.voidCol)continue;
-  if(!dimSpawnAllowed(rule,def.id,B.id))continue;
-  const total=B.trees.reduce((a,t)=>a+t.chance,0),r=g.hash(wx*7+3,wz*11+5);
-  if(r>=total)continue;
-  let suppressed=false;
-  for(let dz=-4;dz<=4&&!suppressed;dz++)for(let dx=-4;dx<=4;dx++){
-   if(!dx&&!dz)continue;if(dx*dx+dz*dz>20)continue;
-   const r2=g.hash((wx+dx)*7+3,(wz+dz)*11+5);if(r2>=r)continue;
-   const B2=dimBiomeAt(def,g,wx+dx,wz+dz);
-   if(B2&&B2.trees&&r2<B2.trees.reduce((a,t)=>a+t.chance,0))suppressed=true}
+ for(let z=2;z<D-2;z++)for(let x=2;x<W-2;x++){const wx=ox+x,wz=oz+z,r=g.hash(wx*7+3,wz*11+5);
+  if(r>=.012)continue;
+  let suppressed=false; /* espacamento deterministico, sem copa colada */
+  for(let dz=-3;dz<=3&&!suppressed;dz++)for(let dx=-3;dx<=3;dx++){
+   if((dx||dz)&&g.hash((wx+dx)*7+3,(wz+dz)*11+5)<r)suppressed=true}
   if(suppressed)continue;
-  let acc=0,T=null;for(const t of B.trees){acc+=t.chance;if(r<acc){T=t;break}}
-  if(T&&info.h>(def.generation.seaLevel??63))genCustomTreeAt(def,g,b,ox,oz,wx,wz,info,T)}}
-function genCustomFeatures(def,g,b,ox,oz){
- if(!def.biomes||!def.biomes.length)return;
- const yOff=def.template==='overworld'?YOFFW:0;
- for(const B of def.biomes)for(const F of B.features||[]){
-  const cell=F.cell,Rmax=F.radius[1];
-  const cx0=Math.floor((ox-Rmax-2)/cell),cx1=Math.floor((ox+W+Rmax+2)/cell);
-  const cz0=Math.floor((oz-Rmax-2)/cell),cz1=Math.floor((oz+D+Rmax+2)/cell);
-  for(let cz=cz0;cz<=cz1;cz++)for(let cx=cx0;cx<=cx1;cx++){
-   const seedOff=(B.id.length*131+F.type.length*17);
-   if(g.hash2(cx*733+seedOff,cz*911-seedOff)>=F.chance)continue;
-   const px=Math.floor((cx+.18+.64*g.hash2(cx*31+seedOff,cz*57))*cell);
-   const pz=Math.floor((cz+.18+.64*g.hash2(cx*71,cz*13+seedOff))*cell);
-   const center=dimColumnInfo(def,g,px,pz);
-   if(!center.biome||center.biome.id!==B.id)continue;
-   const radius=F.radius[0]+g.hash2(cx*17+seedOff,cz*41)*(F.radius[1]-F.radius[0]);
-   const height=F.height[0]+g.hash2(cx*43,cz*47+seedOff)*(F.height[1]-F.height[0]);
-   const block=dimBlockId(F.block,ID.stone),surf=dimBlockId(F.surface,block),sub=dimBlockId(F.subsurface,block);
-   const topBlock=F.topBlock?dimBlockId(F.topBlock,surf):surf;
-   const x0=Math.max(0,Math.floor(px-radius)-ox),x1=Math.min(W-1,Math.ceil(px+radius)-ox);
-   const z0=Math.max(0,Math.floor(pz-radius)-oz),z1=Math.min(D-1,Math.ceil(pz+radius)-oz);
-   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
-    const wx=ox+x,wz=oz+z,d=Math.hypot(wx-px,wz-pz);if(d>radius+1)continue;
-    if(F.type==='pillars'){
-     const info=dimColumnInfo(def,g,wx,wz);if(info.voidCol)continue;
-     if(d>radius)continue;
-     const prof=d/Math.max(1,radius);
-     const topY=Math.floor(info.h+height*(1-.38*prof*prof)); /* torre afunilando, sem laje-chapeu */
-     for(let y=info.h+1;y<=topY;y++){const Y=y+yOff;if(!inb(x,Y,z))continue;
-      b[idx(x,Y,z)]=y===topY&&prof<.62?topBlock:y>topY-3?sub:block}
-    }else{ /* floating_islands: disco com fundo afunilado */
-     const t=1-d/(radius+1);if(t<=0)continue;
-     const baseY=F.y[0]+g.hash2(cx*53+seedOff,cz*59)*(F.y[1]-F.y[0]);
-     const topY=Math.floor(baseY+t*2),botY=Math.floor(topY-2-t*t*7);
-     for(let y=botY;y<=topY;y++){const Y=y+yOff;if(!inb(x,Y,z))continue;
-      if(b[idx(x,Y,z)])continue;
-      b[idx(x,Y,z)]=y===topY?surf:y>topY-3?sub:block}
-     if(d<1.2&&g.hash2(px*3,pz*5)<.7){ /* arvorezinha na ilha */
-      const B2=B;if(B2.trees&&B2.trees.length)
-       genCustomTreeAt(def,g,b,ox,oz,wx,wz,{h:topY,biome:B},B2.trees[0])}
-    }}}}}
+  if(rule&&typeof rule==='object'&&(rule.biomes||rule.biome)){let bid=null;try{bid=g.col(wx,wz).b.id}catch{}
+   if(!dimSpawnAllowed(rule,def.id,bid))continue}
+  let top=-1;for(let y=H-3;y>sea;y--){const id=b[idx(x,y,z)];if(id){top=y;break}}
+  if(top<0)continue;const ground=b[idx(x,top,z)];
+  if(ground!==ID.grass&&ground!==ID.dirt&&ground!==ID.mycelium&&ground!==ID.podzol)continue;
+  const th=4+Math.floor(g.hash(wx*3+1,wz*5+2)*2);
+  for(let dy=th-2;dy<=th+1;dy++){const rr=dy<=th-1?2:1;
+   for(let dz=-rr;dz<=rr;dz++)for(let dx=-rr;dx<=rr;dx++){
+    if(Math.abs(dx)===rr&&Math.abs(dz)===rr&&(dy>th-1||g.hash(wx+dx*7+dy,wz+dz*11)<.6))continue;
+    const X=x+dx,Y=top+dy,Z=z+dz;if(inb(X,Y,Z)&&!b[idx(X,Y,Z)])b[idx(X,Y,Z)]=leaves}}
+  for(let dy=1;dy<=th;dy++)if(inb(x,top+dy,z))b[idx(x,top+dy,z)]=log}}
 function dimRemapWindow(def,b){ /* template nether/end com blocos/teto/fundo trocados */
  const surf=dimBlockId(def.blocks.surface,0),stone=dimBlockId(def.blocks.stone,0);
  const yOff=def.template==='overworld'?YOFFW:0;
@@ -698,16 +545,8 @@ function dimGenWindow(def,g,b,ox,oz,flat){
   return generateWindow(g,b,ox,oz,flat)}
  if(def.template==='nether'){generateNetherWindow(g,b,ox,oz);dimRemapWindow(def,b);return}
  if(def.template==='end'||def.template==='void'||def.voidIslands){generateEndWindow(g,b,ox,oz);dimRemapWindow(def,b);return}
- const infos=new Array(W*D);
- for(let z=0;z<D;z++)for(let x=0;x<W;x++)infos[x+W*z]=dimColumnInfo(def,g,ox+x,oz+z);
- for(let z=0;z<D;z++)for(let x=0;x<W;x++){const info=infos[x+W*z];
-  info.slope=Math.max(
-   Math.abs(info.h-infos[Math.max(0,x-1)+W*z].h),Math.abs(info.h-infos[Math.min(W-1,x+1)+W*z].h),
-   Math.abs(info.h-infos[x+W*Math.max(0,z-1)].h),Math.abs(info.h-infos[x+W*Math.min(D-1,z+1)].h));
-  genCustomCol(def,g,b,ox,oz,x,z,info)}
- genCustomFeatures(def,g,b,ox,oz);
- genCustomTrees(def,g,b,ox,oz,infos);
- genCustomPlants(def,g,b,ox,oz,infos)}
+ for(let z=0;z<D;z++)for(let x=0;x<W;x++)genCustomCol(def,g,b,ox,oz,x,z);
+ genCustomTrees(def,g,b,ox,oz)}
 function* dimGenWindowG(def,g,b,ox,oz,flat){ /* fatiado igual ao rebase atual, sem lag */
  if(!def||!def._customGen){
   if(def&&def.template==='nether'){yield* generateNetherWindowG(g,b,ox,oz);return}
@@ -715,16 +554,8 @@ function* dimGenWindowG(def,g,b,ox,oz,flat){ /* fatiado igual ao rebase atual, s
   yield* generateWindowG(g,b,ox,oz,flat);return}
  if(def.template==='nether'||def.template==='end'||def.template==='void'||def.voidIslands){
   dimGenWindow(def,g,b,ox,oz,flat);yield;return}
- const infos=new Array(W*D);
- for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)infos[x+W*z]=dimColumnInfo(def,g,ox+x,oz+z)}
- for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++){const info=infos[x+W*z];
-  info.slope=Math.max(
-   Math.abs(info.h-infos[Math.max(0,x-1)+W*z].h),Math.abs(info.h-infos[Math.min(W-1,x+1)+W*z].h),
-   Math.abs(info.h-infos[x+W*Math.max(0,z-1)].h),Math.abs(info.h-infos[x+W*Math.min(D-1,z+1)].h));
-  genCustomCol(def,g,b,ox,oz,x,z,info)}}
- yield;genCustomFeatures(def,g,b,ox,oz);
- yield;genCustomTrees(def,g,b,ox,oz,infos);
- yield;genCustomPlants(def,g,b,ox,oz,infos)}
+ for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genCustomCol(def,g,b,ox,oz,x,z)}
+ genCustomTrees(def,g,b,ox,oz)}
 function generateDimension(def,g,flat){const b=new Uint16Array(N);
  const off=(def.template==='end'||def.template==='void'||def.voidIslands)?-40:0;
  dimGenWindow(def,g,b,off,off,flat);return b}
