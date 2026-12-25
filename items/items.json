@@ -403,13 +403,13 @@
   "recipe": [
    {
     "pattern": [
-     "PCP",
+     "PIP",
      "PPP",
      " P "
     ],
     "key": {
      "P": "#planks",
-     "C": "cobblestone"
+     "I": "iron_ingot"
     },
     "count": 1
    }
