@@ -454,3 +454,108 @@ function pasteStruct(g,b,ox,oz,P,colAt){const m=P.m,d=m.data;let y0;
     if(cur&&cur!==WATER&&!CROSS[cur]&&!CLEAVES[cur]&&!(typeof LOGBASE!=='undefined'&&LOGBASE[cur]))break;b[k]=fb}}
   if(m.clearVeg)for(let y=0;y<d.sy;y++){const Y=y0+y;if(Y>=H)break;const k=idx(lx,Y,lz),cur=b[k];if(cur&&(CLEAVES[cur]||CROSS[cur]||(typeof LOGBASE!=='undefined'&&LOGBASE[cur])))b[k]=0}
   for(let y=0;y<d.sy;y++){const Y=y0+y;if(Y>=H||Y<1)continue;const v=d.d[x+d.sx*(z+d.sz*y)];if(!v&&m.ignoreAir)continue;const k=idx(lx,Y,lz);if(b[k]===BEDROCK&&BEDROCK)continue;b[k]=v}}}
+
+/* ================= DIMENSÕES CUSTOMIZÁVEIS (0.52) =================
+   dimensions/<id>.json (base ou plugin .minipack) define template, bedrock
+   no fundo/teto, void+ilhas, tipo de geração, altura limite, profundidade,
+   blocos que compõem, água (liga/cor), chuva, sol/lua e tags de spawn.
+   Dimensão base sem mudança no JSON gera EXATAMENTE como antes (caminho
+   antigo); só entra aqui quem é custom ou mudou campo de geração. */
+function dimSpawnAllowed(rule,dimId,biomeId){ /* tag: true/false ou {biomes:[...],dimension:'nether'} */
+ if(rule===false||rule===null)return false;
+ if(!rule||rule===true)return true;
+ if(typeof rule==='object'){
+  const dims=rule.dimension||rule.dimensions||rule.dimensao;
+  if(dims){const list=Array.isArray(dims)?dims:[dims];if(!list.map(s=>String(s).toLowerCase()).includes(String(dimId).toLowerCase()))return false}
+  const bios=rule.biomes||rule.biome||rule.biomas;
+  if(bios&&biomeId){const list=Array.isArray(bios)?bios:[bios];if(!list.map(s=>String(s).toLowerCase()).includes(String(biomeId).toLowerCase()))return false}
+  return true}
+ return true}
+const dimBlockId=(name,fb)=>{const v=typeof ID!=='undefined'?ID[String(name||'').toLowerCase().replace(/^minecraft:/,'')]:0;return v||fb||0};
+function genCustomCol(def,g,b,ox,oz,x,z){
+ const wx=ox+x,wz=oz+z,gen=def.generation||{},type=gen.type||'normal';
+ const yOff=def.template==='overworld'?YOFFW:0;
+ const depthI=Math.max(0,Math.min(H-8,(def.depth|0)+yOff));
+ const heightI=Math.max(depthI+8,Math.min(H-1,(def.heightLimit|0)+yOff));
+ const seaI=Math.max(0,Math.min(H-2,Math.round((gen.seaLevel??63)+yOff)));
+ const surf=dimBlockId(def.blocks.surface,ID.grass||ID.stone),sub=dimBlockId(def.blocks.subsurface,ID.dirt||surf),
+  stone=dimBlockId(def.blocks.stone,ID.stone||surf),shore=dimBlockId(def.blocks.shore,surf);
+ const amp=Math.max(0,Math.min(6,+gen.amplitude||1)),base=+gen.baseHeight||64;
+ let h;
+ if(type==='plano')h=base;
+ else if(type==='ilhas'){const m=g.nh(wx/52+31.7,wz/52-17.3);if(m<.52){ /* void entre ilhas */
+   if(def.bedrockBottom&&BEDROCK)b[idx(x,depthI,z)]=BEDROCK;return}
+  h=base+(m-.52)*46+(g.nh(wx/13+3.1,wz/13-8.4)-.5)*4}
+ else if(type==='acidentado'){const r=1-Math.abs(2*g.nh(wx/34-7.7,wz/34+11.9)-1);
+  h=base+(g.nh(wx/38+5.3,wz/38-9.1)-.5)*amp*22+(g.nh(wx/11-2.2,wz/11+6.6)-.5)*amp*6+r*r*amp*8}
+ else h=base+(g.nh(wx/45+1.9,wz/45-4.4)-.5)*amp*10+(g.nh(wx/13-6.1,wz/13+2.8)-.5)*amp*3; /* normal/caverna */
+ h=Math.max(def.depth+2,Math.min(def.heightLimit-2,Math.floor(h)));
+ const hI=h+yOff,top=(h<= (gen.seaLevel??63)+1&&def.water.enabled)?shore:surf;
+ for(let y=depthI;y<=hI&&y<heightI;y++){
+  let id=y===hI?top:y>hI-4?sub:stone;
+  if(def.bedrockBottom&&BEDROCK&&(y===depthI||(y<=depthI+3&&g.hash(wx*13+y*101,wz*17+y*7)<(depthI+4-y)*.18)))id=BEDROCK;
+  if(type==='caverna'&&y>depthI+4&&y<hI-3&&g.dn){const [n1,n2]=g.dn;
+   if(Math.abs(n1(wx/15,y/10,wz/15)-.5)<.07&&Math.abs(n2(wx/15,y/10,wz/15)-.5)<.07)continue}
+  b[idx(x,y,z)]=id}
+ if(def.water.enabled&&WATER)for(let y=hI+1;y<=seaI&&y<heightI;y++)b[idx(x,y,z)]=WATER;
+ if(def.bedrockTop&&BEDROCK){b[idx(x,heightI,z)]=BEDROCK;
+  for(let y=heightI-3;y<heightI;y++)if(g.hash(wx*17-y*91,wz*13+y*7)<(y-(heightI-4))*.16)b[idx(x,y,z)]=BEDROCK}}
+function genCustomTrees(def,g,b,ox,oz){
+ const rule=def.spawns?def.spawns.trees:true;
+ if(rule===false)return;
+ if(!dimSpawnAllowed(rule,def.id,null))return; /* tag dimension decide antes */
+ const log=ID.oak_log||ID.log,leaves=ID.oak_leaves||ID.leaves;if(!log||!leaves)return;
+ const yOff=def.template==='overworld'?YOFFW:0,sea=(def.generation.seaLevel??63)+yOff;
+ for(let z=2;z<D-2;z++)for(let x=2;x<W-2;x++){const wx=ox+x,wz=oz+z,r=g.hash(wx*7+3,wz*11+5);
+  if(r>=.012)continue;
+  let suppressed=false; /* espacamento deterministico, sem copa colada */
+  for(let dz=-3;dz<=3&&!suppressed;dz++)for(let dx=-3;dx<=3;dx++){
+   if((dx||dz)&&g.hash((wx+dx)*7+3,(wz+dz)*11+5)<r)suppressed=true}
+  if(suppressed)continue;
+  if(rule&&typeof rule==='object'&&(rule.biomes||rule.biome)){let bid=null;try{bid=g.col(wx,wz).b.id}catch{}
+   if(!dimSpawnAllowed(rule,def.id,bid))continue}
+  let top=-1;for(let y=H-3;y>sea;y--){const id=b[idx(x,y,z)];if(id){top=y;break}}
+  if(top<0)continue;const ground=b[idx(x,top,z)];
+  if(ground!==ID.grass&&ground!==ID.dirt&&ground!==ID.mycelium&&ground!==ID.podzol)continue;
+  const th=4+Math.floor(g.hash(wx*3+1,wz*5+2)*2);
+  for(let dy=th-2;dy<=th+1;dy++){const rr=dy<=th-1?2:1;
+   for(let dz=-rr;dz<=rr;dz++)for(let dx=-rr;dx<=rr;dx++){
+    if(Math.abs(dx)===rr&&Math.abs(dz)===rr&&(dy>th-1||g.hash(wx+dx*7+dy,wz+dz*11)<.6))continue;
+    const X=x+dx,Y=top+dy,Z=z+dz;if(inb(X,Y,Z)&&!b[idx(X,Y,Z)])b[idx(X,Y,Z)]=leaves}}
+  for(let dy=1;dy<=th;dy++)if(inb(x,top+dy,z))b[idx(x,top+dy,z)]=log}}
+function dimRemapWindow(def,b){ /* template nether/end com blocos/teto/fundo trocados */
+ const surf=dimBlockId(def.blocks.surface,0),stone=dimBlockId(def.blocks.stone,0);
+ const yOff=def.template==='overworld'?YOFFW:0;
+ const depthI=Math.max(0,Math.min(H-8,(def.depth|0)+yOff));
+ const heightI=Math.max(depthI+8,Math.min(H-1,(def.heightLimit|0)+yOff));
+ for(let y=0;y<H;y++)for(let i=y*W*D;i<(y+1)*W*D;i++){let id=b[i];if(!id)continue;
+  if(y>heightI){b[i]=0;continue}
+  if(def.template==='nether'&&stone&&(id===ID.netherrack))id=stone;
+  if((def.template==='end'||def.template==='void')&&surf&&id===ID.end_stone)id=surf;
+  if(id===BEDROCK&&!def.bedrockBottom&&y<=depthI+3)id=stone||surf||id;
+  if(id===BEDROCK&&!def.bedrockTop&&def.template==='nether'&&y>110)id=0;
+  b[i]=id}
+ if(def.bedrockBottom&&BEDROCK&&def.template!=='overworld')
+  for(let i=depthI*W*D;i<(depthI+1)*W*D;i++)if(!b[i])b[i]=BEDROCK;
+ if(!def.water.enabled)for(let i=0;i<b.length;i++)if(isWater(b[i]))b[i]=0}
+function dimGenWindow(def,g,b,ox,oz,flat){
+ if(!def||!def._customGen){ /* base intacta: caminho de sempre */
+  if(def&&def.template==='nether')return generateNetherWindow(g,b,ox,oz);
+  if(def&&(def.template==='end'||def.template==='void'))return generateEndWindow(g,b,ox,oz);
+  return generateWindow(g,b,ox,oz,flat)}
+ if(def.template==='nether'){generateNetherWindow(g,b,ox,oz);dimRemapWindow(def,b);return}
+ if(def.template==='end'||def.template==='void'||def.voidIslands){generateEndWindow(g,b,ox,oz);dimRemapWindow(def,b);return}
+ for(let z=0;z<D;z++)for(let x=0;x<W;x++)genCustomCol(def,g,b,ox,oz,x,z);
+ genCustomTrees(def,g,b,ox,oz)}
+function* dimGenWindowG(def,g,b,ox,oz,flat){ /* fatiado igual ao rebase atual, sem lag */
+ if(!def||!def._customGen){
+  if(def&&def.template==='nether'){yield* generateNetherWindowG(g,b,ox,oz);return}
+  if(def&&(def.template==='end'||def.template==='void')){yield* generateEndWindowG(g,b,ox,oz);return}
+  yield* generateWindowG(g,b,ox,oz,flat);return}
+ if(def.template==='nether'||def.template==='end'||def.template==='void'||def.voidIslands){
+  dimGenWindow(def,g,b,ox,oz,flat);yield;return}
+ for(let z=0;z<D;z++){if(z%2===0)yield;for(let x=0;x<W;x++)genCustomCol(def,g,b,ox,oz,x,z)}
+ genCustomTrees(def,g,b,ox,oz)}
+function generateDimension(def,g,flat){const b=new Uint16Array(N);
+ const off=(def.template==='end'||def.template==='void'||def.voidIslands)?-40:0;
+ dimGenWindow(def,g,b,off,off,flat);return b}

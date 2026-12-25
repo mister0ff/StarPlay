@@ -59,7 +59,7 @@ const Minipack={
   if(prefix===null)throw new Error('Não é um minipack: falta o manifest.json');
   let man;try{man=JSON.parse(new TextDecoder().decode(await z.get(prefix+'manifest.json')))}catch{throw new Error('manifest.json com erro de JSON')}
   const err=validateManifest(man);if(err)throw new Error(err);
-  const dirs=['blocks/','items/','entities/','biomes/','tree/','recipes/','structures/','items_catalogue/','item_catalogue/'];let n=0;
+  const dirs=['blocks/','items/','entities/','biomes/','tree/','recipes/','structures/','items_catalogue/','item_catalogue/','dimensions/']; /* 0.52: plugin pode trazer dimensao */let n=0;
   for(const f of z.files.keys())if(f.startsWith(prefix)&&f.endsWith('.json')&&dirs.some(d=>f.startsWith(prefix+d)))n++;
   if(!n)throw new Error('Minipack vazio: sem blocks/, items/, entities/, biomes/ ou tree/');
   let icon=null;const ib=await z.get(prefix+'pack_icon.png');
@@ -76,7 +76,7 @@ const Minipack={
    const folder=async dir=>{let idx=lst(await js(dir+'/index.json'),['files','list',dir]);const r=[];
     if(!idx.length)idx=[...z.files.keys()].filter(n=>n.startsWith(prefix+dir+'/')&&/\.json$/i.test(n)&&!/\/index\.json$/i.test(n)&&n.slice((prefix+dir+'/').length).indexOf('/')<0).map(n=>n.slice((prefix+dir+'/').length)); /* sem index.json: lê todos os .json da pasta */
    for(const f of idx){const o=await js(dir+'/'+(/\.json$/i.test(f)?f:f+'.json'));if(o&&typeof o==='object'&&!Array.isArray(o))r.push(o)}return r};
-   const pk={uuid:u,name:rec.name,blocks:lst(await js('blocks/blocks.json'),['blocks']),items:lst(await js('items/items.json'),['items']),mobs:lst(await js('entities/mobs.json'),['mobs','entities']),biomes:await folder('biomes'),trees:await folder('tree'),structs:await folder('structures'),recipes:lst(await js('recipes/recipes.json'),['recipes']),groups:[...lst(await js('items_catalogue/items_group.json'),['groups','grupos']),...(await folder('item_catalogue'))],files:[]}; /* 0.45: grupo proprio do plugin ou itens em grupo existente */
+   const pk={uuid:u,name:rec.name,blocks:lst(await js('blocks/blocks.json'),['blocks']),items:lst(await js('items/items.json'),['items']),mobs:lst(await js('entities/mobs.json'),['mobs','entities']),biomes:await folder('biomes'),trees:await folder('tree'),structs:await folder('structures'),recipes:lst(await js('recipes/recipes.json'),['recipes']),groups:[...lst(await js('items_catalogue/items_group.json'),['groups','grupos']),...(await folder('item_catalogue'))],dimensions:await folder('dimensions'),files:[]}; /* 0.45: grupo proprio do plugin ou itens em grupo existente */
    const mime={json:'application/json',bbmodel:'application/json',structures:'application/json',png:'image/png',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',flac:'audio/flac',opus:'audio/ogg'};
    for(const f of z.files.keys()){if(!f.startsWith(prefix))continue;const rel=f.slice(prefix.length),ext=(rel.match(/\.([a-z0-9]+)$/i)||[])[1];
     if(!ext||!mime[ext.toLowerCase()]||!(rel.startsWith('textures/')||rel.startsWith('sounds/')||rel.startsWith('geometry/')||rel.startsWith('animations/')||rel.startsWith('structures/')))continue;

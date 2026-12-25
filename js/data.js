@@ -115,9 +115,10 @@ let FORCE_IDS=null;
 async function loadData0(mods,forced){
  resetData();FORCE_IDS=forced||null;
  loadEnvTex();
- let [B,I,M,BI,TI,RC,SI,CT,EN]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos'])]);buildEnch(EN);
+ let [B,I,M,BI,TI,RC,SI,CT,EN,DM]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos']),getFolder('dimensions')]);buildEnch(EN); /* 0.52: dimensions/*.json */
  if(mods.length){const PK=await Minipack.loadPacks(mods);
-  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[])}}
+  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeList(DM,pk.dimensions,kId)}} /* plugin traz dimensions/<id>.json */
+ try{if(typeof resetDimensions==='function')resetDimensions();if(typeof registerDimensions==='function')registerDimensions(DM||[])}catch(e){console.warn('dimensoes',e)} /* JSON quebrado nao derruba o jogo */
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
@@ -345,6 +346,8 @@ async function loadData0(mods,forced){
   const ho=pv(o,'hostile','mal','hostil','evil');if(ho!=null)K.hostile=!!ho;const fl=pv(o,'floats','flutua','flutua_na_agua');if(fl!=null)K.floats=!!fl;const bu=pv(o,'burns_in_sun','queima_no_sol');if(bu!=null)K.burns=!!bu;
   const sp=pv(o,'spawn','nascer');if(sp!=null)K.spawn={dia:'day',noite:'night',sempre:'any',nunca:'never'}[norm(sp)]||norm(sp);
   const so=pv(o,'spawn_on','nasce_em');if(Array.isArray(so)&&so.length)K.spawnOn=so.map(x=>ID[norm(x)]).filter(Boolean);
+  {const sd=pv(o,'spawn_dimension','dimension','dimensao','dimensão');K.spawnDim=sd?norm(sd):null;
+   const sb=pv(o,'spawn_biomes','biomes','biomas');K.spawnBiomes=Array.isArray(sb)&&sb.length?sb.map(norm):null} /* 0.52: tag Dimension/Biomes do mob */
   if('drops' in o||'drop' in o)K.drops=parseDrop(pv(o,'drops','drop'));
   const md=pv(o,'model','modelo');if(md!=null)K.model=['humanoid','humanoide','player','zombie','zumbi','biped'].includes(norm(md))?'humanoid':'quadruped';
   K.boss=!!pv(o,'boss','chefe');K.fly=!!pv(o,'fly','voa','voando'); /* 0.34 */
