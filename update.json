@@ -1,7 +1,7 @@
 {
-  "versionCode": 56,
-  "versionName": "0.56",
+  "versionCode": 57,
+  "versionName": "0.57",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "1cd5f44418312f2a124ca3581ce9477e23cba5b46315783bf1bda5ee151c74c4",
-  "notes": "0.56: biomas de dimensao refeitos sem quebrar overworld (spawn no chao, grama/flor iguais), bloco geravel (ore/plants/tree por biome/dimension), The Sift com vegetacao densa, transicao de portal transparente ate opaco."
+  "sha256": "3591f19413eb7bb065584c1ae0b35c6af5138fb5f89e07d42aec1e86b0ad8570",
+  "notes": "0.57: armadura nao aparece mais no title nem na pausa (so mundo e inventario), Nether com teto igual original (bedrock em y127 e netherrack no teto), capacete 2px mais baixo."
 }
