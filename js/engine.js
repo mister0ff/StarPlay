@@ -388,7 +388,7 @@ let myAv=null;const faceURL=src=>{try{const c=document.createElement('canvas');c
 const myAvatar=()=>myAv||(myAv=faceURL(myLook.src||defSkinCanvas));
 async function setLook(look,skin,cape,slim){look.slim=!!slim;
  let src=defSkinCanvas;if(validPng(skin))try{const i=await loadImg(skin);if(i.width===64&&(i.height===64||i.height===32))src=normalizeSkin(i)}catch{}
- texture(src,look.tex);look.src=src;if(look===myLook)myAv=null;
+ texture(src,look.tex);look.src=src;if(look===myLook){myAv=null;if(typeof updateProfileCard==='function')updateProfileCard()}
  let ci=null;if(validPng(cape))try{const i=await loadImg(cape);if(i.width===64&&i.height===32)ci=i}catch{}
  look.cape=ci?texture(ci,look.cape||undefined):null}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -2110,7 +2110,7 @@ function switchDim(dim,opts={}){if(!world||!DIMS.includes(dim)||dim===world.dim)
  world.mY=0;computeLight();markAll();if(world.host)wakeWater();
  st.pos=global_(me.pos);world.dimPos[dim]=st.pos;
  if(world.host)Net.broadcast({t:'dim',id:profile.code,dim});else Net.send({t:'dim',dim});
- if(dirty.size>6&&!opts.quiet){LD={t0:performance.now(),n0:Math.max(1,nearLeft()),after:null};$('#ltip').textContent=dim==='nether'?'Entrando no Nether...':dim==='end'?'Entrando no End...':'Voltando ao Overworld...';$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}
+ if(dirty.size>6&&!opts.quiet){LD={t0:performance.now(),n0:Math.max(1,nearLeft()),after:null};$('#ltitle').textContent='Carregando o mundo';$('#ltip').textContent=dim==='nether'?'Entrando no Nether...':dim==='end'?'Entrando no End...':'Voltando ao Overworld...';$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}
  saveWorld();return true}
 const flatMap=m=>{const o=[];if(m)for(const [k,id] of m){const p=k.split(',');o.push(+p[0],+p[1],+p[2],isBtn(id)&&id>=BTN0+6?id-6:id)}return o};
 const serDrops=(list,ox,oz)=>(list||[]).slice(0,150).map(d=>({id:d.id,n:d.n,p:[+(d.pos[0]+ox).toFixed(2),+d.pos[1].toFixed(2),+(d.pos[2]+oz).toFixed(2)],a:+d.age.toFixed(1),x:d.x}));
@@ -2146,7 +2146,7 @@ function enterWorld(w,gpos){world=w;ensureDims(w);applyDim(w.dim);chunks.forEach
  if(collides(me.pos)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]),Math.floor(me.pos[2]))))me.pos=safeSpotAt(me.pos)||findSpawn();
  if(w.migrated)setTimeout(()=>toast('Mundo atualizado: profundidade nova até y=-64 e dimensão Nether (/dimension nether @s)'),600);
  if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server;initSurv(w);renderHotbar();achEnter(w);const after=touchOn()&&!cfg.chosen?'controls':null;
- if(dirty.size>6){LD={t0:performance.now(),n0:Math.max(1,nearLeft()),after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
+ if(dirty.size>6){LD={t0:performance.now(),n0:Math.max(1,nearLeft()),after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltitle').textContent='Gerando o mundo';$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
 let LD=null;
 function nearLeft(){const cx=Math.floor(me.pos[0]/16),cz=Math.floor(me.pos[2]/16);let n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(cx+a)+','+(cz+b);if(dirty.has(k)||MP.inflight.has(k))n++}return n+MP.q.length}
 function loadTick(){if(!LD)return;const left=nearLeft(),el=performance.now()-LD.t0,p=Math.max(0,Math.min(1,1-left/Math.max(1,LD.n0)));$('#lfill').style.width=(p*100|0)+'%';$('#lpct').textContent=(p*100|0)+'%';
@@ -2179,12 +2179,15 @@ function setCreateDef(){const sv=!!$('#wmode').value;$('#o_cheats').classList.to
 const MAXW=5;
 function renderWorlds(){const l=$('#worldlist');l.textContent='';let free=-1,count=0;
  for(let s=0;s<MAXW;s++){const w=store.get('world'+s);if(!w){if(free<0)free=s;continue}count++;
-  const c=document.createElement('div');c.className='world';c.innerHTML='<div class="thumb"><span class="badge">Criativo</span></div><div class="meta"><div><div></div><small></small></div><button class="edit" title="Editar mundo">✎ Editar</button></div><button class="green">Jogar</button>';
+  const c=document.createElement('div');c.className='world';c.title='Jogar neste mundo';c.innerHTML='<div class="thumb"><span class="badge">Mundo local</span><span class="wmode"></span></div><div class="meta"><div><div></div><small></small></div><button class="edit" title="Editar mundo">\u270e Editar</button></div>';
   const th=store.get('thumb'+s);if(typeof th==='string'&&th.startsWith('data:image/jpeg'))c.firstChild.style.backgroundImage=`url(${th})`;
-  c.querySelector('.meta div div').textContent=w.name;c.querySelector('.badge').textContent=w.survival?'Sobrevivência':'Criativo';c.querySelector('small').textContent=w.date?new Date(w.date).toLocaleDateString('pt-BR'):'';
-  c.querySelector('.green').onclick=c.firstChild.onclick=()=>openWorld(s);c.querySelector('.edit').onclick=()=>editWorld(s);l.appendChild(c)}
- const b=$('#newworld');b.disabled=free<0;b.textContent=free<0?`Limite de ${MAXW} mundos atingido`:`Criar novo mundo (${count}/${MAXW})`;
- b.onclick=()=>{$('#wname').value='Mundo '+(free+1);$('#wseed').value='';setCreateDef();try{Minipack.ready.then(()=>{createMods=modPicker($('#o_mods'),store.get('autoMods',[]))})}catch(er){createMods=()=>[]};go('create')};$('#docreate').onclick=()=>createWorld(free,$('#wname').value.trim()||'Mundo',$('#wtype').value==='1',!!$('#wmode').value,$('#wtype').value==='inf',$('#wseed').value,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#o_'+k).classList.contains('on')])),createMods())}
+  c.querySelector('.meta div div').textContent=w.name;c.querySelector('.wmode').textContent=w.survival?'Sobreviv\u00eancia':'Criativo';
+  c.querySelector('small').textContent='Mundo de '+profile.nick+(w.date?' \u00b7 '+new Date(w.date).toLocaleDateString('pt-BR'):'');
+  c.onclick=()=>openWorld(s);c.querySelector('.edit').onclick=e=>{e.stopPropagation();editWorld(s)};l.appendChild(c)}
+ if(!count)l.innerHTML='<div class="socempty">Nenhum mundo ainda. Toque em Criar novo mundo.</div>';
+ const tw=$('#wtabw');if(tw)tw.textContent='\u25a6 Mundos ('+count+')';
+ const b=$('#newworld');b.disabled=free<0;b.textContent=free<0?`Limite de ${MAXW} mundos atingido`:'Criar novo mundo';
+ b.onclick=()=>{$('#wname').value='Mundo '+(free+1);$('#wseed').value='';setCreateDef();try{Minipack.ready.then(()=>{createMods=modPicker($('#o_mods'),store.get('autoMods',[]))})}catch(er){createMods=()=>[]};go('create')};$('#docreate').onclick=()=>createWorld(free,$('#wname').value.trim()||'Mundo',$('#wtype').value==='1',!!$('#wmode').value,$('#wtype').value==='inf',$('#wseed').value,Object.fromEntries(['cheats','coords','days','cycle','mobs'].map(k=>[k,$('#o_'+k).classList.contains('on')])),createMods());updateSocialCount()}
 let createMods=()=>[];
 $('#doimport').onclick=()=>toast('Importar: em breve');
 /* editar mundo (✎): nome e plugins */
@@ -2201,7 +2204,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.42';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.43';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -2504,13 +2507,50 @@ function renderWset(l){l=l||$('#settings #setlist');const sg=document.createElem
 /* ---------- pacote de texturas: textures/blocks, textures/items, textures/entity ---------- */
 const _rs=renderSettings;renderSettings=function(){_rs();const l=$('#setlist');return;if(!l||l.querySelector('.texrow'))return;const c=document.createElement('div');c.className='card texrow';c.innerHTML='<div>Texturas (PNG)</div>';
  for(const [t,dir] of [['Pasta',true],['Arquivos',false]]){const b=document.createElement('button');b.textContent=t;const inp=document.createElement('input');inp.type='file';inp.accept='image/png';inp.multiple=true;if(dir)inp.webkitdirectory=true;inp.style.display='none';inp.onchange=()=>texFiles(inp.files);b.onclick=()=>inp.click();c.append(b,inp)}l.appendChild(c)};
-function renderFriends(){const l=$('#friendlist');if(!l)return;l.textContent='';if(!profile.friends.length)l.innerHTML='<small>Nenhum amigo ainda. Troque os códigos.</small>';
- for(const f of profile.friends){const c=document.createElement('div');c.className='card';c.classList.add('friendcard');c.innerHTML='<div class="frow"><img class="av" alt=""><div><div class="fn"></div><small></small></div></div><div class="row"><button class="green">Entrar</button><button>Convidar</button></div><button class="red trashbtn" title="Excluir amigo" aria-label="Excluir amigo"><svg viewBox="0 0 16 16"><path d="M6 1h4v2h4v2H2V3h4V1zm-2 5h8l-.7 9H4.7L4 6zm2.5 2v5h1V8h-1zm2 0v5h1V8h-1z"/></svg></button>';
-  const st=Net.status[f.code]||'';c.querySelector('.fn').textContent=f.name+' ('+f.code+')';c.querySelector('small').textContent=st;const im=c.querySelector('img');if(f.av)im.src=f.av;else im.style.visibility='hidden';const [j,i,x]=c.querySelectorAll('button');j.style.display=st.startsWith('no mundo')&&!(world&&!world.host&&Net.inCode===f.code)?'':'none';i.style.display=world?'':'none';
-  j.onclick=()=>Net.join(f.code);i.onclick=()=>Net.invite(f.code);x.onclick=()=>{profile.friends=profile.friends.filter(a=>a!==f);saveProfile();renderFriends()};l.appendChild(c)}}
+function socRow(f,online){const st=Net.status[f.code]||'offline';
+ const c=document.createElement('div');c.className='socrow'+(online?'':' offline');
+ c.innerHTML='<div class="socavwrap"><img class="socav" alt="">'+(online?'<i class="socdot"></i>':'')+'</div><div class="soctx"><b></b><small></small></div><button class="socdots" title="Opções" aria-label="Opções do amigo">⋮</button>';
+ c.querySelector('b').textContent=f.name;
+ c.querySelector('small').textContent=online?(st.startsWith('no mundo')?('No '+st):'Online'):(st==='...'?'Conectando...':'Offline');
+ const im=c.querySelector('img');im.onerror=()=>{im.onerror=null;im.src=faceURL(defSkinCanvas)};im.src=f.av||faceURL(defSkinCanvas);
+ const dots=c.querySelector('.socdots');
+ dots.onclick=e=>{e.stopPropagation();const old=c.querySelector('.socmenu');$$('.socmenu').forEach(m=>m.remove());if(old)return;
+  const m=document.createElement('div');m.className='socmenu';
+  const mk=(t,fn,cls)=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=ev=>{ev.stopPropagation();m.remove();fn()};m.appendChild(b)};
+  if(st.startsWith('no mundo')&&!(world&&!world.host&&Net.inCode===f.code))mk('Entrar no mundo dele',()=>Net.join(f.code));
+  if(world)mk('Convidar pro meu mundo',()=>Net.invite(f.code));
+  mk('Copiar código',()=>{navigator.clipboard?.writeText(f.code).then(()=>toast('Código copiado'),()=>toast(f.code))});
+  mk('Excluir amigo',()=>{profile.friends=profile.friends.filter(a=>a!==f);saveProfile();renderFriends()},'red');
+  c.appendChild(m)};
+ return c}
+function updateSocialCount(){const n=profile.friends.filter(f=>{const st=Net.status[f.code]||'';return st==='online'||st.startsWith('no mundo')}).length;
+ const b=$('#wsocial');if(b)b.textContent=n?'Social ('+n+')':'Social'}
+function renderFriends(){const l=$('#friendlist');if(!l)return;
+ const me=$('#socme');if(me){me.textContent='';const c=document.createElement('div');c.className='socrow';
+  c.innerHTML='<div class="socavwrap"><img class="socav" alt=""><i class="socdot"></i></div><div class="soctx"><b></b><small></small></div>';
+  c.querySelector('img').src=myAvatar()||faceURL(defSkinCanvas);
+  c.querySelector('b').textContent=profile.nick+' (Você)';
+  c.querySelector('small').textContent=world?('No mundo '+world.name):'Nos Menus do Minicraft';
+  me.appendChild(c)}
+ const q=(($('#friendsearch')||{}).value||'').trim().toLowerCase();
+ const all=profile.friends.filter(f=>!q||f.name.toLowerCase().includes(q)||f.code.toLowerCase().includes(q));
+ const isOn=f=>{const st=Net.status[f.code]||'';return st==='online'||st.startsWith('no mundo')};
+ const on=all.filter(isOn),off=all.filter(f=>!isOn(f));
+ l.textContent='';
+ const sec=(t,cls,list,online)=>{const h=document.createElement('div');h.className='socstrip '+cls;h.textContent=t+' ('+list.length+')';l.appendChild(h);
+  const box=document.createElement('div');box.className='soclist'+(online?'':' offlist');
+  if(!list.length)box.innerHTML='<div class="socempty">'+(q?'Ninguém com esse nome.':online?'Nenhum amigo online agora.':'Nenhum amigo offline.')+'</div>';
+  for(const f of list)box.appendChild(socRow(f,online));l.appendChild(box)};
+ sec('Online','on',on,true);sec('Offline','off',off,false);
+ if(!profile.friends.length){const d=document.createElement('div');d.className='socempty';d.textContent='Nenhum amigo ainda. Toque na engrenagem e troque os códigos.';l.appendChild(d)}
+ updateSocialCount();updateProfileCard()}
+function updateProfileCard(){const f=$('#profileface'),n=$('#profilename'),st=$('#profilestate');if(!f||!n)return;
+ const av=myAvatar();if(av&&f.src!==av)f.src=av;n.textContent=profile.nick;
+ if(st){let wn='';try{wn=world?world.name:''}catch{}st.textContent=wn?('No mundo '+wn):'Nos Menus do Minicraft'}}
+window.updateProfileCard=updateProfileCard;
 $('#addf').onclick=()=>{const code=$('#fcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))return toast('O código tem 6 letras/números');if(code===profile.code)return toast('Esse é o seu código');
  if(!profile.friends.some(f=>f.code===code)){profile.friends.push({code,name:'Amigo'});saveProfile()}$('#fcode').value='';renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())};
-$('#nick').value=profile.nick;$('#nick').addEventListener('input',e=>{e.target.value=cleanNick(e.target.value)});$('#nick').onchange=e=>{const n=cleanNick(e.target.value);if(n.length<3){e.target.value=profile.nick;return toast('Nick: só letras e números, de 3 a 10')}profile.nick=n;e.target.value=n;saveProfile();if(window.Online)Online.syncProfile()};
+$('#nick').value=profile.nick;$('#nick').addEventListener('input',e=>{e.target.value=cleanNick(e.target.value)});$('#nick').onchange=e=>{const n=cleanNick(e.target.value);if(n.length<3){e.target.value=profile.nick;return toast('Nick: só letras e números, de 3 a 10')}profile.nick=n;e.target.value=n;saveProfile();updateProfileCard();if(window.Online)Online.syncProfile()};
 $('#mycode').textContent=profile.code;$('#copy').onclick=()=>navigator.clipboard?.writeText(profile.code).then(()=>toast('Código copiado'),()=>toast(profile.code));
 
 /* ---------- telas ---------- */
@@ -2520,12 +2560,24 @@ function go(id){if(id==='title'){try{stopEmote();wardEmote=null;preYaw=.5;prePit
  screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';$('#tags').style.display=id?'none':'';
  for(const k in held)held[k]=false;joy.x=joy.y=0;$('[data-b=sneak]').classList.remove('lock');press.run=false;$('.tb[data-b=sprint]').classList.remove('lock');
  if(id&&document.pointerLockElement)document.exitPointerLock();
- if(id==='worlds'){renderWorlds();tabSel(0)}if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
+ if(id==='title')updateProfileCard();if(id==='worlds'){renderWorlds();tabSel(0)}if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
  if(id==='plugins'&&typeof Minipack!=='undefined')Minipack.refresh().then(renderPlugins);if(id==='pause'){wantThumb=true;saveWorld()}
  if(id==='emotes')renderEmotePanel();if(id==='record'&&window.Recorder)Recorder.render();if(id==='chat'){cmdSub=-1;renderChatScreen()}if(id==='inv')renderInv();if(id==='wardrobe')updateWardrobe();if(id==='controls')renderControls();if(id==='assistcfg')renderAssist();applyCfg()}
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$$('[data-close]').forEach(b=>b.onclick=()=>go(null));
 $('#friendsx').onclick=$('#setx').onclick=()=>go(back);$('#resume').onclick=$('#resume2').onclick=()=>go(null);$('#quit').onclick=quitWorld;
-$('#chatsend').onclick=sendChat;function tabSel(i){$('#wbody').style.display=i?'none':'';$('#sbody').style.display=i?'':'none';$('#wtabw').classList.toggle('sel',!i);$('#wtabsrv').classList.toggle('sel',!!i)}$('#wtabw').onclick=()=>tabSel(0);$('#wtabsrv').onclick=()=>tabSel(1);$('#starcat').onclick=()=>Net.server();
+$('#chatsend').onclick=sendChat;
+function tabSel(i){$('#wbody').style.display=i===0?'':'none';$('#rbody').style.display=i===1?'':'none';$('#sbody').style.display=i===2?'':'none';
+ $('#wtabw').classList.toggle('sel',i===0);$('#wtabrealm').classList.toggle('sel',i===1);$('#wtabsrv').classList.toggle('sel',i===2)}
+$('#wtabw').onclick=()=>tabSel(0);$('#wtabrealm').onclick=()=>tabSel(1);$('#wtabsrv').onclick=()=>tabSel(2);
+$('#realmtosrv').onclick=()=>tabSel(2);$('#starcat').onclick=()=>Net.server();
+$('#wgridbtn').onclick=()=>{const l=$('#worldlist');const one=l.style.gridTemplateColumns==='1fr';l.style.gridTemplateColumns=one?'':'1fr';toast(one?'Grade de mundos':'Lista de mundos')};
+/* 0.43 social lateral: abas pessoas/gerenciar, busca, toque fora fecha */
+function socTab(manage){$('#socpeople').style.display=manage?'none':'';$('#socmanage').style.display=manage?'':'none';
+ $('#soctabpeople').classList.toggle('sel',!manage);$('#soctabmanage').classList.toggle('sel',!!manage)}
+$('#soctabpeople').onclick=()=>socTab(false);$('#soctabmanage').onclick=()=>socTab(true);
+$('#friendsearch').addEventListener('input',()=>renderFriends());
+$('#friends').addEventListener('click',e=>{if(e.target.id==='friends')go(back);if(!e.target.closest('.socrow'))$$('.socmenu').forEach(m=>m.remove())});
+$('#profilecard').onclick=()=>go('friends');updateProfileCard();
 {const gv=$('#gamever');if(gv){let v='';try{v=window.MinicraftNative&&MinicraftNative.appVersion?MinicraftNative.appVersion():''}catch{}if(!v)v=(APPV.match(/0\.\d+/)||[''])[0];gv.textContent=v?'v '+v:''}} /* 0.30: versao real no canto esquerdo embaixo */
 $('#splash').textContent=['Agora com StarCat MC!','Cuidado com a areia!','Blocos infinitos!','Miau!','Leve uma tocha!'][Math.random()*5|0];
 $('#chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});

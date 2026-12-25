@@ -28,6 +28,7 @@ const Online = (() => {
     const nick = $id('nick');
     if (nick) { nick.value = profile.nick; nick.disabled = !!user; nick.title = user ? 'Nick da conta (fixo)' : ''; }
     if ($id('mycode')) $id('mycode').textContent = profile.code;
+    if (window.updateProfileCard) updateProfileCard();
   }
 
   /* ---------- SDK (só baixa se tiver config) ---------- */
