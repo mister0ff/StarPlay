@@ -39,10 +39,7 @@
   "category": "Items",
   "food": 4,
   "saturation": 2.4,
-  "numeric_id": 101,
-  "item_groups": [
-   "Food"
-  ]
+  "numeric_id": 101
  },
  {
   "id": "porkchop",
@@ -54,10 +51,7 @@
   "food": 3,
   "saturation": 1.8,
   "smelts_to": "cooked_porkchop",
-  "numeric_id": 103,
-  "item_groups": [
-   "Food"
-  ]
+  "numeric_id": 103
  },
  {
   "id": "cooked_porkchop",
@@ -68,10 +62,7 @@
   "category": "Items",
   "food": 8,
   "saturation": 12.8,
-  "numeric_id": 104,
-  "item_groups": [
-   "Food"
-  ]
+  "numeric_id": 104
  },
  {
   "id": "coal",
@@ -108,10 +99,7 @@
    }
   ],
   "durability": 59,
-  "enchants": "Sword",
-  "item_groups": [
-   "Swords"
-  ]
+  "enchants": "Sword"
  },
  {
   "id": "wooden_pickaxe",
@@ -138,10 +126,7 @@
    }
   ],
   "durability": 59,
-  "enchants": "Pickaxe",
-  "item_groups": [
-   "Axes"
-  ]
+  "enchants": "Pickaxe"
  },
  {
   "id": "wooden_axe",
@@ -180,10 +165,7 @@
    }
   ],
   "durability": 59,
-  "enchants": "Axe",
-  "item_groups": [
-   "Axes"
-  ]
+  "enchants": "Axe"
  },
  {
   "id": "wooden_shovel",
@@ -210,10 +192,7 @@
    }
   ],
   "durability": 59,
-  "enchants": "Shovel",
-  "item_groups": [
-   "Shovels"
-  ]
+  "enchants": "Shovel"
  },
  {
   "id": "wooden_hoe",
@@ -252,10 +231,7 @@
    }
   ],
   "durability": 59,
-  "enchants": "Hoe",
-  "item_groups": [
-   "Hoes"
-  ]
+  "enchants": "Hoe"
  },
  {
   "id": "stone_sword",
@@ -282,10 +258,7 @@
    }
   ],
   "durability": 131,
-  "enchants": "Sword",
-  "item_groups": [
-   "Swords"
-  ]
+  "enchants": "Sword"
  },
  {
   "id": "stone_pickaxe",
@@ -312,10 +285,7 @@
    }
   ],
   "durability": 131,
-  "enchants": "Pickaxe",
-  "item_groups": [
-   "Axes"
-  ]
+  "enchants": "Pickaxe"
  },
  {
   "id": "stone_axe",
@@ -354,10 +324,7 @@
    }
   ],
   "durability": 131,
-  "enchants": "Axe",
-  "item_groups": [
-   "Axes"
-  ]
+  "enchants": "Axe"
  },
  {
   "id": "stone_shovel",
@@ -384,10 +351,7 @@
    }
   ],
   "durability": 131,
-  "enchants": "Shovel",
-  "item_groups": [
-   "Shovels"
-  ]
+  "enchants": "Shovel"
  },
  {
   "id": "stone_hoe",
@@ -426,10 +390,7 @@
    }
   ],
   "durability": 131,
-  "enchants": "Hoe",
-  "item_groups": [
-   "Hoes"
-  ]
+  "enchants": "Hoe"
  },
  {
   "id": "shield",
@@ -1176,5 +1137,30 @@
     "count": 1
    }
   ]
+ },
+ {
+  "id": "raw_copper",
+  "name": "Cobre bruto",
+  "stack": 64,
+  "texture": "textures/items/raw_copper",
+  "damage": 0,
+  "category": "Items",
+  "smelts_to": "copper_ingot"
+ },
+ {
+  "id": "copper_ingot",
+  "name": "Barra de cobre",
+  "stack": 64,
+  "texture": "textures/items/copper_ingot",
+  "damage": 0,
+  "category": "Items"
+ },
+ {
+  "id": "emerald",
+  "name": "Esmeralda",
+  "stack": 64,
+  "texture": "textures/items/emerald",
+  "damage": 0,
+  "category": "Items"
  }
 ]
