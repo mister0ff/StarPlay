@@ -266,11 +266,16 @@ function model(slim){const k=slim?'s':'w';if(modelCache[k])return modelCache[k];
   rarm:part(-5,22,40,16,40,32,a,12,4,1-a,-10,-2,.25),larm:part(5,22,32,48,48,48,a,12,4,-1,-10,-2,.25),
   rleg:part(-2,12,0,16,0,32,4,12,4,-2,-12,-2,.25),lleg:part(2,12,16,48,0,48,4,12,4,-2,-12,-2,.25),
   cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))}}
-/* 0.48 elitra: asa 10x20x2 UV (22,0) da textura 64x32 (a do zip dele, ja
-   existia identica em textures/models/armor/elytra.png); uma mesh pra cada
-   lado (espelhar com escala viraria o winding e o cull sumia com a asa) */
-const elytraWingR=mesh(skinBox(22,0,10,20,2,0,-20,-1,0,64,32)),
-      elytraWingL=mesh(skinBox(22,0,10,20,2,-10,-20,-1,0,64,32));
+/* 0.49 elitra fiel ao skinview3d (ElytraObject do html dele): caixa
+   12x22x4 com UV de caixa 10x20x2 em (22,0) da textura 64x32 (inflate 1
+   no skinBox = geometria 12x22x4, UV intacto), mesh centrada em
+   (-5,-10,-1) dentro do grupo da asa; direita espelhada no X com
+   winding invertido (espelhar com escala viraria o cull). Dobrada, as
+   duas asas se sobrepoem nas costas (grupos em x=+-5); a 0.48 punha as
+   asas pra fora do corpo e viravam placas gigantes abertas parado. */
+const elytraWingGeo=skinBox(22,0,10,20,2,-11,-21,-3,1,64,32);
+const mirrorXGeo=geo=>{const o=[];for(let i=0;i<geo.length;i+=24){const v=[geo.slice(i,i+8),geo.slice(i+8,i+16),geo.slice(i+16,i+24)];for(const q of [v[0],v[2],v[1]]){q[0]=-q[0];o.push(...q)}}return o};
+const elytraWingL=mesh(elytraWingGeo),elytraWingR=mesh(mirrorXGeo(elytraWingGeo));
 let elytraTex=null,elytraTexTry=false;
 function getElytraTex(){if(elytraTex||elytraTexTry)return elytraTex;elytraTexTry=true;
  loadImg(texSrc('textures/models/armor/elytra')).then(img=>{elytraTex=texture(img)}).catch(()=>{});return null}
@@ -629,7 +634,7 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
         :chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),RZ(an.die||0),S(u)),
  sa=an.swim||0,ga=an.glideA||0,base=ga>.02?chain(base0,T(0,12,0),RX(ga*(an.glidePitch??0.5)),T(0,-12,0)):sa>.02?chain(base0,T(0,12,0),RX(sa*1.3),T(0,-12,0)):base0;
  const mvF=an.mvF||0,mvS=an.mvS||0,mvSp=Math.hypot(mvF,mvS),fwdF=mvSp>.05?mvF/mvSp:1,latF=mvSp>.05?mvS/mvSp:0;
- const sw=Math.sin(phase)*amp*fwdF,latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1),cr=an.crouch||0,hit=an.hit||0,head=Math.max(-HEAD_LIM,Math.min(HEAD_LIM,an.head||0)),tm=performance.now()/1000; /* cabeca nunca alem de ~60 graus do tronco */
+ const sw=Math.sin(phase)*amp*fwdF*(1-ga),latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1)*(1-ga),cr=an.crouch||0,hit=an.hit||0,head=Math.max(-HEAD_LIM,Math.min(HEAD_LIM,an.head||0)),tm=performance.now()/1000; /* cabeca nunca alem de ~60 graus do tronco */
  const rz=Math.cos(tm*1.8)*.045+.05,ix=Math.sin(tm*1.34)*.045,hold=an.item?-.3:0;
  const upper=ep?chain(base,T(0,12-cr,-4*cr),RX(.5*cr+ep.torsoRX),RY(ep.torsoRY),RZ(ep.torsoRZ),T(0,-12,0))
                :chain(base,T(0,12-cr,-4*cr),RX(.5*cr+fwdF*amp*.05),RZ(latF*.14),T(0,-12,0)),legs=chain(base,T(0,0,-4*cr));
@@ -638,11 +643,11 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  /* cabeca nasce do tronco (upper): herda inclinacao de andar/agachar, pivo no topo
     do torso (0,24,0) = pescoco conectado, sem flutuar nem ficar pra tras */
  const headMat=ep?chain(upper,T(0,24,0),RX(pitch+ep.headRX),RY(head+ep.headRY),RZ(ep.headRZ))
-                                  :chain(upper,T(0,24,0),RY(head),RX(pitch));
+                                  :chain(upper,T(0,24,0),RY(head),RX(pitch-ga*Math.PI/4)); /* FlyingAnimation: cabeca levanta -pi/4 com corpo horizontal */
  gl.uniformMatrix4fv(U.m,false,headMat);
  if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
- const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)];
- const ho=an.hitO||0,lrot=ep?[RX(ep.armLRX),RY(ep.armLRY),RZ(ep.armLRZ)]:[RY(-ho*.4),RZ(rz-(zm?0:latSw*.7)),RX(zm?-1.5-ix*.3:-sw-ix-ho*1.7)];
+ const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)-ga*Math.PI/4),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)]; /* FlyingAnimation: bracos abrem +-pi/4 */
+ const ho=an.hitO||0,lrot=ep?[RX(ep.armLRX),RY(ep.armLRY),RZ(ep.armLRZ)]:[RY(-ho*.4),RZ(rz-(zm?0:latSw*.7)+ga*Math.PI/4),RX(zm?-1.5-ix*.3:-sw-ix-ho*1.7)];
  p(upper,m.rarm,...rrot);p(upper,m.larm,...lrot);
  const legR=ep?[RX(ep.legRRX),RZ(ep.legRRZ)]:[RX(-sw),RZ(-latSw)],
        legL=ep?[RX(ep.legLRX),RZ(ep.legLRZ)]:[RX(sw),RZ(latSw)];
@@ -650,9 +655,12 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  an._legR=legR;an._legL=legL;drawArmorParts(an,m,upper,legs,rrot,lrot,headMat);
  const ely=an.armor&&isElytraId(an.armor[1]);
  if(ely){const et=getElytraTex();if(et){gl.bindTexture(gl.TEXTURE_2D,et);
-  const ang=.18+ga*1.07,tilt=-.1+ga*.45; /* dobrada nas costas / aberta planando */
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(1.2,23,-2.6),RX(tilt),RZ(ang)));draw(elytraWingR);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-1.2,23,-2.6),RX(tilt),RZ(-ang)));draw(elytraWingL)}}
+  /* skinview3d: grupo em (+-5,24,-2), dobrada rotX/rotZ=0.2617994 (15 graus,
+     asas sobrepostas nas costas); FlyingAnimation abre rotZ ate pi/2 e
+     rotX ate 0.34906584, interpolado pelo glideA (suave ida e volta) */
+  const wx=.2617994+ga*(.34906584-.2617994),wz=.2617994+ga*(Math.PI/2-.2617994);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,-2),RX(wx),RY(.01),RZ(wz)));draw(elytraWingL);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,-2),RX(wx),RY(-.01),RZ(-wz)));draw(elytraWingR)}}
  if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2.3),RX(capeAngle(an.capeKey||'preview',amp,an.run,an.dt)),RY(Math.PI)));draw(m.cape)} /* capa de antes: base .3 parado, correndo sobe mais, descida suave ao parar */
  if(an.item){const it=itemMesh(an.item),blk=!isSpr(an.item),VMt=VM[blk?'tpBlock':'tpSprite'];gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
   const mm=chain(upper,T(m.rarm.px,m.rarm.py,0),...rrot,T(VMt.px,VMt.py,VMt.pz),vmMat(VMt,Math.PI/180));
@@ -1307,10 +1315,16 @@ const flowVec=(x,y,z)=>{const c=get(x,y,z);if(!isWater(c))return null;const L=le
 const inWater=dy=>isWater(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+dy),Math.floor(me.pos[2])));
 /* 0.48 elitra + foguete */
 const elytraOn=()=>arm[1]&&arm[1].id===ID.elytra&&(arm[1].d|0)<432;
-function stopGlide(){if(!me.glide)return;me.glide=false;me.boostT=0;if(typeof stopLoopSnd==='function')stopLoopSnd('elytra')}
+function stopGlide(){if(!me.glide)return;me.glide=false;me.boostT=0;me.glideLiftT=0;if(typeof stopLoopSnd==='function')stopLoopSnd('elytra')}
 function tryStartGlide(){if(!world||screen||me.glide||me.fly||me.spec||me.ground||me.hp<=0)return false;
- if(!elytraOn()||me.vel[1]>0.5||inWater(.4)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))))return false;
+ if(!elytraOn()||inWater(.4)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))))return false;
  me.glide=true;me.glideWearT=0;me.peak=me.pos[1];stopEmote();
+ /* 0.49 dois pulos: segundo pulo logo apos sair do chao decola — sobe ate
+    ~1,5 bloco acima de onde pulou e ai plana caindo pelo olhar. Abrir
+    caindo de lugar alto (sem pulo recente) nao ganha lift. */
+ const recentJump=me.jumpT&&performance.now()-me.jumpT<1100&&me.jumpY!==undefined;
+ me.glideLiftY=recentJump?me.jumpY+1.5:me.pos[1];
+ me.glideLiftT=recentJump&&me.pos[1]<me.glideLiftY-.05?.9:0;
  if(typeof startLoopSnd==='function')startLoopSnd('elytra','sounds/items/elytra_loop.ogg',.35);return true}
 let fireworkCd=0;const rocketFx=[];
 function useFirework(){if(!world||screen||me.spec||heldId()!==ID.firework_rocket)return false;
@@ -1331,16 +1345,20 @@ function physics(dt){if(surv()&&me.fly)me.fly=false;
   const d=dirOf(me.yaw,me.pitch);let sp=Math.hypot(me.vel[0],me.vel[1],me.vel[2]);
   if(me.boostT>0){me.boostT-=dt;sp+=(32-sp)*Math.min(1,dt*3.5);
    for(let i=0;i<2;i++)addPart([me.pos[0]-d[0]*.7+(Math.random()-.5)*.35,me.pos[1]+1-d[1]*.7+(Math.random()-.5)*.35,me.pos[2]-d[2]*.7+(Math.random()-.5)*.35],[-d[0]*2.5,-d[1]*2.5,-d[2]*2.5],.4,tileUV(33+(Math.random()*3|0),true),.038,2,true)}
-  else{sp+=(-d[1]*24-sp*.14)*dt;sp=Math.max(4.5,Math.min(38,sp))}
-  const tx=d[0]*sp,ty=d[1]*sp-(me.boostT>0?0:1.15),tz=d[2]*sp,k=1-Math.exp(-dt*(me.boostT>0?5:2.3));
-  me.vel[0]+=(tx-me.vel[0])*k;me.vel[1]+=(ty-me.vel[1])*k;me.vel[2]+=(tz-me.vel[2])*k;
+  else{sp+=(-d[1]*30-sp*.14)*dt;sp=Math.max(4.5,Math.min(42,sp))} /* olhar pra baixo: mergulha e cai rapido */
+  let ty=d[1]*sp-(me.boostT>0?0:1.15);
+  if(me.glideLiftT>0){me.glideLiftT-=dt;sp=Math.max(sp,7);
+   if(me.pos[1]>=me.glideLiftY-.03)me.glideLiftT=0;
+   else ty=Math.max(ty,Math.min(4.5,(me.glideLiftY-me.pos[1])*4))} /* decolagem: sobe ate 1,5 bloco sem passar muito */
+  const tx=d[0]*sp,tz=d[2]*sp,k=1-Math.exp(-dt*(me.boostT>0?5:2.3));
+  me.vel[0]+=(tx-me.vel[0])*k;me.vel[1]+=(ty-me.vel[1])*(me.glideLiftT>0?1-Math.exp(-dt*14):k);me.vel[2]+=(tz-me.vel[2])*k;
   me.glideWearT=(me.glideWearT||0)+dt;if(me.glideWearT>=1){me.glideWearT-=1;if(surv())wearStack(arm,1,1)}}
  else{const tx=(sy*f-cy*s)*speed,tz=(cy*f+sy*s)*speed,k=1-Math.exp(-dt*(me.fly?10.9:wat?6.3:me.ground?15.9:2.55));me.vel[0]+=(tx-me.vel[0])*k;me.vel[2]+=(tz-me.vel[2])*k}
  if(wat&&!me.fly){const fv=flowVec(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]));if(fv){me.vel[0]+=fv[0]*dt*9;me.vel[2]+=fv[1]*dt*9}}
  if(me.glide){}
  else if(me.fly)me.vel[1]=((held.jump?1:0)-(held.sneak?1:0))*(held.sprint?FLY_RUN:FLY_SPEED)*.8;
  else if(wat){if(swim){const dd=dirOf(me.yaw,me.pitch);me.vel[1]+=(dd[1]*4.6*f-me.vel[1])*Math.min(1,dt*6);if(held.jump)me.vel[1]=Math.max(me.vel[1],3.2)}else{me.vel[1]=Math.max(me.vel[1]-(lav?5:9)*dt,lav?-1.2:-2.5);if(held.sneak)me.vel[1]=lav?-1.5:-3;if(held.jump)me.vel[1]=lav?2.2:3.2}}
- else{me.vel[1]=Math.max(me.vel[1]-28*dt,-77.71); /* queda terminal */if(held.jump&&me.ground)me.vel[1]=8.6}
+ else{me.vel[1]=Math.max(me.vel[1]-28*dt,-77.71); /* queda terminal */if(held.jump&&me.ground){me.vel[1]=8.6;me.jumpY=me.pos[1];me.jumpT=performance.now()}}
  me.swim=swim;me.swimA=(me.swimA||0)+((swim?1:0)-(me.swimA||0))*Math.min(1,dt*8);
  if(me.spec){for(let a=0;a<3;a++)me.pos[a]+=me.vel[a]*dt;me.ground=false;me.peak=me.pos[1];me.swim=false;me.amp=0;me.mvF=me.mvS=0;return}
  const stuck=collides(me.pos),wasGround=me.ground;me.ground=false;
@@ -2261,7 +2279,7 @@ function quitWorld(){stopGlide();saveWorld();parts.length=0;rocketFx.length=0;pr
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-25-0.48';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-25-0.49';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3197,7 +3215,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim){if(p._tv){p.tag.style.display='none';p._tv=false}continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){if(p._tv){p.tag.style.display='none';p._tv=false}continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}
-  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*Math.min(1,dt*7)),glidePitch:.95+Math.max(-1.2,Math.min(1.2,p.pitch||0))*.8});gl.uniform3f(U.tint,1,1,1);
+  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*Math.min(1,dt*7)),glidePitch:1.45+Math.max(-1.2,Math.min(1.2,p.pitch||0))*.55});gl.uniform3f(U.tint,1,1,1);
   const q=[at[0],at[1]+2.15,at[2],1],c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
   if(p._vc!==p.vc){p._vc=p.vc;vcTag(p)}{const vis=c[3]>0,tx=Math.round((c[0]/c[3]+1)*VW()/2),ty=Math.round((1-c[1]/c[3])*VH()/2);if(vis!==p._tv){p._tv=vis;p.tag.style.display=vis?'':'none'}if(vis&&(tx!==p._tx||ty!==p._ty)){p._tx=tx;p._ty=ty;p.tag.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-100%)'}}}
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
@@ -3205,7 +3223,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03,atkT:m.atkT,hurtT:m.hurtT,hp:m.hp})}}
  for(const m of mobs)drawMob(vp,m);drawProjs(vp,now);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
  if(me.cam){const vpP=camDist<1.05?chain(persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
-  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),glideA:me.glideA||0,glidePitch:.95+Math.max(-1.2,Math.min(1.2,me.pitch))*.8});}
+  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),glideA:me.glideA||0,glidePitch:1.45+Math.max(-1.2,Math.min(1.2,me.pitch))*.55});}
  drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);
  if(cfg.cloudMode!=='nao'&&!under&&dimOf()==='overworld')drawClouds(chain(persp(cfg.fov*(1+.1*me.fk)*Math.PI/180,cw/ch,.05,600),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])));
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
@@ -3217,7 +3235,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   const hproj=chain(persp(1.2,cw/ch,.05,10),T(sx,sy-drop,0)),bob=Math.sin(me.phase*2)*me.amp*.018+Math.sin(now/700)*.004,hit=swingAmount(me);
   gl.uniformMatrix4fv(U.m,false,chain(hproj,T(Math.min(.6,.5*cw/ch)-.2*hit+Math.sin(me.phase)*me.amp*.025,-.66+bob-.05*me.crouch+.09*hit,-.42-.14*hit),RY(.25+.35*hit),RX(1.95-.5*hit),S(.052)));
   if(!id)draw(m.rarm.mesh);
-  if(arm[1]){const at=armorTex(arm[1].id);if(at){gl.bindTexture(gl.TEXTURE_2D,at);draw(armorModel(myLook.slim).rarm)}} /* manga do peitoral em 1a pessoa */drawHand(hproj,cw,ch,hit,bob,l);drawOffHand(hproj,l,bob,dt)}
+  if(arm[1]&&!isElytraId(arm[1].id)){const at=armorTex(arm[1].id);if(at){gl.bindTexture(gl.TEXTURE_2D,at);draw(armorModel(myLook.slim).rarm)}} /* manga do peitoral em 1a pessoa; elitra NAO tem manga: mao sempre com a skin do player (0.49) */drawHand(hproj,cw,ch,hit,bob,l);drawOffHand(hproj,l,bob,dt)}
  if(wantThumb&&!dirty.size&&!lightDirty&&!MP.inflight.size&&!MP.q.length){wantThumb=false;const th=()=>{if(world&&world.host&&!world.server)timed('Thumb',takeThumb)};if(window.requestIdleCallback)requestIdleCallback(th,{timeout:3000});else setTimeout(th,300)} /* readback da GPU fora do frame */
  if(screen==='inv')drawInvPlayer(now,cw,ch);
  if(screen==='pause')drawPausePlayer(cw,ch);

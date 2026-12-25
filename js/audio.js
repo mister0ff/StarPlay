@@ -18,7 +18,7 @@ function sfx(kind,vol=1){if(!cfg.vol)return;try{const a=actx();
 
 /* arquivos de som: path -> AudioBuffer | null (falhou) | Promise (carregando) */
 const sndBuf=new Map();
-function sndLoad(path){let v=sndBuf.get(path);if(v!==undefined)return v;
+function sndLoad(path){let v=sndBuf.get(path);if(v!==undefined)return Promise.resolve(v); /* 0.49: sempre Promise — buffer em cache quebrava o .then do loop da elitra na 2a vez */
  v=fetch(FILEMAP.get(fkey(path))||path).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>actx().decodeAudioData(b)).then(buf=>(sndBuf.set(path,buf),buf)).catch(()=>(sndBuf.set(path,null),null));
  sndBuf.set(path,v);return v}
 function sndPreload(list){if(location.protocol==='file:')return;for(const p of list)sndLoad(p)}
