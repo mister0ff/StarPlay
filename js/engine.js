@@ -1456,7 +1456,7 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  if(!id||(isItem(id)&&id!==ODOORI))return;const c=ray.prev;
  if(!inb(...c)||c[1]>=H-1)return;
  {const sf=SLABFULLS[id]||(id===OSLAB?SLABFULL:0),V=GEOV[id],bot=id===OSLAB?OSLAB:V&&V.ids[0][0],top=id===OSLAB?OSLABT:V&&V.ids[1][0];
-  if(sf&&baseOf(h)===id&&c[0]===ray.hit[0]&&c[2]===ray.hit[2]&&((h===bot&&c[1]>ray.hit[1])||(h===top&&c[1]<ray.hit[1]))&&!occupied(ray.hit,sf)){edit(...ray.hit,sf);if(surv())useOne();snd(id,'place');achPlace();return}} /* 0.44: laje+laje = bloco cheio, qualquer laje com full_block */
+  if(sf&&baseOf(h)===id&&c[0]===ray.hit[0]&&c[2]===ray.hit[2]&&c[1]>=ray.hit[1]&&((h===bot&&c[1]>ray.hit[1])||(h===top&&c[1]===ray.hit[1]))&&!occupied(ray.hit,sf)){edit(...ray.hit,sf);if(surv())useOne();snd(id,'place');achPlace();return}} /* 0.44: laje+laje = bloco cheio; 0.45: por baixo nao funde, coloca a laje na celula de baixo (pedido dele) */
  const cur=get(...c);if(placeBlocked(cur,id))return;
  if(isChest(id)||CCHEST[id]){for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=[c[0]+dx,c[1],c[2]+dz],n=get(q[0],q[1],q[2]);
   if((isChest(n)||CCHEST[n])&&chestPartner(q))return}} /* 0.29: sem bau triplo */ /* 0.28: planta/flor/cana nao e substituida; cana/planta nao vai dentro da agua; bloco comum na agua continua */
@@ -1675,11 +1675,22 @@ addEventListener('pointerup',holdEnd);addEventListener('pointercancel',holdEnd);
 function fitInv(){const p=$('#inv .panel');if(!p||screen!=='inv')return;p.style.zoom=1;p.style.maxHeight='none';const bd=p.querySelector('.body'),need=p.querySelector('.head').offsetHeight+bd.scrollHeight+8,av=VH()-8;p.style.zoom=need>av?Math.max(.4,av/need):1}
 addEventListener('resize',fitInv);
 function renderInv(){if(OFFSWAP){invDirty=true;return}renderInv0();fitInv()}
+const openGrps=new Set(); /* 0.45: grupos abertos no criativo (+ vira -) */
+function groupCells(list,tab){const seen=new Set(),out=[];
+ for(const id of list){const gs=(GROUPOF[id]||[]).filter(x=>tab===4||x.cat===tab);
+  for(const G0 of gs)if(!seen.has(G0.key)){seen.add(G0.key);out.push({id:G0.icon,grp:G0});
+   if(openGrps.has(G0.key))for(const it of G0.items)if(ALL.includes(it))out.push({id:it,inGrp:G0})}
+  if(!gs.length)out.push({id})}return out}
 let rtab=0;const catOf=id=>CAT[bs(id)]??CAT[id]??(isItem(id)?3:1),catIcon=c=>ALL.find(id=>catOf(id)===c)||0;
 function renderLeft(){const tb=$('#rtabs');tb.textContent='';[0,1,2,3].map(catIcon).forEach((id,i)=>{const b=document.createElement('button');b.appendChild(icon(id));b.title=['Natureza','Construção','Equipamento','Itens'][i];b.className=i===rtab?'sel':'';b.onclick=()=>{rtab=i;renderInv()};tb.appendChild(b)});
  const rp=$('#rpanel');rp.textContent='';
  if(surv()){for(const R2 of [...RB].sort((a,b)=>(canCraft(b)?1:0)-(canCraft(a)?1:0))){if(catOf(R2[1])!==rtab)continue;const e=slotEl(R2[1],R2[2]);e.title=NAMES[R2[1]]||'';e.style.opacity=canCraft(R2)?1:.4;e.onclick=()=>{fillRecipe(R2)};rp.appendChild(e)}}
- else{for(const id of ALL){if(catOf(id)!==rtab)continue;const e=slotEl(id);e.title=NAMES[id]||'';if(carry&&carrySrc&&carrySrc[0]==='cat'&&carrySrc[1]===id)e.classList.add('picked');e.onclick=()=>{if(carry&&carrySrc&&carrySrc[0]==='cat'&&carrySrc[1]===id){carry=null;carrySrc=null;renderInv();return}carry={id,n:maxS(id)};carrySrc=['cat',id];renderInv()} /* 0.29 ajuste (pedido dele): no criativo, clicar na lista com item no cursor apaga o item de proposito (jeito dele de deletar); fechar a tela continua devolvendo via returnCarry/flushInv */;rp.appendChild(e)}}}
+ else{for(const c of groupCells(ALL.filter(id=>catOf(id)===rtab),rtab)){const id=c.id,e=slotEl(id);
+   if(c.grp){e.title=c.grp.name;e.classList.add('grp');const bd=document.createElement('b');bd.className='grpbadge';
+    bd.textContent=openGrps.has(c.grp.key)?'\u2212':'+';e.appendChild(bd);
+    e.onclick=()=>{openGrps.has(c.grp.key)?openGrps.delete(c.grp.key):openGrps.add(c.grp.key);renderInv()};rp.appendChild(e);continue}
+   e.title=NAMES[id]||'';if(c.inGrp)e.classList.add('grpin');
+   if(carry&&carrySrc&&carrySrc[0]==='cat'&&carrySrc[1]===id)e.classList.add('picked');e.onclick=()=>{if(carry&&carrySrc&&carrySrc[0]==='cat'&&carrySrc[1]===id){carry=null;carrySrc=null;renderInv();return}carry={id,n:maxS(id)};carrySrc=['cat',id];renderInv()} /* 0.29 ajuste (pedido dele): no criativo, clicar na lista com item no cursor apaga o item de proposito (jeito dele de deletar); fechar a tela continua devolvendo via returnCarry/flushInv */;rp.appendChild(e)}}}
 function fixTools(){for(let i=0;i<inv.length;i++){const s=inv[i];if(s&&s.n>maxS(s.id)){let ex=s.n-maxS(s.id);s.n=maxS(s.id);for(let j=0;j<inv.length&&ex>0;j++)if(!inv[j]){inv[j]={id:s.id,n:1};ex--}}}}
 function returnCarry(){if(!carry)return true;if(carrySrc&&carrySrc[0]==='cat'){carry=null;carrySrc=null;return true}
  let left=carry.n;const x=xOf(carry);
@@ -2019,14 +2030,17 @@ function openChest(c){world.chests=world.chests||{};const p=chestPartner(c);
  curChest=curChestHalves.length>1?[...curChestHalves[0],...curChestHalves[1]]:curChestHalves[0];
  csize=2;snd(get(c[0],c[1],c[2]),'interact',.7);go('inv')}
 const CTABS=['Natureza','Construção','Equipamento','Itens','Tudo'];
-let openGrp=null;function renderCreative(){renderCreative0();fitInv()}
+function renderCreative(){renderCreative0();fitInv()}
 function renderCreative0(){const tb=$('#ctabs');tb.textContent='';CTABS.forEach((t,i)=>{const b=document.createElement('button');b.appendChild(icon(i<4?catIcon(i):0));b.title=t;b.className=i===ctab?'sel':'';b.onclick=()=>{ctab=i;renderCreative()};tb.appendChild(b)});
- const q=cq.toLowerCase();let list=ALL.filter(id=>q?(NAMES[id]||'').toLowerCase().includes(q):ctab===4||catOf(id)===ctab);
+ const q=cq.toLowerCase();let list=ALL.filter(id=>q?(NAMES[id]||'').toLowerCase().includes(q)||(GROUPOF[id]||[]).some(g=>g.name.toLowerCase().includes(q)):ctab===4||catOf(id)===ctab);
  const g=$('#invgrid');g.textContent='';const pick=id=>{hotbar[sel]=id;store.set('hotbar',hotbar);renderHotbar();renderCreative();itemName()};
  let cells=list.map(id=>({id}));
- if(openGrp){const G=GROUPS.find(x=>x.key===openGrp);const bk=document.createElement('button');bk.className='gback';bk.textContent='← '+(G?G.name:'Voltar');bk.onclick=()=>{openGrp=null;renderCreative()};g.appendChild(bk);cells=G?G.items.filter(id=>ALL.includes(id)).map(id=>({id})):[]}
- else if(!q){const seen=new Set(),out=[];for(const c of cells){const gs=GROUPOF[c.id];if(gs&&gs.length){const G0=gs[0];if(!seen.has(G0.key)){seen.add(G0.key);out.push({id:G0.icon,grp:G0})}}else out.push(c)}cells=out}
- for(const c of cells){const e=slotEl(c.id);e.title=c.grp?c.grp.name:NAMES[c.id]||'';if(c.grp){e.classList.add('grp');e.onclick=()=>{openGrp=c.grp.key;renderCreative()}}else e.onclick=()=>pick(c.id);g.appendChild(e)}
+ if(!q)cells=groupCells(list,ctab);
+ for(const c of cells){const e=slotEl(c.id);e.title=c.grp?c.grp.name:NAMES[c.id]||'';
+  if(c.grp){e.classList.add('grp');const bd=document.createElement('b');bd.className='grpbadge';
+   bd.textContent=openGrps.has(c.grp.key)?'\u2212':'+';e.appendChild(bd);
+   e.onclick=()=>{openGrps.has(c.grp.key)?openGrps.delete(c.grp.key):openGrps.add(c.grp.key);renderCreative()}}
+  else{if(c.inGrp)e.classList.add('grpin');e.onclick=()=>pick(c.id)}g.appendChild(e)}
  const h=$('#chot');h.textContent='';for(let i=0;i<9;i++){const e=slotEl(hotbar[i]);e.classList.toggle('sel',i===sel);e.onclick=()=>{sel=i;renderHotbar();renderCreative()};h.appendChild(e)}}
 $('#csearch').oninput=e=>{cq=e.target.value;renderCreative()};
 
@@ -2205,7 +2219,7 @@ function quitWorld(){saveWorld();parts.length=0;projs.length=0;bossHide();Net.le
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-24-0.44';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-24-0.45';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

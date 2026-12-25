@@ -115,9 +115,9 @@ let FORCE_IDS=null;
 async function loadData0(mods,forced){
  resetData();FORCE_IDS=forced||null;
  loadEnvTex();
- let [B,I,M,BI,TI,RC,SI,CT,EN]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),getFolder('item_catalogue'),getJSON('enchantments/enchantments.json',['enchantments','encantamentos'])]);buildEnch(EN);
+ let [B,I,M,BI,TI,RC,SI,CT,EN]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos'])]);buildEnch(EN);
  if(mods.length){const PK=await Minipack.loadPacks(mods);
-  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[])}}
+  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[])}}
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
@@ -310,12 +310,25 @@ async function loadData0(mods,forced){
   for(const o of blocks){const n=ID[norm(o.id)];if(n){addT(n,'blocks');for(const t of arr(pv(o,'tags','etiquetas')))addT(n,t)}}
   for(const o of items){const n=ID[norm(o.id)];if(!n)continue;addT(n,'items');for(const t of arr(pv(o,'tags','etiquetas')))addT(n,t);
    if(FOOD[n]!==undefined)addT(n,'foods');const T=TOOLS[n];if(T){addT(n,'tools');addT(n,['sword','pickaxe','axe','shovel','hoe'][T.k]);addT(n,['wood','stone','iron','diamond','gold','netherite'][T.t]||'wood')}}}
- /* ---- grupos de itens (item_groups + pasta item_catalogue) ---- */
- {const G=new Map(),grp=(key,name)=>{key=norm(key);let g=G.get(key);if(!g){g={key,id:String(name||key),name:String(name||key).slice(0,40),icon:0,items:[]};G.set(key,g);GROUPS.push(g)}return g};
-  for(const c of CT||[]){const k=pv(c,'id','name','nome');if(!k)continue;const g=grp(k,pv(c,'name','nome')??k);g.id=String(k);const ic=pv(c,'icon','icone','ícone');if(ic)g.icn=norm(ic);
+ /* ---- grupos de itens (0.45: items_catalogue/items_group.json + item_groups
+    no bloco/item + grupo proprio de plugin .minipack na mesma pasta).
+    Formato: {"id":"blocks.planks","name":"Tabuas","icon":"oak_planks",
+    "category":"Construction","items":["oak_planks",...]}. Plugin com o mesmo
+    id junta os itens no grupo existente; id novo cria grupo novo. Nomes
+    antigos de grupo (Stone/Stairs/Planks...) caem nos grupos oficiais. ---- */
+ {const ALIAS={stone:'blocks.stone',stairs:'blocks.stairs',slabs:'blocks.slabs',walls:'blocks.walls',planks:'blocks.planks',logs:'blocks.logs',leaves:'blocks.leaves',ores:'blocks.ores',flowers:'blocks.flowers',deepslate:'blocks.deepslate',mushrooms:'blocks.mushrooms',dirt:'blocks.soil',food:'items.food',swords:'items.swords',pickaxes:'items.pickaxes',axes:'items.axes',shovels:'items.shovels',hoes:'items.hoes'};
+  const G=new Map(),grp=key=>{key=norm(key);key=ALIAS[key]||key;let g=G.get(key);
+   if(!g){g={key,id:key,name:key,icon:0,cat:null,items:[]};G.set(key,g);GROUPS.push(g)}return g};
+  for(const c of CT||[]){if(!c||typeof c!=='object')continue;const k=pv(c,'id','name','nome');if(!k)continue;const g=grp(k);
+   const nm=pv(c,'name','nome');if(nm!=null&&norm(k)!==norm(nm)||g.name===g.key)g.name=String(nm??k).slice(0,40);
+   const ic=pv(c,'icon','icone','ícone');if(ic)g.icn=norm(ic);
+   const ca=pv(c,'category','categoria');if(ca!=null&&CATK[norm(ca)]!==undefined)g.cat=CATK[norm(ca)];
    for(const x of arr(pv(c,'items','itens','blocks'))){const n=ID[norm(x)];if(n&&!g.items.includes(n))g.items.push(n)}}
-  for(const o of [...blocks,...items]){const n=ID[norm(o.id)];if(!n)continue;for(const k of arr(pv(o,'item_groups','item_group','grupos','grupo','groups'))){const g=grp(k,k);if(!g.items.includes(n))g.items.push(n)}}
-  for(const g of [...GROUPS]){if(!g.items.length){GROUPS.splice(GROUPS.indexOf(g),1);continue}g.icon=(g.icn&&ID[g.icn])||g.items[0];for(const n of g.items)(GROUPOF[n]||(GROUPOF[n]=[])).push(g)}}
+  for(const o of [...blocks,...items]){const n=ID[norm(o.id)];if(!n)continue;for(const k of arr(pv(o,'item_groups','item_group','grupos','grupo','groups'))){const g=grp(k);if(!g.items.includes(n))g.items.push(n)}}
+  for(const g of [...GROUPS]){if(!g.items.length){GROUPS.splice(GROUPS.indexOf(g),1);continue}
+   g.icon=(g.icn&&ID[g.icn])||g.items[0];
+   if(g.cat==null)g.cat=CAT[g.items[0]]??1;
+   for(const n of g.items)(GROUPOF[n]||(GROUPOF[n]=[])).push(g)}}
  /* ---- receitas e hotbar ---- */
  for(const o of [...blocks,...items]){const n=ID[norm(o.id)];if(!n)continue;for(const r of arr(pv(o,'recipe','receita','recipes')))addRecipe(r,n)}
  for(const r of RC||[])addRecipe(r)
