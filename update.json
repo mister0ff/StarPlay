@@ -1,7 +1,7 @@
 {
-  "versionCode": 53,
-  "versionName": "0.53",
+  "versionCode": 54,
+  "versionName": "0.54",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "3dab7639c2e81f041e4d7c6dc6df1eb689c1b7369a20996cc49d431be232a172",
-  "notes": "Correcao do congelamento ao quebrar e colocar bloco (a 0.52 remontava a tabela de portais a cada bloco; agora e cacheada). Dimensoes, portais e FOV +25 iguais."
+  "sha256": "157813a405664fbe19e34d80405309f66466dbdfcb4b80af83ebc070f93da2d2",
+  "notes": "Biomas por regiao em dimensoes de plugin: graminha e plantas nascendo, arvores do pack, pilares, ilhas flutuantes, minerio no subsolo e ceu/nevoa por bioma. Portal sem tiras e transicao com fundo do portal de transparente ate opaco, teleportando so quando cobre a tela."
 }
