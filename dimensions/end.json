@@ -1,0 +1,47 @@
+{
+ "id": "end",
+ "name": "End",
+ "template": "end",
+ "bedrockBottom": false,
+ "bedrockTop": false,
+ "voidIslands": true,
+ "generation": {
+  "type": "ilhas",
+  "amplitude": 1,
+  "baseHeight": 64,
+  "seaLevel": 0
+ },
+ "heightLimit": 127,
+ "depth": 0,
+ "blocks": {
+  "surface": "end_stone",
+  "subsurface": "end_stone",
+  "stone": "end_stone",
+  "shore": "end_stone"
+ },
+ "water": {
+  "enabled": false,
+  "color": "#3f76e4"
+ },
+ "weather": {
+  "rain": false,
+  "snow": false
+ },
+ "sky": {
+  "sun": false,
+  "moon": false,
+  "color": "#09060f",
+  "fog": "#09060f",
+  "ambientLight": 9
+ },
+ "spawns": {
+  "trees": false,
+  "mobs": {
+   "dimension": "end"
+  }
+ },
+ "tags": [
+  "end",
+  "void"
+ ]
+}

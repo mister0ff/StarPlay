@@ -1,0 +1,63 @@
+{
+ "_doc": "Dimensao do Minicraft (0.52). Um arquivo por dimensao em dimensions/<id>.json; plugin .minipack pode trazer dimensions/<id>.json (com index.json opcional listando os arquivos) e a dimensao entra no jogo: /dimension <id> @s entra, /dimension overworld @s volta. Campos: id (letras/numeros/_), name, template (overworld|nether|end|void), bedrockBottom (bedrock no fundo), bedrockTop (teto de bedrock), voidIslands (ilhas no void), generation {type: normal|acidentado|plano|ilhas|caverna, amplitude: relevo, baseHeight: altura base, seaLevel}, heightLimit (y maximo), depth (y minimo), blocks {surface, subsurface, stone, shore} blocos que compoem, water {enabled, color}, weather {rain, snow}, sky {sun, moon, color, fog, ambientLight 0..15}, spawns {trees: true/false ou {biomes:[...],dimension:'...'}, mobs: idem}, tags (lista livre), portal ou portals: {frameBlock, portalBlock, size '5x5x1' largura x altura x profundidade da moldura, targetDimension, loadingBackground 'textures/blocks/portal_teste', scale: 8 = /8 igual Nether}. Acender a moldura com pederneira cria o portal; entrar leva pra targetDimension e nasce dentro do portal do outro lado. Campo faltando = comportamento padrao do template; JSON quebrado = dimensao ignorada sem quebrar o jogo.",
+ "id": "overworld",
+ "name": "Overworld",
+ "template": "overworld",
+ "bedrockBottom": true,
+ "bedrockTop": false,
+ "voidIslands": false,
+ "generation": {
+  "type": "normal",
+  "amplitude": 1,
+  "baseHeight": 64,
+  "seaLevel": 63
+ },
+ "heightLimit": 95,
+ "depth": -64,
+ "blocks": {
+  "surface": "grass",
+  "subsurface": "dirt",
+  "stone": "stone",
+  "shore": "sand"
+ },
+ "water": {
+  "enabled": true,
+  "color": "#3f76e4"
+ },
+ "weather": {
+  "rain": true,
+  "snow": true
+ },
+ "sky": {
+  "sun": true,
+  "moon": true,
+  "color": null,
+  "fog": null,
+  "ambientLight": 0
+ },
+ "spawns": {
+  "trees": true,
+  "mobs": true
+ },
+ "tags": [
+  "overworld"
+ ],
+ "portals": [
+  {
+   "frameBlock": "obsidian",
+   "portalBlock": "nether_portal",
+   "size": null,
+   "targetDimension": "nether",
+   "loadingBackground": "textures/blocks/nether_portal",
+   "scale": 8
+  },
+  {
+   "frameBlock": "quartz_block",
+   "portalBlock": "portal_teste",
+   "size": "5x5x1",
+   "targetDimension": "teste",
+   "loadingBackground": "textures/blocks/portal_teste",
+   "scale": 1
+  }
+ ]
+}

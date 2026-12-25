@@ -1,0 +1,59 @@
+{
+ "_doc": "Exemplo jogavel: /dimension teste @s entra; ou monte a moldura 5x5x1 de quartz_block no Overworld, acenda com pederneira e entre no portal_teste. Copie este arquivo pra criar a sua dimensao (troque id, blocos, geracao, agua, ceu e portal).",
+ "id": "teste",
+ "name": "Dimensão Teste",
+ "template": "overworld",
+ "bedrockBottom": true,
+ "bedrockTop": false,
+ "voidIslands": false,
+ "generation": {
+  "type": "acidentado",
+  "amplitude": 2.2,
+  "baseHeight": 68,
+  "seaLevel": 63
+ },
+ "heightLimit": 120,
+ "depth": -64,
+ "blocks": {
+  "surface": "mycelium",
+  "subsurface": "dirt",
+  "stone": "stone",
+  "shore": "sand"
+ },
+ "water": {
+  "enabled": true,
+  "color": "#22ccaa"
+ },
+ "weather": {
+  "rain": true,
+  "snow": false
+ },
+ "sky": {
+  "sun": true,
+  "moon": true,
+  "color": "#7fd8c8",
+  "fog": "#7fd8c8",
+  "ambientLight": 0
+ },
+ "spawns": {
+  "trees": {
+   "biomes": [
+    "savanna",
+    "plains"
+   ]
+  },
+  "mobs": true
+ },
+ "tags": [
+  "teste",
+  "exemplo"
+ ],
+ "portal": {
+  "frameBlock": "quartz_block",
+  "portalBlock": "portal_teste",
+  "size": "5x5x1",
+  "targetDimension": "overworld",
+  "loadingBackground": "textures/blocks/portal_teste",
+  "scale": 1
+ }
+}

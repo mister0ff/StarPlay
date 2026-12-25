@@ -1,0 +1,54 @@
+{
+ "id": "nether",
+ "name": "Nether",
+ "template": "nether",
+ "bedrockBottom": true,
+ "bedrockTop": true,
+ "voidIslands": false,
+ "generation": {
+  "type": "caverna",
+  "amplitude": 1,
+  "baseHeight": 64,
+  "seaLevel": 27
+ },
+ "heightLimit": 127,
+ "depth": 0,
+ "blocks": {
+  "surface": "netherrack",
+  "subsurface": "netherrack",
+  "stone": "netherrack",
+  "shore": "soul_sand"
+ },
+ "water": {
+  "enabled": false,
+  "color": "#3f76e4"
+ },
+ "weather": {
+  "rain": false,
+  "snow": false
+ },
+ "sky": {
+  "sun": false,
+  "moon": false,
+  "color": "#290b09",
+  "fog": "#290b09",
+  "ambientLight": 5
+ },
+ "spawns": {
+  "trees": false,
+  "mobs": {
+   "dimension": "nether"
+  }
+ },
+ "tags": [
+  "nether"
+ ],
+ "portal": {
+  "frameBlock": "obsidian",
+  "portalBlock": "nether_portal",
+  "size": null,
+  "targetDimension": "overworld",
+  "loadingBackground": "textures/blocks/nether_portal",
+  "scale": 8
+ }
+}
