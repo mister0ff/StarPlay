@@ -90,9 +90,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -126,9 +123,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -303,9 +297,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -344,9 +335,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -391,9 +379,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "selection_box": [
    16,
    16,
@@ -439,9 +424,6 @@
    }
   ],
   "tags": [
-   "Planks"
-  ],
-  "item_groups": [
    "Planks"
   ],
   "selection_box": [
@@ -771,9 +753,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -818,9 +797,6 @@
     },
     "count": 4
    }
-  ],
-  "item_groups": [
-   "Stairs"
   ]
  },
  {
@@ -952,9 +928,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    13,
    13,
@@ -989,9 +962,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1026,9 +996,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1063,9 +1030,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1100,9 +1064,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1137,9 +1098,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1174,9 +1132,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1211,9 +1166,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1248,9 +1200,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1286,9 +1235,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "double": true,
   "selection_box": [
    13,
@@ -1324,9 +1270,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1361,9 +1304,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1398,9 +1338,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1435,9 +1372,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1472,9 +1406,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -1523,20 +1454,73 @@
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
-  "drop": "cobbled_deepslate",
   "textures": {
-   "all": "textures/blocks/deepslate"
+   "sides": "textures/blocks/deepslate/deepslate",
+   "up": "textures/blocks/deepslate/deepslate_top",
+   "down": "textures/blocks/deepslate/deepslate_top"
   },
   "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
    "hit": "sounds/blocks/stone_hit.ogg",
    "interact": "sounds/blocks/deepslate_interact.ogg"
   },
   "sound": "stone",
   "item_groups": [
-   "Stone"
+   "blocks.deepslate"
+  ],
+  "drop": "cobbled_deepslate",
+  "mining": [
+   {
+    "tools": [
+     "pickaxe",
+     "wood"
+    ],
+    "time": 2.25
+   },
+   {
+    "tools": [
+     "pickaxe",
+     "stone"
+    ],
+    "time": 1.15
+   },
+   {
+    "tools": [
+     "pickaxe",
+     "copper"
+    ],
+    "time": 0.9
+   },
+   {
+    "tools": [
+     "pickaxe",
+     "iron"
+    ],
+    "time": 0.75
+   },
+   {
+    "tools": [
+     "pickaxe",
+     "diamond"
+    ],
+    "time": 0.6
+   },
+   {
+    "tools": [
+     "pickaxe",
+     "netherite"
+    ],
+    "time": 0.5
+   },
+   {
+    "tools": [
+     "pickaxe",
+     "gold"
+    ],
+    "time": 0.4
+   }
   ],
   "selection_box": [
    16,
@@ -1705,9 +1689,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1751,9 +1732,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1785,9 +1763,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1831,9 +1806,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1865,9 +1837,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1911,9 +1880,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1945,9 +1911,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -1991,9 +1954,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2025,9 +1985,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2059,9 +2016,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2093,9 +2047,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2139,9 +2090,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2173,9 +2121,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2207,9 +2152,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2253,9 +2195,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2272,23 +2211,23 @@
   "name": "Ardósia profunda pedregulhosa",
   "durability": 3.5,
   "model": "Block",
-  "category": "Nature",
+  "category": "Construction",
   "stack": 64,
   "tool": "pickaxe",
   "requires_tool": true,
   "textures": {
-   "all": "textures/blocks/cobbled_deepslate"
+   "all": "textures/blocks/deepslate/cobbled_deepslate"
   },
   "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
    "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
+   "interact": "sounds/blocks/deepslate_interact.ogg"
   },
   "sound": "stone",
   "item_groups": [
-   "Stone"
+   "blocks.deepslate"
   ],
   "selection_box": [
    16,
@@ -2299,7 +2238,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "smelts_to": "deepslate"
  },
  {
   "id": "polished_deepslate",
@@ -2311,16 +2251,29 @@
   "tool": "pickaxe",
   "requires_tool": true,
   "textures": {
-   "all": "textures/blocks/polished_deepslate"
+   "all": "textures/blocks/deepslate/polished_deepslate"
   },
   "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
    "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
+   "interact": "sounds/blocks/deepslate_interact.ogg"
   },
   "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
   "recipe": [
    {
     "pattern": [
@@ -2332,9 +2285,30 @@
     },
     "count": 4
    }
-  ],
+  ]
+ },
+ {
+  "id": "deepslate_bricks",
+  "name": "Tijolos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
   "item_groups": [
-   "Stone"
+   "blocks.deepslate"
   ],
   "selection_box": [
    16,
@@ -2345,28 +2319,7 @@
    16,
    16,
    16
-  ]
- },
- {
-  "id": "deepslate_bricks",
-  "name": "Tijolos de ardósia profunda",
-  "durability": 3.5,
-  "model": "Block",
-  "category": "Nature",
-  "stack": 64,
-  "tool": "pickaxe",
-  "requires_tool": true,
-  "textures": {
-   "all": "textures/blocks/deepslate_bricks"
-  },
-  "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
-   "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
-  },
-  "sound": "stone",
+  ],
   "recipe": [
    {
     "pattern": [
@@ -2379,8 +2332,30 @@
     "count": 4
    }
   ],
+  "smelts_to": "cracked_deepslate_bricks"
+ },
+ {
+  "id": "deepslate_tiles",
+  "name": "Ladrilhos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
   "item_groups": [
-   "Stone"
+   "blocks.deepslate"
   ],
   "selection_box": [
    16,
@@ -2391,28 +2366,7 @@
    16,
    16,
    16
-  ]
- },
- {
-  "id": "deepslate_tiles",
-  "name": "Ladrilhos de ardósia profunda",
-  "durability": 3.5,
-  "model": "Block",
-  "category": "Nature",
-  "stack": 64,
-  "tool": "pickaxe",
-  "requires_tool": true,
-  "textures": {
-   "all": "textures/blocks/deepslate_tiles"
-  },
-  "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
-   "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
-  },
-  "sound": "stone",
+  ],
   "recipe": [
    {
     "pattern": [
@@ -2425,19 +2379,7 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
-  "selection_box": [
-   16,
-   16,
-   16
-  ],
-  "collision_box": [
-   16,
-   16,
-   16
-  ]
+  "smelts_to": "cracked_deepslate_tiles"
  },
  {
   "id": "gravel",
@@ -2458,9 +2400,6 @@
   },
   "sound": "gravel",
   "falling": true,
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2506,9 +2445,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2540,9 +2476,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2574,9 +2507,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2620,9 +2550,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2654,9 +2581,6 @@
    "interact": "sounds/blocks/netherrack_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2688,9 +2612,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2722,9 +2643,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2756,9 +2674,6 @@
   },
   "sound": "glass",
   "light": 15,
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2802,9 +2717,6 @@
     "count": 4
    }
   ],
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2836,9 +2748,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -2882,9 +2791,6 @@
     },
     "count": 4
    }
-  ],
-  "item_groups": [
-   "Stairs"
   ]
  },
  {
@@ -2897,16 +2803,19 @@
   "tool": "pickaxe",
   "requires_tool": true,
   "textures": {
-   "all": "textures/blocks/cobbled_deepslate"
+   "all": "textures/blocks/deepslate/cobbled_deepslate"
   },
   "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
    "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
+   "interact": "sounds/blocks/deepslate_interact.ogg"
   },
   "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
   "recipe": [
    {
     "pattern": [
@@ -2918,10 +2827,18 @@
      "X": "cobbled_deepslate"
     },
     "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "cobbled_deepslate"
+    },
+    "count": 4
    }
-  ],
-  "item_groups": [
-   "Stairs"
   ]
  },
  {
@@ -2955,9 +2872,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -2991,9 +2905,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3027,9 +2938,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3042,17 +2950,20 @@
   "tool": "pickaxe",
   "requires_tool": true,
   "textures": {
-   "all": "textures/blocks/cobbled_deepslate"
+   "all": "textures/blocks/deepslate/cobbled_deepslate"
   },
-  "full_block": "cobbled_deepslate",
   "sounds": {
-   "place": "sounds/blocks/stone.ogg",
-   "break": "sounds/blocks/stone.ogg",
-   "step": "sounds/blocks/stone_step.ogg",
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
    "hit": "sounds/blocks/stone_hit.ogg",
-   "interact": "sounds/blocks/stone_interact.ogg"
+   "interact": "sounds/blocks/deepslate_interact.ogg"
   },
   "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "cobbled_deepslate",
   "recipe": [
    {
     "pattern": [
@@ -3063,9 +2974,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3099,9 +3007,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3135,9 +3040,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3171,9 +3073,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3207,9 +3106,6 @@
     },
     "count": 6
    }
-  ],
-  "item_groups": [
-   "Slabs"
   ]
  },
  {
@@ -3237,9 +3133,6 @@
   },
   "sound": "wood",
   "tags": [
-   "Logs"
-  ],
-  "item_groups": [
    "Logs"
   ],
   "selection_box": [
@@ -3276,9 +3169,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3324,9 +3214,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -3365,9 +3252,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": "#619961",
   "selection_box": [
    16,
@@ -3407,9 +3291,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3444,9 +3325,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3492,9 +3370,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -3533,9 +3408,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": "#80a755",
   "selection_box": [
    16,
@@ -3575,9 +3447,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3612,9 +3481,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3660,9 +3526,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -3701,9 +3564,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": {
    "all": "leaves",
    "base": "#30bb0b"
@@ -3746,9 +3606,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3783,9 +3640,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3831,9 +3685,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -3872,9 +3723,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": {
    "all": "leaves",
    "base": "#aea42a"
@@ -3917,9 +3765,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -3954,9 +3799,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -4002,9 +3844,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -4043,9 +3882,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": {
    "all": "leaves",
    "base": "#59ae30"
@@ -4088,9 +3924,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -4125,9 +3958,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -4173,9 +4003,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -4214,9 +4041,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "selection_box": [
    16,
    16,
@@ -4255,9 +4079,6 @@
   "tags": [
    "Logs"
   ],
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -4292,9 +4113,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "item_groups": [
-   "Logs"
-  ],
   "selection_box": [
    16,
    16,
@@ -4340,9 +4158,6 @@
   "tags": [
    "Planks"
   ],
-  "item_groups": [
-   "Planks"
-  ],
   "selection_box": [
    16,
    16,
@@ -4381,9 +4196,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": {
    "all": "leaves",
    "base": "#77ab2f"
@@ -4426,9 +4238,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "grass",
-  "item_groups": [
-   "Leaves"
-  ],
   "tint": "#e07b24",
   "selection_box": [
    16,
@@ -4495,9 +4304,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4532,9 +4338,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4570,9 +4373,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4612,9 +4412,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4654,9 +4451,6 @@
    "interact": "sounds/blocks/deepslate_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4690,9 +4484,6 @@
    "interact": "sounds/blocks/netherrack_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4726,9 +4517,6 @@
    "interact": "sounds/blocks/stone_interact.ogg"
   },
   "sound": "stone",
-  "item_groups": [
-   "Stone"
-  ],
   "selection_box": [
    16,
    16,
@@ -4768,9 +4556,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -4812,9 +4597,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    6,
    10,
@@ -4856,9 +4638,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    13,
    16,
@@ -4900,9 +4679,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    13,
    16,
@@ -4937,9 +4713,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    13,
    16,
@@ -4974,9 +4747,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    13,
    16,
@@ -5011,9 +4781,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Flowers"
-  ],
   "selection_box": [
    10,
    16,
@@ -5051,9 +4818,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Mushrooms"
-  ],
   "tags": [
    "Mushrooms"
   ],
@@ -5106,9 +4870,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Mushrooms"
-  ],
   "tags": [
    "Mushrooms"
   ],
@@ -5155,9 +4916,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Mushrooms"
-  ],
   "tags": [
    "Mushrooms"
   ],
@@ -5190,9 +4948,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Mushrooms"
-  ],
   "tags": [
    "Mushrooms"
   ],
@@ -5233,9 +4988,6 @@
    "interact": "sounds/blocks/grass_interact.ogg"
   },
   "sound": "soft",
-  "item_groups": [
-   "Mushrooms"
-  ],
   "tags": [
    "Mushrooms"
   ],
@@ -5277,9 +5029,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5323,9 +5072,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5369,9 +5115,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5414,9 +5157,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5450,9 +5190,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5486,9 +5223,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5522,9 +5256,6 @@
    "interact": "sounds/blocks/dirt_interact.ogg"
   },
   "sound": "dirt",
-  "item_groups": [
-   "Dirt"
-  ],
   "tags": [
    "Dirt"
   ],
@@ -5703,5 +5434,1189 @@
   },
   "numeric_id": 285,
   "geometry": "geometry/blocks/nether_portal_z"
+ },
+ {
+  "id": "cobbled_deepslate_wall",
+  "name": "Parede de ardósia profunda pedregulhosa",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cobbled_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "cobbled_deepslate"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "polished_deepslate_stairs",
+  "name": "Escada de ardósia profunda polida",
+  "durability": 3.5,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/polished_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X  ",
+     "XX ",
+     "XXX"
+    ],
+    "key": {
+     "X": "polished_deepslate"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "polished_deepslate"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "polished_deepslate_slab",
+  "name": "Laje de ardósia profunda polida",
+  "durability": 3.5,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/polished_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "polished_deepslate",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX"
+    ],
+    "key": {
+     "X": "polished_deepslate"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "polished_deepslate_wall",
+  "name": "Parede de ardósia profunda polida",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/polished_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "polished_deepslate"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "deepslate_bricks_stairs",
+  "name": "Escada de tijolos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X  ",
+     "XX ",
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_bricks"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_bricks"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "deepslate_bricks_slab",
+  "name": "Laje de tijolos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "deepslate_bricks",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_bricks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "deepslate_bricks_wall",
+  "name": "Parede de tijolos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_bricks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "deepslate_tiles_stairs",
+  "name": "Escada de ladrilhos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X  ",
+     "XX ",
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_tiles"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_tiles"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "deepslate_tiles_slab",
+  "name": "Laje de ladrilhos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "deepslate_tiles",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_tiles"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "deepslate_tiles_wall",
+  "name": "Parede de ladrilhos de ardósia profunda",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "deepslate_tiles"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "cracked_deepslate_bricks",
+  "name": "Tijolos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "cracked_deepslate_bricks_stairs",
+  "name": "Escada de tijolos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X  ",
+     "XX ",
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_bricks"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_bricks"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "cracked_deepslate_bricks_slab",
+  "name": "Laje de tijolos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "cracked_deepslate_bricks",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_bricks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "cracked_deepslate_bricks_wall",
+  "name": "Parede de tijolos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_bricks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_bricks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "cracked_deepslate_tiles",
+  "name": "Ladrilhos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "cracked_deepslate_tiles_stairs",
+  "name": "Escada de ladrilhos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X  ",
+     "XX ",
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_tiles"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_tiles"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "cracked_deepslate_tiles_slab",
+  "name": "Laje de ladrilhos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "cracked_deepslate_tiles",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_tiles"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "cracked_deepslate_tiles_wall",
+  "name": "Parede de ladrilhos de ardósia profunda rachados",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/cracked_deepslate_tiles"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "cracked_deepslate_tiles"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "chiseled_deepslate",
+  "name": "Ardósia profunda talhada",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/chiseled_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X",
+     "X"
+    ],
+    "key": {
+     "X": "polished_deepslate_slab"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "chiseled_deepslate_stairs",
+  "name": "Escada de ardósia profunda talhada",
+  "durability": 3.5,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/chiseled_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "recipe": [
+   {
+    "pattern": [
+     "X  ",
+     "XX ",
+     "XXX"
+    ],
+    "key": {
+     "X": "chiseled_deepslate"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  X",
+     " XX",
+     "XXX"
+    ],
+    "key": {
+     "X": "chiseled_deepslate"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "chiseled_deepslate_slab",
+  "name": "Laje de ardósia profunda talhada",
+  "durability": 3.5,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/chiseled_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "full_block": "chiseled_deepslate",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX"
+    ],
+    "key": {
+     "X": "chiseled_deepslate"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "chiseled_deepslate_wall",
+  "name": "Parede de ardósia profunda talhada",
+  "durability": 3.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/chiseled_deepslate"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "geometry": "geometry/blocks/deepslate_wall",
+  "recipe": [
+   {
+    "pattern": [
+     "XXX",
+     "XXX"
+    ],
+    "key": {
+     "X": "chiseled_deepslate"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "deepslate_coal_ore",
+  "name": "Minério de carvão de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_coal_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 1,
+  "drop": "coal"
+ },
+ {
+  "id": "deepslate_iron_ore",
+  "name": "Minério de ferro de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_iron_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 0,
+  "drop": "raw_iron"
+ },
+ {
+  "id": "deepslate_copper_ore",
+  "name": "Minério de cobre de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_copper_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 1,
+  "drops": [
+   {
+    "item": "raw_copper",
+    "min": 2,
+    "max": 5
+   }
+  ]
+ },
+ {
+  "id": "deepslate_gold_ore",
+  "name": "Minério de ouro de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_gold_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 0,
+  "drop": "raw_gold"
+ },
+ {
+  "id": "deepslate_redstone_ore",
+  "name": "Minério de redstone de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_redstone_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 3,
+  "drops": [
+   {
+    "item": "redstone",
+    "min": 4,
+    "max": 5
+   }
+  ],
+  "light": 5
+ },
+ {
+  "id": "deepslate_lapis_ore",
+  "name": "Minério de lápis-lazúli de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_lapis_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 3,
+  "drops": [
+   {
+    "item": "lapis_lazuli",
+    "min": 4,
+    "max": 9
+   }
+  ]
+ },
+ {
+  "id": "deepslate_diamond_ore",
+  "name": "Minério de diamante de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_diamond_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 5,
+  "drop": "diamond"
+ },
+ {
+  "id": "deepslate_emerald_ore",
+  "name": "Minério de esmeralda de ardósia profunda",
+  "durability": 4.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "requires_tool": true,
+  "textures": {
+   "all": "textures/blocks/deepslate/deepslate_emerald_ore"
+  },
+  "sounds": {
+   "place": "sounds/blocks/deepslate.ogg",
+   "break": "sounds/blocks/deepslate.ogg",
+   "step": "sounds/blocks/deepslate_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/deepslate_interact.ogg"
+  },
+  "sound": "stone",
+  "item_groups": [
+   "blocks.deepslate"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "xp": 5,
+  "drop": "emerald"
  }
 ]
