@@ -1,7 +1,7 @@
 {
-  "versionCode": 44,
-  "versionName": "0.44",
+  "versionCode": 45,
+  "versionName": "0.45",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "e220129a28bd4d81211f53bc4dbbc157fda28bb6dd336d07b60d3c2d426b8f54",
-  "notes": "Laje dupla generica: laje + laje vira bloco cheio em qualquer material (base e plugins, ex. mod Deepslate)."
+  "sha256": "86f8eea6f0c6ef58f865c57757a42275e60a2ed364f01b75ce7bbb4915e8ccad",
+  "notes": "Grupos no criativo (+ abre, - fecha), Deepslate oficial no jogo e colocar laje por baixo."
 }
