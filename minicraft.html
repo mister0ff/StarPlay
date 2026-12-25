@@ -40,7 +40,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261224042" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="css/style.css?v=20261224043" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
 <div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
@@ -73,6 +73,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="achpop" aria-live="polite"></div>
 
 <div class="screen on" id="title"><div id="titlestage" title="Arraste para girar"></div><div id="gamever" aria-label="Versão do jogo"></div>
+  <button id="profilecard" title="Social" aria-label="Abrir Social"><img id="profileface" alt=""><span id="profiletx"><b id="profilename">Jogador</b><small id="profilestate">Nos Menus do Minicraft</small></span><i id="profiledot"></i></button>
   <button id="achbtn" title="Conquistas" aria-label="Conquistas"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg></button>
   <h1>MINICRAFT</h1><div id="splash"></div>
   <div class="menu">
@@ -150,15 +151,21 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
   </div>
 </div></div>
 
-<div class="screen dim" id="worlds"><div class="panel">
-  <div class="head"><button class="x" data-go="title">‹</button><b>Jogar</b><button data-go="friends" style="min-height:34px;padding:4px 10px">Social</button></div>
-  <div class="row" id="wtabs" style="flex:none;padding:6px 10px 0;gap:4px"><button id="wtabw" class="sel" style="flex:1">Mundos</button><button id="wtabsrv" style="flex:1">Servidores</button></div>
-  <div class="body" id="wbody" style="flex:1"><button class="green" id="newworld"></button><div class="worlds" id="worldlist"></div>
-    <div class="card"><small>Backup dos mundos (APK / aparelho)</small>
+<div class="screen" id="worlds"><div class="panel">
+  <div class="head whead"><button class="x" data-go="title" aria-label="Voltar">‹</button><b>JOGAR</b><button id="wsocial" data-go="friends">Social</button></div>
+  <div class="row" id="wtabs"><button id="wtabw" class="sel">▦ Mundos</button><button id="wtabrealm">◆ Realms</button><button id="wtabsrv">◎ Servidores</button></div>
+  <div class="body" id="wbody" style="flex:1">
+    <div class="wtoolbar"><button id="wgridbtn" title="Grade de mundos" aria-label="Grade de mundos">▦</button><button class="green" id="newworld"></button></div>
+    <div class="worlds" id="worldlist"></div>
+    <div class="card wbackup"><small>Backup dos mundos (APK / aparelho)</small>
       <div class="row"><button id="backupbtn">Exportar</button><button id="restorebtn">Importar</button></div>
       <input type="file" id="restorefile" accept="application/json,.json" hidden>
       <small id="backupstate">No APK, os mundos também são copiados para a pasta Minicraft quando o plugin de arquivos está ativo.</small></div></div>
-  <div class="body" id="sbody" style="flex:1;display:none"><div class="card" style="display:flex;gap:10px;align-items:center;background:#3b3c3d;padding:10px;border:2px solid #1e1e1f"><div style="width:54px;height:54px;flex:none;background:#7a2fd0;border:2px solid #111;display:flex;align-items:center;justify-content:center;font-size:30px">★</div><div style="flex:1"><b>StarCat MC</b><br><small>Sobrevivência · mundo infinito · salas de até 20 jogadores</small></div></div>
+  <div class="body" id="rbody" style="flex:1;display:none">
+    <div class="card realmcard"><div class="realmicon">◆</div><div style="flex:1"><b>Realms</b><br><small>Mundo online sempre aberto pra jogar com amigos.</small></div></div>
+    <small>Por enquanto o mundo online do Minicraft é o StarCat MC, na aba Servidores. Seu mundo, posição e itens ficam salvos lá.</small>
+    <button class="green" id="realmtosrv">Ir para Servidores</button></div>
+  <div class="body" id="sbody" style="flex:1;display:none"><div class="card srvcard"><div class="srvicon">★</div><div style="flex:1"><b>StarCat MC</b><br><small>Sobrevivência · mundo infinito · salas de até 20 jogadores</small></div></div>
    <small>Servidor único: todo mundo entra no mesmo mundo. Seu mundo, posição e itens ficam salvos.</small><button class="green" id="starcat">Jogar</button></div>
 </div></div>
 
@@ -215,7 +222,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
   <div class="wefoot"><button class="green" id="wesave">Salvar</button><button class="red" id="wedel">Excluir mundo</button></div>
 </div></div>
 
-<div class="screen" id="loadscr"><div id="lbox2"><b id="ltitle">Carregando o mundo</b><div id="ltip"></div><div class="lbar"><i id="lfill"></i></div><small id="lpct">0%</small></div></div>
+<div class="screen" id="loadscr"><h1 id="llogo">MINICRAFT</h1><div id="lbox2"><b id="ltitle">Gerando o mundo</b><div id="ltip"></div><div class="lbar"><i id="lfill"></i></div><small id="lpct">0%</small></div></div>
 <div class="screen dim" id="modscreen"><div class="panel lpanel">
   <div class="head"><span style="width:36px"></span><b id="mtitle">Carregando...</b><span style="width:36px"></span></div>
   <div class="lbox"><div id="mtext"></div><small id="mname"></small>
@@ -247,23 +254,24 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
     <button class="green" id="assistok">Confirmar</button>
   </div>
 </div></div>
-<div class="screen dim" id="friends"><div class="panel">
-  <div class="head"><button class="x" id="friendsx">‹</button><b>Social</b><span style="width:36px"></span></div>
-  <div class="body socialbody">
-    <div class="socialcol">
-      <div class="card"><small>Conta</small><div id="accountstate">Sem conta conectada</div><button id="socialaccount">Entrar / criar conta</button></div>
-      <div class="card"><small>Seu nick (só letras e números, até 10)</small><input type="text" id="nick" maxlength="10" pattern="[A-Za-z0-9]{3,10}" autocomplete="off">
-        <small>Seu código (mande para o amigo)</small><div class="row"><div id="mycode" style="font-size:20px;user-select:text"></div><button id="copy">Copiar</button></div>
-        <small id="netstate"></small></div>
-      <div class="card"><small>Adicionar amigo pelo código</small>
-        <div class="row"><input type="text" id="fcode" maxlength="6" placeholder="Código do amigo" autocomplete="off"><button class="green" id="addf" style="flex:0 0 120px">Solicitar</button></div>
-        <small>Logado no Firebase, isso manda uma solicitação de amizade de verdade.</small></div>
-    </div>
-    <div class="socialcol">
-      <div class="card"><b>Solicitações recebidas</b><div id="friendrequests"><small>Nenhuma solicitação.</small></div></div>
-      <div class="card"><b>Solicitações enviadas</b><div id="friendsent"><small>Nenhuma solicitação enviada.</small></div></div>
-      <div class="card"><b>Amigos</b><div id="friendlist" class="body" style="padding:0;overflow:visible"></div></div>
-    </div>
+<div class="screen" id="friends"><div class="panel socpanel">
+  <div class="socsearch"><span class="socmag">⌕</span><input type="text" id="friendsearch" placeholder="Buscar por pessoas" autocomplete="off"><button class="x" id="friendsx" aria-label="Fechar Social">✕</button></div>
+  <div class="soctabs"><button id="soctabpeople" class="sel" title="Pessoas">⚇</button><button id="soctabmanage" title="Conta e adicionar amigo">⚙</button></div>
+  <div class="body socbody" id="socpeople">
+    <div class="socsec">PESSOAS</div>
+    <div id="socme"></div>
+    <div id="friendlist"></div>
+  </div>
+  <div class="body socbody" id="socmanage" style="display:none">
+    <div class="card"><small>Conta</small><div id="accountstate">Sem conta conectada</div><button id="socialaccount">Entrar / criar conta</button></div>
+    <div class="card"><small>Seu nick (só letras e números, até 10)</small><input type="text" id="nick" maxlength="10" pattern="[A-Za-z0-9]{3,10}" autocomplete="off">
+      <small>Seu código (mande para o amigo)</small><div class="row"><div id="mycode" style="font-size:20px;user-select:text"></div><button id="copy">Copiar</button></div>
+      <small id="netstate"></small></div>
+    <div class="card"><small>Adicionar amigo pelo código</small>
+      <div class="row"><input type="text" id="fcode" maxlength="6" placeholder="Código do amigo" autocomplete="off"><button class="green" id="addf" style="flex:0 0 120px">Solicitar</button></div>
+      <small>Logado no Firebase, isso manda uma solicitação de amizade de verdade.</small></div>
+    <div class="card"><b>Solicitações recebidas</b><div id="friendrequests"><small>Nenhuma solicitação.</small></div></div>
+    <div class="card"><b>Solicitações enviadas</b><div id="friendsent"><small>Nenhuma solicitação enviada.</small></div></div>
   </div>
 </div></div>
 
@@ -320,17 +328,17 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=20261224042" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=20261224042" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=20261224042" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=20261224042" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=20261224042" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=20261224042" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=20261224042" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=20261224042" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=20261224042" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/main.js?v=20261224042" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=20261224042" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=20261224042" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<script src="js/engine.js?v=20261224043" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=20261224043" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=20261224043" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=20261224043" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=20261224043" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=20261224043" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=20261224043" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=20261224043" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=20261224043" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/main.js?v=20261224043" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=20261224043" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=20261224043" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
