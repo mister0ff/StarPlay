@@ -1,9 +1,11 @@
 {
+ "_doc": "Template nether (0.57): teto igual ao Minecraft original. bedrockTop:true + ceilingHeight:127 = camada de bedrock garantida em y127 (irregular logo abaixo), netherrack compondo o teto e fechando a caverna por volta de y112-121. bedrockTop:false tira o teto. Qualquer dimensao com template nether herda isso; ceilingHeight muda a altura do teto.",
  "id": "nether",
  "name": "Nether",
  "template": "nether",
  "bedrockBottom": true,
  "bedrockTop": true,
+ "ceilingHeight": 127,
  "voidIslands": false,
  "generation": {
   "type": "caverna",
