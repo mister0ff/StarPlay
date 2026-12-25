@@ -1195,5 +1195,99 @@
   "texture": "textures/items/emerald",
   "damage": 0,
   "category": "Items"
+ },
+ {
+  "id": "elytra",
+  "name": "Élitra",
+  "stack": 1,
+  "texture": "textures/items/elytra",
+  "damage": 0,
+  "category": "Equipment",
+  "durability": 432,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 0
+  },
+  "numeric_id": 330,
+  "recipe": [
+   {
+    "ingredients": [
+     "broken_elytra",
+     "phantom_membrane"
+    ],
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "broken_elytra",
+  "name": "Élitra Quebrada",
+  "stack": 1,
+  "texture": "textures/items/broken_elytra",
+  "damage": 0,
+  "category": "Equipment",
+  "durability": 432,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 0
+  },
+  "hidden": true,
+  "numeric_id": 331
+ },
+ {
+  "id": "firework_rocket",
+  "name": "Foguete",
+  "stack": 64,
+  "texture": "textures/items/firework_rocket",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 332,
+  "recipe": [
+   {
+    "ingredients": [
+     "paper",
+     "gunpowder"
+    ],
+    "count": 3
+   }
+  ]
+ },
+ {
+  "id": "paper",
+  "name": "Papel",
+  "stack": 64,
+  "texture": "textures/items/paper",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 333,
+  "recipe": [
+   {
+    "pattern": [
+     "CCC"
+    ],
+    "key": {
+     "C": "sugar_cane"
+    },
+    "count": 3
+   }
+  ]
+ },
+ {
+  "id": "gunpowder",
+  "name": "Pólvora",
+  "stack": 64,
+  "texture": "textures/items/gunpowder",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 334
+ },
+ {
+  "id": "phantom_membrane",
+  "name": "Membrana de Phantom",
+  "stack": 64,
+  "texture": "textures/items/phantom_membrane",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 335
  }
 ]
