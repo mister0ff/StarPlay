@@ -24,7 +24,7 @@ function sndLoad(path){let v=sndBuf.get(path);if(v!==undefined)return v;
 function sndPreload(list){if(location.protocol==='file:')return;for(const p of list)sndLoad(p)}
 function startBuf(buf,vol,pitch){try{const a=actx(),s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.playbackRate.value=pitch;g.gain.value=Math.min(1,cfg.vol*vol*1.2);s.connect(g).connect(audioDest(a));s.start()}catch{}}
 /* toca um arquivo sorteado da lista; devolve false se não há arquivo utilizável (aí vale o fallback) */
-const GSND={pick:['pick_item','pick','item_pick','pickup','pegar_item'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x)),hit_player:['hit_player','player_hit','hit','hurt','dano_player'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x))};
+const GSND={equip:['sounds/items/equip_item.ogg'],firework:[],pick:['pick_item','pick','item_pick','pickup','pegar_item'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x)),hit_player:['hit_player','player_hit','hit','hurt','dano_player'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x))};
 /* sons globais em sounds/: toca o primeiro arquivo existente; senão devolve false (fallback sintético) */
 function gsnd(kind,vol=1){const l=GSND[kind]||[];for(const p of l){const v=sndBuf.get(p);if(v instanceof AudioBuffer){if(cfg.vol)startBuf(v,vol,.96+Math.random()*.08);return true}}return false}
 setTimeout(()=>{if(location.protocol!=='file:'){for(const k in GSND)for(const p of GSND[k])sndLoad(p)}},1500);
@@ -47,3 +47,15 @@ function ambientTick(m,K,dt){if(!K.sounds||!K.sounds.ambient)return;const mx=Mat
 
 /* pre-carrega os sons dos blocos aos poucos (sem travar ao quebrar) */
 setTimeout(()=>{if(location.protocol==='file:')return;const list=[...SNDS];let i=0;const step=()=>{for(let n=0;n<4&&i<list.length;n++,i++)sndLoad(list[i]);if(i<list.length)setTimeout(step,120)};step()},2500);
+
+/* 0.48 loop continuo (elitra planando): um por chave, para sem vazar */
+const loopSnds={};
+function startLoopSnd(key,path,vol=.35){if(loopSnds[key]||!cfg.vol)return;loopSnds[key]={pending:true};
+ sndLoad(path).then(buf=>{const cur=loopSnds[key];if(!cur||!cur.pending)return;
+  if(!buf){delete loopSnds[key];return}
+  try{const ac=actx(),s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.loop=true;
+   g.gain.value=Math.min(1,cfg.vol*vol*1.2);s.connect(g).connect(audioDest(ac));s.start();
+   loopSnds[key]={src:s,gain:g}}catch{delete loopSnds[key]}})}
+function stopLoopSnd(key){const cur=loopSnds[key];delete loopSnds[key];
+ if(cur&&cur.src){try{cur.gain.gain.setTargetAtTime(0,actx().currentTime,.05);
+  const s=cur.src;setTimeout(()=>{try{s.stop()}catch{}},180)}catch{try{cur.src.stop()}catch{}}}}
