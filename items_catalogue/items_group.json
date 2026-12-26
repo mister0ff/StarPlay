@@ -57,7 +57,9 @@
    "acacia_planks",
    "dark_oak_planks",
    "cherry_planks",
-   "poplar_planks"
+   "poplar_planks",
+   "mangrove_planks",
+   "pale_oak_planks"
   ]
  },
  {
@@ -74,7 +76,9 @@
    "deepslate_tiles_stairs",
    "cracked_deepslate_bricks_stairs",
    "cracked_deepslate_tiles_stairs",
-   "chiseled_deepslate_stairs"
+   "chiseled_deepslate_stairs",
+   "mangrove_stairs",
+   "pale_oak_stairs"
   ]
  },
  {
@@ -97,7 +101,9 @@
    "deepslate_tiles_slab",
    "cracked_deepslate_bricks_slab",
    "cracked_deepslate_tiles_slab",
-   "chiseled_deepslate_slab"
+   "chiseled_deepslate_slab",
+   "mangrove_slab",
+   "pale_oak_slab"
   ]
  },
  {
@@ -174,7 +180,11 @@
    "cherry_log",
    "stripped_cherry_log",
    "poplar_log",
-   "stripped_poplar_log"
+   "stripped_poplar_log",
+   "mangrove_log",
+   "stripped_mangrove_log",
+   "pale_oak_log",
+   "stripped_pale_oak_log"
   ]
  },
  {
@@ -191,7 +201,11 @@
    "dark_oak_leaves",
    "cherry_leaves",
    "poplar_leaves",
-   "autumn_leaves"
+   "autumn_leaves",
+   "mangrove_leaves",
+   "azalea_leaves",
+   "flowering_azalea_leaves",
+   "pale_oak_leaves"
   ]
  },
  {
@@ -246,7 +260,11 @@
    "dead_bush",
    "sugar_cane",
    "brown_mushroom",
-   "red_mushroom"
+   "red_mushroom",
+   "vine",
+   "azalea",
+   "mangrove_propagule",
+   "pale_hanging_moss"
   ]
  },
  {
@@ -266,7 +284,8 @@
    "farmland_wet",
    "gravel",
    "sand",
-   "snow"
+   "snow",
+   "mud"
   ]
  },
  {
@@ -372,7 +391,9 @@
    "lapis_lazuli",
    "quartz",
    "flint",
-   "stick"
+   "stick",
+   "bone",
+   "bone_meal"
   ]
  },
  {
@@ -397,6 +418,26 @@
    "apple",
    "porkchop",
    "cooked_porkchop"
+  ]
+ },
+ {
+  "id": "blocks.saplings",
+  "name": "Mudas",
+  "icon": "oak_sapling",
+  "category": "Nature",
+  "items": [
+   "oak_sapling",
+   "spruce_sapling",
+   "birch_sapling",
+   "jungle_sapling",
+   "acacia_sapling",
+   "dark_oak_sapling",
+   "cherry_sapling",
+   "poplar_sapling",
+   "autumn_sapling",
+   "pale_oak_sapling",
+   "azalea",
+   "mangrove_propagule"
   ]
  }
 ]
