@@ -1289,5 +1289,29 @@
   "damage": 0,
   "category": "Items",
   "numeric_id": 335
+ },
+ {
+  "id": "bone",
+  "name": "Osso",
+  "stack": 64,
+  "texture": "textures/items/bone",
+  "damage": 0,
+  "category": "Items"
+ },
+ {
+  "id": "bone_meal",
+  "name": "Farinha de osso",
+  "stack": 64,
+  "texture": "textures/items/bone_meal",
+  "damage": 0,
+  "category": "Items",
+  "recipe": [
+   {
+    "ingredients": [
+     "bone"
+    ],
+    "count": 3
+   }
+  ]
  }
 ]
