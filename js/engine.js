@@ -1535,11 +1535,12 @@ const placeBlocked=(cur,id)=>!!cur&&(!isWater(cur)||id===ID.sugar_cane||(isPlant
 /* 0.31 portal do Nether original: moldura de obsidiana (interior min 2x3,
    cantos opcionais) acesa com pederneira; entrar teleporta /8 ou x8 e cria
    portal de retorno do outro lado se nao houver um perto. */
+const PORTAL_OFFS=[];for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++)for(let oz=-1;oz<=1;oz++)PORTAL_OFFS.push([ox,oy,oz]); /* 0.61: diagonal inclusa — clicar na face da frente da moldura tambem acende */
 function tryLightPortal(ray){
  const starts=[ray.prev,ray.hit];
  for(const axis of [0,1]){ /* 0=plano XY (portal_x), 1=plano ZY (portal_z) */
   for(const st of starts){
-   for(const [ox,oy,oz] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+   for(const [ox,oy,oz] of PORTAL_OFFS){
     const sx=st[0]+ox,sy=st[1]+oy,sz=st[2]+oz;
     const cell=(a,y)=>axis===0?get(a,y,sz):get(sx,y,a);
     const s0=axis===0?sx:sz;
@@ -1579,13 +1580,17 @@ function findPortalDef(blockId){ /* portal da dimensao atual, ou de volta pelo d
  for(const owner of DIMS)for(const def of (DIMDEF[owner]||{}).portals||[])
   if(def.targetDimension===dimOf()&&portalBlockIds(def).includes(blockId))return {def,target:owner,back:true};
  return null}
-function tryLightCustomPortal(ray){ /* 0.52: moldura do JSON (frameBlock/size/portalBlock), acende com pederneira */
- for(const def of dimDef().portals){
+function tryLightCustomPortal(ray){ /* 0.52: moldura do JSON (frameBlock/size/portalBlock), acende com pederneira; 0.61: vale portal de ida (dono=dimensao atual) e de volta (destino=atual), de qualquer pack */
+ const _defs=[],_seen=new Set();
+ for(const owner of DIMS)for(const def of (DIMDEF[owner]||{}).portals||[]){
+  if(owner!==dimOf()&&def.targetDimension!==dimOf())continue;
+  const k=def.portalBlock+'|'+def.frameBlock+'|'+def.targetDimension;if(_seen.has(k))continue;_seen.add(k);_defs.push(def)}
+ for(const def of _defs){
   if(def.portalBlock==='nether_portal')continue; /* Nether: caminho original acima */
   const frameId=ID[def.frameBlock];if(!frameId)continue;
   const pids=portalBlockIds(def);if(!pids.length)continue;
   for(const axis of [0,1])for(const st of [ray.prev,ray.hit])
-   for(const [ox,oy,oz] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+   for(const [ox,oy,oz] of PORTAL_OFFS){
     const sx=st[0]+ox,sy=st[1]+oy,sz=st[2]+oz,cell=(a,y)=>axis===0?get(a,y,sz):get(sx,y,a),s0=axis===0?sx:sz;
     if(!(cell(s0,sy)===AIR||pids.includes(cell(s0,sy))))continue;
     const seen=new Set(),q=[[s0,sy]];let mnA=1e9,mxA=-1e9,mnY=1e9,mxY=-1e9,ok=true;
@@ -2565,7 +2570,12 @@ function normalizeDimDef(o){
  return def}
 for(const _id of DIMS)DIMDEF[_id]=normalizeDimDef(dimDefDefault(_id));
 function registerDimensions(list){let n=0;for(const o of list||[]){try{const def=normalizeDimDef(o);
-  if(!def)continue;DIMDEF[def.id]=def;if(!DIMS.includes(def.id))DIMS.push(def.id);n++}catch(e){console.warn('dimensao ignorada',e)}}portalIdsInvalidate();return n}
+  if(!def)continue;
+  /* 0.61: registrar dimensao nao apaga portal ja conhecido (base ou pack anterior) */
+  const _seen=new Set(def.portals.map(q=>q.portalBlock+'|'+q.targetDimension));
+  for(const q of [...((DIMDEF[def.id]||{}).portals||[]),...(dimDefDefault(def.id).portals||[])])
+   if(!_seen.has(q.portalBlock+'|'+q.targetDimension)){_seen.add(q.portalBlock+'|'+q.targetDimension);def.portals.push({...q,owner:q.owner||def.id})}
+  DIMDEF[def.id]=def;if(!DIMS.includes(def.id))DIMS.push(def.id);n++}catch(e){console.warn('dimensao ignorada',e)}}portalIdsInvalidate();return n}
 function resetDimensions(){for(const id of DIMS)DIMDEF[id]=normalizeDimDef(dimDefDefault(id));portalIdsInvalidate()} /* plugin removido: volta ao padrao, estado do mundo fica */
 function dimDef(id){return DIMDEF[id||dimOf()]||DIMDEF.overworld}
 const dimName=id=>(DIMDEF[id]&&DIMDEF[id].name)||id;
@@ -2724,7 +2734,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-26-0.60';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-26-0.61';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

@@ -116,6 +116,19 @@ function resetData(){
 function mergeList(base,extra,keyf){const out=(base||[]).slice(),ix=new Map(out.map((o,i)=>[keyf(o),i]));
  for(const o of extra||[]){if(!o||typeof o!=='object')continue;const k=keyf(o),i=ix.get(k);
   if(i===undefined){ix.set(k,out.length);out.push(o)}else{const b=out[i],n={...o};for(const f of ['numeric_id','legacy_id','rot_ids'])if(n[f]===undefined&&b[f]!==undefined)n[f]=b[f];out[i]=n}}return out}
+/* 0.61: dimensao repetida entre packs (ex.: overworld do Deeper e do Sift)
+   UNE os portais em vez de o ultimo pack apagar os do outro — era por isso
+   que portal de pack nao ligava com dois packs ativos. */
+function mergeDims(base,extra){const out=(base||[]).slice(),ix=new Map(out.map((o,i)=>[kId(o),i]));
+ for(const o of extra||[]){if(!o||typeof o!=='object')continue;const k=kId(o),i=ix.get(k);
+  if(i===undefined){ix.set(k,out.length);out.push(o);continue}
+  const b=out[i],n={...o},seen=new Set(),portals=[];
+  for(const q of [...arr(pv(b,'portals','portais')||pv(b,'portal')),...arr(pv(o,'portals','portais')||pv(o,'portal'))]){
+   if(!q||typeof q!=='object')continue;
+   const key=norm(pv(q,'portalBlock','portal_block','bloco_portal'))+'|'+norm(pv(q,'targetDimension','target_dimension','destino'));
+   if(seen.has(key))continue;seen.add(key);portals.push(q)}
+  if(portals.length)n.portals=portals;
+  out[i]=n}return out}
 const kRec=o=>o&&o.id?norm(o.id):JSON.stringify(o),kId=o=>norm(o&&o.id),kBio=o=>norm((o&&o.type)||'biome')+':'+norm(o&&o.id);
 function sndList(v){const a=arr(v).filter(x=>typeof x==='string'&&x);a.forEach(p=>SNDS.add(p));return a.length?a:null}
 
@@ -126,7 +139,7 @@ async function loadData0(mods,forced){
  loadEnvTex();
  let [B,I,M,BI,TI,RC,SI,CT,EN,DM]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos']),getFolder('dimensions')]);buildEnch(EN); /* 0.52: dimensions/*.json */
  if(mods.length){const PK=await Minipack.loadPacks(mods);
-  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeList(DM,pk.dimensions,kId)}} /* plugin traz dimensions/<id>.json */
+  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}} /* plugin traz dimensions/<id>.json */
  try{if(typeof resetDimensions==='function')resetDimensions();if(typeof registerDimensions==='function')registerDimensions(DM||[])}catch(e){console.warn('dimensoes',e)} /* JSON quebrado nao derruba o jogo */
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));

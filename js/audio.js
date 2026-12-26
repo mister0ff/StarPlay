@@ -35,8 +35,12 @@ function playFile(list,vol=1){if(!list||!list.length)return false;if(!cfg.vol)re
  if(location.protocol==='file:')return false;
  sndLoad(path).then(b=>b&&startBuf(b,vol,pitch));return true}
 /* bloco: place / break / interact / step / hit */
-const matOf=id=>SOUND[bs(id)]||'soft';
-const sndLast={};function snd(id,ev,vol=1){const now=performance.now(),k=ev;if(now-(sndLast[k]||0)<45)return;sndLast[k]=now;const s=BSND[bs(id)],f=s&&s[ev];if(f&&playFile(f,vol))return;if(ev==='hit')return; /* hit so madeira (planks_hit) e pedra (stone_hit): bloco sem hit no JSON fica sem som de bater, sem fallback sintetico */sfx(matOf(id),vol)}
+const matOf=id=>SOUND[bs(id)]||'stone'; /* 0.61: sem som definido = stone (pedido dele) */
+const STONE_SND={place:['sounds/blocks/stone.ogg'],break:['sounds/blocks/stone.ogg'],step:['sounds/blocks/stone_step.ogg'],interact:['sounds/blocks/stone_interact.ogg'],hit:['sounds/blocks/stone_hit.ogg']};
+const sndLast={};function snd(id,ev,vol=1){const now=performance.now(),k=ev;if(now-(sndLast[k]||0)<45)return;sndLast[k]=now;const s=BSND[bs(id)],f=s&&s[ev];if(f&&playFile(f,vol))return;
+ if(!s&&!SOUND[bs(id)]&&STONE_SND[ev]&&playFile(STONE_SND[ev],vol))return; /* 0.61: bloco sem som nenhum usa os arquivos de stone */
+ if(ev==='hit')return; /* hit so madeira (planks_hit) e pedra (stone_hit) do JSON; sem som definido cai no stone_hit acima (0.61) */
+ sfx(matOf(id),vol)}
 /* mob: hit / death / ambient / attack, com queda de volume pela distância (pos local) */
 function mobSnd(type,ev,pos,vol=1){const K=MOBS[type],f=K&&K.sounds&&K.sounds[ev];if(!f)return;
  let v=vol;if(pos){const d=Math.hypot(pos[0]-me.pos[0],pos[1]-me.pos[1],pos[2]-me.pos[2]);v*=Math.max(0,1-d/24);if(v<.03)return}playFile(f,v)}
