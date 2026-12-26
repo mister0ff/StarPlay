@@ -524,3 +524,15 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 #worlds .thumb{background:#6f9be0 url(../img/background.png) center/cover no-repeat}
 #worlds .meta small{display:block;font-size:12px;line-height:1.35}
 #worlds .meta .edit{flex:0 0 auto;min-width:0;min-height:40px;padding:6px 9px;font-size:14px}
+
+/* 0.58: tela de carregamento igual referencia (caixa clara, retangulo
+   interno escuro, linha de progresso verde segmentada enchendo).
+   Background (textura do portal/dimensao) mantido. */
+#llogo{font-size:clamp(28px,7vmin,48px)}
+#lbox2{width:min(680px,90vw);padding:14px 16px 12px;gap:6px}
+#lbox2 b{font-size:15px}
+#ltip{font-size:12px;min-height:16px}
+#lbox2 .lbar{position:relative;height:min(150px,26vh);background:linear-gradient(180deg,#1a2430 0%,#0d1218 70%,#090d12 100%);border:2px solid #6f6f6f;box-shadow:inset 0 0 0 2px #2c2c2c,inset 0 -18px 28px rgba(0,0,0,.55);padding:0;overflow:hidden}
+#lbox2 .lbar::before{content:'';position:absolute;left:14px;right:14px;bottom:16px;height:7px;background:repeating-linear-gradient(90deg,#173d12 0 9px,transparent 9px 12px)}
+#lfill{position:absolute;left:14px;bottom:16px;height:7px;max-width:calc(100% - 28px);background:repeating-linear-gradient(90deg,#5fd64a 0 9px,transparent 9px 12px);transition:width .2s ease-out}
+#lpct{font-size:12px;text-align:right;display:block}
