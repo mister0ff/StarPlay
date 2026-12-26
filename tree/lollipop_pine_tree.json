@@ -1,0 +1,33 @@
+{
+ "id": "lollipop_pine_tree",
+ "log": "spruce_log",
+ "leaves": "spruce_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   9,
+   12
+  ]
+ },
+ "crown": {
+  "shape": "round",
+  "radius": 2,
+  "height": 3,
+  "offset": -2,
+  "density": 0.95,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt",
+  "snow",
+  "podzol"
+ ],
+ "biomes": [
+  {
+   "id": "taiga",
+   "chance": 0.015
+  }
+ ],
+ "sapling": "spruce_sapling"
+}

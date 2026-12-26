@@ -1,0 +1,37 @@
+{
+ "id": "spruce_tree",
+ "log": "spruce_log",
+ "leaves": "spruce_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   6,
+   9
+  ]
+ },
+ "crown": {
+  "shape": "cone",
+  "radius": 2,
+  "height": 8,
+  "offset": -5,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt",
+  "snow",
+  "podzol"
+ ],
+ "biomes": [
+  {
+   "id": "taiga",
+   "chance": 0.03
+  },
+  {
+   "id": "snowy",
+   "chance": 0.015
+  }
+ ],
+ "sapling": "spruce_sapling"
+}

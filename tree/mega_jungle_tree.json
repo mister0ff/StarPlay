@@ -5,8 +5,8 @@
  "trunk": {
   "width": 2,
   "height": [
-   14,
-   22
+   16,
+   27
   ]
  },
  "crown": {
@@ -33,5 +33,14 @@
    "id": "jungle",
    "chance": 0.01
   }
- ]
+ ],
+ "vines": {
+  "block": "vine",
+  "chance": 0.5,
+  "length": [
+   2,
+   6
+  ]
+ },
+ "sapling": "jungle_sapling"
 }

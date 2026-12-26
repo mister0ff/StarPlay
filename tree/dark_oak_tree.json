@@ -1,0 +1,47 @@
+{
+ "id": "dark_oak_tree",
+ "log": "dark_oak_log",
+ "leaves": "dark_oak_leaves",
+ "trunk": {
+  "width": 2,
+  "height": [
+   6,
+   8
+  ],
+  "roots": true
+ },
+ "crown": {
+  "shape": "dark_oak",
+  "radius": 3,
+  "height": 4,
+  "offset": -2,
+  "density": 1,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "dark_forest",
+   "chance": 0.042
+  }
+ ],
+ "branches": {
+  "count": 3,
+  "length": [
+   2,
+   3
+  ]
+ },
+ "vines": {
+  "block": "vine",
+  "chance": 0.15,
+  "length": [
+   1,
+   3
+  ]
+ },
+ "sapling": "dark_oak_sapling"
+}

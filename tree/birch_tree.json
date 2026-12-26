@@ -24,7 +24,8 @@
  "biomes": [
   {
    "id": "birch_forest",
-   "chance": 0.055
+   "chance": 0.04
   }
- ]
+ ],
+ "sapling": "birch_sapling"
 }

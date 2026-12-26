@@ -27,5 +27,6 @@
    "id": "taiga",
    "chance": 0.04
   }
- ]
+ ],
+ "sapling": "spruce_sapling"
 }

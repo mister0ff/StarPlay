@@ -1,6 +1,5 @@
 [
  "oak_tree.json",
- "big_oak_tree.json",
  "pine_tree.json",
  "birch_tree.json",
  "jungle_tree.json",
@@ -11,5 +10,19 @@
  "pine_tall_tree.json",
  "mega_spruce_tree.json",
  "mega_jungle_tree.json",
- "fancy_oak_tree.json"
+ "fancy_oak_tree.json",
+ "balloon_oak_tree.json",
+ "swamp_oak_tree.json",
+ "spruce_tree.json",
+ "lollipop_pine_tree.json",
+ "mega_pine_tree.json",
+ "tall_birch_tree.json",
+ "jungle_bush.json",
+ "acacia_single_tree.json",
+ "dark_oak_tree.json",
+ "huge_brown_mushroom.json",
+ "huge_red_mushroom.json",
+ "azalea_tree.json",
+ "mangrove_tree.json",
+ "pale_oak_tree.json"
 ]

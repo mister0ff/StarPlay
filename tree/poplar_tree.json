@@ -26,5 +26,6 @@
    "id": "poplar_forest",
    "chance": 0.06
   }
- ]
+ ],
+ "sapling": "poplar_sapling"
 }

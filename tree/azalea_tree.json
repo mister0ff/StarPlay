@@ -1,0 +1,39 @@
+{
+ "id": "azalea_tree",
+ "log": "oak_log",
+ "leaves": "azalea_leaves",
+ "trunk": {
+  "width": 1,
+  "height": [
+   4,
+   6
+  ]
+ },
+ "crown": {
+  "shape": "round",
+  "radius": 2,
+  "height": 4,
+  "offset": -2,
+  "density": 0.95,
+  "trim_corners": true
+ },
+ "grows_on": [
+  "grass",
+  "dirt"
+ ],
+ "biomes": [
+  {
+   "id": "forest",
+   "chance": 0.006
+  },
+  {
+   "id": "dark_forest",
+   "chance": 0.005
+  }
+ ],
+ "extra_leaves": {
+  "block": "flowering_azalea_leaves",
+  "chance": 0.35
+ },
+ "sapling": "azalea"
+}

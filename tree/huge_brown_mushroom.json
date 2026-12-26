@@ -1,0 +1,37 @@
+{
+ "id": "huge_brown_mushroom",
+ "log": "mushroom_stem",
+ "leaves": "brown_mushroom_block",
+ "trunk": {
+  "width": 1,
+  "height": [
+   4,
+   6
+  ]
+ },
+ "crown": {
+  "shape": "flat",
+  "radius": 2,
+  "height": 1,
+  "offset": 0,
+  "density": 1,
+  "trim_corners": false
+ },
+ "grows_on": [
+  "grass",
+  "dirt",
+  "podzol",
+  "mycelium",
+  "mud"
+ ],
+ "biomes": [
+  {
+   "id": "swamp",
+   "chance": 0.004
+  },
+  {
+   "id": "dark_forest",
+   "chance": 0.003
+  }
+ ]
+}

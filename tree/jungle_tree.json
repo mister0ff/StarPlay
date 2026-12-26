@@ -24,14 +24,16 @@
  "biomes": [
   {
    "id": "jungle",
-   "chance": 0.07
+   "chance": 0.055
   }
  ],
- "branches": {
-  "count": 2,
+ "vines": {
+  "block": "vine",
+  "chance": 0.45,
   "length": [
-   1,
-   2
+   2,
+   5
   ]
- }
+ },
+ "sapling": "jungle_sapling"
 }

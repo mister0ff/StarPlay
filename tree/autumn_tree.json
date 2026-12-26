@@ -26,5 +26,6 @@
    "id": "autumn_forest",
    "chance": 0.055
   }
- ]
+ ],
+ "sapling": "autumn_sapling"
 }

@@ -33,5 +33,6 @@
    "id": "forest",
    "chance": 0.012
   }
- ]
+ ],
+ "sapling": "oak_sapling"
 }
