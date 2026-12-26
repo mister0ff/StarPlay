@@ -356,6 +356,10 @@
   "tool": "hoe",
   "drop": [
    {
+    "item": "oak_sapling",
+    "chance": 0.05
+   },
+   {
     "item": "apple",
     "chance": 0.06
    },
@@ -749,7 +753,7 @@
      "PPP"
     ],
     "key": {
-     "P": "#planks"
+     "P": "oak_planks"
     },
     "count": 6
    }
@@ -782,7 +786,7 @@
      "PPP"
     ],
     "key": {
-     "P": "#planks"
+     "P": "oak_planks"
     },
     "count": 4
    },
@@ -793,7 +797,7 @@
      "PPP"
     ],
     "key": {
-     "P": "#planks"
+     "P": "oak_planks"
     },
     "count": 4
    }
@@ -3235,6 +3239,10 @@
   "tool": "hoe",
   "drop": [
    {
+    "item": "spruce_sapling",
+    "chance": 0.05
+   },
+   {
     "item": "stick",
     "chance": 0.14
    }
@@ -3391,6 +3399,10 @@
   "tool": "hoe",
   "drop": [
    {
+    "item": "birch_sapling",
+    "chance": 0.05
+   },
+   {
     "item": "stick",
     "chance": 0.14
    }
@@ -3546,6 +3558,10 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
+   {
+    "item": "jungle_sapling",
+    "chance": 0.025
+   },
    {
     "item": "stick",
     "chance": 0.14
@@ -3706,6 +3722,10 @@
   "tool": "hoe",
   "drop": [
    {
+    "item": "acacia_sapling",
+    "chance": 0.05
+   },
+   {
     "item": "stick",
     "chance": 0.14
    }
@@ -3864,6 +3884,10 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
+   {
+    "item": "dark_oak_sapling",
+    "chance": 0.025
+   },
    {
     "item": "stick",
     "chance": 0.14
@@ -4024,6 +4048,10 @@
   "tool": "hoe",
   "drop": [
    {
+    "item": "cherry_sapling",
+    "chance": 0.05
+   },
+   {
     "item": "stick",
     "chance": 0.14
    }
@@ -4179,6 +4207,10 @@
   "tool": "hoe",
   "drop": [
    {
+    "item": "poplar_sapling",
+    "chance": 0.05
+   },
+   {
     "item": "stick",
     "chance": 0.14
    }
@@ -4220,6 +4252,10 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
+   {
+    "item": "autumn_sapling",
+    "chance": 0.05
+   },
    {
     "item": "stick",
     "chance": 0.14
@@ -6720,5 +6756,1214 @@
   ],
   "xp": 5,
   "drop": "emerald"
+ },
+ {
+  "id": "vine",
+  "name": "Vinha",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/vine"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "tint": "leaves"
+ },
+ {
+  "id": "mud",
+  "name": "Barro",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/mud"
+  },
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "mangrove_log",
+  "name": "Tronco de mangue",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "up": "textures/blocks/mangrove_log_top",
+   "down": "textures/blocks/mangrove_log_top",
+   "sides": "textures/blocks/mangrove_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "strip_to": "stripped_mangrove_log"
+ },
+ {
+  "id": "stripped_mangrove_log",
+  "name": "Tronco descascado de mangue",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "up": "textures/blocks/stripped_mangrove_log_top",
+   "down": "textures/blocks/stripped_mangrove_log_top",
+   "sides": "textures/blocks/stripped_mangrove_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "mangrove_planks",
+  "name": "Tábuas de mangue",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/mangrove_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "mangrove_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "mangrove_slab",
+  "name": "Laje de mangue",
+  "durability": 2,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/mangrove_planks"
+  },
+  "full_block": "mangrove_planks",
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PPP"
+    ],
+    "key": {
+     "P": "mangrove_planks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "mangrove_stairs",
+  "name": "Escada de mangue",
+  "durability": 2,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/mangrove_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "P  ",
+     "PP ",
+     "PPP"
+    ],
+    "key": {
+     "P": "mangrove_planks"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  P",
+     " PP",
+     "PPP"
+    ],
+    "key": {
+     "P": "mangrove_planks"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "mangrove_leaves",
+  "name": "Folhas de mangue",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "mangrove_propagule",
+    "chance": 0.05
+   },
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/mangrove_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/leaves.ogg",
+   "break": "sounds/blocks/leaves.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "tint": {
+   "all": "leaves",
+   "base": "#3fae4a"
+  }
+ },
+ {
+  "id": "mangrove_roots",
+  "name": "Raízes de mangue",
+  "durability": 0.7,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/mangrove_roots"
+  },
+  "render_method": "transparent",
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "muddy_mangrove_roots",
+  "name": "Raízes barrentas de mangue",
+  "durability": 0.7,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "shovel",
+  "textures": {
+   "all": "textures/blocks/muddy_mangrove_roots"
+  },
+  "sounds": {
+   "place": "sounds/blocks/dirt.ogg",
+   "break": "sounds/blocks/dirt.ogg",
+   "step": "sounds/blocks/dirt_step.ogg",
+   "interact": "sounds/blocks/dirt_interact.ogg"
+  },
+  "sound": "dirt",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "mangrove_propagule",
+  "name": "Propágulo de mangue",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/mangrove_propagule"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   14,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "azalea_leaves",
+  "name": "Folhas de azaleia",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "azalea",
+    "chance": 0.05
+   },
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/azalea_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/leaves.ogg",
+   "break": "sounds/blocks/leaves.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "flowering_azalea_leaves",
+  "name": "Folhas de azaleia florida",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "azalea",
+    "chance": 0.1
+   },
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/flowering_azalea_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/leaves.ogg",
+   "break": "sounds/blocks/leaves.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "azalea",
+  "name": "Azaleia",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/azalea"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   12,
+   12,
+   12
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "pale_oak_log",
+  "name": "Tronco de carvalho pálido",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "up": "textures/blocks/pale_oak_log_top",
+   "down": "textures/blocks/pale_oak_log_top",
+   "sides": "textures/blocks/pale_oak_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "strip_to": "stripped_pale_oak_log"
+ },
+ {
+  "id": "stripped_pale_oak_log",
+  "name": "Tronco descascado de carvalho pálido",
+  "durability": 2,
+  "model": "Log",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "up": "textures/blocks/stripped_pale_oak_log_top",
+   "down": "textures/blocks/stripped_pale_oak_log_top",
+   "sides": "textures/blocks/stripped_pale_oak_log"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "tags": [
+   "Logs"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "pale_oak_planks",
+  "name": "Tábuas de carvalho pálido",
+  "durability": 2,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "fuel": 15,
+  "textures": {
+   "all": "textures/blocks/pale_oak_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "pale_oak_log"
+    },
+    "count": 4
+   }
+  ],
+  "tags": [
+   "Planks"
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "pale_oak_slab",
+  "name": "Laje de carvalho pálido",
+  "durability": 2,
+  "model": "Slab",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/pale_oak_planks"
+  },
+  "full_block": "pale_oak_planks",
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "PPP"
+    ],
+    "key": {
+     "P": "pale_oak_planks"
+    },
+    "count": 6
+   }
+  ]
+ },
+ {
+  "id": "pale_oak_stairs",
+  "name": "Escada de carvalho pálido",
+  "durability": 2,
+  "model": "Stairs",
+  "category": "Construction",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/pale_oak_planks"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "recipe": [
+   {
+    "pattern": [
+     "P  ",
+     "PP ",
+     "PPP"
+    ],
+    "key": {
+     "P": "pale_oak_planks"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "  P",
+     " PP",
+     "PPP"
+    ],
+    "key": {
+     "P": "pale_oak_planks"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "pale_oak_leaves",
+  "name": "Folhas de carvalho pálido",
+  "durability": 0.2,
+  "model": "Leaves",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "drop": [
+   {
+    "item": "pale_oak_sapling",
+    "chance": 0.05
+   },
+   {
+    "item": "stick",
+    "chance": 0.14
+   }
+  ],
+  "textures": {
+   "all": "textures/blocks/pale_oak_leaves"
+  },
+  "render_method": "transparent",
+  "show_all_faces": true,
+  "no_spawn": true,
+  "sounds": {
+   "place": "sounds/blocks/leaves.ogg",
+   "break": "sounds/blocks/leaves.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "grass",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "pale_moss_block",
+  "name": "Bloco de musgo pálido",
+  "durability": 0.1,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "hoe",
+  "textures": {
+   "all": "textures/blocks/pale_moss_block"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "pale_hanging_moss",
+  "name": "Musgo pálido suspenso",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/pale_hanging_moss"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   12,
+   16,
+   12
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "creaking_heart",
+  "name": "Coração de rangente",
+  "durability": 10,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "axe",
+  "textures": {
+   "all": "textures/blocks/creaking_heart"
+  },
+  "sounds": {
+   "place": "sounds/blocks/planks.ogg",
+   "break": "sounds/blocks/planks.ogg",
+   "step": "sounds/blocks/plansk_step.ogg",
+   "hit": "sounds/blocks/planks_hit.ogg",
+   "interact": "sounds/blocks/wood_interact.ogg"
+  },
+  "sound": "wood",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
+ },
+ {
+  "id": "oak_sapling",
+  "name": "Muda de carvalho",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/oak_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "spruce_sapling",
+  "name": "Muda de pinheiro",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/spruce_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "birch_sapling",
+  "name": "Muda de bétula",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/birch_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "jungle_sapling",
+  "name": "Muda de selva",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/jungle_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "acacia_sapling",
+  "name": "Muda de acácia",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/acacia_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "dark_oak_sapling",
+  "name": "Muda de carvalho escuro",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/dark_oak_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "cherry_sapling",
+  "name": "Muda de cerejeira",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/cherry_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "poplar_sapling",
+  "name": "Muda de álamo",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/poplar_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "autumn_sapling",
+  "name": "Muda de outono",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/autumn_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
+ },
+ {
+  "id": "pale_oak_sapling",
+  "name": "Muda de carvalho pálido",
+  "durability": 0,
+  "model": "Plants",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/pale_oak_sapling"
+  },
+  "sounds": {
+   "place": "sounds/blocks/grass.ogg",
+   "break": "sounds/blocks/grass.ogg",
+   "step": "sounds/blocks/grass_step.ogg",
+   "interact": "sounds/blocks/grass_interact.ogg"
+  },
+  "sound": "soft",
+  "selection_box": [
+   8,
+   12,
+   8
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ],
+  "place_on": [
+   "grass",
+   "dirt",
+   "podzol",
+   "coarse_dirt",
+   "rooted_dirt",
+   "mud",
+   "mycelium"
+  ]
  }
 ]
