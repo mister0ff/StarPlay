@@ -330,7 +330,7 @@ const armorModelCache={};
 function armorModel(slim){const k=slim?'s':'w';if(armorModelCache[k])return armorModelCache[k];
  const a=slim?3:4,part=(u,v,w,h,d,ox,oy,oz,g)=>mesh(skinBox(u,v,w,h,d,ox,oy,oz,g));
  return armorModelCache[k]={
-  head:part(0,0,8,8,8,-4,-2,-4,1),hat:part(32,0,8,8,8,-4,-2,-4,1), /* 0.57: capacete 2px mais baixo (pedido dele) */
+  head:part(0,0,8,8,8,-4,0,-4,1),hat:part(32,0,8,8,8,-4,0,-4,1), /* 0.58: capacete sobe 2px de volta (pedido dele, desfaz a 0.57) */
   body:part(16,16,8,12,4,-4,-12,-2,1.01),
   rarm:part(40,16,a,12,4,1-a,-10,-2,1),larm:part(32,48,a,12,4,-1,-10,-2,1),
   belt:part(16,16,8,12,4,-4,-12,-2,.51),
@@ -399,7 +399,7 @@ function drawArmorParts(an,m,upper,legs,rrot,lrot,headMat){
  /* modelo .json preso as partes (0.36): so quando o pack pede layout
     "model" ou a peca nao tem textura skin/camada nenhuma */
  const around=(from,px,py,rot)=>chain(from,T(px,py,0),...rot,T(-px,-py,0));
- const mats={head:chain(headMat,T(0,-26,0)),torso:upper,waist:upper, /* 0.57: capacete geo tambem 2px mais baixo */
+ const mats={head:chain(headMat,T(0,-24,0)),torso:upper,waist:upper, /* 0.58: capacete geo tambem sobe 2px de volta */
   rarm:around(upper,m.rarm.px,m.rarm.py,rrot),larm:around(upper,m.larm.px,m.larm.py,lrot),
   rleg:around(legs,m.rleg.px,m.rleg.py,an._legR||[]),lleg:around(legs,m.lleg.px,m.lleg.py,an._legL||[])};
  const geo=id=>{const A=ARMOR[id];
@@ -1164,7 +1164,7 @@ const isFlow=i=>i>=21&&i<=27;
 function recordTo(st,gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){st.flow.set(k,id);if(st.edits.has(k))st.edits.set(k,AIR);return}st.flow.delete(k);if(!(isFlow(old)&&id===AIR))st.edits.set(k,id)}
 function record(gx,y,gz,id,old){recordTo(world,gx,y,gz,id,old)}
 function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;saveDirty=true;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;if((GEO[id]&&(GEO[id].dyn||GEO[id].big))||(GEO[old]&&(GEO[old].dyn||GEO[old].big)))dynDirty=true;if(world.host&&ID.fire){if(id===ID.fire)fireSet.set(fireKey(x,y,z),0);else if(old===ID.fire)fireSet.delete(fireKey(x,y,z))}lightEdit(x,y,z,old,id);const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
- markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z);supportBreak(x,y,z)}}
+ markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z);if(id===AIR)portalFrameBroken(x,y,z,old,setBlock);supportBreak(x,y,z)}} /* 0.58: moldura quebrada apaga portal conectado (sincroniza) */
 /* 0.28 apoio: bloco dependente (flor, planta grande, cana, cogumelo, tocha,
    botao, porta...) que perde o apoio quebra na hora com particulas da textura
    dele e drop do item, em cascata (cana/planta grande sobem quebrando).
@@ -1176,9 +1176,28 @@ function supportBreak(x,y,z){
   const nx=x+a,ny=y+b,nz=z+c;if(!inb(nx,ny,nz))continue;const id=get(nx,ny,nz);
   if(!id||supported(id,nx,ny,nz))continue;
   burst([nx,ny,nz],id);
-  if(!DBLTOP[id]&&!(isDoor(id)&&doorUp(id))){const bb=baseOf(id);
+  if(!isPortal(id)&&!DBLTOP[id]&&!(isDoor(id)&&doorUp(id))){const bb=baseOf(id); /* 0.58: portal apagando nao dropa */
    for(const [did,n] of rollDrops(Object.hasOwn(DROPS,bb)?DROPS[bb]:[{id:bb}]))dropItem(did,n,[nx+.5,ny+.4,nz+.5])}
   setBlock(nx,ny,nz,AIR)}}
+/* 0.58: quebrar bloco da moldura conectado a portal apaga o portal inteiro
+   (flood nos blocos de portal conectados), igual Minecraft. Vale qualquer
+   portal (Nether/Teste/pack): moldura = obsidiana ou frameBlock do JSON.
+   setter=setBlock no host (sincroniza no netBatch), dimSet na predicao do
+   convidado. Portal nao dropa item ao apagar. */
+function portalEraseConnected(sx,sy,sz,setter){
+ const seen=new Set(),stack=[[sx,sy,sz]],cells=[];
+ while(stack.length&&cells.length<4096){const [x,y,z]=stack.pop(),k=x+','+y+','+z;
+  if(seen.has(k)||!inb(x,y,z)||!isPortal(get(x,y,z)))continue;seen.add(k);cells.push([x,y,z]);
+  for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])stack.push([x+a,y+b,z+c])}
+ for(const [x,y,z] of cells){burst([x,y,z],get(x,y,z),3);setter(x,y,z,AIR)}
+ return cells.length}
+function portalFrameBroken(x,y,z,oldId,setter){
+ portalIdSet();
+ if(oldId!==ID.obsidian&&!_portalFrameIds.has(oldId))return 0;
+ let n=0;
+ for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])
+  if(isPortal(get(x+a,y+b,z+c)))n+=portalEraseConnected(x+a,y+b,z+c,setter);
+ return n}
 const validId=id=>Number.isInteger(id)&&(id===AIR||VALID[id]===1||isFurn(id)||isWater(id)||(id>=128&&id<SEND));
 /* mudança que veio da rede: pode estar fora da minha janela */
 function applyNet(gx,y,gz,id){if(![gx,y,gz].every(Number.isInteger)||y<0||y>=H||!validId(id))return;const x=gx-(world.ox||0),z=gz-(world.oz||0);
@@ -1465,7 +1484,7 @@ function raycast(o,d,max=surv()?6:12){
  return best}
 function edit(x,y,z,id){if(world.host)setBlock(x,y,z,id);else dimSet(x,y,z,id)} /* 0.27 fantasma multiplayer: convidado aplica local na hora (predicao) e manda pro host; se o host recusar, ele devolve o valor certo em 'sets' */
 const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
-function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||CUNBREAK[ray.id])){if(surv()){mine.c=null;mine.p=0}return}
+function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()&&isPortal(ray.id))||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||(CUNBREAK[ray.id]&&isPortal(ray.id)?surv():CUNBREAK[ray.id]))){if(surv()){mine.c=null;mine.p=0}return} /* 0.58: bloco de portal so quebra no criativo */
  if(surv()){mine.at=performance.now();if(!mine.c||mine.c.join()!==ray.hit.join()){mine.c=ray.hit;mine.p=0}return}
  burst(ray.hit,ray.id);snd(ray.id,'break');
  if((isChest(ray.id)||CCHEST[ray.id])&&world.chests){const k=ck(ray.hit);delete world.chests[k];Net.sendChest(k,null)}
@@ -1829,7 +1848,7 @@ function mineTime(b){const base=bs(b),h=HARD[base];if(h===undefined)return 1;{co
  return Math.max(.04,h*(harvest?1.5:5)/s)}
 function canHarvest(b){const base=bs(b);if(!REQ[base])return true;if(BMINE[base]){const e=mineEntry(base);return!!(e&&e.t.length)}const t=tool(heldId());return!!(t&&t.k===KIND[base]&&(t.t===4?0:t.t)>=(MINT[base]||0))}
 function breakSurv(c,id){const hs=inv[sel],tt=tool(heldId());breakSurv0(c,id);if(hs&&DURA[hs.id]&&inv[sel]===hs&&HARD[bs(id)]>0)wearStack(inv,sel,tt&&tt.k===0?2:1)}
-function breakSurv0(c,id){if(isFurn(id)&&world.furn){const k=ck(c),f=world.furn[k];if(f){for(const x of f.s)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.furn[k]}}if((isChest(id)||CCHEST[id])&&world.chests){const k=ck(c),a=world.chests[k];if(a){for(const x of a)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.chests[k];Net.sendChest(k,null)}}burst(c,id);edit(...c,AIR);
+function breakSurv0(c,id){if(isPortal(id))return; /* 0.58: portal so no criativo */if(isFurn(id)&&world.furn){const k=ck(c),f=world.furn[k];if(f){for(const x of f.s)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.furn[k]}}if((isChest(id)||CCHEST[id])&&world.chests){const k=ck(c),a=world.chests[k];if(a){for(const x of a)if(x)dropItem(x.id,x.n,[c[0]+.5,c[1]+.5,c[2]+.5],null,0,xOf(x));delete world.chests[k];Net.sendChest(k,null)}}burst(c,id);edit(...c,AIR);
  if(DBL[id]&&get(c[0],c[1]+1,c[2])===DBL[id])edit(c[0],c[1]+1,c[2],AIR);
  if(DBLTOP[id]&&get(c[0],c[1]-1,c[2])===DBLTOP[id])edit(c[0],c[1]-1,c[2],AIR);
  const b=bs(id),t=tool(heldId());if(!canHarvest(b))return
@@ -1842,7 +1861,7 @@ function remoteCrack(id,a){if(!world||a.length<4)return;if(a[3]<0){rcr.delete(id
 function drawRemoteCracks(){if(!rcr.size)return;const now=performance.now();for(const [id,r] of rcr){if(now-r.t>450){rcr.delete(id);continue}const [cx,cy,cz]=r.c,cid=get(cx,cy,cz);if(!cid||isWater(cid))continue;const k=r.st+','+cid;if(r.k!==k){r.k=k;const o=[];const bx=selectionBoxes(cid,cx,cy,cz);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>40+r.st,()=>true,()=>[1,0]);r.m=mesh(o,r.m)}
  gl.uniform3f(U.ov,1,1,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniformMatrix4fv(U.m,false,curVP);draw(r.m)}}
 function rollDrops(rule){const out=[],r=Math.random();let acc=0,done=false;for(const x of rule||[]){if(x.c!=null){if(done)continue;acc+=x.c;if(r>=acc)continue;done=true}const a=x.min??1,b=x.max??a,n=a+(Math.random()*(b-a+1)|0);if(n>0)out.push([x.id,n])}return out}
-function mineTick(dt){if(!mine.c){if(mine.lc){mine.lc=null;mine.ls=-1;if(world&&(world.server||Net.conns.size||Net.host))Net.sendCrk([0,0,0],-1)}return}if(performance.now()-mine.at>420){mine.c=null;return}const id=get(...mine.c);if(!id||isWater(id)){mine.c=null;return}
+function mineTick(dt){if(!mine.c){if(mine.lc){mine.lc=null;mine.ls=-1;if(world&&(world.server||Net.conns.size||Net.host))Net.sendCrk([0,0,0],-1)}return}if(performance.now()-mine.at>420){mine.c=null;return}const id=get(...mine.c);if(!id||isWater(id)||isPortal(id)){mine.c=null;mine.p=0;return} /* 0.58: portal nao minera no sobrevivencia */
  mine.p+=dt/mineTime(id);{const st=Math.min(9,Math.floor(mine.p*10));if((world.server||Net.conns.size||Net.host)&&(st!==mine.ls||mine.lc!==mine.c.join()||performance.now()-(mine.lt||0)>400)){mine.lt=performance.now();mine.ls=st;mine.lc=mine.c.join();Net.sendCrk(global_(mine.c),st)}}mine.s=(mine.s||0)+dt;if(mine.s>.42){mine.s=0;swing();snd(id,'hit',.5);burst(mine.c,id,2)}if(mine.p>=1){snd(id,'break');breakSurv(mine.c,id);mine.c=null}}
 function drawCrack(){if(!surv()||!mine.c||mine.p<=0)return;const st=Math.min(9,Math.floor(mine.p*10)),key=mine.c.join()+st;
  if(crackKey!==key){crackKey=key;const t=40+st,o=[],[cx,cy,cz]=mine.c,cid=get(cx,cy,cz);const bx=selectionBoxes(cid,cx,cy,cz);for(const b of bx)boxQuads(o,b.map((v,i)=>v+(i<3?-.003:.003)),cx,cy,cz,()=>t,()=>true,()=>[1,0]);crackM=mesh(o,crackM)}
@@ -2494,7 +2513,7 @@ function applyDim(dim){ensureDims(world);const st=world.dims[dim];world.dim=dim;
  mobs.length=0;mobs.push(...(st.mobs||[]));drops.length=0;drops.push(...(st.drops||[]));orbs.length=0;orbs.push(...(st.orbs||[]));fall.length=0;fall.push(...(st.fall||[]));parts.length=0;projs.length=0;return st}
 function ensureDimBlocks(st){if(!world.inf&&!st.ready){st.blocks=generateDimension(dimDef(st.dim),mkGen(dimSeed(world.seed|0,st.dim),world.genV||1),world.flat|0);st.ready=true}return st}
 function dimSet(x,y,z,id){if(!inb(x,y,z))return;if(world.host){setBlock(x,y,z,id);return}
- const old=world.blocks[idx(x,y,z)];world.blocks[idx(x,y,z)]=id;if((GEO[id]&&(GEO[id].dyn||GEO[id].big))||(GEO[old]&&(GEO[old].dyn||GEO[old].big)))dynDirty=true;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);lightEdit(x,y,z,old,id);markAround(x,z,1);markUrgent(x,z);Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim})}
+ const old=world.blocks[idx(x,y,z)];world.blocks[idx(x,y,z)]=id;if((GEO[id]&&(GEO[id].dyn||GEO[id].big))||(GEO[old]&&(GEO[old].dyn||GEO[old].big)))dynDirty=true;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);lightEdit(x,y,z,old,id);markAround(x,z,1);markUrgent(x,z);Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim});if(id===AIR)portalFrameBroken(x,y,z,old,dimSet)} /* 0.58: predicao do convidado apaga portal junto */
 function safeSpotAt(p){const ok=q=>!collides(q)&&isSolid(get(Math.floor(q[0]),Math.floor(q[1])-1,Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1])+1,Math.floor(q[2])));
  if(ok(p))return p;
  for(let r=1;r<=12;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
@@ -2534,7 +2553,7 @@ function switchDim(dim,opts={}){if(!world||!DIMS.includes(dim)||dim===world.dim)
  world.mY=0;computeLight();markAll();if(world.host)wakeWater();
  st.pos=global_(me.pos);world.dimPos[dim]=st.pos;
  if(world.host)Net.broadcast({t:'dim',id:profile.code,dim});else Net.send({t:'dim',dim});
- if((dirty.size>6||opts.forceLoad)&&!opts.quiet){LD={t0:performance.now(),n0:Math.max(1,nearLeft()),after:null};$('#ltitle').textContent='Carregando o mundo';$('#ltip').textContent='Entrando: '+dimName(dim)+'...';setPortalLoadingBg(opts.loadingBackground||null);$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}
+ if((dirty.size>6||opts.forceLoad)&&!opts.quiet){LD={t0:performance.now(),n0:Math.max(1,nearDirty()),p:0,after:null};$('#ltitle').textContent='Carregando o mundo';$('#ltip').textContent='Entrando: '+dimName(dim)+'...';setPortalLoadingBg(opts.loadingBackground||null);$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}
  saveWorld();return true}
 const flatMap=m=>{const o=[];if(m)for(const [k,id] of m){const p=k.split(',');o.push(+p[0],+p[1],+p[2],isBtn(id)&&id>=BTN0+6?id-6:id)}return o};
 const serDrops=(list,ox,oz)=>(list||[]).slice(0,150).map(d=>({id:d.id,n:d.n,p:[+(d.pos[0]+ox).toFixed(2),+d.pos[1].toFixed(2),+(d.pos[2]+oz).toFixed(2)],a:+d.age.toFixed(1),x:d.x}));
@@ -2571,10 +2590,16 @@ function enterWorld(w,gpos){world=w;ensureDims(w);applyDim(w.dim);chunks.forEach
  if(collides(me.pos)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]),Math.floor(me.pos[2]))))me.pos=safeSpotAt(me.pos)||findSpawn();
  if(w.migrated)setTimeout(()=>toast('Mundo atualizado: profundidade nova até y=-64 e dimensão Nether (/dimension nether @s)'),600);
  if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server;initSurv(w);renderHotbar();achEnter(w);const after=touchOn()&&!cfg.chosen?'controls':null;
- if(dirty.size>6){LD={t0:performance.now(),n0:Math.max(1,nearLeft()),after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltitle').textContent='Gerando o mundo';$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
+ if(dirty.size>6){LD={t0:performance.now(),n0:Math.max(1,nearDirty()),p:0,after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltitle').textContent='Gerando o mundo';$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
 let LD=null;
 function nearLeft(){const cx=Math.floor(me.pos[0]/16),cz=Math.floor(me.pos[2]/16);let n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(cx+a)+','+(cz+b);if(dirty.has(k)||MP.inflight.has(k))n++}return n+MP.q.length}
-function loadTick(){if(!LD)return;const left=nearLeft(),el=performance.now()-LD.t0,p=Math.max(0,Math.min(1,1-left/Math.max(1,LD.n0)));$('#lfill').style.width=(p*100|0)+'%';$('#lpct').textContent=(p*100|0)+'%';
+function nearDirty(){const cx=Math.floor(me.pos[0]/16),cz=Math.floor(me.pos[2]/16);let n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(cx+a)+','+(cz+b);if(dirty.has(k)||MP.inflight.has(k))n++}return n} /* 0.58: progresso pelos chunks perto (fila longe nao trava a barra em 0%) */
+function loadTick(){if(!LD)return;const left=nearLeft(),el=performance.now()-LD.t0;
+ if(LD.n0===undefined)LD.n0=Math.max(1,nearDirty());
+ let p=Math.max(0,Math.min(1,1-nearDirty()/Math.max(1,LD.n0)));
+ if(left===0)p=1;
+ LD.p=Math.max(LD.p||0,p); /* monotônico: nunca volta nem fica parado em 0% com chunk pronto */
+ $('#lfill').style.width=(LD.p*100|0)+'%';$('#lpct').textContent=(LD.p*100|0)+'%';
  if(screen!=='loadscr'){LD=null;setPortalLoadingBg(null);return}if((left===0&&el>250)||el>15000){const a=LD.after;LD=null;setPortalLoadingBg(null);go(a)}}
 /* nunca trava: se o sistema de plugins falhar, segue com os dados base */
 const modsFor=l=>{let p;try{p=typeof useMods==='function'?useMods(l):dataReady}catch(e){p=dataReady}return Promise.resolve(p).catch(e=>console.error(e))};
@@ -2630,7 +2655,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-25-0.57';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-26-0.58';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -2708,7 +2733,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
    const fix=()=>{if(edim!==world.dim)return;const lx=x-(world.ox||0),lz=z-(world.oz||0);if(inb(lx,y,lz)){const c=this.conns.get(code);if(c&&c.open)c.send({t:'sets',l:[x,y,z,get(lx,y,lz)],dim:edim})}};
    if(now-(p.win||0)>1000){p.win=now;p.n=0}if(++p.n>20){fix();return}
    if(Math.hypot(x-p.goal[0],y-p.goal[1],z-p.goal[2])>10){fix();return}
-   if(edim===world.dim){const lx=x-(world.ox||0),lz=z-(world.oz||0),cur=inb(lx,y,lz)?get(lx,y,lz):world.inf?world.edits.get(x+','+y+','+z):BEDROCK;if(cur===BEDROCK){fix();return}if(id!==AIR&&cur!==undefined&&((isPlant(cur)&&id!==cur)||(isWater(cur)&&id===ID.sugar_cane)||(id===ID.fire&&inb(lx,y,lz)&&!fireConnected(lx,y,lz)))){fix();return} /* host valida igual: planta nao substitui, cana nao vai na agua */applyNet(x,y,z,id)}
+   if(edim===world.dim){const lx=x-(world.ox||0),lz=z-(world.oz||0),cur=inb(lx,y,lz)?get(lx,y,lz):world.inf?world.edits.get(x+','+y+','+z):BEDROCK;if(cur===BEDROCK||(world.survival&&id===AIR&&isPortal(cur))){fix();return} /* 0.58: portal so quebra no criativo (moldura apaga pelo host) */if(id!==AIR&&cur!==undefined&&((isPlant(cur)&&id!==cur)||(isWater(cur)&&id===ID.sugar_cane)||(id===ID.fire&&inb(lx,y,lz)&&!fireConnected(lx,y,lz)))){fix();return} /* host valida igual: planta nao substitui, cana nao vai na agua */applyNet(x,y,z,id)}
    else{const st=ensureDimBlocks(world.dims[edim]);if(world.inf){const cur=st.edits.get(x+','+y+','+z);if(cur===BEDROCK)return;recordTo(st,x,y,z,id,cur)}else{if(!inb(x,y,z)||st.blocks[idx(x,y,z)]===BEDROCK)return;st.blocks[idx(x,y,z)]=id}
     for(const [k2,c2] of this.conns){const p2=this.players.get(k2);if(k2!==code&&p2&&(p2.dim||'overworld')===edim&&c2.open)c2.send({t:'sets',l:[x,y,z,id],dim:edim})}}}
   else if(d.t==='chat'){if(now-(p.said||0)<800)return;p.said=now;const m=p.info.name+': '+String(d.m).slice(0,100);this.showChat(m);this.broadcast({t:'chat',m},code)}},
