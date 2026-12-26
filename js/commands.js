@@ -70,7 +70,7 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   const j=encodeStruct(name,sx,sy,sz,get2,el);this.lib()[name]=j;
   if(remove)for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++)setBlock(x0+x,gy+y,z0+z,0);return j},
  paste(j,gx,gy,gz,ignoreAir){const d=j&&j.d?j:decodeStruct(j);if(!d)return 0;let c=0;const x0=gx-(world.ox||0),z0=gz-(world.oz||0);
-  for(let y=0;y<d.sy;y++)for(let z=0;z<d.sz;z++)for(let x=0;x<d.sx;x++){const v=d.d[x+d.sx*(z+d.sz*y)];if(!v&&ignoreAir)continue;const X=x0+x,Y=gy+y,Z=z0+z;if(!inb(X,Y,Z))continue;setBlock(X,Y,Z,v);c++}
+  NO_SUPPORT++;try{for(let y=0;y<d.sy;y++)for(let z=0;z<d.sz;z++)for(let x=0;x<d.sx;x++){const v=d.d[x+d.sx*(z+d.sz*y)];if(!v&&ignoreAir)continue;const X=x0+x,Y=gy+y,Z=z0+z;if(!inb(X,Y,Z))continue;setBlock(X,Y,Z,v);c++}}finally{NO_SUPPORT--}
   for(const e of d.ents||[]){if(MOBS[e.type]&&Array.isArray(e.pos))mobs.push({mid:Math.random()*1e9|0,type:e.type,pos:[x0+e.pos[0],gy+e.pos[1],z0+e.pos[2]],vel:[0,0,0],yaw:0,hp:MOBS[e.type].hp,ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0})}
   try{wakeWater()}catch{}return c},
  /* ---------- command blocks ---------- */
@@ -102,11 +102,212 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   const j=this.save(nm,o[0],o[1],o[2],e.sx,e.sy,e.sz,e.ent,e.rm);if(!j){toast('A área precisa estar toda dentro da região carregada');return 0}toast('Estrutura "'+nm+'" salva ('+e.sx+'x'+e.sy+'x'+e.sz+')');return 1},
  doLoad(c,e){const nm=String(e.name||'').toLowerCase().replace(/[^a-z0-9_]/g,''),d=nm&&this.getStruct(nm);if(!d){toast('Estrutura não encontrada: '+nm);return 0}const o=this.sOrigin(c,e);const n=this.paste(d,o[0],o[1],o[2],e.ia);toast('Estrutura "'+nm+'" colada ('+n+' blocos)');return 1},
  /* ---------- arquivos ---------- */
- async saveFile(name,text){try{const f=new File([text],name,{type:'application/json'});if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'share'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},800);return 'dl'}catch{}
-  try{await navigator.clipboard.writeText(text);return 'clip'}catch{}return null},
+ async saveFile(name,data,mime){const bin=data instanceof Uint8Array||data instanceof ArrayBuffer||(typeof Blob!=='undefined'&&data instanceof Blob);
+  const type=mime||(bin?'application/octet-stream':'application/json'); /* 0.60: binário (.nbt) sem quebrar texto (.structures/.json) */
+  try{const f=new File([data],name,{type});if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'share'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},800);return 'dl'}catch{}
+  if(!bin)try{await navigator.clipboard.writeText(data);return 'clip'}catch{}return null},
  metaTpl(nm){return JSON.stringify({id:nm,file:'structures/'+nm+'.structures',rarity:0.1,spacing:64,biomes:[],adjust_to_ground:true,ignore_air:true,foundation:'dirt',clear_vegetation:true,offset:[0,0,0]},null,2)},
 };
+/* ============================ NBT (.nbt do Minecraft) 0.60 ============================
+   Structure block: importar .nbt (gzip/zlib/cru, formato structure:
+   size/palette/blocks/entities/DataVersion) convertendo bloco Minecraft ->
+   Minicraft, e exportar .nbt de verdade (gzip quando dá, senão cru; o
+   Minecraft e o nosso importar leem os dois). */
+function nbtParse(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),dv=new DataView(b.buffer,b.byteOffset,b.byteLength);let p=0;
+ const need=n=>{if(p+n>b.length)throw new Error('nbt curto')};
+ const u8=()=>{need(1);return dv.getUint8(p++)},i8=()=>{need(1);return dv.getInt8(p++)},
+  i16=()=>{need(2);const v=dv.getInt16(p);p+=2;return v},i32=()=>{need(4);const v=dv.getInt32(p);p+=4;return v},
+  i64=()=>{need(8);const v=dv.getBigInt64(p);p+=8;return Number(v)},
+  f32=()=>{need(4);const v=dv.getFloat32(p);p+=4;return v},f64=()=>{need(8);const v=dv.getFloat64(p);p+=8;return v},
+  str=()=>{const n=(u8()<<8)|u8();need(n);const s=new TextDecoder().decode(b.subarray(p,p+n));p+=n;return s};
+ function val(t,depth){if(depth>64)throw new Error('nbt fundo demais');
+  switch(t){case 1:return i8();case 2:return i16();case 3:return i32();case 4:return i64();case 5:return f32();case 6:return f64();
+   case 7:{const n=i32();if(n<0||n>5e7)throw new Error('nbt array');need(n);const v=b.slice(p,p+n);p+=n;return v}
+   case 8:return str();
+   case 9:{const et=u8(),n=i32();if(n<0||n>2e6||(et===0&&n>0)||et>12)throw new Error('nbt lista');const a=[];for(let i=0;i<n;i++)a.push(val(et,depth+1));return a}
+   case 10:{const o={};for(;;){const tt=u8();if(tt===0)break;if(tt>12)throw new Error('nbt tag');o[str()]=val(tt,depth+1)}return o}
+   case 11:{const n=i32();if(n<0||n>2e6)throw new Error('nbt array');const a=[];for(let i=0;i<n;i++)a.push(i32());return a}
+   case 12:{const n=i32();if(n<0||n>2e6)throw new Error('nbt array');const a=[];for(let i=0;i<n;i++)a.push(i64());return a}
+   default:throw new Error('nbt tag '+t)}}
+ const t=u8();if(t!==10)throw new Error('nbt sem raiz');str();return val(10,0)}
+async function nbtInflate(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+ if(b.length>2&&b[0]===0x0a)return b; /* cru */
+ const tries=[];if(b[0]===0x1f&&b[1]===0x8b)tries.push('gzip');else if(b[0]===0x78)tries.push('deflate');tries.push('gzip','deflate','deflate-raw');
+ for(const fmt of [...new Set(tries)]){try{if(typeof DecompressionStream==='undefined')break;
+   const s=new Blob([b]).stream().pipeThrough(new DecompressionStream(fmt));const out=new Uint8Array(await new Response(s).arrayBuffer());
+   if(out.length&&out[0]===0x0a)return out}catch{}}
+ return b}
+async function nbtGzip(bytes){try{if(typeof CompressionStream==='undefined')return bytes;
+ const s=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}catch{return bytes}}
+/* ---- mapeamento Minecraft -> Minicraft (mesmo espírito do Plugin Maker) ---- */
+const NBT_COLOR={white:'quartz_block',orange:'red_sandstone',magenta:'purpur_block',light_blue:'prismarine',yellow:'glowstone',lime:'grass',pink:'red_sandstone',gray:'cobblestone',light_gray:'stone',cyan:'prismarine',purple:'purpur_block',blue:'lapis_ore',brown:'dirt',green:'grass',red:'red_sandstone',black:'blackstone'};
+const NBT_ALIAS={grass_block:'grass',grass:'short_grass',snow_block:'snow',deepslate_brick:'deepslate_bricks',deepslate_tile:'deepslate_tiles',
+ stone_brick:'stone_bricks',mossy_stone_bricks:'stone_bricks',cracked_stone_bricks:'stone_bricks',chiseled_stone_bricks:'stone_bricks',
+ smooth_stone:'stone',smooth_sandstone:'sandstone',cut_sandstone:'sandstone',chiseled_sandstone:'sandstone',smooth_red_sandstone:'red_sandstone',
+ cut_red_sandstone:'red_sandstone',chiseled_red_sandstone:'red_sandstone',smooth_quartz:'quartz_block',quartz_pillar:'quartz_block',
+ chiseled_quartz_block:'quartz_block',quartz_bricks:'quartz_block',prismarine_bricks:'prismarine',dark_prismarine:'prismarine',
+ purpur_pillar:'purpur_block',end_stone_brick:'end_stone_bricks',nether_bricks:'netherrack',red_nether_bricks:'netherrack',
+ cracked_nether_bricks:'netherrack',chiseled_nether_bricks:'netherrack',bricks:'red_sandstone',redstone_lamp:'glowstone',
+ lantern:'torch',soul_lantern:'torch',candle:'torch',lever:'torch',redstone_wire:'redstone_ore',redstone_block:'redstone_ore',
+ repeater:'stone_bricks',comparator:'stone_bricks',target:'quartz_block',piston:'cobblestone',sticky_piston:'cobblestone',
+ piston_head:'cobblestone',moving_piston:'cobblestone',jigsaw:'structure_block',soul_sand:'dirt',soul_soil:'dirt',soul_fire:'fire',
+ sculk:'deepslate',sculk_sensor:'deepslate',sculk_catalyst:'deepslate',sculk_shrieker:'deepslate',sculk_vein:'deepslate',
+ reinforced_deepslate:'deepslate',lectern:'oak_planks',bookshelf:'oak_planks',chiseled_bookshelf:'oak_planks',barrel:'chest',
+ smoker:'furnace',blast_furnace:'furnace',campfire:'fire',soul_campfire:'fire',carved_pumpkin:'glowstone',jack_o_lantern:'glowstone',
+ ice:'glass',packed_ice:'glass',blue_ice:'glass',frosted_ice:'glass',crying_obsidian:'obsidian',ancient_debris:'netherrack',
+ gilded_blackstone:'blackstone',polished_blackstone_bricks:'polished_blackstone',cracked_polished_blackstone_bricks:'polished_blackstone',
+ chiseled_polished_blackstone:'polished_blackstone',terracotta:'red_sandstone',mud_bricks:'mud',packed_mud:'mud',clay:'stone',
+ hanging_roots:'vine',glow_lichen:'vine',moss_block:'pale_moss_block',flowering_azalea:'flowering_azalea_leaves',sea_lantern:'glowstone',
+ shroomlight:'glowstone',end_rod:'torch',lightning_rod:'torch',iron_bars:'glass',glass_pane:'glass',tinted_glass:'glass',
+ shulker_box:'chest',ender_chest:'chest',trapped_chest:'chest',dispenser:'furnace',dropper:'furnace',hopper:'chest',observer:'stone',
+ note_block:'oak_planks',jukebox:'oak_planks',enchanting_table:'obsidian',anvil:'stone',chipped_anvil:'stone',damaged_anvil:'stone',
+ grindstone:'stone',stonecutter:'stone',cartography_table:'crafting_table',fletching_table:'crafting_table',smithing_table:'crafting_table',
+ loom:'oak_planks',composter:'oak_planks',brewing_stand:'stone',cauldron:'stone',water_cauldron:'stone',lava_cauldron:'stone',
+ bone_block:'quartz_block',coal_block:'blackstone',sunflower:'dandelion',seagrass:'fern',tall_seagrass:'large_fern',kelp:'vine',
+ kelp_plant:'vine',bamboo:'sugar_cane',sweet_berry_bush:'oak_leaves',cave_vines:'vine',cave_vines_plant:'vine',twisting_vines:'vine',
+ weeping_vines:'vine',warped_fungus:'brown_mushroom',crimson_fungus:'red_mushroom',warped_roots:'fern',crimson_roots:'fern',
+ nether_sprouts:'fern',spore_blossom:'flowering_azalea_leaves',big_dripleaf:'oak_leaves',small_dripleaf:'fern',lily_pad:'fern'};
+const NBT_FACEK={south:0,east:1,north:2,west:3}; /* k do jogo: 0:+z 1:+x 2:-z 3:-x */
+function mcToMini(rawName,props){const has=s=>!!s&&ID[s]!==undefined,pick=(...cs)=>{for(const c of cs)if(has(c))return c;return null};
+ let n=String(rawName||'').toLowerCase().replace(/^minecraft:/,'');const P=props||{};
+ if(!n||n==='air'||n==='cave_air'||n==='void_air')return 'air';
+ if((n==='lantern'||n==='soul_lantern')&&P.hanging==='true')return pick('glowstone')||'air'; /* pendurada: tocha cairia sem apoio embaixo */
+ let slug=null;
+ const cm=/^(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_(wool|carpet|stained_glass|stained_glass_pane|concrete|concrete_powder|terracotta|glazed_terracotta|bed|shulker_box|candle|banner|wall_banner)$/.exec(n);
+ if(NBT_ALIAS[n])slug=pick(NBT_ALIAS[n]);
+ else if(has(n))slug=n;
+ else if(cm){if(cm[2].includes('stained_glass'))slug=pick(n,'glass');else if(cm[2]==='shulker_box')slug=pick(n,'chest');
+   else if(cm[2]==='candle')slug=pick(n,'torch');else slug=pick(n,NBT_COLOR[cm[1]])} /* lã/carpete/concreto por cor */
+ else if(n.endsWith('_candle'))slug=pick('torch');
+ else if(n.endsWith('_slab')||n.endsWith('_stairs')||n.endsWith('_wall')){const kind=n.endsWith('_slab')?'slab':n.endsWith('_stairs')?'stairs':'wall';
+   const base=n.slice(0,-(kind.length+1)),pl=base.replace(/brick$/,'bricks').replace(/tile$/,'tiles');
+   slug=pick(pl+'_'+kind,base+'_'+kind,base+'_block_'+kind,pl,base,base+'_block',
+     kind==='slab'?'oak_slab':kind==='stairs'?'oak_stairs':'cobbled_deepslate_wall')}
+ else if(n.endsWith('_fence_gate')||n.endsWith('_fence'))slug=pick('oak_fence');
+ else if(n.endsWith('_door'))slug=pick('oak_door');
+ else if(n.endsWith('_trapdoor'))slug=pick('oak_trapdoor');
+ else if(n.endsWith('_button'))slug=pick('oak_button');
+ else if(n.endsWith('_pressure_plate'))slug=pick(n.replace('_pressure_plate','_slab'),'oak_slab');
+ else if(n.endsWith('_leaves'))slug=pick('oak_leaves');
+ else if(n.endsWith('_wood'))slug=pick(n.slice(0,-5)+'_log','oak_log');
+ else if(n.endsWith('_log')||n.endsWith('_stem')||n.endsWith('_hyphae'))slug=pick('oak_log');
+ else if(n.endsWith('_planks'))slug=pick('oak_planks');
+ else if(n.endsWith('_sapling'))slug=pick('oak_sapling');
+ else if(n.endsWith('_ore'))slug=pick(n.startsWith('deepslate_')?'deepslate':'stone');
+ else if(n.endsWith('_sign')||n.endsWith('_banner'))slug=pick('oak_planks');
+ else if(n.startsWith('potted_')||n==='flower_pot')slug=pick('poppy');
+ if(!slug)slug=pick('unknown')||'air';
+ /* ---- variantes pelas Properties ---- */
+ const id=ID[slug],k=NBT_FACEK[P.facing]??0,top=P.half==='top'||P.type==='top';
+ if(n.endsWith('_wall_torch')||n==='wall_torch')return '#'+(TORW+[2,3,0,1][k]); /* k = direção da parede */
+ if(slug==='oak_door')return '#'+(DOOR0+(P.half==='upper'?8:0)+(P.open==='true'?4:0)+k);
+ if(slug==='oak_trapdoor')return '#'+(TRAP0+(top?8:0)+(P.open==='true'?4:0)+k);
+ if(slug==='oak_button')return '#'+(BTN0+(P.face==='ceiling'?1:P.face==='wall'?2+k:0));
+ if(slug==='oak_stairs')return '#'+(STAIR0+k*2+(top?1:0));
+ if(slug==='oak_slab'){if(P.type==='double')return pick('oak_planks')||slug;if(top)return '#'+OSLABT;return slug}
+ if(GEOV[id]){const V=GEOV[id];
+   if(P.type==='double'){const full=SLABFULLS[id];if(full){for(const s2 in ID)if(ID[s2]===full)return s2}return slug.replace(/_slab$/,'')}
+   const v=V.ids[V.flip&&top?1:0][V.rot?k:0];if(v&&v!==id)return '#'+v;return slug}
+ if(P.half==='upper'&&DBL[id])return '#'+DBL[id];
+ if((P.axis==='x'||P.axis==='z')&&LOGROT[id])return '#'+LOGROT[id][P.axis==='x'?0:1];
+ return slug}
+function nbtToStruct(root,name){if(!root||!Array.isArray(root.size)||root.size.length<3)throw new Error('sem size');
+ const pal0=Array.isArray(root.palette)?root.palette:(Array.isArray(root.palettes)&&Array.isArray(root.palettes[0])?root.palettes[0]:null);
+ if(!pal0||!Array.isArray(root.blocks))throw new Error('sem palette/blocks');
+ const [sx,sy,sz]=root.size.map(v=>Math.max(1,Math.min(512,v|0))),n=sx*sy*sz;
+ if(n>2e6)throw new Error('estrutura grande demais');
+ const entries=pal0.map(e=>mcToMini(e&&e.Name,e&&e.Properties)),mapping={};
+ pal0.forEach((e,i)=>{const mc=String(e&&e.Name||'').replace(/^minecraft:/,'');if(mc&&entries[i]!==mc)mapping[mc]=entries[i].replace(/^#\d+$/,'variante')});
+ const grid=new Array(n).fill('air');let placed=0;
+ for(const bl of root.blocks){if(!bl||!Array.isArray(bl.pos)||bl.pos.length<3)continue;
+  const [x,y,z]=bl.pos.map(v=>v|0),en=entries[bl.state|0];if(en===undefined||x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)continue;
+  grid[x+sx*(z+sz*y)]=en;if(en!=='air')placed++}
+ if(!placed)throw new Error('estrutura vazia');
+ const palette=['air'],pm={air:0},blocks=[];let last=-1,cnt=0;
+ for(const en of grid){let pi=pm[en];if(pi===undefined){pi=palette.length;palette.push(en);pm[en]=pi}
+  if(pi===last)cnt++;else{if(cnt)blocks.push(last,cnt);last=pi;cnt=1}}
+ if(cnt)blocks.push(last,cnt);
+ const ents=[];for(const e of root.entities||[]){const t=String(e&&e.nbt&&e.nbt.id||'').replace(/^minecraft:/,'');
+  if(t&&typeof MOBS!=='undefined'&&MOBS[t]&&Array.isArray(e.pos))ents.push({type:t,pos:e.pos.slice(0,3).map(v=>+v||0)})}
+ return {format:1,name,size:[sx,sy,sz],palette,blocks,entities:ents,mapping,source:'nbt'}}
+/* ---- exportar .nbt ---- */
+function miniToMc(id,rev){if(!rev){rev={};for(const s in ID)if(rev[ID[s]]===undefined)rev[ID[s]]=s}
+ const K=['south','east','north','west'];
+ if(!id)return {Name:'minecraft:air'};
+ if(isDoor(id))return {Name:'minecraft:oak_door',Properties:{half:doorUp(id)?'upper':'lower',open:String(!!dOpen(id)),facing:K[(id-DOOR0)&3],hinge:'left',powered:'false'}};
+ if(isStair(id))return {Name:'minecraft:oak_stairs',Properties:{half:(id-STAIR0)&1?'top':'bottom',facing:K[(id-STAIR0)>>1],shape:'straight',waterlogged:'false'}};
+ if(id===OSLABT)return {Name:'minecraft:oak_slab',Properties:{type:'top',waterlogged:'false'}};
+ if(isTrap(id))return {Name:'minecraft:oak_trapdoor',Properties:{half:(id-TRAP0)&8?'top':'bottom',open:String(!!tOpen(id)),facing:K[(id-TRAP0)&3],powered:'false',waterlogged:'false'}};
+ if(isBtn(id)){const v=(id-BTN0)%6;return {Name:'minecraft:oak_button',Properties:{face:v===0?'floor':v===1?'ceiling':'wall',facing:v<2?'north':K[v-2],powered:String(id>=BTN0+6)}}}
+ if(isTorchW(id))return {Name:'minecraft:wall_torch',Properties:{facing:K[[2,3,0,1][id-TORW]]}};
+ if(isChest(id))return {Name:'minecraft:chest',Properties:{facing:'north',type:'single',waterlogged:'false'}};
+ if(isFurn(id))return {Name:'minecraft:furnace',Properties:{facing:K[(id-FURN)%4],lit:String(id>=LIT)}};
+ if(isWater(id))return {Name:'minecraft:water',Properties:{level:String(Math.max(0,8-level(id)))}};
+ for(const base in GEOV){const V=GEOV[base];for(let f=0;f<V.ids.length;f++)for(let r=0;r<V.ids[f].length;r++)
+   if(V.ids[f][r]===id&&+base!==id){const slug=rev[+base]||'unknown',P={};
+     if(slug.endsWith('_slab')){P.type=f?'top':'bottom';P.waterlogged='false'}
+     else if(slug.endsWith('_stairs')){P.half=f?'top':'bottom';P.facing=K[r];P.shape='straight';P.waterlogged='false'}
+     else if(slug.endsWith('_trapdoor')){P.half=f?'top':'bottom';P.open='false';P.facing=K[r];P.waterlogged='false'}
+     return {Name:'minecraft:'+slug,Properties:P}}}
+ for(const base in LOGROT)if(LOGROT[base][0]===id||LOGROT[base][1]===id)
+   return {Name:'minecraft:'+(rev[+base]||'oak_log'),Properties:{axis:LOGROT[base][0]===id?'x':'z'}};
+ if(DBLTOP[id])return {Name:'minecraft:'+(rev[DBLTOP[id]]||'tall_grass'),Properties:{half:'upper'}};
+ let slug=rev[id]||'unknown';const P={};
+ if(slug==='grass')slug='grass_block';else if(slug==='snow')slug='snow_block';
+ else if(slug.endsWith('_portal_z')||slug==='nether_portal_z'){slug=slug.slice(0,-2);P.axis='z'}
+ else if(slug.endsWith('_portal')||slug==='nether_portal')P.axis='x';
+ if(DBL[id])P.half='lower';
+ if(slug.endsWith('_slab')){P.type='bottom';P.waterlogged='false'}
+ else if(slug.endsWith('_stairs')){P.half='bottom';P.facing='south';P.shape='straight';P.waterlogged='false'}
+ else if(slug==='oak_door'){P.half='lower';P.open='false';P.facing='south';P.hinge='left';P.powered='false'}
+ return Object.keys(P).length?{Name:'minecraft:'+slug,Properties:P}:{Name:'minecraft:'+slug}}
+function structToNBTRaw(j){const d=j&&j.d?j:decodeStruct(j);if(!d)throw new Error('estrutura inválida');
+ const out=[];const enc=new TextEncoder();
+ const raw=a=>{for(const v of a)out.push(v&255)},u16=v=>raw([v>>8,v]),i32=v=>raw([v>>24,v>>16,v>>8,v]),
+  f64=v=>{const buf=new ArrayBuffer(8);new DataView(buf).setFloat64(0,v);raw([...new Uint8Array(buf)])},
+  str=s=>{const e=enc.encode(String(s));u16(e.length);raw(e)},tag=(t,nm)=>{raw([t]);str(nm)},
+  listInt=(nm,a)=>{tag(9,nm);raw([3]);i32(a.length);a.forEach(i32)},
+  props=P=>{if(!P)return;tag(10,'Properties');for(const k in P){tag(8,k);str(P[k])}raw([0])};
+ const palette=[],pm={},blocks=[],rev={};for(const s in ID)if(rev[ID[s]]===undefined)rev[ID[s]]=s;
+ for(let y=0;y<d.sy;y++)for(let z=0;z<d.sz;z++)for(let x=0;x<d.sx;x++){const v=d.d[x+d.sx*(z+d.sz*y)];if(!v)continue;
+  const e=miniToMc(v,rev),key=JSON.stringify(e);let pi=pm[key];
+  if(pi===undefined){pi=palette.length;palette.push(e);pm[key]=pi}blocks.push([x,y,z,pi])}
+ raw([10]);str('');
+ tag(3,'DataVersion');i32(3955);
+ listInt('size',[d.sx,d.sy,d.sz]);
+ tag(9,'palette');raw([10]);i32(palette.length);
+ for(const e of palette){props(e.Properties);tag(8,'Name');str(e.Name);raw([0])}
+ tag(9,'blocks');raw([10]);i32(blocks.length);
+ for(const [x,y,z,pi] of blocks){listInt('pos',[x,y,z]);tag(3,'state');i32(pi);raw([0])}
+ const ents=(d.ents||[]).filter(e=>e&&e.type&&Array.isArray(e.pos));
+ tag(9,'entities');raw([10]);i32(ents.length);
+ for(const e of ents){tag(9,'pos');raw([6]);i32(3);e.pos.slice(0,3).forEach(v=>f64(+v||0));
+  listInt('blockPos',e.pos.slice(0,3).map(v=>Math.floor(+v||0)));
+  tag(10,'nbt');tag(8,'id');str('minecraft:'+e.type);raw([0]);raw([0])}
+ raw([0]);return new Uint8Array(out)}
+Object.assign(Cmd,{
+ structJSON(nm){const j=this.lib()[nm];if(j)return j;const M=STRUCTS[nm];
+  if(M&&M.data)return encodeStruct(nm,M.data.sx,M.data.sy,M.data.sz,(x,y,z)=>M.data.d[x+M.data.sx*(z+M.data.sz*y)],M.data.ents||[]);return null},
+ async importStructBytes(bytes,fileName){const nm=(String(fileName||'importada').replace(/\.[^.]*$/,'').toLowerCase()
+   .replace(/[^a-z0-9_]+/g,'_').replace(/^_+|_+$/g,'')||'importada').slice(0,40);
+  const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  let j=null,kind='nbt';
+  try{j=nbtToStruct(nbtParse(await nbtInflate(b)),nm)}catch(e1){
+   try{j=JSON.parse(new TextDecoder().decode(b));kind='structures';if(!decodeStruct(j))throw new Error('json sem estrutura')}
+   catch(e2){throw new Error('Arquivo inválido: não é um .nbt do Minecraft nem um .structures/.json válido')}}
+  const d=decodeStruct(j);if(!d)throw new Error('Arquivo inválido: estrutura sem blocos');
+  this.lib()[nm]=j;return {nm,j,d,kind}},
+ async importStructFile(f){return this.importStructBytes(new Uint8Array(await f.arrayBuffer()),f.name)},
+ async exportNBTBytes(nm){const j=this.structJSON(nm);if(!j)return null;return nbtGzip(structToNBTRaw(j))},
+ savedStructs(){const out=[],seen=new Set();
+  for(const nm of Object.keys(world.lib||{}).sort()){const j=world.lib[nm];seen.add(nm);
+   out.push({nm,size:Array.isArray(j&&j.size)?j.size:null,src:'mundo'})}
+  for(const nm of Object.keys(STRUCTS).sort()){const M=STRUCTS[nm];if(!M.data||seen.has(nm))continue;
+   out.push({nm,size:[M.data.sx,M.data.sy,M.data.sz],src:'jogo/pack'})}
+  return out},
+});
+
 /* ============================ COMANDOS ============================ */
 Cmd.H={
  say(a,t){const m=t.slice(3).trim();if(!m){this.fb('Uso: /say <mensagem>');return 0}rawChat(m);if(world.host)Net.broadcast({t:'chat',m:m.slice(0,130)});return 1},
@@ -263,12 +464,27 @@ Cmd.openStr=function(c){if(!this.canEdit()){toast('Só quem pode usar comandos e
   yn(L,'Acionar por botão','rs');yn(L,'Mostrar caixa de limites','bb');
   const row=mcEl('div','mcrow',null,R);
   if(e.mode==='save')mcBtn(row,'Salvar',()=>{Cmd.doSave(pos,e);draw()},'green');else mcBtn(row,'Carregar',()=>{Cmd.doLoad(pos,e);draw()},'green');
-  mcBtn(row,'Exportar .structures',async()=>{const nm=e.name;const j=Cmd.lib()[nm];if(!j){toast('Salve a estrutura antes de exportar');return}const r=await Cmd.saveFile(nm+'.structures',JSON.stringify(j));toast(r==='clip'?'Copiado para a área de transferência':r==='cancel'?'Cancelado':r?'Arquivo '+nm+'.structures pronto':'Não consegui exportar')});
+  mcBtn(row,'Exportar .structures',async()=>{const nm=e.name;const j=Cmd.structJSON(nm);if(!j){toast('Salve a estrutura antes de exportar');return}const r=await Cmd.saveFile(nm+'.structures',JSON.stringify(j));toast(r==='clip'?'Copiado para a área de transferência':r==='cancel'?'Cancelado':r?'Arquivo '+nm+'.structures pronto':'Não consegui exportar')});
+  mcBtn(row,'Exportar .nbt',async()=>{const nm=e.name;if(!nm){toast('Dê um nome');return}const bytes=await Cmd.exportNBTBytes(nm);
+   if(!bytes){toast('Salve a estrutura antes de exportar');return}const r=await Cmd.saveFile(nm+'.nbt',bytes,'application/octet-stream');
+   toast(r==='cancel'?'Cancelado':r?'Arquivo '+nm+'.nbt pronto (abre no Minecraft)':'Não consegui exportar')});
   const row2=mcEl('div','mcrow',null,R);mcBtn(row2,'Exportar .json',async()=>{if(!e.name){toast('Dê um nome');return}const r=await Cmd.saveFile(e.name+'.json',Cmd.metaTpl(e.name));toast(r?'Arquivo '+e.name+'.json pronto':'Não consegui exportar')});
-  mcBtn(row2,'Importar',()=>{const i=document.createElement('input');i.type='file';i.accept='.structures,.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const j=JSON.parse(await f.text()),d=decodeStruct(j);if(!d)throw 0;const nm=(f.name.replace(/\.[^.]*$/,'')||j.name||'importada').toLowerCase().replace(/[^a-z0-9_]/g,'');Cmd.lib()[nm]=j;e.name=nm;e.sx=d.sx;e.sy=d.sy;e.sz=d.sz;toast('Importada: '+nm);draw()}catch{toast('Arquivo .structures inválido')}};i.click()});
+  mcBtn(row2,'Importar .nbt',()=>{const i=document.createElement('input');i.type='file';i.accept='.nbt,.structures,.json,application/json,application/octet-stream';
+   i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const r=await Cmd.importStructFile(f);
+     e.name=r.nm;e.sx=r.d.sx;e.sy=r.d.sy;e.sz=r.d.sz;e.mode='load';
+     toast('Importada: '+r.nm+' ('+r.d.sx+'x'+r.d.sy+'x'+r.d.sz+') — aperte Carregar');draw()}
+    catch(err){toast(err&&err.message||'Arquivo inválido: não é um .nbt válido')}};i.click()});
   mcBtn(row2,'Reiniciar',()=>{Object.assign(e,{mode:'save',name:'',sx:5,sy:5,sz:5,ox:0,oy:1,oz:0,ent:0,rm:0,rs:1,bb:1,ia:1});draw()});
   const ft=mcEl('div','mcrow',null,R);mcBtn(ft,'Cancelar',()=>{Object.assign(e,JSON.parse(orig));go(null)});mcBtn(ft,'Concluído',()=>{saveWorld();go(null)},'green');
-  mcEl('div','mchint','Salve a área, vá para outro lugar, coloque outro bloco de estrutura em modo Carregar com o mesmo nome e aperte Carregar. Exporte o .structures para a pasta structures/ do projeto.',R)};
+  mcEl('div','mchint','Salve a área, vá para outro lugar, coloque outro bloco de estrutura em modo Carregar com o mesmo nome e aperte Carregar. Importar aceita .nbt do Minecraft (e .structures/.json); Exportar .nbt gera arquivo pro Minecraft.',R);
+  /* 0.60: estruturas salvas (mundo + jogo/pack) — tocar preenche Nome e tamanho */
+  mcEl('div','mch','Estruturas salvas (toque pra usar)',L);
+  const lst=mcEl('div','',null,L);lst.style.cssText='max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;width:100%';
+  const saved=Cmd.savedStructs();
+  if(!saved.length)mcEl('div','mchint','Nenhuma ainda. Salve uma área ou importe um .nbt.',lst);
+  for(const s of saved){const b=mcBtn(lst,s.nm+(s.size?'  ·  '+s.size.join('x'):'')+'  ·  '+s.src,
+    ()=>{e.name=s.nm;if(s.size){e.sx=s.size[0];e.sy=s.size[1];e.sz=s.size[2]}draw()},e.name===s.nm?'green':'');
+   b.style.cssText='width:100%;text-align:left;white-space:normal'}};
  draw();go('strblk')};
 /* ---------- interação (clique direito) ---------- */
 Cmd.interact=function(h,hit){if(CMDB[h]!==undefined){this.openCmd(hit);return true}if(STRB[h]){this.openStr(hit);return true}return false};

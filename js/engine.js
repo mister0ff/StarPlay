@@ -1170,8 +1170,9 @@ function wake(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-
 const isFlow=i=>i>=21&&i<=27;
 function recordTo(st,gx,y,gz,id,old){const k=gx+','+y+','+gz;if(isFlow(id)){st.flow.set(k,id);if(st.edits.has(k))st.edits.set(k,AIR);return}st.flow.delete(k);if(!(isFlow(old)&&id===AIR))st.edits.set(k,id)}
 function record(gx,y,gz,id,old){recordTo(world,gx,y,gz,id,old)}
+let NO_SUPPORT=0; /* 0.60: Cmd.paste liga durante a colagem */
 function setBlock(x,y,z,id){if(!inb(x,y,z))return;if(id&&y>(world.mY||0))world.mY=y;const i=idx(x,y,z),old=world.blocks[i];if(old===id)return;saveDirty=true;if(world.host&&((isDoor(old)&&isDoor(id)&&dOpen(old)&&!dOpen(id))||(isTrap(old)&&isTrap(id)&&tOpen(old)&&!tOpen(id)))&&hitsPlayer(x,y,z,id))return;world.blocks[i]=id;if((GEO[id]&&(GEO[id].dyn||GEO[id].big))||(GEO[old]&&(GEO[old].dyn||GEO[old].big)))dynDirty=true;if(world.host&&ID.fire){if(id===ID.fire)fireSet.set(fireKey(x,y,z),0);else if(old===ID.fire)fireSet.delete(fireKey(x,y,z))}lightEdit(x,y,z,old,id);const gx=x+(world.ox||0),gz=z+(world.oz||0);if(world.inf)record(gx,y,gz,id,old);
- markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z);if(id===AIR)portalFrameBroken(x,y,z,old,setBlock);supportBreak(x,y,z)}} /* 0.58: moldura quebrada apaga portal conectado (sincroniza) */
+ markAround(x,z,1);if(Math.hypot(x-me.pos[0],z-me.pos[2])<48)markUrgent(x,z);if(isStair(id)||isStair(old)||(GEO[id]&&GEO[id].stair)||(GEO[old]&&GEO[old].stair)||isDoor(id)||isDoor(old)){for(let d=0;d<4;d++)markAround(x+DX[d],z+DZ[d],1)}if(world.host){wake(x,y,z);netBatch.push(gx,y,gz,id);if(isBtn(id)&&id>=BTN0+6&&!(isBtn(old)&&old>=BTN0+6))powerOn(x,y,z);if(id===AIR)portalFrameBroken(x,y,z,old,setBlock);if(!NO_SUPPORT)supportBreak(x,y,z)}} /* 0.60: colar estrutura nao derruba dependente no meio */ /* 0.58: moldura quebrada apaga portal conectado (sincroniza) */
 /* 0.28 apoio: bloco dependente (flor, planta grande, cana, cogumelo, tocha,
    botao, porta...) que perde o apoio quebra na hora com particulas da textura
    dele e drop do item, em cascata (cana/planta grande sobem quebrando).
@@ -2723,7 +2724,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-26-0.59';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-26-0.60';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

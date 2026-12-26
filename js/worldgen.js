@@ -443,7 +443,7 @@ function generate(seed,flat,genV){const b=new Uint16Array(N);generateWindow(mkGe
    ordem dos blocos: i = x + sx*(z + sz*y) (y mais lento), em runs (RLE) */
 function decodeStruct(j){if(!j||!Array.isArray(j.size)||!Array.isArray(j.palette)||!Array.isArray(j.blocks))return null;
  const [sx,sy,sz]=j.size.map(v=>Math.max(1,v|0)),n=sx*sy*sz;if(n>2e6)return null;
- const pal=j.palette.map(nm=>{nm=String(nm).toLowerCase().replace(/^minecraft:/,'');if(nm==='air')return 0;if(nm[0]==='#')return Math.max(0,Math.min(255,+nm.slice(1)|0));const v=ID[nm];return v===undefined?(ID.unknown||0):v});
+ const pal=j.palette.map(nm=>{nm=String(nm).toLowerCase().replace(/^minecraft:/,'');if(nm==='air')return 0;if(nm[0]==='#')return Math.max(0,Math.min(1023,+nm.slice(1)|0)) /* 0.60: variante de pack pode passar de 255 */;const v=ID[nm];return v===undefined?(ID.unknown||0):v});
  const d=new Uint16Array(n);let k=0;for(let i=0;i+1<j.blocks.length&&k<n;i+=2){const v=pal[j.blocks[i]]||0,c=j.blocks[i+1]|0;if(v)d.fill(v,k,Math.min(n,k+c));k+=c}
  return {sx,sy,sz,d,ents:Array.isArray(j.entities)?j.entities:[]}}
 function encodeStruct(name,sx,sy,sz,get,ents){const pal=['air'],pm={0:0},inv_={};for(const k in ID)if(inv_[ID[k]]===undefined)inv_[ID[k]]=k;
