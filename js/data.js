@@ -455,6 +455,15 @@ async function loadData0(mods,forced){
    branches:Math.max(0,Math.min(8,num(pv(o.branches||{},'count','quantidade'),0)|0)),branchLen:rng(pv(o.branches||{},'length','comprimento'),2),
    lean:Math.max(0,Math.min(1,num(pv(o.trunk||{},'lean','inclinacao'),0))),roots:!!(o.roots||tr.roots),
    growsOn:new Set(arr(pv(o,'grows_on','cresce_em')).map(blk).filter(Boolean))};
+  /* 0.59 decoracao da arvore: vinhas penduradas, pendurado (propagulo/musgo
+     palido), folha extra misturada (azaleia florida), coracao raro no tronco,
+     raizes de mangue e a muda que vira esta arvore */
+  {const dec=(v,defCh)=>{if(!v||typeof v!=='object')return null;const b=blk(pv(v,'block','id','bloco'));return b?{block:b,chance:Math.max(0,Math.min(1,num(pv(v,'chance'),defCh))),length:rng(pv(v,'length','comprimento'),2)}:null};
+   T.vines=dec(pv(o,'vines','cipos','cipós'),.3);T.hanging=dec(pv(o,'hanging','pendurado'),.3);
+   T.extraLeaves=dec(pv(o,'extra_leaves','folhas_extras'),.3);
+   const ht=pv(o,'heart','coracao','coração');T.heart=ht&&typeof ht==='object'?dec(ht,.08):null;
+   T.rootsBlock=blk(pv(o,'roots_block','raizes','raízes'))||0;T.muddyRoots=blk(pv(o,'muddy_roots','raizes_barrentas'))||0;
+   T.sapling=norm(pv(o,'sapling','muda'))||null}
   if(!T.log||!T.leaves)continue;if(!T.growsOn.size){T.growsOn.add(top0)}TREEDEFS[id]=T;
   for(const b of arr(o.biomes)){const bid=norm(pv(b,'id','biome')),c=prob(pv(b,'chance','rarity','raridade','weight','peso'));if(bid)(TREES_BY_BIOME[bid]||(TREES_BY_BIOME[bid]=[])).push({tree:T,chance:c})}}
  for(const B of BIOMES)for(const e of B.__trees||[]){const T=TREEDEFS[e.tree];if(T)(TREES_BY_BIOME[B.id]||(TREES_BY_BIOME[B.id]=[])).push({tree:T,chance:prob(e.c)})}

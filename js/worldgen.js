@@ -233,7 +233,8 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
  /* manchas de podzol na taiga e micelio raro no pantano (hash global, sem costura) */
  if(!shore&&top===ID.grass&&typeof ID!=='undefined'){
   if(B.id==='taiga'&&ID.podzol&&g.hash((wx>>2)*13+7,(wz>>2)*17+3)<.16&&g.hash(wx*13+7,wz*17+3)<.75){b[idx(x,h+YOFFW,z)]=ID.podzol;top=ID.podzol}
-  else if(B.id==='swamp'&&ID.mycelium&&g.hash((wx>>2)*29+11,(wz>>2)*31+5)<.05&&g.hash(wx*29+11,wz*31+5)<.7){b[idx(x,h+YOFFW,z)]=ID.mycelium;top=ID.mycelium}}
+  else if(B.id==='swamp'&&ID.mycelium&&g.hash((wx>>2)*29+11,(wz>>2)*31+5)<.05&&g.hash(wx*29+11,wz*31+5)<.7){b[idx(x,h+YOFFW,z)]=ID.mycelium;top=ID.mycelium}
+  else if(B.id==='swamp'&&ID.mud&&g.hash((wx>>2)*37+3,(wz>>2)*41+9)<.22&&g.hash(wx*37+3,wz*41+9)<.8){b[idx(x,h+YOFFW,z)]=ID.mud;top=ID.mud}} /* 0.59 manchas de barro no pantano (mangue) */
  for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER;
  if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top)){b[idx(x,h+1+YOFFW,z)]=id;if(typeof DBL!=='undefined'&&DBL[id])b[idx(x,h+2+YOFFW,z)]=DBL[id]}break}}}
@@ -263,7 +264,7 @@ function treeAt(g,b,ox,oz,wx,wz,colAt){
     const r2=g.hash((wx+dx)*7+3,(wz+dz)*11+5);if(r2>=r)continue;
     const L2=TREES_BY_BIOME[colAt(wx+dx,wz+dz).b.id];if(!L2)continue;
     if(r2<L2.reduce((a,e2)=>a+e2.chance,0))return}}
-  const T=e.tree;if(T.growsOn.has(top))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}}
+  const T=e.tree;if(T.growsOn.has(top)||(T.rootsBlock&&c.h>=seaY-1))growTree(g,b,ox,oz,wx,wz,c.h+YOFFW,T);break}}} /* 0.59 mangue tambem na agua rasa da beira */
 function genTrees(g,b,ox,oz,colAt){const M=Math.min(10,TREE_MARGIN());
  for(let wz=oz-M;wz<oz+D+M;wz++)for(let wx=ox-M;wx<ox+W+M;wx++)treeAt(g,b,ox,oz,wx,wz,colAt);
  if(typeof placeStructures==='function')placeStructures(g,b,ox,oz,colAt)}
@@ -405,13 +406,33 @@ function growTree(g,b,ox,oz,wx,wz,h,T){
    const ax=Math.abs(dx-cx),az=Math.abs(dz-cz),lim=rr+half;if(ax>lim||az>lim)continue;
    if(T.trim&&rr>=2&&ax===lim&&az===lim)continue;
    if(T.density<1&&g.hash2(wx*3+dx*7+j*131,wz*5+dz*11+j*17)>T.density)continue;
-   const X=lx+dx,Z=lz+dz;if(!inb(X,Y,Z))continue;const k=idx(X,Y,Z);if(b[k]===0||CROSS[b[k]]===1)b[k]=T.leaves}}
+   const X=lx+dx,Z=lz+dz;if(!inb(X,Y,Z))continue;const k=idx(X,Y,Z);if(b[k]===0||CROSS[b[k]]===1)b[k]=(T.extraLeaves&&g.hash2(wx*7+dx*13+j*71,wz*11+dz*17+j*37)<T.extraLeaves.chance)?T.extraLeaves.block:T.leaves}}
  const leanX=T.lean&&g.hash2(wx*13,wz*17)<T.lean?(g.hash2(wx*19,wz*23)<.5?-1:1):0,leanZ=T.lean&&!leanX&&g.hash2(wx*29,wz*31)<T.lean?(g.hash2(wx*37,wz*41)<.5?-1:1):0;
  for(let y=1;y<=th;y++){const sh=y>th-2?1:0;for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){const X=lx+dx+leanX*sh,Z=lz+dz+leanZ*sh;if(inb(X,h+y,Z))b[idx(X,h+y,Z)]=T.log}}
  if(T.roots)for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]]){const X=lx+dx,Z=lz+dz;if(inb(X,h+1,Z)&&!b[idx(X,h+1,Z)])b[idx(X,h+1,Z)]=T.log}
  for(let i=0;i<T.branches;i++){const dir=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(g.hash2(wx*43+i*7,wz*47+i*11)*4)],by=h+Math.max(2,th-2-Math.floor(g.hash2(wx*53+i,wz*59+i)*3)),bl=T.branchLen[0]+Math.floor(g.hash2(wx*61+i,wz*67+i)*(T.branchLen[1]-T.branchLen[0]+1));
   for(let k=1;k<=bl;k++){const X=lx+dir[0]*k,Z=lz+dir[1]*k,Y=by+(k>1?1:0);if(inb(X,Y,Z))b[idx(X,Y,Z)]=T.log;
-   for(const [ex,ey,ez] of [[0,1,0],[dir[1],0,dir[0]],[-dir[1],0,-dir[0]]]){const X2=X+ex,Y2=Y+ey,Z2=Z+ez;if(inb(X2,Y2,Z2)&&!b[idx(X2,Y2,Z2)])b[idx(X2,Y2,Z2)]=T.leaves}}}}
+   for(const [ex,ey,ez] of [[0,1,0],[dir[1],0,dir[0]],[-dir[1],0,-dir[0]]]){const X2=X+ex,Y2=Y+ey,Z2=Z+ez;if(inb(X2,Y2,Z2)&&!b[idx(X2,Y2,Z2)])b[idx(X2,Y2,Z2)]=T.leaves}}}
+ /* 0.59 decoracao: vinhas/propagulo/musgo pendurados da borda da copa,
+    coracao de rangente raro no tronco, raizes de mangue + barro vizinho
+    virando raizes barrentas. Deterministico por hash (sem costura). */
+ const hang=(dec,salt)=>{if(!dec)return;const RR=R+tw;
+  for(let dz=-RR;dz<=RR;dz++)for(let dx=-RR;dx<=RR;dx++){const X=lx+dx,Z=lz+dz;
+   for(let Y=h+2;Y<=h+base+CH-1;Y++){if(!inb(X,Y,Z))continue;const id=b[idx(X,Y,Z)];
+    if(id!==T.leaves&&(!T.extraLeaves||id!==T.extraLeaves.block))continue;
+    if(inb(X,Y-1,Z)&&b[idx(X,Y-1,Z)]!==0&&!CROSS[b[idx(X,Y-1,Z)]])continue; /* so a folha de baixo da copa pendura */
+    if(g.hash2(wx*101+dx*7+salt,wz*103+dz*11+salt*3)>=dec.chance)break;
+    const len=dec.length[0]+Math.floor(g.hash2(wx*107+dx,wz*109+dz+salt)*(dec.length[1]-dec.length[0]+1));
+    for(let k=1;k<=len;k++){const Y2=Y-k;if(!inb(X,Y2,Z))break;const cur=b[idx(X,Y2,Z)];
+     if(cur!==0&&!CROSS[cur])break;b[idx(X,Y2,Z)]=dec.block}
+    break}}};
+ hang(T.vines,17);hang(T.hanging,41);
+ if(T.heart&&g.hash2(wx*113+7,wz*127+3)<T.heart.chance){const Y=h+2+Math.floor(g.hash2(wx*131,wz*137)*Math.max(1,th-3));
+  if(inb(lx,Y,lz))b[idx(lx,Y,lz)]=T.heart.block}
+ if(T.rootsBlock){for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]){
+   const X=lx+dx,Z=lz+dz;if(inb(X,h+1,Z)&&(!b[idx(X,h+1,Z)]||isWater(b[idx(X,h+1,Z)])))b[idx(X,h+1,Z)]=T.rootsBlock;
+   if(T.muddyRoots&&inb(X,h,Z)&&typeof ID!=='undefined'&&b[idx(X,h,Z)]===ID.mud)b[idx(X,h,Z)]=T.muddyRoots}
+  if(T.muddyRoots&&inb(lx,h,lz)&&typeof ID!=='undefined'&&b[idx(lx,h,lz)]===ID.mud)b[idx(lx,h,lz)]=T.muddyRoots}}
 const TREE_MARGIN=()=>Object.values(TREEDEFS).reduce((m,T)=>Math.max(m,T.radius[1]+T.width+1),3);
 let TREE_MAXCHANCE=0;
 

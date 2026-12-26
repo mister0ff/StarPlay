@@ -14,7 +14,7 @@ onmessage=e=>{const m=e.data;if(m.t==='init'){T=m.tbl;return}
  try{const r=build(m);postMessage({t:'done',id:m.id,band:m.band,le:m.le,cx:m.cx,cz:m.cz,opq:r.opq,cut:r.cut,dbl:r.dbl,water:r.water,fx:r.fx,shapes:r.shapes},[r.opq.buffer,r.cut.buffer,r.dbl.buffer,r.water.buffer])}
  catch(err){postMessage({t:'fail',id:m.id,cx:m.cx,cz:m.cz,err:String(err)})}};
 function build(job){
- const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,dI,pI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED,FIRE,FLM,SOL,ETR}=T;
+ const {RW,M,X0,Z0,blocks,sky,blk,ao,H,gI,lI,dI,pI,ymax,ymin=0,yoff=0}=job,CS=16,{OPQ,LB,EM,SHP,CTR,CALLF,COPQ,CROSS,WTR,LVL,LIT,LEAF,TWK,FT,TK,TORCH,BED,FIRE,VINE,FLM,SOL,ETR}=T;
  const opq=[],cut=[],dbl=[],water=[],fx=[],shapes=[],AIR=0; /* opq: sem discard+cull; cut: folhas/vidro discard SEM cull (face interna entre folhas so existe num sentido); dbl: cross/tocha sem cull */
  const ix=(x,y,z)=>(x-X0+M)+RW*((z-Z0+M)+RW*y);
  const get=(x,y,z)=>y<0?BED:y>=H?0:blocks[ix(x,y,z)];
@@ -45,6 +45,14 @@ function build(job){
      else if(b===1)quad(dbl,[[rx+1,Y+1,rz+1-o],[rx,Y+1,rz+1-o],[rx,Y,rz+1-o],[rx+1,Y,rz+1-o]],U0,V0,U1,V1,1,1,1);
      else quad(dbl,[[rx,Y+1,rz+o],[rx+1,Y+1,rz+o],[rx+1,Y,rz+o],[rx,Y,rz+o]],U0,V0,U1,V1,1,1,1)}
     if(above)cross(true)}
+   continue}
+  if(VINE&&id===VINE){const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,o=.06,vt=TK[id*6+2]?tint(id,2,x,z):0; /* 0.59 vinha plana na parede/folha */
+   let drew=false;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nb=get(x+a,y,z+b);if(SOL[nb]!==1&&LEAF[nb]!==1)continue;drew=true;
+    if(a===1)quad(dbl,[[rx+1-o,Y+1,rz],[rx+1-o,Y+1,rz+1],[rx+1-o,Y,rz+1],[rx+1-o,Y,rz]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
+    else if(a===-1)quad(dbl,[[rx+o,Y+1,rz+1],[rx+o,Y+1,rz],[rx+o,Y,rz],[rx+o,Y,rz+1]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
+    else if(b===1)quad(dbl,[[rx+1,Y+1,rz+1-o],[rx,Y+1,rz+1-o],[rx,Y,rz+1-o],[rx+1,Y,rz+1-o]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
+    else quad(dbl,[[rx,Y+1,rz+o],[rx+1,Y+1,rz+o],[rx+1,Y,rz+o],[rx,Y,rz+o]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt)}
+   if(!drew)for(const q of [[[rx,Y+1,rz],[rx+1,Y+1,rz+1],[rx+1,Y,rz+1],[rx,Y,rz]],[[rx+1,Y+1,rz],[rx,Y+1,rz+1],[rx,Y,rz+1],[rx+1,Y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
    continue}
   if(CROSS[id]===1){const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,tn=tint(id,2,x,z);for(const q of [[[rx,Y+1,rz],[rx+1,Y+1,rz+1],[rx+1,Y,rz+1],[rx,Y,rz]],[[rx+1,Y+1,rz],[rx,Y+1,rz+1],[rx,Y,rz+1],[rx+1,Y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,TK[id*6+2]?tn:0);continue}
   if(LIT[id]){const k=[4,0,5,1][(id-30)%4],d=FACES[k].d;fx.push(rx+.5+d[0]*.55,Y+.25,rz+.5+d[2]*.55)}

@@ -1070,6 +1070,13 @@ function buildChunk(cx,cz){const opq=[],cut=[],dbl=[],water=[],fx=[],X0=cx*CS,Z0
      quad(dbl,pts,(64+7)/128,(16+6)/128,(64+9)/128,(16+(i===2?8:16))/128,skyAt(x,y,z)/15,1,1)});continue}
   if(isShape(id)){meshShape(dbl,id,x,y,z,rx,rz);continue}
   if(isFire(id)){fx.push([rx+.5,y+.45,rz+.5]);fireModel(dbl,x,y,z,rx,rz);continue}
+  if(id===ID.vine){const t=FACE_TILES(id,0),u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,o=.06,vt=TINTB[id]?tintIdx(id,2,x,z):0; /* 0.59 vinha plana na parede/folha */
+   let drew=false;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nb=get(x+a,y,z+b);if(!isSolid(nb)&&!CLEAVES[nb])continue;drew=true;
+    if(a===1)quad(dbl,[[rx+1-o,y+1,rz],[rx+1-o,y+1,rz+1],[rx+1-o,y,rz+1],[rx+1-o,y,rz]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt); else if(a===-1)quad(dbl,[[rx+o,y+1,rz+1],[rx+o,y+1,rz],[rx+o,y,rz],[rx+o,y,rz+1]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
+    else if(b===1)quad(dbl,[[rx+1,y+1,rz+1-o],[rx,y+1,rz+1-o],[rx,y,rz+1-o],[rx+1,y,rz+1-o]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
+    else quad(dbl,[[rx,y+1,rz+o],[rx+1,y+1,rz+o],[rx+1,y,rz+o],[rx,y,rz+o]],u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt)}
+   if(!drew)for(const q of [[[rx,y+1,rz],[rx+1,y+1,rz+1],[rx+1,y,rz+1],[rx,y,rz]],[[rx+1,y+1,rz],[rx,y+1,rz+1],[rx,y,rz+1],[rx+1,y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,vt);
+   continue}
   if(isPlant(id)){const t=FACE_TILES(id,0),u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15;for(const q of [[[rx,y+1,rz],[rx+1,y+1,rz+1],[rx+1,y,rz+1],[rx,y,rz]],[[rx+1,y+1,rz],[rx,y+1,rz+1],[rx,y,rz+1],[rx+1,y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,TINTB[id]?tintIdx(id,2,x,z):0);continue}
   if(isLit(id)){const d=FACES[[4,0,5,1][(id-30)%4]].d;fx.push([rx+.5+d[0]*.55,y+.25,rz+.5+d[2]*.55])}
   const w=isWater(id),top=w&&!isWater(get(x,y+1,z))?Math.max(.15,level(id)/9):1;
@@ -1110,7 +1117,7 @@ const MP={ws:[],ok:false,tried:false,inflight:new Map(),q:[],stale:true,jid:0,rr
  tables(){const n=1024,mk=()=>new Uint8Array(n),OPQ=mk(),LB=mk(),EM=mk(),SHP=mk(),CTR=mk(),CALLF_=mk(),COPQ_=mk(),CR=mk(),WT=mk(),LV=mk(),LI=mk(),LEAF=mk(),FLM=mk(),SOL=mk(),ETR=mk(),TW=new Uint8Array(n).fill(255),FT=new Int16Array(n*6),TK=new Uint8Array(n*6);
   for(let id=0;id<n;id++){OPQ[id]=isOpaque(id)?1:0;LB[id]=lightBlock(id)?1:0;EM[id]=emit(id)|0;SHP[id]=isShape(id)?1:0;CTR[id]=CTRANS[id]?1:0;CALLF_[id]=CALLF[id];COPQ_[id]=COPQ[id];CR[id]=CROSS[id];WT[id]=isWater(id)?1:0;LV[id]=level(id);LI[id]=isLit(id)?1:0;LEAF[id]=CLEAVES[id]?1:0;if(isTorchW(id))TW[id]=id-TORW;FLM[id]=flammable(id)?1:0;SOL[id]=isSolid(id)?1:0;ETR[id]=(id===ID.netherrack||id===ID.magma_block)?1:0;
    for(let f=0;f<6;f++){let t=8;try{t=FACE_TILES(id,f)??8}catch{}FT[id*6+f]=t;const k=TINTB[id]?TSEL(id,f):null;TK[id*6+f]=!k?0:k[0]==='#'?100+tintPal(hexRGB(k,[1,1,1])):k==='grass'?1:k==='dry'?3:k==='plant'?4:2}}
-  return {OPQ,LB,EM,SHP,CTR,CALLF:CALLF_,COPQ:COPQ_,CROSS:CR,WTR:WT,LVL:LV,LIT:LI,LEAF,TWK:TW,FT,TK,TORCH,BED:BEDROCK,FIRE:ID.fire||0,FLM,SOL,ETR}},
+  return {OPQ,LB,EM,SHP,CTR,CALLF:CALLF_,COPQ:COPQ_,CROSS:CR,WTR:WT,LVL:LV,LIT:LI,LEAF,TWK:TW,FT,TK,TORCH,BED:BEDROCK,FIRE:ID.fire||0,VINE:ID.vine||0,FLM,SOL,ETR}},
  pack(cx,cz){const M=3,RW=CS+2*M,X0=cx*CS,Z0=cz*CS,[ymin,ymax]=chunkBand(cx,cz),y0=Math.max(0,ymin-3),yc=Math.min(H-1,ymax+3),sz=RW*RW*(yc-y0+1),
    blocks=new Uint16Array(sz),skyA=new Uint8Array(sz).fill(15),blkA=new Uint8Array(sz),xa=Math.max(0,X0-M),xb=Math.min(W-1,X0+CS+M-1),B=world.blocks;
   for(let y=y0;y<=yc;y++)for(let zr=0;zr<RW;zr++){const z=Z0-M+zr;const o=RW*(zr+RW*(y-y0));if(z<0||z>=D){skyA.fill(15,o,o+RW);continue}
@@ -1219,6 +1226,10 @@ function supported(id,x,y,z){
  if(id===TORCH)return isSolid(get(x,y-1,z));
  if(DBLTOP[id])return get(x,y-1,z)===DBLTOP[id];
  if(id===ID.sugar_cane)return caneOk(x,y,z);
+ if(id===ID.vine)return get(x,y+1,z)===ID.vine||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const n=get(x+a,y,z+b);return isSolid(n)||CLEAVES[n]}); /* 0.59 vinha gruda na lateral ou pendura de outra vinha */
+ if(id===ID.pale_hanging_moss){const u=get(x,y+1,z);return u===ID.pale_hanging_moss||u===ID.pale_oak_leaves||u===ID.pale_moss_block||isSolid(u)}
+ if(id===ID.mangrove_propagule){const u=get(x,y-1,z),po=PLACEON[id];if(po&&po.has(u))return true; /* plantado */
+  return get(x,y+1,z)===ID.mangrove_leaves} /* ou pendurado na folha do mangue */
  if(isPlant(id)){const u=get(x,y-1,z),po=PLACEON[id];return po?po.has(u):isSolid(u)}
  if(isTorchW(id)){const k=id-TORW;return solidCube(get(x+DX[k],y,z+DZ[k]))}
  if(isBtn(id)){const f=(id-BTN0)%6;if(f===0)return solidCube(get(x,y-1,z));if(f===1)return solidCube(get(x,y+1,z));const k=f-2;return solidCube(get(x+DX[k],y,z+DZ[k]))}
@@ -1258,7 +1269,7 @@ const SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
    amostrado com teto: conjunto de fogos conhecidos (cap 64/tick) + amostras
    aleatorias perto do jogador pra lava inflamar e fogo de save acordar. */
 const fireSet=new Map(); /* chave dim,x,y,z (global) -> idade em ticks */
-const WOODP=/^(oak|spruce|birch|jungle|acacia|dark_oak|cherry|poplar)_/;
+const WOODP=/^(oak|spruce|birch|jungle|acacia|dark_oak|cherry|poplar|mangrove|pale_oak)_/;
 let _slugOf=null;
 function slugOf(id){if(!_slugOf){_slugOf={};for(const k in ID)_slugOf[ID[k]]=k}return _slugOf[baseOf(id)]||''}
 function flammable(id){if(!id||isFire(id)||isPortal(id))return 0;const s=slugOf(id);
@@ -1422,6 +1433,8 @@ function physics(dt){shieldTick(dt);if(surv()&&me.fly)me.fly=false;
  if(wat&&!me.fly){const fv=flowVec(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]));if(fv){me.vel[0]+=fv[0]*dt*9;me.vel[2]+=fv[1]*dt*9}}
  if(me.glide){}
  else if(me.fly)me.vel[1]=((held.jump?1:0)-(held.sneak?1:0))*(held.sprint?FLY_RUN:FLY_SPEED)*.8;
+ else if(ID.vine&&(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))===ID.vine||get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+1.4),Math.floor(me.pos[2]))===ID.vine)){
+  me.vel[1]=held.jump?3.2:held.sneak?0:-2.2;me.peak=me.pos[1]} /* 0.59 escalar vinha igual escada: pular sobe, agachar segura, solto desce devagar sem dano de queda */
  else if(wat){if(swim){const dd=dirOf(me.yaw,me.pitch);me.vel[1]+=(dd[1]*4.6*f-me.vel[1])*Math.min(1,dt*6);if(held.jump)me.vel[1]=Math.max(me.vel[1],3.2)}else{me.vel[1]=Math.max(me.vel[1]-(lav?5:9)*dt,lav?-1.2:-2.5);if(held.sneak)me.vel[1]=lav?-1.5:-3;if(held.jump)me.vel[1]=lav?2.2:3.2}}
  else{me.vel[1]=Math.max(me.vel[1]-28*dt,-77.71); /* queda terminal */if(held.jump&&me.ground){me.vel[1]=8.6;me.jumpY=me.pos[1];me.jumpT=performance.now()}}
  me.swim=swim;me.swimA=(me.swimA||0)+((swim?1:0)-(me.swimA||0))*Math.min(1,dt*8);
@@ -1516,7 +1529,7 @@ function toolUseBlock(k,ray,src){const h=ray.id,[x,y,z]=ray.hit,up=get(x,y+1,z);
  edit(x,y,z,to);snd(to,'interact',.9);
  if(src==='off'){const hs=off[0];if(hs&&DURA[hs.id])wearStack(off,0,1)}else{const hs=inv[sel];if(hs&&DURA[hs.id])wearStack(inv,sel,1)}
  return true}
-const placeBlocked=(cur,id)=>!!cur&&(!isWater(cur)||id===ID.sugar_cane||isPlant(id));
+const placeBlocked=(cur,id)=>!!cur&&(!isWater(cur)||id===ID.sugar_cane||(isPlant(id)&&id!==ID.mangrove_propagule)); /* 0.59 propagulo planta na agua rasa */
 
 /* 0.31 portal do Nether original: moldura de obsidiana (interior min 2x3,
    cantos opcionais) acesa com pederneira; entrar teleporta /8 ou x8 e cria
@@ -1656,7 +1669,57 @@ function ensureReturnPortal(def){ /* depois do switchDim: nasce DENTRO do portal
   for(let dx=0;dx<iw;dx++){edit(x+dx,y+dy,z,pid);edit(x+dx,y+dy,z+1,AIR);edit(x+dx,y+dy,z-1,AIR)}}
  me.pos=[x+iw/2,y+.01,z+.5];me.vel=[0,0,0];me.peak=me.pos[1];me.sy=me.pos[1]}
 
-function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||SPAWN_MOB[i]||HEAL[i]||i===ID.firework_rocket||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id))return withOff(()=>doPlace(ray,auto))}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;const tl=tool(hi);if(tl&&tl.k===2&&ray&&STRIP[h0]){swing();edit(...ray.hit,STRIP[h0]);snd(h0,'interact',.9);return}if(tl&&(tl.k===3||tl.k===4)&&ray&&toolUseBlock(tl.k,ray)){swing();return}if(hi&&hi===ID.flint_and_steel&&ray){swing();if(useFlint(ray)){const hs=inv[sel];if(surv()&&hs&&DURA[hs.id])wearStack(inv,sel,1)}return}if(hi&&hi===ID.firework_rocket){swing();useFirework();return}if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(useFirework())return;if(eat(ray))return;if(useHeal())return;if(!ray)return;
+/* 0.59 mudas + farinha de osso: muda vira a arvore do tree/ (2x2 = mega/
+   carvalho escuro/palido plantando 4 mudas), farinha cresce muda/cogumelo
+   na hora e floresce a grama ao redor, igual Minecraft. */
+const SAPLING_TREE={oak_sapling:'oak_tree',spruce_sapling:'spruce_tree',birch_sapling:'birch_tree',
+ jungle_sapling:'jungle_tree',acacia_sapling:'acacia_tree',dark_oak_sapling:'dark_oak_tree',
+ cherry_sapling:'cherry_tree',poplar_sapling:'poplar_tree',autumn_sapling:'autumn_tree',
+ pale_oak_sapling:'pale_oak_tree',azalea:'azalea_tree',mangrove_propagule:'mangrove_tree',
+ brown_mushroom:'huge_brown_mushroom',red_mushroom:'huge_red_mushroom'};
+const SAPLING_MEGA={spruce_sapling:'mega_spruce_tree',jungle_sapling:'mega_jungle_tree'};
+function greenFx(x,y,z,n=14){for(let i=0;i<n;i++)addPart([x+Math.random(),y+Math.random()*1.2,z+Math.random()],
+ [(Math.random()-.5)*.8,Math.random()*.9+.3,(Math.random()-.5)*.8],.6+Math.random()*.4,tileUV(33+(i%3),true),.055,1,true)}
+function growSaplingAt(x,y,z){
+ const id=get(x,y,z),slug=slugOf(id),treeId=SAPLING_TREE[slug];if(!treeId)return false;
+ if(id===ID.mangrove_propagule&&get(x,y+1,z)===ID.mangrove_leaves&&!(PLACEON[id]&&PLACEON[id].has(get(x,y-1,z))))return false; /* pendurado nao cresce */
+ let corner=null;
+ for(const [dx,dz] of [[0,0],[-1,0],[0,-1],[-1,-1]]){const cx=x+dx,cz=z+dz;
+  if(get(cx,y,cz)===id&&get(cx+1,y,cz)===id&&get(cx,y,cz+1)===id&&get(cx+1,y,cz+1)===id){corner=[cx,cz];break}}
+ const need2=slug==='dark_oak_sapling'||slug==='pale_oak_sapling';
+ if(need2&&!corner)return false;
+ const T=TREEDEFS[(corner&&SAPLING_MEGA[slug])||treeId];if(!T)return false;
+ const gx=corner?corner[0]:x,gz=corner?corner[1]:z,tw=T.width;
+ for(let dy=1;dy<=T.height[1]+3;dy++)for(let dx=0;dx<tw;dx++)for(let dz=0;dz<tw;dz++){
+  const c=get(gx+dx,y+dy,gz+dz);if(c&&!isPlant(c)&&!CLEAVES[c]&&!isWater(c))return false} /* sem espaco nao cresce */
+ const R=9,Y1=Math.min(H-1,y+36),snap=new Map();
+ for(let yy=y-1;yy<=Y1;yy++)for(let xx=gx-R;xx<=gx+R+1;xx++)for(let zz=gz-R;zz<=gz+R+1;zz++)
+  if(inb(xx,yy,zz))snap.set(xx+','+yy+','+zz,get(xx,yy,zz));
+ growTree({hash2:()=>Math.random()},world.blocks,world.ox||0,world.oz||0,gx+(world.ox||0),gz+(world.oz||0),y-1,T);
+ const changes=[];
+ for(const [k,old] of snap){const [xx,yy,zz]=k.split(',').map(Number),nv=get(xx,yy,zz);
+  if(nv!==old)changes.push([xx,yy,zz,nv,old])}
+ for(const [xx,yy,zz,,old] of changes)world.blocks[idx(xx,yy,zz)]=old; /* restaura e aplica via edit (luz/rede/save) */
+ for(const [xx,yy,zz,nv] of changes)edit(xx,yy,zz,nv);
+ greenFx(x,y,z,18);snd(T.leaves,'place',.9);return true}
+function useBoneMeal(ray){if(!ray||!ID.bone_meal)return false;const [x,y,z]=ray.hit,id=ray.id;
+ if(SAPLING_TREE[slugOf(id)]){greenFx(x,y,z);if(Math.random()<.45)growSaplingAt(x,y,z);return true} /* 45% por uso, igual wiki */
+ if(id===ID.grass){greenFx(x,y+1,z,18);const fl=['poppy','dandelion','cornflower','azure_bluet','oxeye_daisy','orange_tulip','pink_tulip','red_tulip','white_tulip','allium','blue_orchid','lily_of_the_valley'].map(s=>ID[s]).filter(Boolean);
+  for(let i=0;i<28;i++){const dx=Math.floor((Math.random()+Math.random()-1)*4),dz=Math.floor((Math.random()+Math.random()-1)*4);
+   for(let dy=2;dy>=-2;dy--){const bx=x+dx,by=y+dy,bz=z+dz;
+    if(get(bx,by,bz)===ID.grass&&get(bx,by+1,bz)===AIR){const r=Math.random();
+     edit(bx,by+1,bz,r<.62?ID.short_grass:r<.72&&ID.tall_grass?ID.tall_grass:fl[Math.random()*fl.length|0]);
+     if(get(bx,by+1,bz)===ID.tall_grass&&DBL[ID.tall_grass]&&get(bx,by+2,bz)===AIR)edit(bx,by+2,bz,DBL[ID.tall_grass]);
+     break}}}
+  snd(id,'interact',.8);return true}
+ return false}
+function saplingTick(){if(!world||!world.host)return; /* muda cresce sozinha com o tempo (amostra perto do jogador) */
+ for(let n=0;n<128;n++){const x=Math.floor(me.pos[0])+(Math.random()*49|0)-24,
+  z=Math.floor(me.pos[2])+(Math.random()*49|0)-24,y=Math.floor(me.pos[1])+(Math.random()*17|0)-8;
+  if(!inb(x,y,z))continue;const slug=slugOf(get(x,y,z));
+  if(SAPLING_TREE[slug]&&slug!=='brown_mushroom'&&slug!=='red_mushroom'&&Math.random()<.05)growSaplingAt(x,y,z)}}
+
+function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||SPAWN_MOB[i]||HEAL[i]||i===ID.firework_rocket||i===ID.bone_meal||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id))return withOff(()=>doPlace(ray,auto))}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;const tl=tool(hi);if(tl&&tl.k===2&&ray&&STRIP[h0]){swing();edit(...ray.hit,STRIP[h0]);snd(h0,'interact',.9);return}if(tl&&(tl.k===3||tl.k===4)&&ray&&toolUseBlock(tl.k,ray)){swing();return}if(hi&&hi===ID.flint_and_steel&&ray){swing();if(useFlint(ray)){const hs=inv[sel];if(surv()&&hs&&DURA[hs.id])wearStack(inv,sel,1)}return}if(hi&&hi===ID.firework_rocket){swing();useFirework();return}if(hi&&hi===ID.bone_meal&&ray){swing();if(useBoneMeal(ray)&&surv())useOne();return}if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(useFirework())return;if(eat(ray))return;if(useHeal())return;if(!ray)return;
  const h=ray.id;
  if(!held.sneak){
   {const tl=tool(heldId());if(tl&&tl.k===2&&STRIP[h]){swing();edit(...ray.hit,STRIP[h]);snd(h,'interact',.9);return}
@@ -1669,6 +1732,7 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
   if(isTrap(h)){swing();edit(...ray.hit,h+(tOpen(h)?-4:4));snd(h,'interact',.8);return}
   if(isBtn(h)){if(h<BTN0+6){swing();edit(...ray.hit,h+6);snd(h,'interact',.6);blip(650)}return}}
  if(useSpawnEgg(ray))return; /* 0.34: ovo de spawn nasce em cima do bloco clicado */
+ if(heldId()&&heldId()===ID.bone_meal){if(useBoneMeal(ray)&&surv())useOne();return} /* 0.59 farinha de osso */
  let id=heldId();if(id&&(GEOV[baseOf(id)]||id===OSLABT))id=baseOf(id); /* 0.46: variante de cima na mao nao trava a laje em cima */
  if(id&&id===ID.flint_and_steel){if(useFlint(ray)){const hs=inv[sel];if(surv()&&hs&&DURA[hs.id])wearStack(inv,sel,1)}return}
  if(!id||(isItem(id)&&id!==ODOORI))return;const c=ray.prev;
@@ -1687,7 +1751,11 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  else if(occupied(c,id))return; /* collision_box vazia (planta etc.) pode colocar dentro do jogador */
  /* colocacao invalida nao coloca e nao avisa (pedido 0.23: sem texto na tela) */
  if(id===ID.sugar_cane&&!caneOk(c[0],c[1],c[2]))return
- if(isPlant(id)&&!CTORCH[id]){const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u))return}
+ if(id===ID.vine&&!(n[1]===0&&(isSolid(h)||CLEAVES[h])))return; /* 0.59 vinha so na lateral de bloco/folha */
+ if(id===ID.pale_hanging_moss&&!(isSolid(get(c[0],c[1]+1,c[2]))||get(c[0],c[1]+1,c[2])===ID.pale_oak_leaves||get(c[0],c[1]+1,c[2])===ID.pale_moss_block||get(c[0],c[1]+1,c[2])===ID.pale_hanging_moss))return;
+ if(isPlant(id)&&!CTORCH[id]&&id!==ID.vine&&id!==ID.pale_hanging_moss){
+  if(!(id===ID.mangrove_propagule&&get(c[0],c[1]+1,c[2])===ID.mangrove_leaves)){
+   const u=get(c[0],c[1]-1,c[2]),po=PLACEON[id];if(po?!po.has(u):!isSolid(u))return}}
  if(DBL[id]){const up=[c[0],c[1]+1,c[2]],uc=get(...up);
   if(c[1]>=H-2||(uc&&!isWater(uc)))return /* metade de cima tambem nao substitui planta */
   edit(...c,id);edit(...up,DBL[id]);if(surv())useOne();snd(id,'place');achPlace();return}
@@ -2655,7 +2723,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-26-0.58';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-26-0.59';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3512,7 +3580,7 @@ let infoText='',stepN=0;const PERF={},LAGLOG=[];let PERF_PREV={};function timed(
 let last=performance.now(),acc={sand:.03,water:.11,net:.017,save:0,time:1.3,farm:.17},fps=60,dayNow=1; /* offsets: picos nao coincidem */
 function tickWorld(dt){if(projs.length)projTick(dt);bossBarTick(dt);if(world.host)pwTick(dt);if(world.host||world.server){if(world.survival||wo("mobs"))mobTick(dt);furnTick(dt)}else if(GW()){remoteTick(dt);fallTick(dt);if(world.survival||wo('mobs'))mobTick(dt)}
  if(world.host){if(wo('cycle')){if(world.time+dt>=600)world.days++;world.time=(world.time+dt)%600}acc.sand+=dt;acc.water+=dt;acc.save+=dt;acc.time+=dt;
-  fallTick(dt);weatherTick(dt);fireTick(dt);portalTick(dt);acc.farm+=dt;if(acc.farm>.5){acc.farm-=.5;farmTick()}if(acc.sand>.1){acc.sand-=.1;sandTick()}if(acc.water>.25){acc.water-=.25;waterTick()}if(acc.save>6){acc.save=0;if(saveDirty||world.server){const sv=()=>timed('Save',saveWorld);if(window.requestIdleCallback)requestIdleCallback(sv,{timeout:4000});else setTimeout(sv,50)}} /* sem mudanca no mundo finito: nao empacota 1M de celulas a toa */
+  fallTick(dt);weatherTick(dt);fireTick(dt);portalTick(dt);acc.farm+=dt;if(acc.farm>.5){acc.farm-=.5;farmTick();saplingTick()}if(acc.sand>.1){acc.sand-=.1;sandTick()}if(acc.water>.25){acc.water-=.25;waterTick()}if(acc.save>6){acc.save=0;if(saveDirty||world.server){const sv=()=>timed('Save',saveWorld);if(window.requestIdleCallback)requestIdleCallback(sv,{timeout:4000});else setTimeout(sv,50)}} /* sem mudanca no mundo finito: nao empacota 1M de celulas a toa */
   if(acc.time>3){acc.time-=3;Net.broadcast({t:'time',v:world.time,days:world.days,w:world.weather|0})}
   if(netBatch.length){Net.broadcast({t:'sets',l:netBatch,dim:world.dim});netBatch=[]}}
  else{portalTick(dt);if(wo('cycle'))world.time=(world.time+dt)%600}
