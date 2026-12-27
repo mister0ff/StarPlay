@@ -1,1 +1,93 @@
-[]
+[
+ {
+  "result": "shears",
+  "pattern": [
+   "I ",
+   " I"
+  ],
+  "key": {
+   "I": "iron_ingot"
+  },
+  "count": 1
+ },
+ {
+  "result": "shears",
+  "pattern": [
+   " I",
+   "I "
+  ],
+  "key": {
+   "I": "iron_ingot"
+  },
+  "count": 1
+ },
+ {
+  "result": "bucket",
+  "pattern": [
+   "I I",
+   " I "
+  ],
+  "key": {
+   "I": "iron_ingot"
+  },
+  "count": 1
+ },
+ {
+  "result": "lead",
+  "pattern": [
+   "SS ",
+   "S  ",
+   "  S"
+  ],
+  "key": {
+   "S": "string"
+  },
+  "count": 1
+ },
+ {
+  "result": "bow",
+  "pattern": [
+   " ST",
+   "S T",
+   " ST"
+  ],
+  "key": {
+   "S": "stick",
+   "T": "string"
+  },
+  "count": 1
+ },
+ {
+  "result": "arrow",
+  "pattern": [
+   "F",
+   "S",
+   "P"
+  ],
+  "key": {
+   "F": "flint",
+   "S": "stick",
+   "P": "feather"
+  },
+  "count": 4
+ },
+ {
+  "result": "carrot_on_a_stick",
+  "ingredients": [
+   "carrot",
+   "stick"
+  ],
+  "count": 1
+ },
+ {
+  "result": "wool",
+  "pattern": [
+   "SS",
+   "SS"
+  ],
+  "key": {
+   "S": "string"
+  },
+  "count": 1
+ }
+]
