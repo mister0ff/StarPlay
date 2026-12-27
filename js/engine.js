@@ -1252,14 +1252,29 @@ function pwTick(dt){const L=world.pw;if(!L||!L.length)return;const ox=world.ox||
    if(isDoor(id)&&dOpen(id)&&!doorUp(id)){const up=get(a,y+1,c);setBlock(a,y,c,id-4);if(isDoor(up))setBlock(a,y+1,c,up-4);if(dOpen(get(a,y,c)))left.push(q)}
    else if(isTrap(id)&&tOpen(id)){setBlock(a,y,c,id-4);if(tOpen(get(a,y,c)))left.push(q)}}
   if(left.length)L.push({k:r.k,t:.4,op:left})}}
-function sandTick(){const list=[...sandQ];sandQ.clear();list.sort((a,b)=>a-b);if(list.length>400){for(const i of list.splice(400))sandQ.add(i)}for(const i of list){const id=world.blocks[i],[x,y,z]=xyz(i);
+/* 0.65: entidade pertence ao chunk onde esta. Chunk descarregado (fora da
+   distancia de chunks de qualquer jogador da dimensao, ou fora da janela)
+   = entidade CONGELADA: sem tick, sem movimento, sem fusivel/idade contar,
+   sem interacao, sem despawn e sem teleporte pro chunk do jogador.
+   Chunk recarregou = descongela e continua de onde parou. */
+function chunkLoadedPos(p){if(!world||!p||!p.every(Number.isFinite))return true;
+ if(p[0]<0||p[2]<0||p[0]>=W||p[2]>=D)return false;
+ const R=Math.max(2,cfg.dist|0||4),cx=Math.floor(p[0]/16),cz=Math.floor(p[2]/16);
+ const near=q=>Math.abs(Math.floor(q[0]/16)-cx)<=R&&Math.abs(Math.floor(q[2]/16)-cz)<=R;
+ if(near(me.pos))return true;
+ for(const o of Net.players.values()){if((o.dim||'overworld')!==world.dim)continue;if(near(local(o.goal||o.pos)))return true}
+ return false}
+const entFrozen=p=>!chunkLoadedPos(p);
+function shiftEnts(dx,dz){if(!dx&&!dz)return;
+ for(const e of [...mobs,...drops,...orbs,...parts,...projs,...(typeof TNTS!=='undefined'?TNTS:[])]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}}
+function sandTick(){const list=[...sandQ];sandQ.clear();list.sort((a,b)=>a-b);if(list.length>400){for(const i of list.splice(400))sandQ.add(i)}for(const i of list){const id=world.blocks[i],[x,y,z]=xyz(i);if(entFrozen([x+.5,y,z+.5])){sandQ.add(i);continue} /* 0.65: areia em chunk descarregado nao vira entidade */
   if(id&&!supported(id,x,y,z)){burst([x,y,z],id);setBlock(x,y,z,AIR);if(world.host&&!(isDoor(id)&&doorUp(id))&&!DBLTOP[id]){const b=baseOf(id);for(const [did,n] of rollDrops(Object.hasOwn(DROPS,b)?DROPS[b]:[{id:b}]))dropItem(did,n,[x+.5,y+.4,z+.5])}continue}
   if(!CFALL[id]||y===0)continue;const u=get(x,y-1,z);if(!isSolid(u)){setBlock(x,y,z,AIR);fall.push({id,gx:x+(world.ox||0)+.5,y:y,gz:z+(world.oz||0)+.5,vy:0})}}}
 const fall=[];
-function fallTick(dt){for(let i=fall.length;i--;){const f=fall[i],x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));f.vy=Math.max(f.vy-26*dt,-30);let ny=f.y+f.vy*dt;const fy=Math.floor(ny-.001);
+function fallTick(dt){for(let i=fall.length;i--;){const f=fall[i],x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));if(entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))continue; /* 0.65: bloco caindo congelado no chunk dele */f.vy=Math.max(f.vy-26*dt,-30);let ny=f.y+f.vy*dt;const fy=Math.floor(ny-.001);
    const u=fy<0?BEDROCK:get(x,fy,z);if(fy<0||isSolid(u)||isShape(u)){const ly=Math.max(1,fy+1);fall.splice(i,1);if(f.vis)continue;if(inb(x,ly,z)){const c=get(x,ly,z);if(!isSolid(c))setBlock(x,ly,z,f.id);else if(inb(x,ly+1,z))setBlock(x,ly+1,z,f.id)}sandQ.add(idx(x,Math.min(H-1,ly+1),z));continue}
    f.y=ny;if(isWater(u))f.vy*=.9}}
-function settleFall(){while(fall.length){const f=fall.pop();if(f.vis)continue;const x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));let y=Math.max(1,Math.floor(f.y));while(y>1&&!isSolid(get(x,y-1,z)))y--;if(inb(x,y,z)&&!isSolid(get(x,y,z)))setBlock(x,y,z,f.id)}}
+function settleFall(){for(let i=fall.length;i--;){const f=fall[i];if(entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))continue; /* 0.65: congelado fica no ar, guardado no save */fall.splice(i,1);if(f.vis)continue;const x=Math.floor(f.gx-(world.ox||0)),z=Math.floor(f.gz-(world.oz||0));let y=Math.max(1,Math.floor(f.y));while(y>1&&!isSolid(get(x,y-1,z)))y--;if(inb(x,y,z)&&!isSolid(get(x,y,z)))setBlock(x,y,z,f.id)}}
 function drawFall(vp,f){const it=itemMesh(f.id),p=[f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)],l=lightFor(p);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);gl.uniformMatrix4fv(U.m,false,chain(vp,T(p[0],p[1],p[2]),S(.98)));draw(it.m);gl.uniform3f(U.ov,0,0,0)}
 const SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
 /* terra arada: molha em tempo aleatorio com agua ate 4 blocos (mesma altura ou
@@ -1312,6 +1327,7 @@ function fireTick(dt){if(!world||!world.host||!ID.fire)return;fireAcc+=dt;if(fir
   /* queima o inflamavel do lado (vira fogo) */
   for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]]){
    const n=get(x+dx,y+dy,z+dz),fl=flammable(n);
+   if(n===ID.tnt&&typeof igniteTntBlock==='function')igniteTntBlock(x+dx,y+dy,z+dz); /* 0.65: fogo encostado acende TNT em uns segundos */
    if(fl&&Math.random()<fl/400){/* fogo nasce na superficie do inflamavel (celula de ar conectada a ele);
      sem ar ao redor, consome o bloco e vira fogo no lugar dele */
     const bx=x+dx,by=y+dy,bz=z+dz;let placed=false;
@@ -1331,9 +1347,11 @@ function fireTick(dt){if(!world||!world.host||!ID.fire)return;fireAcc+=dt;if(fir
    z=Math.floor(me.pos[2])+(Math.random()*65|0)-32,y=Math.floor(me.pos[1])+(Math.random()*25|0)-12;
   if(!inb(x,y,z))continue;const id=get(x,y,z);
   if(id===ID.fire)process(x,y,z);
-  else if(isLava(id)&&Math.random()<.25){ /* lava inflama inflamavel perto */
+  else if(isLava(id)){for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])
+    if(get(x+dx,y+dy,z+dz)===ID.tnt&&typeof igniteTntBlock==='function')igniteTntBlock(x+dx,y+dy,z+dz); /* 0.65: lava encostada acende TNT */
+   if(Math.random()<.25){ /* lava inflama inflamavel perto */
    const dx=(Math.random()*3|0)-1,dz=(Math.random()*3|0)-1,dy=Math.random()<.5?1:2;
-   if(inb(x+dx,y+dy,z+dz)&&get(x+dx,y+dy,z+dz)===AIR&&fireConnected(x+dx,y+dy,z+dz))edit(x+dx,y+dy,z+dz,ID.fire)}}}
+   if(inb(x+dx,y+dy,z+dz)&&get(x+dx,y+dy,z+dz)===AIR&&fireConnected(x+dx,y+dy,z+dz))edit(x+dx,y+dy,z+dz,ID.fire)}}}}
 function farmTick(){if(!ID.farmland||dimOf()!=='overworld')return;
  for(let n=0;n<96;n++){const x=Math.floor(me.pos[0])+(Math.random()*65|0)-32,z=Math.floor(me.pos[2])+(Math.random()*65|0)-32,y=Math.floor(me.pos[1])+(Math.random()*17|0)-8;
   if(!inb(x,y,z))continue;const id=get(x,y,z);if(id!==ID.farmland&&id!==ID.farmland_wet)continue;
@@ -1867,7 +1885,7 @@ function addItem(id,n=1,x){const M=maxS(id),n0=n;if(x&&(x.e||x.d)){for(let i=0;i
  for(let i=0;i<36&&n>0;i++)if(!inv[i]){const k=Math.min(n,M);inv[i]={id,n:k};n-=k}renderHotbar();if(n<n0)achItem(id);return n}
 function useOne(){const s=inv[sel];if(!s)return;if(--s.n<=0)inv[sel]=null;renderHotbar()}
 function cleanStack(s){const o={id:s.id|0,n:Math.min(64,s.n|0||1)};if(s.e&&typeof s.e==='object'){const e={};for(const k in s.e)if(ENCH[k]&&fits(o.id,k)){const v=s.e[k]|0;if(v>0)e[k]=Math.min(v,ENCH[k].max)}if(Object.keys(e).length)o.e=e}if(s.d>0&&DURA[o.id])o.d=Math.min(s.d|0,DURA[o.id]-1);return o}
-function initSurv(w){drops.length=0;for(const r of Array.isArray(w.dr)?w.dr.slice(0,150):[]){if(!r||!ALL.includes(r.id)||!Array.isArray(r.p)||!r.p.every(Number.isFinite))continue;const x=r.x&&typeof r.x==='object'?xOf(cleanStack({id:r.id,n:1,e:r.x.e,d:r.x.d})):undefined;drops.push({did:EID++,id:r.id,n:Math.max(1,Math.min(9999,r.n|0)),pos:local(r.p),vel:[0,0,0],age:Math.max(.5,+r.a||0),x:x||undefined})}me.cr=false;me.spec=false;document.body.classList.remove('spec');if(w.survival)me.fly=false;curChest=null;eatS=null;arm.fill(null);(w.arm||[]).forEach((x,i)=>{if(i<4)arm[i]=x&&x.id?cleanStack(x):null});off[0]=w.off&&w.off[0]&&w.off[0].id?cleanStack(w.off[0]):null;orbs.length=0;mobs.length=0;projs.length=0;bossHide();mine.c=null;carry=null;cg.fill(null);inv=Array.isArray(w.inv)?w.inv.map(s=>s&&s.id?cleanStack(s):null):[];while(inv.length<36)inv.push(null);inv.length=36;
+function initSurv(w){if(Array.isArray(w.dr)&&w.dr.length)drops.length=0; /* 0.65: entidade do save (applyDim) nao e apagada */for(const r of Array.isArray(w.dr)?w.dr.slice(0,150):[]){if(!r||!ALL.includes(r.id)||!Array.isArray(r.p)||!r.p.every(Number.isFinite))continue;const x=r.x&&typeof r.x==='object'?xOf(cleanStack({id:r.id,n:1,e:r.x.e,d:r.x.d})):undefined;drops.push({did:EID++,id:r.id,n:Math.max(1,Math.min(9999,r.n|0)),pos:local(r.p),vel:[0,0,0],age:Math.max(.5,+r.a||0),x:x||undefined})}me.cr=false;me.spec=false;document.body.classList.remove('spec');if(w.survival)me.fly=false;curChest=null;eatS=null;arm.fill(null);(w.arm||[]).forEach((x,i)=>{if(i<4)arm[i]=x&&x.id?cleanStack(x):null});off[0]=w.off&&w.off[0]&&w.off[0].id?cleanStack(w.off[0]):null;bossHide(); /* 0.65: mobs/orbes/projeteis vem do estado da dimensao/save */mine.c=null;carry=null;cg.fill(null);inv=Array.isArray(w.inv)?w.inv.map(s=>s&&s.id?cleanStack(s):null):[];while(inv.length<36)inv.push(null);inv.length=36;
  if(!w.survival&&!inv.some(x=>x))hotbar.forEach((id,i)=>{if(id)inv[i]={id,n:64}});Object.assign(me,{hp:w.hp>0?w.hp:20,food:w.food??20,sat:5,xp:w.xp||0,exh:0,hungT:0,invT:0,air:15,drT:0,peak:me.pos[1]});$('#stats').style.display=w.survival?'flex':'none';$('#xp').style.display=w.survival?'block':'none';hudSig='';renderStats()}
 function renderStats(){let h='',f='';
  {const at=Math.min(20,armorTotal());let a=''; /* escudinhos: 1 por 2 pontos, meio se impar */
@@ -2081,12 +2099,12 @@ function useHeal(){const h=HEAL[heldId()];if(!h||!surv()||me.hp>=20||me.hp<=0)re
 const projs=[];
 function fireProj(m,K,tg){if(projs.length>=64)return;const R=K.ranged,from=[m.pos[0],m.pos[1]+K.h*.7,m.pos[2]],to=[tg.pos[0],tg.pos[1]+1.2,tg.pos[2]],
  d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],L=Math.hypot(d[0],d[1],d[2])||1;
- projs.push({pos:from,vel:d.map(v=>v/L*R.speed),dmg:R.damage,life:Math.min(6,(R.range+8)/Math.max(1,R.speed)),src:m,tid:tg.id||null})}
-function projTick(dt){for(let i=projs.length;i--;){const p=projs[i];p.life-=dt;let dead=p.life<=0;
+ projs.push({pos:from,vel:d.map(v=>v/L*R.speed),dmg:R.damage,life:Math.min(6,(R.range+8)/Math.max(1,R.speed)),src:m,tid:tg.id||null,fire:!!(R.fire||/blaze|ghast/.test(m.type))})} /* 0.65: bola de fogo de mob/pack */
+function projTick(dt){for(let i=projs.length;i--;){const p=projs[i];if(entFrozen(p.pos))continue; /* 0.65: projetil congelado */p.life-=dt;let dead=p.life<=0;
  const steps=Math.max(1,Math.ceil(Math.hypot(p.vel[0],p.vel[1],p.vel[2])*dt/.4));
  for(let st=0;st<steps&&!dead;st++){p.pos[0]+=p.vel[0]*dt/steps;p.pos[1]+=p.vel[1]*dt/steps;p.pos[2]+=p.vel[2]*dt/steps;
   const id=get(Math.floor(p.pos[0]),Math.floor(p.pos[1]),Math.floor(p.pos[2]));
-  if(id&&isSolid(id)&&!isPlant(id)){dead=true;for(let k=0;k<4;k++)addPart(p.pos.slice(),[(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2],.3,tileUV(33,true),.05,8,true);break}
+  if(id&&isSolid(id)&&!isPlant(id)){dead=true;if(p.fire&&id===ID.tnt&&typeof primeTnt==='function'){const bx=Math.floor(p.pos[0]),by=Math.floor(p.pos[1]),bz=Math.floor(p.pos[2]);edit(bx,by,bz,AIR);primeTnt([bx+.5,by+.5,bz+.5],4)} /* 0.65: projetil de fogo acende TNT */for(let k=0;k<4;k++)addPart(p.pos.slice(),[(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2],.3,tileUV(33,true),.05,8,true);break}
   if(!p.tid&&surv()&&me.hp>0&&Math.hypot(p.pos[0]-me.pos[0],p.pos[1]-(me.pos[1]+.9),p.pos[2]-me.pos[2])<.6){hurt(p.dmg,'proj',p.src);dead=true;break}
   if(p.tid){const q=Net.players.get(p.tid);if(!q)dead=true;
    else if((q.dim||'overworld')===world.dim){const at=local(q.pos);
@@ -2095,7 +2113,7 @@ function projTick(dt){for(let i=projs.length;i--;){const p=projs[i];p.life-=dt;l
 let projMesh=null;
 function drawProjs(vp,now){if(!projs.length)return;if(!projMesh)projMesh=mesh(bx(33,-.09,-.09,-.09,.18,.18,.18));
  gl.uniform3f(U.ov,1,1,1);gl.uniform3f(U.tint,1.7,1.25,.65);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
- for(const p of projs){gl.uniformMatrix4fv(U.m,false,chain(vp,T(p.pos[0],p.pos[1],p.pos[2]),RY(now/90),RX(now/130)));draw(projMesh)}
+ for(const p of projs){if(entFrozen(p.pos))continue;gl.uniformMatrix4fv(U.m,false,chain(vp,T(p.pos[0],p.pos[1],p.pos[2]),RY(now/90),RX(now/130)));draw(projMesh)}
  gl.uniform3f(U.tint,1,1,1);gl.uniform3f(U.ov,0,0,0)}
 /* 0.34: barra de boss (nome + vida, estilo Dark Souls); atualiza so quando muda, checa a cada .12s */
 let bossSig='',bossT=0;
@@ -2135,7 +2153,7 @@ function pickMob(g){const night=dayNow<.35,pool=[];let tot=0;const def=dimDef();
   if(M.spawnBiomes&&M.spawnBiomes.length){const bm=biomeColSafe(Math.floor(me.pos[0]),Math.floor(me.pos[2]));if(!bm||!M.spawnBiomes.includes(bm.id))continue}
   if(dimOf()!=='overworld'&&def.template!=='overworld'){if(!M.hostile||sp==='never')continue}else if(!isSolid(g)||(M.spawnOn&&!M.spawnOn.includes(g))||sp==='never'||(sp==='night'&&!night)||(sp==='day'&&night))continue;const w=Math.max(0,M.weight??5);if(w){pool.push([k,w]);tot+=w}}
  if(!tot||Math.random()<.3)return null;let r=Math.random()*tot;for(const [k,w] of pool)if((r-=w)<0)return k;return null}
-function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue;const K=MOBS[m.type];if(K)L.push({m,K,hw:mw(K)/2})}
+function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die||entFrozen(m.pos))continue; /* 0.65: congelado nao empurra nem e empurrado */const K=MOBS[m.type];if(K)L.push({m,K,hw:mw(K)/2})}
  const nudge=(m,K,dx,dz)=>{let p=m.pos.slice();p[0]+=dx;if(!collides(p,K.h,mw(K)/2))m.pos=p;p=m.pos.slice();p[2]+=dz;if(!collides(p,K.h,mw(K)/2))m.pos=p};
  const k=Math.min(1,dt*7);
  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.m.pos[1]>=b.m.pos[1]+b.K.h||b.m.pos[1]>=a.m.pos[1]+a.K.h)continue;
@@ -2146,14 +2164,14 @@ function pushTick(dt){const L=[];for(const m of mobs){if(m.hp<=0||m.die)continue
   nudge(a.m,a.K,nx*ov*res,nz*ov*res);
   const back=(1-res)*ov+ov*.15;let q=me.pos.slice();q[0]-=nx*back;if(!collides(q))me.pos=q;q=me.pos.slice();q[2]-=nz*back;if(!collides(q))me.pos=q}}
 function spawnBase(){if(!FW())return me.pos;const l=[me.pos];for(const p of Net.players.values())if((p.dim||'overworld')===world.dim)l.push(local(p.goal||p.pos));return l[Math.random()*l.length|0]}
-function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(m.goal){if(Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2])>6)m.pos=m.goal.slice();else for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k}if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt;
+function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(entFrozen(m.pos))continue; /* 0.65: copia do convidado congelada junto */if(m.goal){if(Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2])>6)m.pos=m.goal.slice();else for(let a=0;a<3;a++)m.pos[a]+=(m.goal[a]-m.pos[a])*k}if(m.mv)m.ph+=dt*4;if(m.ht>0)m.ht-=dt;
  if(m.atkT!=null){m.atkT+=dt;if(m.atkT>3)m.atkT=null}if(m.hurtT!=null){m.hurtT+=dt;if(m.hurtT>3)m.hurtT=null}
  const K=MOBS[m.type];if(K&&K.hostile&&K.anims&&K.anims.attack&&m.hp>0&&!m.die){m._atkCd=(m._atkCd||0)-dt;
   if(m._atkCd<=0&&Math.hypot(m.pos[0]-me.pos[0],m.pos[2]-me.pos[2])<2.2){m.atkT=0;m._atkCd=1}}}}
 function mobTick(dt){spT-=dt;
- if(spT<=0){spT=3;if(wo('mobs')&&(GW()?mobs.filter(m=>m.local).length<8:mobs.length<(world.server?4:10+(FW()?Net.players.size*5:0)))){const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
+ if(spT<=0){spT=3;if(wo('mobs')&&(GW()?mobs.filter(m=>m.local).length<8:mobs.filter(m=>!entFrozen(m.pos)).length<(world.server?4:10+(FW()?Net.players.size*5:0)))) /* 0.65: congelado nao bloqueia spawn */{const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
   if(inb(x,0,z)){let y=Math.min(dimDef().template!=='overworld'?112:H-2,Math.floor(bp[1])+14);const yMin=Math.max(1,Math.floor(bp[1])-16);while(y>yMin&&!isSolid(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=isSolid(g)&&!isLava(get(x,y+1,z))&&d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;if(type)spawnMobAt(type,[x+.5,y+1.01,z+.5])}}}}
- for(const m of mobs){if(GW()&&!m.local)continue;
+ for(const m of mobs){if(GW()&&!m.local)continue;if(entFrozen(m.pos))continue; /* 0.65: mob congelado no chunk dele, sem tick */
   if(m.atkT!=null){m.atkT+=dt;if(m.atkT>3)m.atkT=null} /* 0.34: relogio das animacoes attack/hurt */
   if(m.hurtT!=null){m.hurtT+=dt;if(m.hurtT>3)m.hurtT=null}
   if(m.hp<=0){m.die=(m.die||0)+dt;continue}const K=MOBS[m.type];if(!K){m.hp=0;continue}ambientTick(m,K,dt);const tg=nearest(m.pos),dx=tg.pos[0]-m.pos[0],dz=tg.pos[2]-m.pos[2],dist=tg.ok?Math.hypot(dx,dz)||1e-3:1e9;let sp=0;m.wt-=dt;
@@ -2187,7 +2205,7 @@ function mobTick(dt){spT-=dt;
    if(K.ranged){m.rcd=(m.rcd||0)-dt; /* 0.34 tiro a distancia */
     if(tg.ok&&los&&dist<=K.ranged.range&&dist>1.4&&m.rcd<=0){m.rcd=K.ranged.cooldown;m.atkT=0;m.atkDur=(K.animDur||{}).attack||.5;mobSnd(m.type,'attack',m.pos);fireProj(m,K,tg)}}}}
  pushTick(dt);
- for(let i=mobs.length;i--;){const m=mobs[i];if(m.die>deathDur(MOBS[m.type])){poof(m.pos);mobs.splice(i,1)}else if(m.pos[1]<-10)mobs.splice(i,1);else if(!(MOBS[m.type]&&MOBS[m.type].boss)){const d3=pd3(m.pos[0],m.pos[1],m.pos[2]);if(d3>SP_MAX||(d3>SP_MID&&Math.random()<dt/20))mobs.splice(i,1)}}}
+ for(let i=mobs.length;i--;){const m=mobs[i];if(entFrozen(m.pos))continue; /* 0.65: sem despawn em chunk descarregado */if(m.die>deathDur(MOBS[m.type])){poof(m.pos);mobs.splice(i,1)}else if(m.pos[1]<-10)mobs.splice(i,1);else if(!(MOBS[m.type]&&MOBS[m.type].boss)){const d3=pd3(m.pos[0],m.pos[1],m.pos[2]);if(d3>SP_MAX||(d3>SP_MID&&Math.random()<dt/20))mobs.splice(i,1)}}}
 /* esferas de spawn (raios): <16 nada nasce; 16–24 pode nascer; 24–32 some aos poucos; >32 some */
 const SP_MIN=16,SP_MID=24,SP_MAX=32;
 function pd3(x,y,z){let d=Math.hypot(me.pos[0]-x,me.pos[1]-y,me.pos[2]-z);if(MPW())for(const o of Net.players.values()){if((o.dim||'overworld')!==world.dim)continue;const q=local(o.pos);d=Math.min(d,Math.hypot(q[0]-x,q[1]-y,q[2]-z))}return d}
@@ -2202,7 +2220,7 @@ let atkLast=0;
 function hitMob(){if(me.spec)return false;const o=eye(),d=dirOf(me.yaw,me.pitch);let best=null,owner=null,bt=surv()?3.6:6;
  {const rb=raycast(o,d);if(rb&&rb.p){const wt=Math.hypot(rb.p[0]-o[0],rb.p[1]-o[1],rb.p[2]-o[2]);if(wt<bt)bt=wt}}
  const nowT=performance.now();
- const test=(m,pos,who)=>{if(m.hp<=0||m.die||nowT-(m._hit||0)<380)return;const K=MOBS[m.type]||{h:1},h=K.h,hw=mw(K)/2+.04,t=rayBox(o,d,[pos[0]-hw,pos[1]-.02,pos[2]-hw],[pos[0]+hw,pos[1]+h+.02,pos[2]+hw]);if(t==null||t>bt)return;best=m;owner=who;bt=t};
+ const test=(m,pos,who)=>{if(m.hp<=0||m.die||entFrozen(pos)||nowT-(m._hit||0)<380)return; /* 0.65: sem interacao com congelado */const K=MOBS[m.type]||{h:1},h=K.h,hw=mw(K)/2+.04,t=rayBox(o,d,[pos[0]-hw,pos[1]-.02,pos[2]-hw],[pos[0]+hw,pos[1]+h+.02,pos[2]+hw]);if(t==null||t>bt)return;best=m;owner=who;bt=t};
  for(const m of mobs)test(m,m.pos,null);for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[])test(m,local(m.pos),p.info.id)}
  let pv=null;if(world.survival)for(const p of Net.players.values()){if(p.dead||nowT-(p._hit||0)<380||(p.dim||'overworld')!==world.dim)continue;if(p.flags&4)continue;const q=local(p.pos),t=rayBox(o,d,[q[0]-.34,q[1]-.02,q[2]-.34],[q[0]+.34,q[1]+1.82,q[2]+.34]);if(t==null||t>bt)continue;pv=p;bt=t;best=null}
  const hS=inv[sel],t=tool(heldId()),base=baseDmg(heldId());
@@ -2225,8 +2243,8 @@ function spawnOrb(p,total,fromNet){total=Math.floor(total);if(!(total>0))return;
  while(total>0&&orbs.length<120){let v=1;for(const s of sz)if(total>=s){v=s;break}total-=v;orbs.push({oid:EID++,pos:p.slice(),vel:[(Math.random()-.5)*3,3+Math.random()*2,(Math.random()-.5)*3],v,age:0})}
  if(total>0&&orbs.length)orbs[orbs.length-1].v+=total}
 function orbTick(dt){
- if(GW()){const k=Math.min(1,dt*12);for(const o of orbs)if(o.goal)for(let a=0;a<3;a++)o.pos[a]+=(o.goal[a]-o.pos[a])*k;return}
- for(let i=orbs.length;i--;){const o=orbs[i];o.age+=dt;if(o.age>300||o.pos[1]<-10){orbs.splice(i,1);continue}
+ if(GW()){const k=Math.min(1,dt*12);for(const o of orbs)if(o.goal&&!entFrozen(o.pos))for(let a=0;a<3;a++)o.pos[a]+=(o.goal[a]-o.pos[a])*k;return}
+ for(let i=orbs.length;i--;){const o=orbs[i];if(entFrozen(o.pos))continue; /* 0.65: orbe congelado, idade nao conta */o.age+=dt;if(o.age>300||o.pos[1]<-10){orbs.splice(i,1);continue}
   let tg=null,td=7;
   if(surv()&&me.hp>0){const d=Math.hypot(me.pos[0]-o.pos[0],me.pos[1]+.8-o.pos[1],me.pos[2]-o.pos[2]);if(d<td){td=d;tg={pos:[me.pos[0],me.pos[1]+.8,me.pos[2]],me:1}}}
   if(FW())for(const p of Net.players.values()){if(p.dead)continue;const q=local(p.goal||p.pos),d=Math.hypot(q[0]-o.pos[0],q[1]+.8-o.pos[1],q[2]-o.pos[2]);if(d<td){td=d;tg={pos:[q[0],q[1]+.8,q[2]],p}}}
@@ -2245,11 +2263,11 @@ function throwItem(id,n,x){swing();const o=eye(),d=dirOf(me.yaw,me.pitch);dropIt
 const solidAt=p=>{const x=Math.floor(p[0]),y=Math.floor(p[1]),z=Math.floor(p[2]);if(x<0||z<0||x>=W||z>=D)return true;const id=get(x,y,z);if(!id)return false;
  const fx=p[0]-x,fy=p[1]-y,fz=p[2]-z;return collisionBoxes(id,x,y,z).some(b=>fx>=b[0]&&fx<=b[3]&&fy>=b[1]&&fy<=b[4]&&fz>=b[2]&&fz<=b[5])};
 function dropTick(dt){
- if(GW()&&sameDimHost()){const k=Math.min(1,dt*12),now=performance.now();for(const d of drops){if(d.goal&&now-(d.lastEnt||0)<300){d.pos[0]+=(d.goal[0]-d.pos[0])*k;d.pos[2]+=(d.goal[2]-d.pos[2])*k;if(Math.abs(d.goal[1]-d.pos[1])>3)d.pos[1]=d.goal[1]}
+ if(GW()&&sameDimHost()){const k=Math.min(1,dt*12),now=performance.now();for(const d of drops){if(entFrozen(d.pos))continue; /* 0.65: drop congelado no chunk dele */if(d.goal&&now-(d.lastEnt||0)<300){d.pos[0]+=(d.goal[0]-d.pos[0])*k;d.pos[2]+=(d.goal[2]-d.pos[2])*k;if(Math.abs(d.goal[1]-d.pos[1])>3)d.pos[1]=d.goal[1]}
    /* gravidade local sempre: longe do host o drop nao flutua esperando update */d.vel=d.vel||[0,0,0];d.vel[1]=Math.max(d.vel[1]-20*dt,-20);const np=[d.pos[0],d.pos[1]+d.vel[1]*dt,d.pos[2]];if(!solidAt(np))d.pos=np;else d.vel[1]=0
    if(d.age>0&&surv()&&me.hp>0&&now-(d.req||0)>900&&Math.hypot(me.pos[0]-d.pos[0],me.pos[1]+.7-d.pos[1],me.pos[2]-d.pos[2])<2&&inv.some(s=>!s||(!d.x&&!s.e&&!s.d&&s.id===d.id&&s.n<maxS(d.id)))){d.req=now;Net.send({t:'pick',i:d.did})}}return}
  const canTake=d=>d.x?inv.some(q=>!q):(inv.some(q=>!q||(!q.e&&!q.d&&q.id===d.id&&q.n<maxS(d.id)))||(off[0]&&!off[0].e&&!off[0].d&&off[0].id===d.id&&off[0].n<maxS(d.id)));
- for(let i=drops.length;i--;){const d=drops[i];d.age+=dt;if(!FIREPROOF[d.id]&&(isLava(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2])))||isFire(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2]))))){drops.splice(i,1);continue} /* 0.37: fireproof (netherite) nao some no fogo/lava */
+ for(let i=drops.length;i--;){const d=drops[i];if(entFrozen(d.pos))continue; /* 0.65: sem idade/despawn congelado */d.age+=dt;if(!FIREPROOF[d.id]&&(isLava(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2])))||isFire(get(Math.floor(d.pos[0]),Math.floor(d.pos[1]),Math.floor(d.pos[2]))))){drops.splice(i,1);continue} /* 0.37: fireproof (netherite) nao some no fogo/lava */
   if(d.pos[0]<1||d.pos[0]>W-1||d.pos[2]<1||d.pos[2]>D-1){if(d.age>240)drops.splice(i,1);continue}
   if(d.age>240||d.pos[1]<-90){drops.splice(i,1);continue}
   let dd=1e9,dx=0,dy=0,dz=0;if(d.age>.4&&!me.spec&&me.hp>0){dx=me.pos[0]-d.pos[0];dy=me.pos[1]+.7-d.pos[1];dz=me.pos[2]-d.pos[2];dd=Math.hypot(dx,dy,dz)}
@@ -2309,7 +2327,7 @@ const flatEdits=()=>{const o=[];for(const [k,id] of world.edits){const p=k.split
 function fillWindow(){const g=world.gen,b=world.blocks,ox=world.ox,oz=world.oz;b.fill(0);dimGenWindow(dimDef(),g,b,ox,oz,world.flat|0);applyEdits()} /* 0.52: geracao pela definicao da dimensao */
 function applyEdits(){const b=world.blocks,ox=world.ox,oz=world.oz;
  for(const map of [world.edits,world.flow])for(const [k,id] of map){const p=k.split(','),x=p[0]-ox,y=+p[1],z=p[2]-oz;if(inb(x,y,z))b[idx(x,y,z)]=id}}
-function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;for(const e of [...mobs,...drops,...orbs,...parts,...projs]){e.pos[0]-=dx;e.pos[2]-=dz;if(e.goal){e.goal[0]-=dx;e.goal[2]-=dz}}mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
+function shiftWindow(nx,nz,pre){const dx=nx-world.ox,dz=nz-world.oz;if(!dx&&!dz)return;world.ox=nx;world.oz=nz;me.pos[0]-=dx;me.pos[2]-=dz;shiftEnts(dx,dz); /* 0.65: TNT acompanha a janela (era o bug: aparecia no chunk do jogador) */mine.c=null;for(const r of rcr.values()){r.c[0]-=dx;r.c[2]-=dz;r.m=null;r.k=''}
  if(pre){world.blocks.set(pre);applyEdits()}else fillWindow();
  for(const Q of [sandQ,waterQ]){const old=[...Q];Q.clear();for(const i of old){const x=i%W-dx,z=((i/W|0)%D)-dz,y=i/(W*D)|0;if(x>=0&&x<W&&z>=0&&z<D)Q.add(idx(x,y,z))}}
  const pendL=LBS.map(B=>[B[0]-dx,B[1]-dx,B[2]-dz,B[3]-dz,B[4],B[5]]),pendC=lightDoneCbs;
@@ -2597,15 +2615,15 @@ function dimDef(id){return DIMDEF[id||dimOf()]||DIMDEF.overworld}
 const dimName=id=>(DIMDEF[id]&&DIMDEF[id].name)||id;
 const dimSeed=(seed,dim)=>dim==='nether'?(seed^0x6e657468)|0:dim==='end'?(seed^0x656e6421)|0:dim==='overworld'?seed|0:(seed^seedHash(dim))|0;
 const seedHash=str=>{let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h|0};
-function dimStateNew(dim){return {dim,blocks:new Uint16Array(N),edits:new Map(),flow:new Map(),ox:0,oz:0,chests:{},furn:{},cmd:{},str:{},mobs:[],drops:[],orbs:[],fall:[],pos:null,mY:0,gen:null,ready:false}}
+function dimStateNew(dim){return {dim,blocks:new Uint16Array(N),edits:new Map(),flow:new Map(),ox:0,oz:0,chests:{},furn:{},cmd:{},str:{},mobs:[],drops:[],orbs:[],fall:[],tnts:[],projs:[],pos:null,mY:0,gen:null,ready:false}}
 function ensureDims(w){w.dim=DIMS.includes(w.dim)?w.dim:'overworld';w.dimPos=w.dimPos||{};if(!w.dims)w.dims={};
  for(const d of DIMS)if(!w.dims[d])w.dims[d]=dimStateNew(d);
  const st=w.dims[w.dim];if(!st.ready&&!st._fromSave){st.blocks=w.blocks||st.blocks;st.edits=w.edits||st.edits;st.flow=w.flow||st.flow;st.ox=w.ox||0;st.oz=w.oz||0;st.chests=w.chests||{};st.furn=w.furn||{};st.cmd=w.cmd||{};st.str=w.str||{};st.ready=true}
  return w}
-function captureDim(){if(!world||!world.dims)return;const st=world.dims[world.dim];st.blocks=world.blocks;st.edits=world.edits;st.flow=world.flow;st.ox=world.ox||0;st.oz=world.oz||0;st.chests=world.chests;st.furn=world.furn;st.cmd=world.cmd;st.str=world.str;st.mY=world.mY||0;st.mobs=mobs.slice();st.drops=drops.slice();st.orbs=orbs.slice();st.fall=fall.slice();st.pos=global_(me.pos);world.dimPos[world.dim]=st.pos;st.ready=true}
+function captureDim(){if(!world||!world.dims)return;const st=world.dims[world.dim];st.blocks=world.blocks;st.edits=world.edits;st.flow=world.flow;st.ox=world.ox||0;st.oz=world.oz||0;st.chests=world.chests;st.furn=world.furn;st.cmd=world.cmd;st.str=world.str;st.mY=world.mY||0;st.mobs=mobs.slice();st.drops=drops.slice();st.orbs=orbs.slice();st.fall=fall.slice();st.tnts=(typeof TNTS!=='undefined'?TNTS.slice():[]);st.projs=projs.slice();st.pos=global_(me.pos);world.dimPos[world.dim]=st.pos;st.ready=true}
 function applyDim(dim){ensureDims(world);const st=world.dims[dim];world.dim=dim;world.blocks=st.blocks;world.edits=st.edits;world.flow=st.flow;world.ox=st.ox||0;world.oz=st.oz||0;world.chests=st.chests||{};world.furn=st.furn||{};world.cmd=st.cmd||{};world.str=st.str||{};world.mY=st.mY||0;
  if(!st.gen)st.gen=mkGen(dimSeed(world.seed|0,dim),world.genV||1);world.gen=st.gen
- mobs.length=0;mobs.push(...(st.mobs||[]));drops.length=0;drops.push(...(st.drops||[]));orbs.length=0;orbs.push(...(st.orbs||[]));fall.length=0;fall.push(...(st.fall||[]));parts.length=0;projs.length=0;return st}
+ mobs.length=0;mobs.push(...(st.mobs||[]));drops.length=0;drops.push(...(st.drops||[]));orbs.length=0;orbs.push(...(st.orbs||[]));fall.length=0;fall.push(...(st.fall||[]));parts.length=0;projs.length=0;projs.push(...(st.projs||[]));if(typeof TNTS!=='undefined'){TNTS.length=0;TNTS.push(...(st.tnts||[]))}return st}
 function ensureDimBlocks(st){if(!world.inf&&!st.ready){st.blocks=generateDimension(dimDef(st.dim),mkGen(dimSeed(world.seed|0,st.dim),world.genV||1),world.flat|0);st.ready=true}return st}
 function dimSet(x,y,z,id){if(!inb(x,y,z))return;if(world.host){setBlock(x,y,z,id);return}
  const old=world.blocks[idx(x,y,z)];world.blocks[idx(x,y,z)]=id;if((GEO[id]&&(GEO[id].dyn||GEO[id].big))||(GEO[old]&&(GEO[old].dyn||GEO[old].big)))dynDirty=true;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);lightEdit(x,y,z,old,id);markAround(x,z,1);markUrgent(x,z);Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim});if(id===AIR)portalFrameBroken(x,y,z,old,dimSet)} /* 0.58: predicao do convidado apaga portal junto */
@@ -2636,7 +2654,7 @@ function switchDim(dim,opts={}){if(!world||!DIMS.includes(dim)||dim===world.dim)
   else if(fromDim==='nether'&&dim==='overworld')target=[fromPos[0]*8,fromPos[1]+YOFF,fromPos[2]*8];
   else if(dim==='overworld')target=world.inf?spawnGlobal():[40.5,H-3,40.5];
   else target=[world.inf?fromPos[0]:40.5,dd.generation.baseHeight+(dd.template==='overworld'?YOFF:0)+8,world.inf?fromPos[2]:40.5]}
- if(world.inf){world.ox=Math.floor(target[0]/16)*16-32;world.oz=Math.floor(target[2]/16)*16-32;st.ox=world.ox;st.oz=world.oz;world.mY=0;fillWindow();st.ready=true}
+ if(world.inf){const _ox=world.ox||0,_oz=world.oz||0;world.ox=Math.floor(target[0]/16)*16-32;world.oz=Math.floor(target[2]/16)*16-32;shiftEnts(world.ox-_ox,world.oz-_oz);st.ox=world.ox;st.oz=world.oz;world.mY=0;fillWindow();st.ready=true}
  else if(!st.ready){st.blocks=generateDimension(dimDef(dim),mkGen(dimSeed(world.seed|0,dim),world.genV||1),world.flat|0);world.blocks=st.blocks;st.ready=true}
  chunks.forEach(freeChunk);dirtyClear();sandQ.clear();waterQ.clear();mine.c=null;curChest=null;eatS=null;if(typeof stopEmote==='function')stopEmote();
  let lp=world.inf?local(target):target.slice();lp[1]=Math.max(2,Math.min(H-4,lp[1]));
@@ -2653,12 +2671,30 @@ function switchDim(dim,opts={}){if(!world||!DIMS.includes(dim)||dim===world.dim)
 const flatMap=m=>{const o=[];if(m)for(const [k,id] of m){const p=k.split(',');o.push(+p[0],+p[1],+p[2],isBtn(id)&&id>=BTN0+6?id-6:id)}return o};
 const serDrops=(list,ox,oz)=>(list||[]).slice(0,150).map(d=>({id:d.id,n:d.n,p:[+(d.pos[0]+ox).toFixed(2),+d.pos[1].toFixed(2),+(d.pos[2]+oz).toFixed(2)],a:+d.age.toFixed(1),x:d.x}));
 function deserDrops(arr,ox,oz){const out=[];for(const r of Array.isArray(arr)?arr.slice(0,150):[]){if(!r||!ALL.includes(r.id)||!Array.isArray(r.p)||!r.p.every(Number.isFinite))continue;const x=r.x&&typeof r.x==='object'?xOf(cleanStack({id:r.id,n:1,e:r.x.e,d:r.x.d})):undefined;out.push({did:EID++,id:r.id,n:Math.max(1,Math.min(9999,r.n|0)),pos:[r.p[0]-ox,r.p[1],r.p[2]-oz],vel:[0,0,0],age:Math.max(.5,+r.a||0),x:x||undefined})}return out}
-function dimSave(st){const base={chests:st.chests||{},furn:st.furn||{},cmd:st.cmd||{},str:st.str||{},pos:st.pos||null,dr:serDrops(st.drops,st.ox||0,st.oz||0)};
+/* 0.65: save guarda entidade (congelada ou nao) com estado, posicao global:
+   mob tipo/vida/nome, TNT fusivel, bloco caindo, orbe, projetil e drop. */
+const _r2=v=>+v.toFixed(2),_gp=(p,ox,oz)=>[_r2(p[0]+ox),_r2(p[1]),_r2(p[2]+oz)];
+function serEnts(st){const ox=st.ox||0,oz=st.oz||0;return {
+ mobs:(st.mobs||[]).filter(m=>m.hp>0&&MOBS[m.type]).slice(0,90).map(m=>({t:m.type,p:_gp(m.pos,ox,oz),v:(m.vel||[0,0,0]).map(_r2),yaw:_r2(m.yaw||0),hp:_r2(m.hp),burn:_r2(m.burn||0),name:m.name||undefined})),
+ orbs:(st.orbs||[]).slice(0,120).map(o=>({p:_gp(o.pos,ox,oz),v:(o.vel||[0,0,0]).map(_r2),n:o.v,a:_r2(o.age||0)})),
+ fall:(st.fall||[]).filter(f=>!f.vis&&ALL.includes(f.id)).slice(0,200).map(f=>({id:f.id,gx:_r2(f.gx),y:_r2(f.y),gz:_r2(f.gz),vy:_r2(f.vy||0)})),
+ tnts:(st.tnts||[]).slice(0,64).map(t=>({p:_gp(t.pos,ox,oz),fuse:_r2(t.fuse),vy:_r2(t.vy||0)})),
+ projs:(st.projs||[]).slice(0,64).map(p=>({p:_gp(p.pos,ox,oz),v:p.vel.map(_r2),dmg:p.dmg,life:_r2(p.life)})),
+ dr:serDrops(st.drops,ox,oz)}}
+function deserEnts(st,data){const ox=st.ox||0,oz=st.oz||0,okp=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite),lp=p=>[p[0]-ox,p[1],p[2]-oz];
+ if(!data||typeof data!=='object')return;
+ st.mobs=(Array.isArray(data.mobs)?data.mobs.slice(0,90):[]).filter(r=>r&&MOBS[r.t]&&okp(r.p)).map(r=>({mid:Math.random()*1e9|0,type:r.t,pos:lp(r.p),vel:okp(r.v)?r.v.slice():[0,0,0],yaw:+r.yaw||0,hp:Math.max(.5,+r.hp||MOBS[r.t].hp),ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0,burn:+r.burn||0,name:typeof r.name==='string'?r.name.slice(0,32):undefined}));
+ st.orbs=(Array.isArray(data.orbs)?data.orbs.slice(0,120):[]).filter(r=>r&&okp(r.p)&&+r.n>0).map(r=>({oid:EID++,pos:lp(r.p),vel:okp(r.v)?r.v.slice():[0,0,0],v:+r.n,age:Math.max(0,+r.a||0)}));
+ st.fall=(Array.isArray(data.fall)?data.fall.slice(0,200):[]).filter(r=>r&&ALL.includes(r.id)&&[r.gx,r.y,r.gz].every(Number.isFinite)).map(r=>({id:r.id,gx:r.gx,y:r.y,gz:r.gz,vy:+r.vy||0}));
+ st.tnts=(Array.isArray(data.tnts)?data.tnts.slice(0,64):[]).filter(r=>r&&okp(r.p)).map(r=>({pos:lp(r.p),vy:+r.vy||0,fuse:Math.max(.05,+r.fuse||4)}));
+ st.projs=(Array.isArray(data.projs)?data.projs.slice(0,64):[]).filter(r=>r&&okp(r.p)&&okp(r.v)).map(r=>({pos:lp(r.p),vel:r.v.slice(),dmg:+r.dmg||3,life:Math.max(.1,+r.life||3),src:null,tid:null}));
+ if(Array.isArray(data.dr))st.drops=deserDrops(data.dr,ox,oz)}
+function dimSave(st){const base={chests:st.chests||{},furn:st.furn||{},cmd:st.cmd||{},str:st.str||{},pos:st.pos||null,dr:serDrops(st.drops,st.ox||0,st.oz||0),ents:serEnts(st)};
  return world.inf?{...base,ox:st.ox||0,oz:st.oz||0,edits:flatMap(st.edits),flow:flatMap(st.flow)}:{...base,blocks:pack(st.blocks)}}
 function dimLoad(dim,data,inf){const st=dimStateNew(dim);if(!data)return st;st.chests=data.chests||{};st.furn=data.furn||{};st.cmd=data.cmd||{};st.str=data.str||{};st.pos=Array.isArray(data.pos)?data.pos:null;
  if(inf){st.ox=data.ox||0;st.oz=data.oz||0;st.edits=loadEdits(data.edits);st.flow=loadEdits(data.flow);st.ready=true}
  else if(data.blocks){st.blocks=unpack(data.blocks);st.ready=true}
- st.drops=deserDrops(data.dr,st.ox,st.oz);st._fromSave=true;return st}
+ st.drops=deserDrops(data.dr,st.ox,st.oz);deserEnts(st,data.ents);st._fromSave=true;return st}
 const shiftKeyY=(o,dy)=>{const out={};for(const k in o||{}){const p=k.split(',');if(p.length===3&&p.every(v=>/^-?\d+$/.test(v)))out[p[0]+','+(+p[1]+dy)+','+p[2]]=o[k];else out[k]=o[k]}return out};
 const shiftEditsY=(a,dy)=>{const o=Array.isArray(a)?a.slice():[];for(let i=1;i<o.length;i+=4)o[i]+=dy;return o};
 const shiftPosY=(p,dy)=>Array.isArray(p)?[p[0],p[1]+dy,p[2]]:p;
@@ -2677,9 +2713,9 @@ function saveWorld(){if(!world)return;saveDirty=false;settleFall();ensureDims(wo
   store.set('starcatMe',{v:2,pos:global_(me.pos).map(v=>+v.toFixed(2)),dim:world.dim,dimPos:world.dimPos,yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp,furn:world.furn||{}});return}
  if(!world.host){if(world.guestCode)store.set('guest'+world.guestCode,{pos:global_(me.pos).map(v=>+v.toFixed(2)),dim:world.dim,dimPos:world.dimPos,yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp});return}
  const dimsSave={...(world._rawDims||{})};for(const d of DIMS)if(d!==world.dim&&world.dims[d].ready)dimsSave[d]=dimSave(world.dims[d]); /* 0.52: dimensao de plugin ausente nao some do save */
- if(!store.set('world'+world.slot,{v:2,gen:world.genV||1,seed:world.seed|0,dim:world.dim,dimPos:world.dimPos,dims:dimsSave,flat:world.flat|0,wid:world.wid,name:world.name,time:world.time,days:world.days,weather:world.weather|0,wxT:world.wxT,date:Date.now(),pos:me.pos,yaw:me.yaw,pitch:me.pitch,ws:world.ws,fly:me.fly,survival:!!world.survival,o:world.o,mods:world.mods||[],inv,arm,off,dr:serDrops(drops,world.ox||0,world.oz||0),chests:world.chests||{},furn:world.furn||{},cmd:world.cmd||{},str:world.str||{},lib:world.lib||{},hp:me.hp,food:me.food,xp:me.xp,...(world.inf?{inf:1,ox:world.ox,oz:world.oz,edits:flatMap(world.edits),flow:flatMap(world.flow)}:{blocks:pack(world.blocks)})}))toast('Não consegui salvar o mundo (sem espaço)')}
+ if(!store.set('world'+world.slot,{v:2,gen:world.genV||1,seed:world.seed|0,dim:world.dim,dimPos:world.dimPos,dims:dimsSave,flat:world.flat|0,wid:world.wid,name:world.name,time:world.time,days:world.days,weather:world.weather|0,wxT:world.wxT,date:Date.now(),pos:me.pos,yaw:me.yaw,pitch:me.pitch,ws:world.ws,fly:me.fly,survival:!!world.survival,o:world.o,mods:world.mods||[],inv,arm,off,dr:serDrops(drops,world.ox||0,world.oz||0),ents:serEnts(world.dims[world.dim]),chests:world.chests||{},furn:world.furn||{},cmd:world.cmd||{},str:world.str||{},lib:world.lib||{},hp:me.hp,food:me.food,xp:me.xp,...(world.inf?{inf:1,ox:world.ox,oz:world.oz,edits:flatMap(world.edits),flow:flatMap(world.flow)}:{blocks:pack(world.blocks)})}))toast('Não consegui salvar o mundo (sem espaço)')}
 function enterWorld(w,gpos){world=w;ensureDims(w);applyDim(w.dim);chunks.forEach(freeChunk);dirtyClear();sandQ.clear();waterQ.clear();netBatch=[];parts.length=0;
- let p=gpos;if(w.inf){const g=gpos&&gpos.every(Number.isFinite)?gpos:(w.dim==='nether'?[0.5,64,0.5]:w.dim==='end'||dimDef(w.dim).voidIslands?[0.5,72,0.5]:w.dim==='overworld'?spawnGlobal():[0.5,dimDef(w.dim).generation.baseHeight+(dimDef(w.dim).template==='overworld'?YOFF:0)+8,0.5]);w.ox=Math.floor(g[0]/16)*16-32;w.oz=Math.floor(g[2]/16)*16-32;w.dims[w.dim].ox=w.ox;w.dims[w.dim].oz=w.oz;w.mY=0;fillWindow();w.dims[w.dim].ready=true;p=[g[0]-w.ox,g[1],g[2]-w.oz]}
+ let p=gpos;if(w.inf){const g=gpos&&gpos.every(Number.isFinite)?gpos:(w.dim==='nether'?[0.5,64,0.5]:w.dim==='end'||dimDef(w.dim).voidIslands?[0.5,72,0.5]:w.dim==='overworld'?spawnGlobal():[0.5,dimDef(w.dim).generation.baseHeight+(dimDef(w.dim).template==='overworld'?YOFF:0)+8,0.5]);const _ox=w.ox||0,_oz=w.oz||0;w.ox=Math.floor(g[0]/16)*16-32;w.oz=Math.floor(g[2]/16)*16-32;shiftEnts(w.ox-_ox,w.oz-_oz); /* 0.65: entidade guardada fica no chunk dela */w.dims[w.dim].ox=w.ox;w.dims[w.dim].oz=w.oz;w.mY=0;fillWindow();w.dims[w.dim].ready=true;p=[g[0]-w.ox,g[1],g[2]-w.oz]}
  else if(!w.dims[w.dim].ready){w.dims[w.dim].blocks=generateDimension(dimDef(w.dim),mkGen(dimSeed(w.seed|0,w.dim),w.genV||1),!!w.flat);w.blocks=w.dims[w.dim].blocks;w.dims[w.dim].ready=true}
  w.mY=0;computeLight();markAll();applyDimWater();if(p)placeAt(p);else me.pos=findSpawn();
  if(collides(me.pos)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]),Math.floor(me.pos[2]))))me.pos=safeSpotAt(me.pos)||findSpawn();
@@ -2704,7 +2740,7 @@ function openWorld0(slot){const s=store.get('world'+slot);if(!s)return;Net.leave
  const seed=Number.isInteger(s.seed)?s.seed:seedHash(s.wid||(slot+'-'+s.name));
  let dims,dim='overworld',dimPos={},migrated=false,ws=s.ws,dr=s.dr,rawDims=null;
  if(s.v>=2){dim=DIMS.includes(s.dim)?s.dim:'overworld';dimPos=s.dimPos||{};
-  const cur=dimLoad(dim,{blocks:s.blocks,edits:s.edits,flow:s.flow,ox:s.ox,oz:s.oz,chests:s.chests,furn:s.furn,cmd:s.cmd,str:s.str,pos:dimPos[dim]||null,dr:[]},!!s.inf);
+  const cur=dimLoad(dim,{blocks:s.blocks,edits:s.edits,flow:s.flow,ox:s.ox,oz:s.oz,chests:s.chests,furn:s.furn,cmd:s.cmd,str:s.str,pos:dimPos[dim]||null,dr:[],ents:s.ents},!!s.inf);if(s.ents)dr=[]; /* 0.65: drops vem dentro de ents, sem duplicar */
   dims={[dim]:cur};for(const d of DIMS)if(d!==dim)dims[d]=dimLoad(d,(s.dims&&s.dims[d])||(d==='nether'||dim==='nether'?s.other:null),!!s.inf);
   if(s.dims)for(const k of Object.keys(s.dims))if(!DIMS.includes(k))(rawDims=rawDims||{})[k]=s.dims[k]}
  else{migrated=true;const gpos=s.pos?(s.inf?[s.pos[0]+(s.ox||0),s.pos[1],s.pos[2]+(s.oz||0)]:s.pos.slice()):null;
@@ -2750,7 +2786,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-27-0.64';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-27-0.65';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -2831,6 +2867,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
    if(edim===world.dim){const lx=x-(world.ox||0),lz=z-(world.oz||0),cur=inb(lx,y,lz)?get(lx,y,lz):world.inf?world.edits.get(x+','+y+','+z):BEDROCK;if(cur===BEDROCK||(world.survival&&id===AIR&&isPortal(cur))){fix();return} /* 0.58: portal so quebra no criativo (moldura apaga pelo host) */if(id!==AIR&&cur!==undefined&&((isPlant(cur)&&id!==cur)||(isWater(cur)&&id===ID.sugar_cane)||(id===ID.fire&&inb(lx,y,lz)&&!fireConnected(lx,y,lz)))){fix();return} /* host valida igual: planta nao substitui, cana nao vai na agua */applyNet(x,y,z,id)}
    else{const st=ensureDimBlocks(world.dims[edim]);if(world.inf){const cur=st.edits.get(x+','+y+','+z);if(cur===BEDROCK)return;recordTo(st,x,y,z,id,cur)}else{if(!inb(x,y,z)||st.blocks[idx(x,y,z)]===BEDROCK)return;st.blocks[idx(x,y,z)]=id}
     for(const [k2,c2] of this.conns){const p2=this.players.get(k2);if(k2!==code&&p2&&(p2.dim||'overworld')===edim&&c2.open)c2.send({t:'sets',l:[x,y,z,id],dim:edim})}}}
+  else if(d.t==='tnt'&&!world.server&&(p.dim||'overworld')===world.dim&&Array.isArray(d.p)&&d.p.length===3&&d.p.every(Number.isFinite)){const q=local(d.p),g=local(p.goal);if(Math.hypot(q[0]-g[0],q[1]-g[1],q[2]-g[2])>8)return;const bx=Math.floor(q[0]),by=Math.floor(q[1]),bz=Math.floor(q[2]);if(get(bx,by,bz)!==(ID.tnt||-1))return;edit(bx,by,bz,AIR);if(typeof primeTnt==='function')primeTnt([bx+.5,by+.5,bz+.5],4)} /* 0.65: host acende, autoritativo */
   else if(d.t==='chat'){if(now-(p.said||0)<800)return;p.said=now;const m=p.info.name+': '+String(d.m).slice(0,100);this.showChat(m);this.broadcast({t:'chat',m},code)}},
  showChat(m){if(!chatMuted)chat(m)},
  myMobs(){return world.server?mobs.slice(0,4).map(m=>{const g=global_(m.pos),K=MOBS[m.type];return [m.mid,Math.max(0,mobList().indexOf(m.type)),+g[0].toFixed(2),+g[1].toFixed(2),+g[2].toFixed(2),+m.yaw.toFixed(2),m.ht>0?1:0,m.die?+m.die.toFixed(2):0,m.mv?1:0,m.burn>0?1:0,m.atkT!=null?+m.atkT.toFixed(2):-1,K?+Math.max(0,Math.min(1,m.hp/K.hp)).toFixed(3):1]}):[]},
@@ -2860,7 +2897,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
 myMobsOf:p=>p.rows||[],
  ents(){const g=p=>{const a=global_(p);return [+a[0].toFixed(2),+a[1].toFixed(2),+a[2].toFixed(2)]};
   return {t:'ent',dim:world.dim,m:mobs.slice(0,60).map(m=>{const K=MOBS[m.type];return [m.mid,Math.max(0,mobList().indexOf(m.type)),...g(m.pos),+m.yaw.toFixed(2),m.hp<=0?0:1,m.ht>0?1:0,m.die?+m.die.toFixed(2):0,m.mv?1:0,m.burn>0?1:0,m.atkT!=null?+m.atkT.toFixed(2):-1,K?+Math.max(0,Math.min(1,m.hp/K.hp)).toFixed(3):1]}),
-   d:drops.slice(0,100).map(d=>[d.did,d.id,d.n,...g(d.pos),d.age>0?1:0,isEnch(d.x)?1:0]),o:orbs.slice(0,80).map(o=>[o.oid,...g(o.pos),o.v])}},
+   d:drops.slice(0,100).map(d=>[d.did,d.id,d.n,...g(d.pos),d.age>0?1:0,isEnch(d.x)?1:0]),o:orbs.slice(0,80).map(o=>[o.oid,...g(o.pos),o.v]),tn:(typeof TNTS!=='undefined'?TNTS.slice(0,64).map(t=>[...g(t.pos),+t.fuse.toFixed(2)]):[])}},
  setEnts(d){const ok=(r,n)=>Array.isArray(r)&&r.length>=n&&r.every(Number.isFinite);
   const mm=new Map(mobs.map(m=>[m.mid,m])),nm=[];
   for(const r of Array.isArray(d.m)?d.m.slice(0,60):[]){if(!ok(r,10))continue;const type=mobList()[r[1]|0];if(!type)continue;const goal=local([r[2],r[3],r[4]]);let m=mm.get(r[0]);if(!m)m={mid:r[0],type,pos:goal.slice(),vel:[0,0,0],ph:0,wt:0,dir:[0,0],cd:0,ht:0,kx:0,kz:0,remote:1};
@@ -2870,7 +2907,8 @@ myMobsOf:p=>p.rows||[],
   for(const r of Array.isArray(d.d)?d.d.slice(0,100):[]){if(!ok(r,7))continue;r[1]=rmap(REMAP,r[1]);if(!ALL.includes(r[1]))continue;const goal=local([r[3],r[4],r[5]]);let x=dm.get(r[0]);if(!x)x={did:r[0],id:r[1],n:r[2],pos:goal.slice(),vel:[0,0,0]};x.n=r[2];x.goal=goal;x.lastEnt=performance.now();x.age=r[6]?1:-1;x.x=r[7]===1?{e:{glint:1}}:undefined;nd.push(x)}
   const om=new Map(orbs.map(x=>[x.oid,x])),no=[];
   for(const r of Array.isArray(d.o)?d.o.slice(0,80):[]){if(!ok(r,5))continue;const goal=local([r[1],r[2],r[3]]);let x=om.get(r[0]);if(!x)x={oid:r[0],pos:goal.slice(),vel:[0,0,0],age:0};x.v=r[4];x.goal=goal;no.push(x)}
-  nm.push(...mobs.filter(m=>m.local));mobs.length=0;mobs.push(...nm);drops.length=0;drops.push(...nd);orbs.length=0;orbs.push(...no)},
+  nm.push(...mobs.filter(m=>m.local));mobs.length=0;mobs.push(...nm);drops.length=0;drops.push(...nd);orbs.length=0;orbs.push(...no);
+  if(Array.isArray(d.tn)&&typeof TNTS!=='undefined'){TNTS.length=0;for(const r of d.tn.slice(0,64))if(ok(r,4))TNTS.push({pos:local([r[0],r[1],r[2]]),vy:0,fuse:Math.max(.05,r[3]),remote:1})}}, /* 0.65: TNT do host, convidado nao duplica */
  /* ---- StarCat MC: o primeiro que entra numa sala vira o hospedeiro ---- */
  async server(){await modsFor([]);if(!dataOk())return;if(world)quitWorld();this.leave();const tk=++this.srv;toast('Entrando no StarCat MC...');
   if(!await this.start()){toast('Sem conexão com a internet');return}if(tk===this.srv)this.enterRoom(1,0,tk)},
@@ -3703,7 +3741,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.x)}
  {const sh=[];for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim)continue;const at=local(p.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<48)sh.push([at,.38])}
   for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const at=local(m.pos),K=MOBS[m.type];if(K&&Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)sh.push([at,Math.min(.7,Math.max(.3,mw(K)*.55))])}}
-  for(const m of mobs){const K=MOBS[m.type];if(K)sh.push([m.pos,Math.min(.7,Math.max(.3,mw(K)*.55))])}
+  for(const m of mobs){const K=MOBS[m.type];if(K&&!entFrozen(m.pos))sh.push([m.pos,Math.min(.7,Math.max(.3,mw(K)*.55))])}
   if(me.cam&&!me.spec)sh.push([me.pos,.38]);drawShadows(vp,sh)}
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim){if(p._tv){p.tag.style.display='none';p._tv=false}continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){if(p._tv){p.tag.style.display='none';p._tv=false}continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
@@ -3714,7 +3752,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
   if(m.atkT!=null){m.atkT+=dt;if(m.atkT>3)m.atkT=null}if(m.hurtT!=null){m.hurtT+=dt;if(m.hurtT>3)m.hurtT=null}
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{type:m.type,pos:at,yaw:m.yaw,ph:m.ph,ht:m.ht,die:m.die,mv:mv>.03,atkT:m.atkT,hurtT:m.hurtT,hp:m.hp})}}
- for(const m of mobs)drawMob(vp,m);drawProjs(vp,now);for(const d of drops)drawDrop(vp,d,now);for(const o of orbs)drawOrb(vp,o,now);for(const f of fall)drawFall(vp,f);drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
+ for(const m of mobs)if(!entFrozen(m.pos))drawMob(vp,m);drawProjs(vp,now);for(const d of drops)if(!entFrozen(d.pos))drawDrop(vp,d,now);for(const o of orbs)if(!entFrozen(o.pos))drawOrb(vp,o,now);for(const f of fall)if(!entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))drawFall(vp,f); /* 0.65: congelado nao desenha */drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
  if(me.cam){const vpP=camDist<1.05?chain(persp(fovNow()*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
   drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
  drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);
