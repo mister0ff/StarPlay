@@ -229,7 +229,10 @@ const MCUI=(()=>{
     else if(['image','imagem','img'].includes(type)){
      const im=document.createElement('img');im.className='mcui-img';im.alt='';
      const t=String(e.texture||e.textura||'');
-     im.src=(tex&&tex.get(t))||(t.endsWith('.png')?t:t+'.png');
+     const base=t.replace(/\.(png|jpe?g)$/i,'').split('/').pop();
+     const alias={flame_empty_pocket:'flame_empty_image'}[base]||base;
+     im.src=(tex&&tex.get(t))||(tex&&tex.get('textures/ui/'+base))||
+      (/^textures\/ui\//.test(t)?'ui/'+alias+'.png':(t.endsWith('.png')?t:t+'.png')); /* 0.70: imagem do template (chama/seta) resolve pra textura ui/ do jogo */
      im.onerror=()=>im.remove();place(im)}
     else if(type==='slot'){
      const idx=+e.index||0;
