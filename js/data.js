@@ -113,9 +113,9 @@ function resetData(){
  for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
  SLABFULL=0;for(const k in SLABFULLS)delete SLABFULLS[k];BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
 /* base + plugins: o mesmo id no plugin substitui o do jogo (mantém o número antigo p/ não quebrar mundos salvos) */
-function mergeList(base,extra,keyf,shallow){const out=(base||[]).slice(),ix=new Map(out.map((o,i)=>[keyf(o),i]));
+function mergeList(base,extra,keyf){const out=(base||[]).slice(),ix=new Map(out.map((o,i)=>[keyf(o),i]));
  for(const o of extra||[]){if(!o||typeof o!=='object')continue;const k=keyf(o),i=ix.get(k);
-  if(i===undefined){ix.set(k,out.length);out.push(o)}else{const b=out[i],n=shallow?{...b,...o}:{...o};for(const f of ['numeric_id','legacy_id','rot_ids'])if(n[f]===undefined&&b[f]!==undefined)n[f]=b[f];out[i]=n}}return out}
+  if(i===undefined){ix.set(k,out.length);out.push(o)}else{const b=out[i],n={...o};for(const f of ['numeric_id','legacy_id','rot_ids'])if(n[f]===undefined&&b[f]!==undefined)n[f]=b[f];out[i]=n}}return out}
 /* 0.61: dimensao repetida entre packs (ex.: overworld do Deeper e do Sift)
    UNE os portais em vez de o ultimo pack apagar os do outro — era por isso
    que portal de pack nao ligava com dois packs ativos. */
@@ -139,7 +139,7 @@ async function loadData0(mods,forced){
  loadEnvTex();
  let [B,I,M,BI,TI,RC,SI,CT,EN,DM]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos']),getFolder('dimensions')]);buildEnch(EN); /* 0.52: dimensions/*.json */
  if(mods.length){const PK=await Minipack.loadPacks(mods);
-  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId,true) /* 0.62 pack pode trocar textura/modelo/rideable de mob existente sem apagar o resto */;BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}} /* plugin traz dimensions/<id>.json */
+  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}} /* plugin traz dimensions/<id>.json */
  try{if(typeof resetDimensions==='function')resetDimensions();if(typeof registerDimensions==='function')registerDimensions(DM||[])}catch(e){console.warn('dimensoes',e)} /* JSON quebrado nao derruba o jogo */
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
@@ -432,11 +432,6 @@ async function loadData0(mods,forced){
   {const rg=pv(o,'ranged','distancia','tiro');K.ranged=rg&&typeof rg==='object'?{damage:Math.max(0,num(pv(rg,'damage','dano'),K.damage)),speed:Math.max(1,Math.min(40,num(pv(rg,'speed','velocidade'),14))),cooldown:Math.max(.2,num(pv(rg,'cooldown','espera'),2)),range:Math.max(2,Math.min(48,num(pv(rg,'range','alcance'),16)))}:null}
   const sn=pv(o,'sounds','sons');if(sn&&typeof sn==='object'){K.sounds={};for(const [ev,keys] of [['hit',['hit','dano','bater']],['death',['death','morte']],['ambient',['ambient','ambiente']],['attack',['attack','ataque']]]){const l=sndList(pv(sn,...keys));if(l)K.sounds[ev]=l}
    K.ambMax=Math.max(1,num(pv(o,'ambient_interval','intervalo_ambiente')??pv(sn,'ambient_interval'),K.ambMax));K.ambCool=Math.max(0,num(pv(o,'ambient_cooldown','espera_ambiente')??pv(sn,'ambient_cooldown'),K.ambCool))}
-  {const comp=(o.components&&typeof o.components==='object')?o.components:{};
-   const rd=pv(o,'rideable','montavel','montável')??comp['minecraft:rideable'];
-   K.rideable=rd&&typeof rd==='object'?rd:null; /* 0.62 minecraft:rideable (Bedrock) */
-   const ex=pv(o,'explodes','explode');K.explodes=ex&&typeof ex==='object'?{radius:Math.max(1,num(pv(ex,'radius','raio'),3)),fuse:Math.max(.2,num(pv(ex,'fuse','fusivel'),1.5)),damage:Math.max(0,num(pv(ex,'damage','dano'),22))}:null;
-   K.aquatic=!!pv(o,'aquatic','aquatico','aquático')} /* 0.62 mob aquatico e excecao declarada */
   mobJobs.push(loadMobGeo(K,o).catch(e=>{console.warn('geometry do mob:',s,e);K.geo=null;K.geoPath=null}));
   const tx=pv(o,'texture','textura');if(typeof tx==='string'){ENT[baseName(tx)]=s;texJobs.push(()=>loadTex('e',tx))}}
  await Promise.all(mobJobs);texJobs.forEach(f=>f());

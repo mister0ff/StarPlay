@@ -2136,7 +2136,7 @@ function remoteTick(dt){const k=Math.min(1,dt*7);for(const m of mobs){if(m.goal)
   if(m._atkCd<=0&&Math.hypot(m.pos[0]-me.pos[0],m.pos[2]-me.pos[2])<2.2){m.atkT=0;m._atkCd=1}}}}
 function mobTick(dt){spT-=dt;
  if(spT<=0){spT=3;if(wo('mobs')&&(GW()?mobs.filter(m=>m.local).length<8:mobs.length<(world.server?4:10+(FW()?Net.players.size*5:0)))){const bp=spawnBase(),a=Math.random()*6.28,r=16+Math.random()*8,x=Math.floor(bp[0]+Math.cos(a)*r),z=Math.floor(bp[2]+Math.sin(a)*r);
-  if(inb(x,0,z)){let y=Math.min(dimDef().template!=='overworld'?112:H-2,Math.floor(bp[1])+14);const yMin=Math.max(1,Math.floor(bp[1])-16);while(y>yMin&&!isSolid(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=isSolid(g)&&!isLava(get(x,y+1,z))&&d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;/* 0.62 spawn so em chao solido valido: nunca agua/lava/folha/vidro/laje fina/planta, espaco livre e luz certa */if(type&&typeof spawnSurfaceOk==='function'&&spawnSurfaceOk(x,y,z,MOBS[type])&&spawnLightOk(x,y,z,MOBS[type]))spawnMobAt(type,[x+.5,y+1.01,z+.5])}}}}
+  if(inb(x,0,z)){let y=Math.min(dimDef().template!=='overworld'?112:H-2,Math.floor(bp[1])+14);const yMin=Math.max(1,Math.floor(bp[1])-16);while(y>yMin&&!isSolid(get(x,y,z)))y--;const g=get(x,y,z),d3=pd3(x+.5,y+1.01,z+.5);{const type=isSolid(g)&&!isLava(get(x,y+1,z))&&d3>=SP_MIN&&d3<=SP_MID?pickMob(g):null;if(type)spawnMobAt(type,[x+.5,y+1.01,z+.5])}}}}
  for(const m of mobs){if(GW()&&!m.local)continue;
   if(m.atkT!=null){m.atkT+=dt;if(m.atkT>3)m.atkT=null} /* 0.34: relogio das animacoes attack/hurt */
   if(m.hurtT!=null){m.hurtT+=dt;if(m.hurtT>3)m.hurtT=null}
@@ -2147,8 +2147,6 @@ function mobTick(dt){spT-=dt;
    for(let i=1;i<steps;i++){const f=i/steps;if(isOpaque(get(Math.floor(m.pos[0]+dx*f),Math.floor(y0+(tg.pos[1]+1.2-y0)*f),Math.floor(m.pos[2]+dz*f)))){los=false;break}}}
   if(chase){m.dir=[dx/dist,dz/dist];sp=K.spd;if(K.ranged&&los&&dist>2.2&&dist<=K.ranged.range)sp=0} /* atirador para e atira */
   else{if(m.wt<=0){m.wt=2+Math.random()*3;const a=Math.random()*6.28;m.dir=Math.random()<.4?[0,0]:[Math.cos(a),Math.sin(a)]}sp=m.dir[0]||m.dir[1]?K.spd*.5:0}
-  if(m.riddenSp!==undefined&&m.riders&&m.riders.length){sp=m.riddenSp} /* 0.62 montaria controlada */
-  else if(typeof E62AI==='function'){const ai=E62AI(m,K,tg,dist,dt);if(ai){m.dir=ai.dir;sp=(K.hostile&&chase?K.spd:K.spd*.55)*ai.sp;if(ai.sp===0)sp=0}} /* 0.62 inteligencia */
   let vx=m.dir[0]*sp,vz=m.dir[1]*sp;if(m.ht>0){m.ht-=dt;vx=m.kx;vz=m.kz;m.kx*=1-dt*3;m.kz*=1-dt*3;sp=0}
   if(K.fly){ /* 0.34 voo: sem gravidade, paira sobre o chao/alvo, pousa suave parado */
    let ty;
@@ -2173,7 +2171,7 @@ function mobTick(dt){spT-=dt;
    if(K.ranged){m.rcd=(m.rcd||0)-dt; /* 0.34 tiro a distancia */
     if(tg.ok&&los&&dist<=K.ranged.range&&dist>1.4&&m.rcd<=0){m.rcd=K.ranged.cooldown;m.atkT=0;m.atkDur=(K.animDur||{}).attack||.5;mobSnd(m.type,'attack',m.pos);fireProj(m,K,tg)}}}}
  pushTick(dt);
- for(let i=mobs.length;i--;){const m=mobs[i];if(m.die>deathDur(MOBS[m.type])){poof(m.pos);mobs.splice(i,1)}else if(m.pos[1]<-10)mobs.splice(i,1);else if(!(MOBS[m.type]&&MOBS[m.type].boss)&&!m.customName&&!m.saddled){const d3=pd3(m.pos[0],m.pos[1],m.pos[2]);if(d3>SP_MAX||(d3>SP_MID&&Math.random()<dt/20))mobs.splice(i,1)} /* 0.62 nomeado/selado nao some */}}
+ for(let i=mobs.length;i--;){const m=mobs[i];if(m.die>deathDur(MOBS[m.type])){poof(m.pos);mobs.splice(i,1)}else if(m.pos[1]<-10)mobs.splice(i,1);else if(!(MOBS[m.type]&&MOBS[m.type].boss)){const d3=pd3(m.pos[0],m.pos[1],m.pos[2]);if(d3>SP_MAX||(d3>SP_MID&&Math.random()<dt/20))mobs.splice(i,1)}}}
 /* esferas de spawn (raios): <16 nada nasce; 16–24 pode nascer; 24–32 some aos poucos; >32 some */
 const SP_MIN=16,SP_MID=24,SP_MAX=32;
 function pd3(x,y,z){let d=Math.hypot(me.pos[0]-x,me.pos[1]-y,me.pos[2]-z);if(MPW())for(const o of Net.players.values()){if((o.dim||'overworld')!==world.dim)continue;const q=local(o.pos);d=Math.min(d,Math.hypot(q[0]-x,q[1]-y,q[2]-z))}return d}
@@ -2226,7 +2224,7 @@ function drawOrb(vp,o,now){if(!ORBID){ORBID=ALL.find(id=>/emerald|slime|lime/i.t
  gl.uniformMatrix4fv(U.m,false,chain(vp,T(o.pos[0],o.pos[1]+.12+Math.sin(now/250+o.oid)*.04,o.pos[2]),RY(now/380+o.oid),RX(now/520),S(.09+.025*Math.min(4,Math.log2(o.v+1)))));draw(it.m);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,1,1,1)}
 /* drops */
 const sameDimHost=()=>!GW()||!world.hostDim||world.hostDim===world.dim;
-function dropItem(id,n,p,vel,age=0,x){if(GW()&&sameDimHost()){Net.send({t:'drop',k:'d',id,n,p:global_(p),v:vel?vel.map(v=>+v.toFixed(2)):null,a:age,x:x||undefined});return}drops.push({did:EID++,id,n,pos:p.slice(),vel:vel||[(Math.random()-.5)*3,4,(Math.random()-.5)*3],age,hp:5,x:x||undefined}) /* 0.62 item dropado tem vida */}
+function dropItem(id,n,p,vel,age=0,x){if(GW()&&sameDimHost()){Net.send({t:'drop',k:'d',id,n,p:global_(p),v:vel?vel.map(v=>+v.toFixed(2)):null,a:age,x:x||undefined});return}drops.push({did:EID++,id,n,pos:p.slice(),vel:vel||[(Math.random()-.5)*3,4,(Math.random()-.5)*3],age,x:x||undefined})}
 function throwItem(id,n,x){swing();const o=eye(),d=dirOf(me.yaw,me.pitch);dropItem(id,n,[o[0]+d[0]*.9,o[1]-.5,o[2]+d[2]*.9],[d[0]*4.5,Math.max(-3,Math.min(8.9,d[1]*9+1.2)),d[2]*4.5],-1.6,x);cf.style.display='none'}
 const solidAt=p=>{const x=Math.floor(p[0]),y=Math.floor(p[1]),z=Math.floor(p[2]);if(x<0||z<0||x>=W||z>=D)return true;const id=get(x,y,z);if(!id)return false;
  const fx=p[0]-x,fy=p[1]-y,fz=p[2]-z;return collisionBoxes(id,x,y,z).some(b=>fx>=b[0]&&fx<=b[3]&&fy>=b[1]&&fy<=b[4]&&fz>=b[2]&&fz<=b[5])};
