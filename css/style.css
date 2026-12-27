@@ -536,3 +536,156 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 #lbox2 .lbar::before{content:'';position:absolute;left:14px;right:14px;bottom:16px;height:7px;background:repeating-linear-gradient(90deg,#173d12 0 9px,transparent 9px 12px)}
 #lfill{position:absolute;left:14px;bottom:16px;height:7px;max-width:calc(100% - 28px);background:repeating-linear-gradient(90deg,#5fd64a 0 9px,transparent 9px 12px);transition:width .2s ease-out}
 #lpct{font-size:12px;text-align:right;display:block}
+
+/* 0.67: UI Minecraft original — texturas reais do pack ui.zip do usuario
+   (pasta ui/, so as usadas). Sem gradiente/glow: pixelado, borda dura. */
+#inv .panel,.mcui-panel{background:#c6c6c6;border:12px solid transparent;
+ border-image:url(../ui/dialog_background_opaque.png) 4 repeat;image-rendering:pixelated;
+ box-shadow:none;color:#404040}
+#inv .slot,#hotbar .slot,.mcui-slot{background:#8b8b8b url(../ui/slot_enabled.png) center/100% 100% no-repeat;
+ border:0;image-rendering:pixelated}
+#inv .slot:hover,.mcui-slot:hover{background-image:url(../ui/slot_enabled_hover.png);box-shadow:none}
+#inv .slot.sel,#hotbar .slot.sel{border:0;background-image:url(../ui/selected_hotbar_slot.png),url(../ui/slot_enabled.png);
+ background-size:112% 112%,100% 100%;background-position:center;background-repeat:no-repeat}
+#inv .slot.picked{border:0;outline:3px solid #fff;outline-offset:-3px;background-image:url(../ui/white_highlight_slot.png),url(../ui/slot_enabled.png);background-size:100% 100%}
+#inv button,.mcui-btn{background:#6f6f6f url(../ui/pocket_button_default.png) center/100% 100% no-repeat;
+ border:0;box-shadow:none;color:#fff;text-shadow:2px 2px 0 #383838;image-rendering:pixelated}
+#inv button:hover,.mcui-btn:hover{background-image:url(../ui/pocket_button_hover.png);filter:none}
+#inv button:active,.mcui-btn:active{background-image:url(../ui/pocket_button_pressed.png);transform:none}
+#inv button:disabled,.mcui-btn:disabled{background-image:url(../ui/disabledButton.png);opacity:1;color:#a0a0a0}
+#inv .tabs button.sel{background-image:url(../ui/button_borderless_lightpressed.png);box-shadow:none}
+#inv .head .x{background:none;color:transparent;text-shadow:none;position:relative}
+#inv .head .x::after{content:'';position:absolute;inset:4px;background:url(../ui/close_X_button.png) center/contain no-repeat;image-rendering:pixelated}
+#inv .head .x:hover::after{background-image:url(../ui/close_X_button_hover.png)}
+#inv input[type=text],.mcui-input{background:#000 url(../ui/edit_box_indent.png) center/100% 100% no-repeat;
+ border:0;box-shadow:none;color:#fff;image-rendering:pixelated;padding:8px 10px}
+#inv input[type=text]:focus,.mcui-input:focus{background-image:url(../ui/edit_box_indent_hover.png);outline:2px solid #fff;outline-offset:-2px}
+#csearch{padding-left:34px!important;background-image:url(../ui/magnifyingGlass.png),url(../ui/edit_box_indent.png)!important;
+ background-size:20px 20px,100% 100%!important;background-position:7px center,center!important;background-repeat:no-repeat!important}
+#rside{background:#c6c6c6 url(../ui/recipe_back_panel.png) center/100% 100% no-repeat;padding:6px;image-rendering:pixelated}
+#rpanel::-webkit-scrollbar,#invgrid::-webkit-scrollbar{width:12px}
+#rpanel::-webkit-scrollbar-track,#invgrid::-webkit-scrollbar-track{background:url(../ui/ScrollRail.png) center/100% 100%;image-rendering:pixelated}
+#rpanel::-webkit-scrollbar-thumb,#invgrid::-webkit-scrollbar-thumb{background:url(../ui/ScrollHandle.png) center/100% 100%;image-rendering:pixelated;border:0}
+#armor .slot span,#offh .slot span{width:82%;height:82%;opacity:1}
+#armor .slot span img,#offh .slot span img{width:100%;height:100%;image-rendering:pixelated}
+/* fornalha: chama e seta reais (flame_*/arrow_* do zip) */
+#furnbox{gap:18px!important;padding:10px 6px!important}
+#fflame{width:26px!important;height:26px!important;background:url(../ui/flame_empty_image.png) center/100% 100% no-repeat;border:0;image-rendering:pixelated}
+#fflame i{background:url(../ui/flame_full_image.png) center bottom/26px 26px no-repeat;image-rendering:pixelated}
+#farrow{width:44px!important;height:30px!important;background:url(../ui/arrow_inactive.png) center/100% 100% no-repeat;border:0;image-rendering:pixelated}
+#farrow i{background:url(../ui/arrow_active.png) left center/44px 30px no-repeat;height:100%;image-rendering:pixelated}
+#fout .slot{width:56px!important;height:56px!important}
+/* overlay de forms/telas de pack */
+#mcui{position:fixed;inset:0;z-index:80}
+.mcui-dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.mcui-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(460px,94vw);max-height:94vh;overflow:auto;padding:4px 14px 14px}
+.mcui-head{display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.mcui-head b{font-size:17px;font-weight:500;color:#404040}
+.mcui-x{background:none;border:0;box-shadow:none;min-height:0;padding:2px;cursor:pointer}
+.mcui-x img{width:24px;height:24px;image-rendering:pixelated;display:block}
+.mcui-x:hover img{content:url(../ui/close_X_button_hover.png)}
+.mcui-body{white-space:pre-line;color:#404040;font-size:15px;line-height:1.35;margin:2px 0 10px}
+.mcui-controls{display:flex;flex-direction:column;gap:6px}
+.mcui-btn{min-height:44px;padding:10px 12px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.mcui-btn-light{background-image:url(../ui/button_borderless_light.png);color:#404040;text-shadow:none}
+.mcui-btn-light:hover{background-image:url(../ui/button_borderless_lighthover.png)}
+.mcui-btn-light:active{background-image:url(../ui/button_borderless_lightpressed.png)}
+.mcui-ico{width:28px;height:28px;image-rendering:pixelated;flex:none}
+.mcui-actions{display:flex;gap:8px;margin-top:12px}.mcui-actions .mcui-btn{flex:1}
+.mcui-row{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.mcui-row label{color:#404040;font-size:15px}
+.mcui-row .mcui-input{width:100%}
+.mcui-toggle{width:60px;height:32px;border:0;box-shadow:none;cursor:pointer;min-height:0;padding:0;
+ background:url(../ui/toggle_off.png) center/100% 100% no-repeat;image-rendering:pixelated}
+.mcui-toggle:hover{background-image:url(../ui/toggle_off_hover.png)}
+.mcui-toggle.on{background-image:url(../ui/toggle_on.png)}
+.mcui-toggle.on:hover{background-image:url(../ui/toggle_on_hover.png)}
+.mcui-sliderwrap{display:flex;align-items:center;gap:10px}
+.mcui-sliderval{color:#404040;min-width:34px;text-align:right}
+input.mcui-slider{-webkit-appearance:none;appearance:none;flex:1;height:20px;border:0;padding:0;
+ background:url(../ui/slider_background.png) center/100% 100% no-repeat;image-rendering:pixelated}
+input.mcui-slider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:26px;border:0;
+ background:url(../ui/slider_button_default.png) center/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer}
+input.mcui-slider::-webkit-slider-thumb:hover{background-image:url(../ui/slider_button_hover.png)}
+input.mcui-slider::-moz-range-thumb{width:22px;height:26px;border:0;border-radius:0;
+ background:url(../ui/slider_button_default.png) center/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer}
+input.mcui-slider::-moz-range-track{height:20px;background:url(../ui/slider_progress.png) center/100% 100% no-repeat}
+.mcui-dropdown{position:relative}
+.mcui-ddbtn{width:100%;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:8px 10px;border:0;box-shadow:none;cursor:pointer;color:#404040;font-size:15px;
+ background:url(../ui/dropdown_background.png) center/100% 100% no-repeat;image-rendering:pixelated}
+.mcui-ddbtn img{width:20px;height:20px;image-rendering:pixelated}
+.mcui-ddmenu{position:absolute;left:0;right:0;top:100%;z-index:5;background:#c6c6c6;
+ border:8px solid transparent;border-image:url(../ui/background_panel.png) 4 repeat;image-rendering:pixelated}
+.mcui-dditem{display:block;width:100%;text-align:left;padding:9px 10px;border:0;box-shadow:none;min-height:0;
+ background:none;color:#404040;cursor:pointer;font-size:15px}
+.mcui-dditem:hover,.mcui-dditem.sel{background:url(../ui/button_borderless_lighthover.png) center/100% 100% no-repeat}
+/* tela de pack nas coordenadas do UI-v7 (176 de largura, slot 18) */
+.mcui-screen{overflow:hidden;padding:0}
+.mcui-screen .mcui-head{position:absolute;left:8px;right:8px;top:2px;z-index:3;pointer-events:none}
+.mcui-screen .mcui-head .mcui-x{pointer-events:auto}
+.mcui-stage{position:absolute;left:0;top:0;transform-origin:top left}
+.mcui-stage>*{position:absolute}
+.mcui-label{color:#404040;font-size:8px;line-height:1.2;white-space:pre-line}
+.mcui-sbtn{min-height:0;padding:2px 4px;font-size:8px;gap:3px}
+.mcui-sbtn .mcui-ico{width:12px;height:12px}
+.mcui-img{image-rendering:pixelated}
+.mcui-slot{width:18px;height:18px}
+.mcui-grid{display:grid;gap:0}
+.mcui-grid .slot{width:18px;height:18px}
+.mcui-ctl{width:150px}
+.mcui-ctl .mcui-row{margin:0}.mcui-ctl label{font-size:8px}
+.mcui-ctl .mcui-input{min-height:0;padding:3px 5px;font-size:9px}
+.mcui-ctl .mcui-toggle{width:30px;height:16px}
+.mcui-ctl .mcui-ddbtn{min-height:0;padding:3px 5px;font-size:9px}
+.mcui-xabs{position:absolute}
+/* erro de script + titulo, visiveis na tela */
+#mcerr{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:95;display:none;
+ flex-direction:column;gap:2px;max-width:min(560px,94vw);padding:10px 14px;cursor:pointer;
+ background:#c6c6c6;border:10px solid transparent;border-image:url(../ui/dialog_background_opaque.png) 4 repeat;
+ color:#7a1010;image-rendering:pixelated}
+#mcerr b{font-size:15px}#mcerr span{font-size:14px;color:#404040;white-space:pre-line}
+#mcerr small{color:#707070;font-size:12px}
+#mctitle{position:fixed;left:0;right:0;top:26%;z-index:70;display:none;text-align:center;pointer-events:none}
+.mct-t{font-size:clamp(28px,6vw,52px);color:#fff;text-shadow:4px 4px 0 #383838}
+.mct-s{font-size:clamp(16px,3vw,26px);color:#ffff55;text-shadow:3px 3px 0 #383838}
+#sgrid,#chestgrid{background:url(../ui/slots_bg.png) center/100% 100% no-repeat;image-rendering:pixelated;padding:2px}
+#ctitle{display:flex;align-items:center;gap:6px}
+#ctitle::before{content:'';width:22px;height:22px;flex:none;background:url(../ui/icon_crafting.png) center/contain no-repeat;image-rendering:pixelated}
+.mcui-x img{content:url(../ui/close_button_default_light.png)}
+.mcui-x:hover img{content:url(../ui/close_button_hover_light.png)}
+.mcui-x:active img{content:url(../ui/close_button_pressed_light.png)}
+#inv button.red,.mcui-btn-danger{background-image:url(../ui/button_red.png);color:#fff}
+#inv button.red:active,.mcui-btn-danger:active{background-image:url(../ui/button_red_pressed.png)}
+#inv .slot:hover{background-image:url(../ui/highlight_slot.png),url(../ui/slot_enabled_hover.png);background-size:100% 100%}
+.mcui-ctl .mcui-input{background-image:url(../ui/text_edit_base.png)}
+.mcui-ctl .mcui-input:focus{background-image:url(../ui/text_edit_hover.png)}
+.mcui-ctl .mcui-ddbtn img{content:url(../ui/x_dropdown_default.png)}
+.mcui-ctl .mcui-ddbtn:hover img{content:url(../ui/x_dropdown_hover.png)}
+.mcui-ctl .mcui-toggle{width:20px;height:20px;background-image:url(../ui/checkbox_space.png)}
+.mcui-ctl .mcui-toggle.on{background-image:url(../ui/checkbox_check.png)}
+/* 9-slice de verdade (nineslice_size dos .json do zip), sem esticar o bevel */
+#inv button,.mcui-btn{background:#c6c6c6;border:5px solid transparent;
+ border-image:url(../ui/pocket_button_default.png) 2 fill stretch;image-rendering:pixelated;color:#404040;text-shadow:none}
+#inv button:hover,.mcui-btn:hover{border-image-source:url(../ui/pocket_button_hover.png)}
+#inv button:active,.mcui-btn:active{border-image-source:url(../ui/pocket_button_pressed.png)}
+#inv button:disabled,.mcui-btn:disabled{border-image-source:url(../ui/disabledButton.png)}
+.mcui-btn-light{border-image-source:url(../ui/button_borderless_light.png)}
+.mcui-btn-light:hover{border-image-source:url(../ui/button_borderless_lighthover.png)}
+.mcui-btn-light:active{border-image-source:url(../ui/button_borderless_lightpressed.png)}
+#inv button.red,.mcui-btn-danger{border-image-source:url(../ui/button_red.png);color:#fff;text-shadow:2px 2px 0 #383838}
+#inv button.red:active,.mcui-btn-danger:active{border-image-source:url(../ui/button_red_pressed.png)}
+#inv .tabs button.sel{border-image-source:url(../ui/button_borderless_lightpressed.png)}
+.mcui-ddbtn{background:#757575;border:5px solid transparent;
+ border-image:url(../ui/dropdown_background.png) 2 fill stretch;color:#fff;text-shadow:2px 2px 0 #383838}
+.mcui-x img{width:28px;height:28px}
+#fflame{width:34px!important;height:34px!important}
+#fflame i{background-size:34px 34px}
+#farrow{width:52px!important;height:36px!important}
+#farrow i{background-size:52px 36px}
+.mcui-stage .cnt{font-size:7px;text-shadow:1px 1px 0 #3a3a3a}
+.mcui-grid .slot canvas,.mcui-slot canvas{width:14px;height:14px}
+#rside{background:#c6c6c6;border:10px solid transparent;border-image:url(../ui/recipe_back_panel.png) 4 fill stretch;overflow:hidden}
+.mcui-x{background:url(../ui/slot_enabled.png) center/100% 100% no-repeat;image-rendering:pixelated}
+.mcui-x:hover{background-image:url(../ui/slot_enabled_hover.png)}
