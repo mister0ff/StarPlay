@@ -1387,11 +1387,11 @@ const flowVec=(x,y,z)=>{const c=get(x,y,z);if(!isWater(c))return null;const L=le
 const inWater=dy=>isWater(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+dy),Math.floor(me.pos[2])));
 /* 0.48 elitra + foguete */
 const elytraOn=()=>arm[1]&&arm[1].id===ID.elytra&&(arm[1].d|0)<432;
-function stopGlide(){if(!me.glide)return;me.glide=false;me.boostT=0;me.glideLiftT=0;if(typeof stopLoopSnd==='function')stopLoopSnd('elytra')}
+function stopGlide(){if(!me.glide)return;me.glide=false;me.boostT=0;me.glideLiftT=0;me.glideSp=null;if(typeof stopLoopSnd==='function')stopLoopSnd('elytra')}
 function cancelGlide(){if(!me.glide)return false;stopGlide();me.glideRearm=2;me.glideArmT=performance.now();return true} /* 0.50: pular no voo fecha; voar de novo pede dois pulos */
 function tryStartGlide(){if(!world||screen||me.glide||me.fly||me.spec||me.ground||me.hp<=0)return false;
  if(!elytraOn()||inWater(.4)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))))return false;
- me.glide=true;me.glideRearm=0;me.glideWearT=0;me.peak=me.pos[1];stopEmote();
+ me.glide=true;me.glideRearm=0;me.glideWearT=0;me.peak=me.pos[1];me.glideSp=Math.hypot(me.vel[0],me.vel[1],me.vel[2]);stopEmote();
  /* 0.49 dois pulos: segundo pulo logo apos sair do chao decola — sobe ate
     ~1,5 bloco acima de onde pulou e ai plana caindo pelo olhar. Abrir
     caindo de lugar alto (sem pulo recente) nao ganha lift. */
@@ -1414,20 +1414,29 @@ function physics(dt){shieldTick(dt);if(surv()&&me.fly)me.fly=false;
  const lav=isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))),wat=inWater(.4)||lav,swim=wat&&!lav&&!me.fly&&held.sprint&&f>0&&inWater(.9),speed=me.fly?(held.sprint?FLY_RUN:FLY_SPEED):swim?4.6:lav?1.3:wat?2.6:held.sneak?1.295:held.sprint?5.0:3.9; /* andar 3.9, correr 5.0, agachar 1.295; lado/tras metade; voar 5.395, voar correndo 10.79 (50% mais lento) */
  [f,s]=moveScale(f,s,me.fly);const len=Math.hypot(f,s);
  const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw);
- if(me.glide){ /* 0.50 momento/energia: mergulhar ganha velocidade, subir perde ate stall, reto perde altura devagar. Nao e voo infinito olhando pra cima. */
-  const d=dirOf(me.yaw,me.pitch);let sp=Math.hypot(me.vel[0],me.vel[1],me.vel[2]);
+ if(me.glide){ /* 0.64 fisica elitra igual Minecraft (numeros dele): planeio minimo
+   7,2 m/s na subida forte (~30 graus), cruzeiro horizontal com foguete
+   33,5 blocos/s, mergulho acelera ate o teto de 78,4 blocos/s.
+   Velocidade tende ao equilibrio do angulo: mergulhar ganha, subir perde
+   ate o minimo (sem cair seco: no minimo o sink come a subida), reto
+   perde devagar. Foguete impulsiona na direcao do olhar ate o cruzeiro
+   33,5, nunca infinito; mergulhando com foguete passa disso pelo angulo. */
+  const d=dirOf(me.yaw,me.pitch);let sp=me.glideSp!=null?me.glideSp:Math.hypot(me.vel[0],me.vel[1],me.vel[2]); /* escalar persistente: vel interpola atras e nao pode resetar o momento */
   const boosting=me.boostT>0;
-  if(boosting){me.boostT-=dt;sp+=45*dt; /* foguete acelera na direcao do olhar somando a velocidade atual */
+  if(boosting){me.boostT-=dt;
    for(let i=0;i<2;i++)addPart([me.pos[0]-d[0]*.7+(Math.random()-.5)*.35,me.pos[1]+1-d[1]*.7+(Math.random()-.5)*.35,me.pos[2]-d[2]*.7+(Math.random()-.5)*.35],[-d[0]*2.5,-d[1]*2.5,-d[2]*2.5],.4,tileUV(33+(Math.random()*3|0),true),.038,2,true)}
-  sp+=(-d[1]*34-.008*sp*sp)*dt; /* gravidade ao longo do voo - arrasto quadratico */
-  if(me.glideLiftT>0)sp=Math.max(sp,7);
-  sp=Math.max(0,Math.min(42,sp)); /* teto seguro do mergulho falcao, colisao em passos continua */
-  const stall=sp<6&&d[1]>0.15&&!boosting&&me.glideLiftT<=0;
-  let ty=d[1]*sp-(boosting?0:1.15)-(stall?(6-sp)*1.6:0); /* stall: sem velocidade subindo, cai */
+  const eq=d[1]>=0?Math.max(7.2,16-17.6*d[1]):16+62.4*Math.pow(-d[1],1.5); /* equilibrio: subida 30 graus=7,2, reto=16, mergulho reto=78,4 */
+  const alvo=boosting?Math.max(eq,33.5):eq;
+  const kk=boosting&&sp<alvo?3:sp<alvo?.55:.8; /* foguete chega no cruzeiro em ~1s; mergulho acelera; subida sangra momento */
+  sp+=(alvo-sp)*(1-Math.exp(-dt*kk));
+  if(me.glideLiftT>0)sp=Math.max(sp,7.2);
+  sp=Math.max(0,Math.min(78.4,sp)); /* teto do mergulho, colisao em passos continua */
+  const stallK=boosting?0:Math.max(0,Math.min(1,(10-sp)/2.8)); /* perto do minimo subindo: sink come a subida, nao sobe infinito nem cai seco */
+  let ty=d[1]*sp-(boosting?0:1.15*(d[1]<0?1+d[1]:1))-Math.max(0,d[1])*sp*stallK*.95;me.glideSp=sp;
   if(me.glideLiftT>0){me.glideLiftT-=dt;
    if(me.pos[1]>=me.glideLiftY-.03)me.glideLiftT=0;
    else ty=Math.max(ty,Math.min(4.5,(me.glideLiftY-me.pos[1])*4))} /* decolagem: sobe ate 1,5 bloco sem passar muito */
-  const tx=d[0]*sp,tz=d[2]*sp,k=1-Math.exp(-dt*(boosting?5:3.2));
+  const cosP=Math.hypot(d[0],d[2])||1e-4,vh=sp*(cosP*(1-stallK)+.99*stallK),tx=d[0]/cosP*vh,tz=d[2]/cosP*vh,k=1-Math.exp(-dt*(boosting?5:3.2)); /* no stall a velocidade vai quase toda horizontal: total fica 7,2 igual Minecraft */
   me.vel[0]+=(tx-me.vel[0])*k;me.vel[1]+=(ty-me.vel[1])*(me.glideLiftT>0?1-Math.exp(-dt*14):k);me.vel[2]+=(tz-me.vel[2])*k;
   me.glideWearT=(me.glideWearT||0)+dt;if(me.glideWearT>=1){me.glideWearT-=1;if(surv())wearStack(arm,1,1)}}
  else{const tx=(sy*f-cy*s)*speed,tz=(cy*f+sy*s)*speed,k=1-Math.exp(-dt*(me.fly?10.9:wat?6.3:me.ground?15.9:2.55));me.vel[0]+=(tx-me.vel[0])*k;me.vel[2]+=(tz-me.vel[2])*k}
@@ -1441,16 +1450,23 @@ function physics(dt){shieldTick(dt);if(surv()&&me.fly)me.fly=false;
  me.swim=swim;me.swimA=(me.swimA||0)+((swim?1:0)-(me.swimA||0))*Math.min(1,dt*8);
  if(me.spec){for(let a=0;a<3;a++)me.pos[a]+=me.vel[a]*dt;me.ground=false;me.peak=me.pos[1];me.swim=false;me.amp=0;me.mvF=me.mvS=0;return}
  const stuck=collides(me.pos),wasGround=me.ground;me.ground=false;
+ const vh0=me.glide?Math.hypot(me.vel[0],me.vel[2]):0;let hitWall=false,hitGroundVy=0; /* 0.64 dano cinetico: velocidade horizontal antes da batida */
  for(const a of [1,0,2]){const steps=Math.ceil(Math.abs(me.vel[a]*dt)/.4)||1,d=me.vel[a]*dt/steps;
   for(let k=0;k<steps;k++){const p=me.pos.slice();p[a]+=d;
    if(!collides(p)){
     if(a!==1&&held.sneak&&wasGround&&!me.fly&&!collides([p[0],p[1]-.6,p[2]]))break; // agachado não cai da beirada
     me.pos=p;continue}
-   if(a===1){if(d<0){me.ground=true;if(!stuck){const tp=collideTop(p);me.pos[1]=(tp>-1e8?tp:Math.floor(p[1])+1)+.001}}me.vel[1]=0}
+   if(a===1){if(d<0){me.ground=true;if(me.glide)hitGroundVy=me.vel[1];if(!stuck){const tp=collideTop(p);me.pos[1]=(tp>-1e8?tp:Math.floor(p[1])+1)+.001}}me.vel[1]=0}
    else if(wasGround&&!wat&&len>.05&&(()=>{for(let L=.0625;L<=.61;L+=.0625){const q=p.slice();q[1]+=L;if(!collides(q)){me.pos=q;me.ground=true;return true}}return false})()){continue}
    else if(wat&&(held.jump||len>.2)){const q=p.slice();q[1]+=1.05;if(!collides(q))me.vel[1]=5}
    else if(cfg.autojump&&!held.sneak&&wasGround&&len>.2){const q=p.slice();q[1]+=1.05;if(!collides(q))me.vel[1]=8.6}
+   else if(me.glide){hitWall=true;me.vel[a]=0} /* bateu voando: perde a velocidade daquele eixo */
    break}}
+ if(me.glide&&(hitWall||hitGroundVy<0)){ /* 0.64 dano de impacto elitra: 10 x (variacao da velocidade horizontal) - 3, velocidade em blocos/tick igual ao Minecraft (b/s dividido por 20); armadura protege via hurt */
+  if(hitGroundVy<0&&!hitWall){const spT=Math.hypot(vh0,hitGroundVy)||1,keep=Math.max(0,Math.min(1,1-Math.abs(hitGroundVy)/spT));me.vel[0]*=keep;me.vel[2]*=keep} /* pouso raso desliza sem dano, mergulho no chao mata a velocidade horizontal */
+  const dvh=vh0-Math.hypot(me.vel[0],me.vel[2]),dmg=Math.floor(10*(dvh/20)-3);
+  me.lastKinetic={dvh:+dvh.toFixed(2),dmg:Math.max(0,dmg)};me.glideSp=Math.hypot(me.vel[0],me.vel[1],me.vel[2]);
+  if(dmg>0)hurt(dmg,'kinetic')}
  if(me.pos[1]<-10)me.pos=findSpawn();
  if(me.glide){me.peak=me.pos[1];if(me.ground)stopGlide()}else if(me.fly||wat||me.ground){if(me.ground&&!wasGround&&me.peak-me.pos[1]>3.2)hurt(Math.floor(me.peak-me.pos[1]-3),'fall');if(me.ground&&!wasGround&&me.peak-me.pos[1]>1.2&&ID.farmland){const bx=Math.floor(me.pos[0]),by=Math.floor(me.pos[1]-.5),bz=Math.floor(me.pos[2]),fb=get(bx,by,bz);if(fb===ID.farmland||fb===ID.farmland_wet)edit(bx,by,bz,ID.dirt)}me.peak=me.pos[1]}else me.peak=Math.max(me.peak??me.pos[1],me.pos[1]);
  const real=me._pp?Math.hypot(me.pos[0]-me._pp[0],me.pos[2]-me._pp[1])/Math.max(dt,1e-3):0;me._pp=[me.pos[0],me.pos[2]];me.rs=(me.rs||0)+(Math.min(real,12)-(me.rs||0))*Math.min(1,dt*12);
@@ -1878,7 +1894,7 @@ function hurt(n,src,att){if(!surv()||me.invT>0||me.hp<=0)return false;
     sfx('wood',.8); /* sem arquivo shield_block no repo: fallback madeira, sem 404 */me.invT=.5;return true}}}
  if(src&&src!=='void'&&src!=='starve'&&src!=='drown'&&src!=='wall'){const n0=n;
   n=Math.max(1,Math.round(armorReduce(n,src)));
-  if(src==='melee'||src==='proj'||src==='fire'||src==='blast')
+  if(src==='melee'||src==='proj'||src==='fire'||src==='blast'||src==='kinetic')
    arm.forEach((s,i)=>{if(s&&ARMOR[s.id])wearStack(arm,i,Math.max(1,Math.floor(n0/4)),true)});
   if(src==='melee'&&att&&att.hp>0)arm.forEach(s=>{const L=eLv(s,'thorns');if(L&&Math.random()<.15*L){if(damageMob(att,1+(Math.random()*4|0),me.pos)){achKill(att.type);loot(att.type,att.pos)}}})}
 me.hp=Math.max(0,me.hp-n);me.invT=.5;const e=$('#hurt');e.style.opacity=.5;setTimeout(()=>e.style.opacity=0,180);blip(110);if(me.hp<=0)die();return false}
@@ -2734,7 +2750,7 @@ function quitWorld(){stopGlide();portalTrans=null;portalCd=0;saveWorld();parts.l
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-27-0.62';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-27-0.64';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3722,7 +3738,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${dimName(dimOf())})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)} m/s  vertical ${me.vel[1].toFixed(2)} m/s`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${dimName(dimOf())})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[1],me.vel[2]).toFixed(2)} m/s  horizontal ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)}  vertical ${me.vel[1].toFixed(2)}${me.glide?'  (elitra'+(me.boostT>0?' + foguete':'')+')':''}`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else if(now-(frame._it2||0)>240||infoText===''){frame._it2=now;info=[[wo('coords')?`Posição: ${dispPos(global_(me.pos)).map(Math.floor).join(', ')}${inNether()?' (Nether)':''}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''] .filter(Boolean).join('\n')}else info=infoText;
  if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='minicraft.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}
