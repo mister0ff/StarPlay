@@ -1,0 +1,115 @@
+{
+  "namespace": "server_form",
+  "background": "ui/dialog_background_opaque",
+  "_leia": "Telas dos forms do script (ActionFormData/MessageFormData/ModalFormData). Botao, toggle, slider, dropdown e input vem de components.json.",
+  "action_form": {
+    "type": "form",
+    "kind": "action",
+    "size": [
+      225,
+      200
+    ],
+    "controls": [
+      {
+        "title@minicraft_ui.title_label": {
+          "text": "#title"
+        }
+      },
+      {
+        "body@minicraft_ui.label": {
+          "text": "#body",
+          "offset": [
+            7,
+            24
+          ]
+        }
+      },
+      {
+        "buttons": {
+          "type": "collection_panel",
+          "collection_name": "form_buttons",
+          "offset": [
+            7,
+            44
+          ],
+          "button@minicraft_ui.button": {}
+        }
+      }
+    ]
+  },
+  "message_form": {
+    "type": "form",
+    "kind": "message",
+    "size": [
+      225,
+      160
+    ],
+    "controls": [
+      {
+        "title@minicraft_ui.title_label": {
+          "text": "#title"
+        }
+      },
+      {
+        "body@minicraft_ui.label": {
+          "text": "#body",
+          "offset": [
+            7,
+            24
+          ]
+        }
+      },
+      {
+        "button1@minicraft_ui.button": {
+          "offset": [
+            7,
+            110
+          ]
+        }
+      },
+      {
+        "button2@minicraft_ui.button_light": {
+          "offset": [
+            7,
+            134
+          ]
+        }
+      }
+    ]
+  },
+  "modal_form": {
+    "type": "form",
+    "kind": "modal",
+    "size": [
+      225,
+      220
+    ],
+    "controls": [
+      {
+        "title@minicraft_ui.title_label": {
+          "text": "#title"
+        }
+      },
+      {
+        "controls_panel": {
+          "type": "scroll",
+          "offset": [
+            7,
+            24
+          ],
+          "scroll@minicraft_ui.scroll": {}
+        }
+      },
+      {
+        "submit@minicraft_ui.button": {
+          "text": "Enviar"
+        }
+      },
+      {
+        "cancel@minicraft_ui.button_light": {
+          "text": "Cancelar"
+        }
+      }
+    ]
+  }
+}
