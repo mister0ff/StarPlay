@@ -1,19 +1,288 @@
 [
  {
+  "id": "sheep",
+  "name": "Ovelha",
+  "health": 8,
+  "hostile": false,
+  "speed": 1.5,
+  "height": 1.3,
+  "width": 0.9,
+  "damage": 0,
+  "model": "quadruped",
+  "texture": "textures/entity/sheep",
+  "spawn": "day",
+  "spawn_weight": 8,
+  "spawn_on": [
+   "grass"
+  ],
+  "burns_in_sun": false,
+  "drops": [
+   {
+    "item": "mutton",
+    "min": 1,
+    "max": 2
+   },
+   {
+    "item": "wool",
+    "min": 1,
+    "max": 1
+   }
+  ],
+  "xp": 2,
+  "sounds": {
+   "hit": "sounds/entity/sheep_hit.ogg",
+   "death": "sounds/entity/sheep_death.ogg",
+   "ambient": "sounds/entity/sheep_ambient.ogg"
+  },
+  "ambient_interval": 20,
+  "ambient_cooldown": 5,
+  "geometry": "geometry/mobs/sheep",
+  "animations": {
+   "file": "animations/sheep",
+   "walk": "animation.sheep.walk",
+   "idle": "animation.sheep.idle"
+  },
+  "breed": {
+   "items": [
+    "wheat"
+   ]
+  },
+  "behavior": {
+   "panic": true,
+   "follow_food": [
+    "wheat"
+   ],
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    2,
+    4
+   ],
+   "spawn_light": {
+    "min": 9
+   },
+   "persistent": true,
+   "fire_immune": false,
+   "drown": true,
+   "leashable": true,
+   "nameable": true,
+   "shear": {
+    "item": "shears",
+    "drops": [
+     {
+      "item": "wool",
+      "min": 1,
+      "max": 3
+     }
+    ],
+    "texture_after": "textures/entity/sheep_sheared",
+    "regrow_on_eat_grass": true
+   },
+   "dyeable": true
+  },
+  "interact": [
+   {
+    "item": "shears",
+    "action": "shear",
+    "consume": false
+   },
+   {
+    "items": [
+     "black_dye",
+     "red_dye",
+     "green_dye",
+     "brown_dye",
+     "blue_dye",
+     "purple_dye",
+     "cyan_dye",
+     "light_gray_dye",
+     "gray_dye",
+     "pink_dye",
+     "lime_dye",
+     "yellow_dye",
+     "light_blue_dye",
+     "magenta_dye",
+     "orange_dye",
+     "white_dye"
+    ],
+    "action": "dye",
+    "consume": true
+   }
+  ]
+ },
+ {
+  "id": "cow",
+  "name": "Vaca",
+  "health": 10,
+  "hostile": false,
+  "speed": 1.4,
+  "height": 1.4,
+  "width": 0.9,
+  "damage": 0,
+  "model": "quadruped",
+  "texture": "textures/entity/cow",
+  "spawn": "day",
+  "spawn_weight": 8,
+  "spawn_on": [
+   "grass"
+  ],
+  "burns_in_sun": false,
+  "drops": [
+   {
+    "item": "leather",
+    "min": 0,
+    "max": 2
+   },
+   {
+    "item": "beef",
+    "min": 1,
+    "max": 3
+   }
+  ],
+  "xp": 2,
+  "sounds": {
+   "hit": "sounds/entity/cow_hit.ogg",
+   "death": "sounds/entity/cow_death.ogg",
+   "ambient": "sounds/entity/cow_ambient.ogg"
+  },
+  "ambient_interval": 20,
+  "ambient_cooldown": 5,
+  "geometry": "geometry/mobs/cow",
+  "animations": {
+   "file": "animations/cow",
+   "walk": "animation.cow.walk",
+   "idle": "animation.cow.idle"
+  },
+  "breed": {
+   "items": [
+    "wheat"
+   ]
+  },
+  "behavior": {
+   "panic": true,
+   "follow_food": [
+    "wheat"
+   ],
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    2,
+    4
+   ],
+   "spawn_light": {
+    "min": 9
+   },
+   "persistent": true,
+   "fire_immune": false,
+   "drown": true,
+   "leashable": true,
+   "nameable": true,
+   "milk": {
+    "item": "bucket",
+    "give": "milk_bucket"
+   }
+  },
+  "interact": [
+   {
+    "item": "bucket",
+    "action": "milk",
+    "give": "milk_bucket",
+    "consume": true
+   }
+  ]
+ },
+ {
+  "id": "chicken",
+  "name": "Galinha",
+  "health": 4,
+  "hostile": false,
+  "speed": 1.6,
+  "height": 0.7,
+  "width": 0.4,
+  "damage": 0,
+  "model": "bird",
+  "texture": "textures/entity/chicken",
+  "spawn": "day",
+  "spawn_weight": 8,
+  "spawn_on": [
+   "grass"
+  ],
+  "burns_in_sun": false,
+  "drops": [
+   {
+    "item": "feather",
+    "min": 0,
+    "max": 2
+   },
+   {
+    "item": "chicken",
+    "min": 1,
+    "max": 1
+   }
+  ],
+  "xp": 1,
+  "sounds": {
+   "hit": "sounds/entity/chicken_hit.ogg",
+   "death": "sounds/entity/chicken_death.ogg",
+   "ambient": "sounds/entity/chicken_ambient.ogg"
+  },
+  "ambient_interval": 20,
+  "ambient_cooldown": 5,
+  "geometry": "geometry/mobs/chicken",
+  "animations": {
+   "file": "animations/chicken",
+   "walk": "animation.chicken.walk",
+   "idle": "animation.chicken.idle"
+  },
+  "breed": {
+   "items": [
+    "wheat_seeds"
+   ]
+  },
+  "behavior": {
+   "panic": true,
+   "follow_food": [
+    "wheat_seeds"
+   ],
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    2,
+    4
+   ],
+   "spawn_light": {
+    "min": 9
+   },
+   "persistent": true,
+   "fire_immune": false,
+   "drown": true,
+   "leashable": true,
+   "nameable": true,
+   "slow_fall": true,
+   "egg_lay": {
+    "item": "egg",
+    "interval": [
+     300,
+     600
+    ]
+   }
+  }
+ },
+ {
   "id": "pig",
   "name": "Porco",
   "health": 10,
   "hostile": false,
   "speed": 1.6,
   "height": 0.9,
+  "width": 0.9,
   "damage": 0,
   "model": "quadruped",
   "texture": "textures/entity/pig",
   "spawn": "any",
   "spawn_weight": 6,
   "spawn_on": [
-   "grass",
-   "sand"
+   "grass"
   ],
   "burns_in_sun": false,
   "drops": [
@@ -35,6 +304,113 @@
   "animations": {
    "file": "animations/pig",
    "walk": "animation.quadruped.walk"
+  },
+  "breed": {
+   "items": [
+    "carrot"
+   ]
+  },
+  "behavior": {
+   "panic": true,
+   "follow_food": [
+    "carrot"
+   ],
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    2,
+    4
+   ],
+   "spawn_light": {
+    "min": 9
+   },
+   "persistent": true,
+   "fire_immune": false,
+   "drown": true,
+   "leashable": true,
+   "nameable": true
+  },
+  "interact": [
+   {
+    "item": "saddle",
+    "action": "saddle",
+    "consume": true
+   }
+  ],
+  "rideable": {
+   "seats": [
+    {
+     "position": [
+      0,
+      0.9,
+      0
+     ]
+    }
+   ],
+   "requires_saddle": true,
+   "control_item": "carrot_on_a_stick"
+  }
+ },
+ {
+  "id": "creeper",
+  "name": "Creeper",
+  "health": 20,
+  "hostile": true,
+  "speed": 2.4,
+  "height": 1.7,
+  "width": 0.6,
+  "damage": 0,
+  "model": "quadruped",
+  "texture": "textures/entity/creeper",
+  "spawn": "night",
+  "spawn_weight": 6,
+  "spawn_on": [
+   "grass",
+   "sand"
+  ],
+  "burns_in_sun": false,
+  "follow_range": 18,
+  "drops": [
+   {
+    "item": "gunpowder",
+    "min": 0,
+    "max": 2
+   }
+  ],
+  "xp": 5,
+  "sounds": {
+   "hit": "sounds/entity/creeper_hit.ogg",
+   "death": "sounds/entity/creeper_death.ogg",
+   "ambient": "sounds/entity/creeper_ambient.ogg",
+   "attack": "sounds/entity/creeper_attack.ogg"
+  },
+  "ambient_interval": 20,
+  "ambient_cooldown": 5,
+  "geometry": "geometry/mobs/creeper",
+  "animations": {
+   "file": "animations/creeper",
+   "walk": "animation.creeper.walk",
+   "idle": "animation.creeper.idle"
+  },
+  "behavior": {
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    1,
+    2
+   ],
+   "spawn_light": {
+    "max": 7
+   },
+   "persistent": false,
+   "fire_immune": false,
+   "drown": true,
+   "explode": {
+    "fuse": 1.5,
+    "radius": 3,
+    "range": 2.5,
+    "damage": 24
+   }
   }
  },
  {
@@ -44,6 +420,7 @@
   "hostile": true,
   "speed": 2.7,
   "height": 1.8,
+  "width": 0.6,
   "damage": 3,
   "model": "humanoid",
   "texture": "textures/entity/zombie",
@@ -55,45 +432,9 @@
   ],
   "burns_in_sun": true,
   "follow_range": 18,
-  "drops": [],
-  "xp": 5,
-  "sounds": {
-   "hit": "sounds/entity/zombie_hit.ogg",
-   "death": "sounds/entity/zombie_death.ogg",
-   "ambient": "sounds/entity/zombie_ambient.ogg",
-   "attack": "sounds/entity/zombie_attack.ogg"
-  },
-  "ambient_interval": 20,
-  "ambient_cooldown": 5,
-  "geometry": "geometry/mobs/zombie",
-  "animations": {
-   "file": "animations/zombie",
-   "walk": "animation.zombie.walk",
-   "idle": "animation.zombie.idle"
-  },
-  "scale": 0.9375
- },
- {
-  "id": "skeleton",
-  "name": "Esqueleto",
-  "health": 20,
-  "hostile": true,
-  "speed": 2.6,
-  "height": 1.8,
-  "damage": 2,
-  "model": "humanoid",
-  "texture": "textures/entity/skeleton",
-  "spawn": "night",
-  "spawn_weight": 8,
-  "spawn_on": [
-   "grass",
-   "sand"
-  ],
-  "burns_in_sun": true,
-  "follow_range": 18,
   "drops": [
    {
-    "item": "bone",
+    "item": "rotten_flesh",
     "min": 0,
     "max": 2
    }
@@ -113,6 +454,156 @@
    "walk": "animation.zombie.walk",
    "idle": "animation.zombie.idle"
   },
+  "behavior": {
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    1,
+    2
+   ],
+   "spawn_light": {
+    "max": 7
+   },
+   "persistent": false,
+   "fire_immune": false,
+   "drown": true
+  },
   "scale": 0.9375
+ },
+ {
+  "id": "spider",
+  "name": "Aranha",
+  "health": 16,
+  "hostile": true,
+  "speed": 3.0,
+  "height": 0.9,
+  "width": 1.4,
+  "damage": 2,
+  "model": "spider",
+  "texture": "textures/entity/spider",
+  "spawn": "night",
+  "spawn_weight": 6,
+  "spawn_on": [
+   "grass",
+   "sand",
+   "stone"
+  ],
+  "burns_in_sun": false,
+  "follow_range": 18,
+  "drops": [
+   {
+    "item": "string",
+    "min": 0,
+    "max": 2
+   },
+   {
+    "item": "spider_eye",
+    "min": 0,
+    "max": 1,
+    "chance": 0.33
+   }
+  ],
+  "xp": 5,
+  "sounds": {
+   "hit": "sounds/entity/spider_hit.ogg",
+   "death": "sounds/entity/spider_death.ogg",
+   "ambient": "sounds/entity/spider_ambient.ogg",
+   "attack": "sounds/entity/spider_attack.ogg"
+  },
+  "ambient_interval": 20,
+  "ambient_cooldown": 5,
+  "geometry": "geometry/mobs/spider",
+  "animations": {
+   "file": "animations/spider",
+   "walk": "animation.spider.walk",
+   "idle": "animation.spider.idle"
+  },
+  "behavior": {
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    1,
+    3
+   ],
+   "spawn_light": {
+    "max": 7
+   },
+   "persistent": false,
+   "fire_immune": false,
+   "drown": true,
+   "neutral_day": true,
+   "climb": true
+  }
+ },
+ {
+  "id": "skeleton",
+  "name": "Esqueleto",
+  "health": 20,
+  "hostile": true,
+  "speed": 2.6,
+  "height": 1.8,
+  "width": 0.6,
+  "damage": 2,
+  "model": "humanoid",
+  "texture": "textures/entity/skeleton",
+  "spawn": "night",
+  "spawn_weight": 8,
+  "spawn_on": [
+   "grass",
+   "sand"
+  ],
+  "burns_in_sun": true,
+  "follow_range": 18,
+  "drops": [
+   {
+    "item": "bone",
+    "min": 0,
+    "max": 2
+   },
+   {
+    "item": "arrow",
+    "min": 0,
+    "max": 2
+   }
+  ],
+  "xp": 5,
+  "sounds": {
+   "hit": "sounds/entity/skeleton_hit.ogg",
+   "death": "sounds/entity/skeleton_death.ogg",
+   "ambient": "sounds/entity/skeleton_ambient.ogg",
+   "attack": "sounds/entity/skeleton_attack.ogg"
+  },
+  "ambient_interval": 20,
+  "ambient_cooldown": 5,
+  "geometry": "geometry/mobs/zombie",
+  "animations": {
+   "file": "animations/zombie",
+   "walk": "animation.zombie.walk",
+   "idle": "animation.zombie.idle"
+  },
+  "behavior": {
+   "look_at_player": true,
+   "look_around": true,
+   "spawn_group": [
+    1,
+    2
+   ],
+   "spawn_light": {
+    "max": 7
+   },
+   "persistent": false,
+   "fire_immune": false,
+   "drown": true
+  },
+  "scale": 0.9375,
+  "ranged": {
+   "item": "bow",
+   "held_item": "bow",
+   "held_bone": "rightItem",
+   "projectile": "arrow",
+   "damage": 2,
+   "cooldown": 2,
+   "range": 16
+  }
  }
 ]
