@@ -132,6 +132,145 @@ function mergeDims(base,extra){const out=(base||[]).slice(),ix=new Map(out.map((
 const kRec=o=>o&&o.id?norm(o.id):JSON.stringify(o),kId=o=>norm(o&&o.id),kBio=o=>norm((o&&o.type)||'biome')+':'+norm(o&&o.id);
 function sndList(v){const a=arr(v).filter(x=>typeof x==='string'&&x);a.forEach(p=>SNDS.add(p));return a.length?a:null}
 
+/* MOBFN-BEGIN 0.66: funcoes genericas de mob declaradas no JSON do mob
+   (entities/mobs.json ou pack). Schema (tudo opcional, aliases PT/EN):
+   "interact":[{"item":"wheat","action":"breed|feed|heal|shear|milk|dye|saddle|leash|name|tame|sit|ride",
+                "give":"milk_bucket","consume":true,"chance":0.33,"heal":4,"count":1,"sound":"sounds/..."}],
+   "breed":{"items":["wheat"],"cooldown":300,"grow_time":300},
+   "tame":{"items":["bone"],"chance":0.33},
+   "rideable":{"seats":[{"position":[0,0.85,0]}],"requires_saddle":true,
+               "control_item":"carrot_on_a_stick","speed":4.5},
+   "leashable":true,"nameable":true,"dyeable":true,"color":"white",
+   "shear":{"item":"shears","drops":[{"item":"wool","min":1,"max":3}],"regrow":"grass"},
+   "milk":{"item":"bucket","give":"milk_bucket","cooldown":0},
+   "panic":true,"follow_food":["wheat"],"look_at_player":true,"look_around":true,
+   "angry_on_hit":true,"attack_types":["player","sheep","hostile","passive"],
+   "flee_from":["cat","ocelot"],"neutral_day":true,"climb":true,
+   "explode":{"fuse":1.5,"radius":3,"range":3,"damage":20},
+   "swim":true,"aquatic":false,"drown":true,"fire_immune":false,"slow_fall":true,
+   "egg_lay":{"item":"egg","interval":[300,600]},
+   "spawn_group":[2,4],"spawn_light":{"min":9,"max":15},"persistent":false
+   Tambem aceita components Bedrock (minecraft:rideable/tameable/breedable/
+   ageable/leashable/nameable/healable/shearable/color e behavior.tempt/
+   panic/look_at_player/random_look_around/hurt_by_target), no topo do mob
+   ou dentro de "components". Item que ainda nao existe nao quebra: guarda
+   o slug e o motor compara por slug tambem. */
+const DYE_COLORS={white:'#f9fffe',orange:'#f9801d',magenta:'#c74ebd',light_blue:'#3ab3da',yellow:'#fed83d',lime:'#80c71f',pink:'#f38baa',gray:'#474f52',light_gray:'#9d9d97',cyan:'#169c9c',purple:'#8932b8',blue:'#3c44aa',brown:'#835432',green:'#5e7c16',red:'#b02e26',black:'#1d1d21'};
+function parseMobFn(K,o){
+ const comp=Object.assign({},(o['minecraft:entity']&&o['minecraft:entity'].components)||{},o.components||{});
+ const B=(o.behavior&&typeof o.behavior==='object')?o.behavior:(o.behaviour&&typeof o.behaviour==='object')?o.behaviour:(o.ai&&typeof o.ai==='object')?o.ai:{};
+ const get=(...ks)=>{for(const k of ks){if(o[k]!==undefined&&o[k]!==null)return o[k];if(B[k]!==undefined&&B[k]!==null)return B[k];
+   if(comp['minecraft:'+k]!==undefined&&comp['minecraft:'+k]!==null)return comp['minecraft:'+k];
+   if(comp[k]!==undefined&&comp[k]!==null)return comp[k];
+   if(o['minecraft:'+k]!==undefined&&o['minecraft:'+k]!==null)return o['minecraft:'+k]}return undefined};
+ const bool=(v,d)=>v===undefined||v===null?d:!!v;
+ const slugs=v=>{const out=[];for(const x of arr(v)){const s=typeof x==='string'?norm(x):norm(x&&(x.item??x.id));if(s&&!out.includes(s))out.push(s)}return out};
+ const itemList=v=>{const ss=slugs(v);return {items:ss.map(s=>ID[s]||0),itemSlugs:ss}};
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:(v===true?{}:null);
+ /* interact explicito */
+ K.interact=[];
+ for(const e of arr(get('interact','interactions','interagir'))){if(!e||typeof e!=='object')continue;
+  const action=norm(pv(e,'action','acao','ação','type','tipo')||'feed');
+  for(const s of slugs(pv(e,'item','items','itens'))){
+   const give=norm(pv(e,'give','gives','result','resultado','dar'))||null;
+   K.interact.push({item:ID[s]||0,itemSlug:s,action:action==='feed'?'breed':action,
+    give:give?ID[give]||0:0,giveSlug:give,
+    consume:pv(e,'consume','consome','consumes'),chance:pv(e,'chance','probability','probabilidade'),
+    heal:num(pv(e,'heal','heal_amount','cura'),0),count:Math.max(1,num(pv(e,'count','quantidade'),1)|0),
+    sound:typeof pv(e,'sound','som')==='string'?pv(e,'sound','som'):null})}}
+ /* breed / ageable */
+ const br=obj(get('breed','breedable','reproducao','reprodução')),ag=obj(get('ageable'));
+ K.growTime=Math.max(5,num(pv(br||{},'grow_time','growTime','baby_time','tempo_crescer')??pv(ag||{},'duration','grow_time'),300));
+ K.breed=br?Object.assign(itemList(pv(br,'items','breed_items','item','itens')),
+  {cooldown:Math.max(0,num(pv(br,'cooldown','breed_cooldown','espera'),300))}):null;
+ if(K.breed&&!K.breed.itemSlugs.length&&ag)Object.assign(K.breed,itemList(pv(ag,'feed_items','items')));
+ /* tame */
+ const tm=obj(get('tame','tameable','domar'));
+ if(tm){const ti=pv(tm,'items','tame_items','item','itens');
+  let chance=pv(tm,'chance','probability','probabilidade');
+  if(chance===undefined&&Array.isArray(ti)){const f=ti.find(x=>x&&typeof x==='object'&&pv(x,'probability','chance')!==undefined);if(f)chance=pv(f,'probability','chance')}
+  K.tame=Object.assign(itemList(ti),{chance:Math.max(0,Math.min(1,num(chance,1/3)))})}else K.tame=null;
+ /* rideable */
+ const rd=obj(get('rideable','montavel','montável'));
+ if(rd){const seats=[];
+  for(const s of arr(pv(rd,'seats','assentos'))){const p=Array.isArray(s)?s:pv(s||{},'position','posicao','posição');
+   if(Array.isArray(p)&&p.length>=3&&p.slice(0,3).every(Number.isFinite))seats.push([+p[0],+p[1],+p[2]])}
+  const sc=Math.max(1,Math.min(4,num(pv(rd,'seat_count','assentos_total'),seats.length||1)|0));
+  while(seats.length<sc)seats.push([0,(K.h||.9)*.85,-seats.length*.7]);
+  const ci=norm(pv(rd,'control_item','controlItem','item_controle'))||null;
+  K.rideable={seats,requiresSaddle:bool(pv(rd,'requires_saddle','precisa_sela','saddle'),false),
+   controlItem:ci?ID[ci]||0:0,controlSlug:ci,speed:num(pv(rd,'speed','velocidade'),0)||null}}
+ else K.rideable=null;
+ K.leashable=bool(get('leashable','coleira'),!K.hostile&&!K.boss);
+ K.nameable=bool(get('nameable','nomeavel','nomeável'),true);
+ K.sittable=bool(get('sittable','senta'),!!K.tame);
+ K.followOwner=bool(get('follow_owner','segue_dono'),!!K.tame);
+ /* shear / milk / dye */
+ const sh=obj(get('shear','shearable','tosquiar','tosquia'));
+ K.shear=sh?{item:ID[norm(pv(sh,'item')||'shears')]||0,itemSlug:norm(pv(sh,'item')||'shears'),
+  drops:parseDrop(pv(sh,'drops','drop')??[{item:'wool',min:1,max:3}]),
+  regrow:pv(sh,'regrow','cresce_de_novo')??(pv(sh,'regrow_on_eat_grass')===false?'none':'grass'),
+  textureAfter:typeof pv(sh,'texture_after','textura_depois')==='string'?pv(sh,'texture_after','textura_depois'):null}:null;
+ const mk=obj(get('milk','milkable','ordenhar'));
+ K.milk=mk?{item:ID[norm(pv(mk,'item')||'bucket')]||0,itemSlug:norm(pv(mk,'item')||'bucket'),
+  give:ID[norm(pv(mk,'give','result')||'milk_bucket')]||0,giveSlug:norm(pv(mk,'give','result')||'milk_bucket'),
+  cooldown:Math.max(0,num(pv(mk,'cooldown'),0))}:null;
+ K.dyeable=bool(get('dyeable','tingivel','tingível'),false);
+ {const c=get('color','cor','wool_color');K.color=typeof c==='string'?(DYE_COLORS[norm(c)]||(c[0]==='#'?c:null)):null;
+  K.colorName=typeof c==='string'&&DYE_COLORS[norm(c)]?norm(c):null}
+ /* healable -> itens de cura */
+ K.healItems=[];
+ {const hl=obj(get('healable','curavel','curável'));
+  for(const x of arr(hl?pv(hl,'items','item'):null)){const s=typeof x==='string'?norm(x):norm(x&&(x.item??x.id));
+   if(s)K.healItems.push({item:ID[s]||0,itemSlug:s,heal:num(x&&typeof x==='object'?pv(x,'heal','heal_amount','cura'):undefined,4)})}
+  for(const e of K.interact)if(e.action==='heal')K.healItems.push({item:e.item,itemSlug:e.itemSlug,heal:e.heal||4})}
+ /* comportamento */
+ K.panic=bool(get('panic','panico','pânico','behavior.panic'),!K.hostile);
+ {const ff=get('follow_food','tempt','tempt_items','segue_comida','behavior.tempt');
+  const l=itemList(ff&&typeof ff==='object'&&!Array.isArray(ff)?pv(ff,'items','item'):ff);
+  K.followFood=l.items;K.followFoodSlugs=l.itemSlugs.length?l.itemSlugs:(K.breed?K.breed.itemSlugs.slice():[]);
+  if(!l.itemSlugs.length&&K.breed)K.followFood=K.breed.items.slice()}
+ K.lookAtPlayer=bool(get('look_at_player','olha_jogador','behavior.look_at_player'),true);
+ K.lookAround=bool(get('look_around','olha_ao_redor','behavior.random_look_around'),true);
+ K.angryOnHit=bool(get('angry_on_hit','fica_bravo','behavior.hurt_by_target'),false);
+ K.attackTypes=slugs(get('attack_types','attack','ataca','targets','alvos'));
+ K.fleeFrom=slugs(get('flee_from','foge_de','avoid','evita'));
+ K.neutralDay=bool(get('neutral_day','neutro_dia','neutral_in_day'),false);
+ K.climb=bool(get('climb','climbs','escala','can_climb'),false);
+ const ex=obj(get('explode','explodes','explodir','explosao','explosão'));
+ K.explode=ex?{fuse:Math.max(.1,num(pv(ex,'fuse','fusivel','fusível','tempo'),1.5)),
+  radius:Math.max(.5,Math.min(12,num(pv(ex,'radius','raio'),3))),
+  range:Math.max(.5,num(pv(ex,'range','alcance','trigger_range'),3)),
+  damage:Math.max(0,num(pv(ex,'damage','dano'),20))}:null;
+ K.aquatic=bool(get('aquatic','aquatico','aquático','water_mob'),false);
+ K.swim=bool(get('swim','swims','nada'),K.aquatic||K.floats!==false);
+ K.drown=bool(get('drown','drowns','afoga'),!K.aquatic&&!K.fly);
+ K.fireImmune=bool(get('fire_immune','imune_fogo','fire_resistant'),false);
+ K.slowFall=bool(get('slow_fall','slow_falling','plana','queda_lenta'),false);
+ const eg=obj(get('egg_lay','lay_egg','poe_ovo','põe_ovo'));
+ if(eg){const iv=pv(eg,'interval','intervalo','every','cooldown');
+  const lo=Array.isArray(iv)?num(iv[0],300):num(iv,300),hi=Array.isArray(iv)?num(iv[1],lo):lo;
+  const s=norm(pv(eg,'item')||'egg');
+  K.eggLay={item:ID[s]||0,itemSlug:s,min:Math.max(5,Math.min(lo,hi)),max:Math.max(5,Math.max(lo,hi))}}
+ else K.eggLay=null;
+ {const g=get('spawn_group','group','grupo','pack_size');
+  if(Array.isArray(g)&&g.length)K.spawnGroup=[Math.max(1,num(g[0],1)|0),Math.max(1,num(g[1],g[0])|0)];
+  else if(g&&typeof g==='object')K.spawnGroup=[Math.max(1,num(pv(g,'min'),1)|0),Math.max(1,num(pv(g,'max'),1)|0)];
+  else if(g!==undefined&&g!==null)K.spawnGroup=[1,Math.max(1,num(g,1)|0)];
+  else K.spawnGroup=[1,1];
+  if(K.spawnGroup[1]<K.spawnGroup[0])K.spawnGroup[1]=K.spawnGroup[0]}
+ {const l=get('spawn_light','luz_spawn','light');
+  if(Array.isArray(l)&&l.length)K.spawnLight={min:num(l[0],0),max:num(l[1],15)};
+  else if(l&&typeof l==='object')K.spawnLight={min:num(pv(l,'min','minimo','mínimo'),0),max:num(pv(l,'max','maximo','máximo'),15)};
+  else K.spawnLight=null}
+ K.persistent=bool(get('persistent','persistente','despawn')===undefined?undefined:
+  (get('persistent','persistente')!==undefined?get('persistent','persistente'):!get('despawn')),false);
+ if(K.ranged){const rg=pv(o,'ranged','distancia','tiro');
+  K.ranged.itemSlug=norm(rg&&pv(rg,'item','weapon','arma'))||null;
+  K.ranged.projectileSlug=norm(rg&&pv(rg,'projectile','projetil','projétil'))||null}
+ return K}
+/* MOBFN-END */
+
 async function loadData(mods=[],forced=null){try{await loadData0(mods,forced)}catch(e){console.error(e);toast('Erro ao carregar os dados do jogo: '+(e&&e.message||e))}}
 let FORCE_IDS=null;
 async function loadData0(mods,forced){
@@ -432,6 +571,7 @@ async function loadData0(mods,forced){
   {const rg=pv(o,'ranged','distancia','tiro');K.ranged=rg&&typeof rg==='object'?{damage:Math.max(0,num(pv(rg,'damage','dano'),K.damage)),speed:Math.max(1,Math.min(40,num(pv(rg,'speed','velocidade'),14))),cooldown:Math.max(.2,num(pv(rg,'cooldown','espera'),2)),range:Math.max(2,Math.min(48,num(pv(rg,'range','alcance'),16)))}:null}
   const sn=pv(o,'sounds','sons');if(sn&&typeof sn==='object'){K.sounds={};for(const [ev,keys] of [['hit',['hit','dano','bater']],['death',['death','morte']],['ambient',['ambient','ambiente']],['attack',['attack','ataque']]]){const l=sndList(pv(sn,...keys));if(l)K.sounds[ev]=l}
    K.ambMax=Math.max(1,num(pv(o,'ambient_interval','intervalo_ambiente')??pv(sn,'ambient_interval'),K.ambMax));K.ambCool=Math.max(0,num(pv(o,'ambient_cooldown','espera_ambiente')??pv(sn,'ambient_cooldown'),K.ambCool))}
+  try{parseMobFn(K,o)}catch(e){console.warn('funcoes do mob:',s,e)} /* 0.66: interact/breed/tame/rideable/comportamento do JSON */
   mobJobs.push(loadMobGeo(K,o).catch(e=>{console.warn('geometry do mob:',s,e);K.geo=null;K.geoPath=null}));
   const tx=pv(o,'texture','textura');if(typeof tx==='string'){ENT[baseName(tx)]=s;texJobs.push(()=>loadTex('e',tx))}}
  await Promise.all(mobJobs);texJobs.forEach(f=>f());
