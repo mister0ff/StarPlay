@@ -55,11 +55,11 @@ const MCUI=(()=>{
   overlay.querySelector('.mcui-dim').addEventListener('pointerdown',()=>closeOverlay(true));
   return overlay}
  function panel(){return ensureOverlay().querySelector('.mcui-panel')}
- function openOverlay(){const o=ensureOverlay();o.style.display='block';
+ function openOverlay(){const o=ensureOverlay();o.style.display='block';if(window.syncHudUI)syncHudUI(); /* 0.71: UI aberta = HUD oculta */
   if(document.pointerLockElement)document.exitPointerLock()}
  function closeOverlay(user){
   const o=ensureOverlay();if(o.style.display==='none')return;
-  o.style.display='none';panel().innerHTML='';
+  o.style.display='none';panel().innerHTML='';if(window.syncHudUI)syncHudUI();
   if(curScreen&&curScreen.container)closeContainer();
   const fr=formResolve,sr=screenResolve;formResolve=screenResolve=null;curScreen=null;
   if(fr)fr({canceled:true,cancelationReason:'UserClosed',cancellationReason:'UserClosed'});
@@ -97,7 +97,7 @@ const MCUI=(()=>{
     '<button class="mcui-btn mcui-cancel">Cancelar</button></div>';
    p.innerHTML=h;wireClose(p);
    const box=p.querySelector('.mcui-controls');
-   const finish=v=>{const r=formResolve;formResolve=null;ensureOverlay().style.display='none';p.innerHTML='';if(r)r(v)};
+   const finish=v=>{const r=formResolve;formResolve=null;ensureOverlay().style.display='none';p.innerHTML='';if(window.syncHudUI)syncHudUI();if(r)r(v)};
    if(f.kind==='action'||f.kind==='message'){
     (f.buttons||[]).forEach((b,i)=>{
      const btn=document.createElement('button');btn.className='mcui-btn mcui-fbtn';
@@ -195,7 +195,7 @@ const MCUI=(()=>{
    curScreen={name,def,pack,container:!!storage,pos:ctx.pos||null};
    const finish=v=>{const r=screenResolve;screenResolve=null;
     if(curScreen&&curScreen.container)closeContainer();
-    curScreen=null;ensureOverlay().style.display='none';p.innerHTML='';p.style.width=p.style.height='';
+    curScreen=null;ensureOverlay().style.display='none';p.innerHTML='';p.style.width=p.style.height='';if(window.syncHudUI)syncHudUI();
     if(r)r(v)};
    const collect=()=>{for(const k in getters)values[k]=getters[k]();return{...values}};
    const els=normElements(def);

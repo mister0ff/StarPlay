@@ -3198,7 +3198,7 @@ function quitWorld(){me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=nu
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-27-0.70';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-27-0.71';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3567,7 +3567,7 @@ $('#mycode').textContent=profile.code;$('#copy').onclick=()=>navigator.clipboard
 let screen='title',back='title';
 function go(id){if(id==='title'){try{stopEmote();wardEmote=null}catch{}}uiReset(id); /* 0.50: abrir UI reseta SO o player dela, pose padrao */
  if(id==='voice')Voice.render();screenT=performance.now();$('#itemname').style.display='none';if(screen==='inv'&&id!=='inv')flushInv();if((id==='friends'||id==='settings')&&!['friends','settings','controls','auth','assistcfg'].includes(screen))back=screen;if(id==='settings'&&!['friends','settings','controls','assistcfg'].includes(screen)&&world&&!world.server)tab='Mundo';
- screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';$('#tags').style.display=id?'none':'';
+ screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';syncHudUI();$('#tags').style.display=id?'none':'';
  for(const k in held)held[k]=false;joy.x=joy.y=0;$('[data-b=sneak]').classList.remove('lock');press.run=false;$('.tb[data-b=sprint]').classList.remove('lock');
  if(id&&document.pointerLockElement)document.exitPointerLock();
  if(id==='title')updateProfileCard();if(id==='worlds'){renderWorlds();tabSel(0)}if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
@@ -3791,7 +3791,7 @@ function renderSettings(){const tabs=$('#tabs'),l=$('#setlist');tabs.textContent
  if(tab==='Multi'){if(world.host&&!world.server){const c=el('div','card opt');el('div','','Mundo aberto para amigos',c);const b=el('button','sw','',c);b.classList.toggle('on',!!world.open);b.onclick=()=>{world.open=!world.open;if(!world.open)Net.leave();saveWorld();b.classList.toggle('on',!!world.open)}}{const c=el('div','card opt');el('div','','Voice Chat (microfone)',c);const b=el('button','sw','',c);b.classList.toggle('on',Voice.on);b.onclick=async()=>{b.disabled=true;if(Voice.on)Voice.stop();else await Voice.start();b.disabled=false;b.classList.toggle('on',Voice.on)};const vb=el('button','','Abrir Voice Chat');vb.onclick=()=>go('voice')}const f=el('button','','Amigos / convidar');f.onclick=()=>go('friends');return}
  if(tab==='Vídeo'){range('Campo de visão','fov',55,100,1);range('Distância (chunks)','dist',2,6,1);range('Brilho','bright',0,1,.1);toggle('Mostrar FPS','fps');toggle('Menu Dev (F3)','dev');pick('Sombras nos cantos (perto de você)','aoR',[[0,'Desligado'],[1,'3×3'],[2,'5×5'],[3,'7×7'],[99,'Tudo']]);toggle('EagleGL (otimizador)','eagle');toggle('Tela cheia automática','full');{const vb=el('button','','Painel Viewmodel (temporário)');vb.onclick=()=>{go(null);VMPanel.open()}}pick('Nuvens','cloudMode',[['detalhadas','Detalhadas'],['rapidas','Rápidas'],['nao','Não']]);toggle('Partículas','particles');toggle('Glint (brilho encantado)','gon');range('Velocidade do Glint','gsp',0,3,.1);range('Força do Glint','gstr',0,1,.05);toggle('Balanço da câmera','bob');toggle('Animação de câmera dinâmica','dyncam');range('Resolução (menor = mais FPS)','res',.5,2,.1);toggle('Skins dos outros no servidor','skins');range('Tamanho da barra de itens','hud',.7,1.4,.1);range('Volume','vol',0,1,.1)}
  if(tab==='Controles'){range('Sensibilidade','sens',.2,3,.1);toggle('Inverter olhar','invert');toggle('Pulo automático','autojump')}
- if(tab==='Mobile'){pick('Botões na tela','touch',[['auto','Auto'],['sim','Sim'],['nao','Não']]);const cc=el('button','',`Escolher controle: ${cfg.move==='setas'?'Setas':'Joystick'} + ${cfg.tmode==='mira'?'Mira':'Toque'}`);cc.onclick=()=>{controlsBack='settings';go('controls')};toggle('Canhoto','lefty');range('Opacidade dos botões','bopac',.2,1,.1);range('Tamanho dos botões do top','topsize',.7,1.4,.05);toggle('Botões Assistentes','assist');toggle('Correr Automático','autorun');{const ab=el('button','','Configurar Botões Assistentes (F1 a F7)');ab.onclick=()=>go('assistcfg')}
+ if(tab==='Mobile'){pick('Botões na tela','touch',[['auto','Auto'],['sim','Sim'],['nao','Não']]);const cc=el('button','',`Escolher controle: ${cfg.move==='setas'?'Setas':'Joystick'} + ${cfg.tmode==='mira'?'Mira':'Toque'}`);cc.onclick=()=>{controlsBack='settings';go('controls')};toggle('Canhoto','lefty');range('Opacidade dos botões','bopac',.2,1,.1);toggle('Botões Assistentes','assist');toggle('Correr Automático','autorun');{const ab=el('button','','Configurar Botões Assistentes (F1 a F7)');ab.onclick=()=>go('assistcfg')}
   const e=el('button','green','Ajustar posição e tamanho dos botões');e.disabled=!world;e.onclick=startEdit;if(!world){e.className='';e.style.opacity=.5;el('small','','Entre num mundo para ajustar os botões.')}}
  if(tab==='Desktop'){for(const a in ACT){const c=el('div','card opt');el('div','',ACT[a],c);const b=el('button','',cfg.keys[a].replace(/Key|Digit/,''),c);b.onclick=()=>{rebinding=a;b.textContent='Aperte...'}}}
  const r=el('button','red','Restaurar tudo');r.onclick=()=>{Object.assign(cfg,structuredClone(DEF));changed();renderSettings()}}
@@ -3815,13 +3815,21 @@ const touchOn=()=>cfg.touch==='sim'||(cfg.touch==='auto'&&coarse);
 const POS={joy:[24,90,'l'],jump:[24,120,'r'],sneak:[24,56,'r'],break:[92,150,'r'],place:[92,86,'r'],fly:[24,184,'r'],sprint:[92,214,'r'],pause:[8,-8,'r'],chat:[72,-8,'r'],camera:[136,-8,'r'],voice:[104,-8,'r'],assist1:[200,-8,'r'],assist2:[8,-8,'r'],drop:[160,150,'r'],offuse:[160,86,'r']};
 const TOPL=()=>[...(cfg.assist?['assist2']:[]),'camera','chat',...(document.body.classList.contains('vcon')?['voice']:[]),'pause',...(cfg.assist?['assist1']:[])],TOPC=new Proxy({},{has:(t,k)=>TOPL().includes(k),get:(t,k)=>{const l=TOPL(),i=l.indexOf(k);return (i-(l.length-1)/2)*34}});
 const BNAME={assist1:'Assistente',assist2:'Assistente',joy:'Movimento',sprint:'Correr',jump:'Pular',sneak:'Agachar',break:'Quebrar',place:'Colocar',fly:'Voar',camera:'Câmera',chat:'Chat',voice:'Voice Chat',pause:'Pausa',drop:'Soltar (Q)'};
+/* 0.71: botoes do topo (assistentes, camera/perspectiva, chat, voice, pausa) NAO entram no menu de posicao/scale: tamanho e posicao fixos. */
+const TOPIDS=['assist1','assist2','camera','chat','voice','pause'],isTop=id=>TOPIDS.includes(id);
+/* 0.71: scale padrao 150 chamado de 0 na tela; salvo antigo converte sem mudar tamanho (200 vira +50). */
+const SCALE0=150,scalePct=id=>cfg.scale[id]??SCALE0,scaleLabel=pct=>(pct-SCALE0>0?'+':'')+(pct-SCALE0);
+/* 0.71: qualquer UI aberta (tela do jogo, form/tela de pack, painel) esconde TODOS os botoes da HUD; fechar volta. */
+function syncHudUI(){const mc=document.getElementById('mcui'),vm=document.getElementById('vmp');
+ document.body.classList.toggle('uiopen',!editing&&(!!screen||!!(mc&&mc.style.display!=='none')||!!(vm&&vm.style.display!=='none')))}
+window.syncHudUI=syncHudUI;
 let editing=false,picked=null;
 function applyCfg(){applyGlint();$('#touch').style.display=touchOn()||editing?'block':'none';$('#hotbar').style.zoom=$('#stats').style.zoom=$('#xp').style.zoom=cfg.hud;$('#joy').classList.toggle('dpad',cfg.move==='setas');
- for(const el of $$('.tb')){const id=el.dataset.b;if(!POS[id])continue;const [x,y,side0]=POS[id],custom=cfg.layout[id],st=el.style;let pct=cfg.scale[id]??100;if(id==='pause')pct=Math.max(50,pct);
+ for(const el of $$('.tb')){const id=el.dataset.b;if(!POS[id])continue;const [x,y,side0]=POS[id],custom=isTop(id)?null:cfg.layout[id],st=el.style;let pct=isTop(id)?100:scalePct(id);
   st.left=st.right=st.top=st.bottom='';const ghost=editing&&pct<30;st.opacity=ghost?.35:cfg.bopac;st.visibility=pct===0&&!editing?'hidden':'';
   const k=ghost?.3:pct/100;el.classList.toggle('picked',editing&&picked===id);
+  if(id in TOPC||isTop(id)){const ts=cfg.topsize||1,tw=54*.56*ts+4,l=TOPL(),off=(l.indexOf(id)-(l.length-1)/2)*tw;st.left=`calc(50% + ${off}px)`;st.top='calc(6px + env(safe-area-inset-top))';st.transformOrigin='center top';st.transform=`translate(-50%,0) scale(${.56*ts})`;st.visibility='';st.opacity=cfg.bopac;continue}
   if(custom){st.left=custom[0]+'%';st.top=custom[1]+'%';st.transformOrigin='center';st.transform=`translate(-50%,-50%) scale(${k})`;continue}
-  if(id in TOPC){const ts=cfg.topsize||1,tw=54*.56*ts+4,l=TOPL(),off=(l.indexOf(id)-(l.length-1)/2)*tw;st.left=`calc(50% + ${off}px)`;st.top='calc(6px + env(safe-area-inset-top))';st.transformOrigin='center top';st.transform=`translate(-50%,0) scale(${.56*ts})`;st.visibility='';st.opacity=cfg.bopac;continue}
   const side=cfg.lefty&&y>=0?(side0==='l'?'r':'l'):side0;st[side==='l'?'left':'right']=x+'px';if(y<0)st.top=-y+'px';else st.bottom=y+'px';
   st.transformOrigin=(side==='l'?'left':'right')+' '+(y<0?'top':'bottom');st.transform=`scale(${k})`}
  const mira=!touchOn()||cfg.tmode==='mira';$('#cross').style.display=mira?'':'none';
@@ -3830,10 +3838,10 @@ function applyCfg(){applyGlint();$('#touch').style.display=touchOn()||editing?'b
  $('.tb[data-b=sneak]').style.display=cfg.move==='setas'&&!me.fly&&!editing?'none':'flex';
  for(const b of ['assist1','assist2'])$(`[data-b=${b}]`).style.display=cfg.assist?'flex':'none';
  $('.tb[data-b=sprint]').style.display=cfg.autorun&&!editing?'none':'flex';refreshAssist()}
-function showPicked(){const i=$('#editscale'),v=picked?cfg.scale[picked]??100:100;i.disabled=!picked;i.min=0;i.value=v;fill(i);$('#editname').textContent=picked?`${BNAME[picked]}: ${v}%`:'Toque num botão para mudar o tamanho';applyCfg()}
-function startEdit(){if(!world)return;editing=true;picked=null;document.body.classList.add('editing');$$('.screen').forEach(s=>s.classList.remove('on'));$('#hud').style.display='block';$('#editbar').style.display='flex';showPicked()}
-function endEdit(){editing=false;picked=null;document.body.classList.remove('editing');$('#editbar').style.display='none';saveCfg();applyCfg()}
-$('#editscale').oninput=e=>{if(!picked)return;cfg.scale[picked]=picked==='pause'?Math.max(50,+e.target.value):+e.target.value;showPicked()};
+function showPicked(){const i=$('#editscale'),v=picked?scalePct(picked):SCALE0;i.disabled=!picked;i.min=-SCALE0;i.max=50;i.value=v-SCALE0;fill(i);$('#editname').textContent=picked?`${BNAME[picked]}: ${scaleLabel(v)}`:'Toque num botão para mudar o tamanho';applyCfg()}
+function startEdit(){if(!world)return;editing=true;picked=null;document.body.classList.add('editing');$$('.screen').forEach(s=>s.classList.remove('on'));$('#hud').style.display='block';$('#editbar').style.display='flex';syncHudUI();showPicked()}
+function endEdit(){editing=false;picked=null;document.body.classList.remove('editing');$('#editbar').style.display='none';saveCfg();applyCfg();syncHudUI()}
+$('#editscale').oninput=e=>{if(!picked||isTop(picked))return;cfg.scale[picked]=+e.target.value+SCALE0;showPicked()};
 $('#editreset').onclick=()=>{cfg.layout={};cfg.scale={};showPicked()};
 $('#editdone').onclick=()=>{endEdit();go('settings')};
 
@@ -3891,12 +3899,12 @@ for(const el of $$('.tb')){const id=el.dataset.b;let off=[0,0];
  const knob=e=>{const r=rectApp(el.getBoundingClientRect()),[px,py]=evXY(e);let x=(px-r.left)/r.width*2-1,y=(py-r.top)/r.height*2-1;const l=Math.hypot(x,y);
   if(cfg.move==='setas'){x=Math.abs(x)>.33?Math.sign(x):0;y=Math.abs(y)>.33?Math.sign(y):0}else if(l>1){x/=l;y/=l}
   joy.x=x;joy.y=y;held.sprint=press.run||(cfg.autorun?l>.92:(l>1.5&&y<-.7));$('#knob').style.transform=`translate(${x*36}px,${y*36}px)`};
- el.addEventListener('pointerdown',e=>{if(id==='assist1'||id==='assist2'){if(!editing)assistPress(e,el,id);return}e.preventDefault();el.setPointerCapture(e.pointerId);el.pid=e.pointerId;[el.lx,el.ly]=evXY(e);
+ el.addEventListener('pointerdown',e=>{if(editing&&isTop(id)){e.preventDefault();return}if(id==='assist1'||id==='assist2'){if(!editing)assistPress(e,el,id);return}e.preventDefault();el.setPointerCapture(e.pointerId);el.pid=e.pointerId;[el.lx,el.ly]=evXY(e);
   if(editing){const r=rectApp(el.getBoundingClientRect()),[px,py]=evXY(e);off=[r.left+r.width/2-px,r.top+r.height/2-py];el.start=[px,py];picked=id;showPicked();return}
   el.classList.add('held');if(id==='joy'){const r=rectApp(el.getBoundingClientRect()),[px,py]=evXY(e),mid=Math.abs((px-r.left)/r.width-.5)<.17&&Math.abs((py-r.top)/r.height-.5)<.17;
    if(cfg.move==='setas'&&mid&&!me.fly){press('sneak',true,true)}knob(e)}else{press(id,true,true)}});
  el.addEventListener('pointermove',e=>{if(el.pid!==e.pointerId)return;
-  if(editing){const [px,py]=evXY(e);if(Math.hypot(px-el.start[0],py-el.start[1])<6&&!cfg.layout[id])return;const c=(v,max)=>+(Math.max(.03,Math.min(.97,v/max))*100).toFixed(1);cfg.layout[id]=[c(px+off[0],VW()),c(py+off[1],VH())];applyCfg()}
+  if(editing){if(isTop(id)||!el.start)return;const [px,py]=evXY(e);if(Math.hypot(px-el.start[0],py-el.start[1])<6&&!cfg.layout[id])return;const c=(v,max)=>+(Math.max(.03,Math.min(.97,v/max))*100).toFixed(1);cfg.layout[id]=[c(px+off[0],VW()),c(py+off[1],VH())];applyCfg()}
   else if(id==='joy')knob(e);
   else if(id!=='pause'&&world&&!screen){const [px,py]=evXY(e),dx=px-el.lx,dy=py-el.ly;el.lx=px;el.ly=py;look(dx,dy,.006)}});
  const up=e=>{if(el.pid!==e.pointerId)return;el.pid=null;el.classList.remove('held');if(editing)return;if(id==='joy'){joy.x=joy.y=0;held.sprint=!!press.run;$('#knob').style.transform=''}else press(id,false,true)};
@@ -4266,7 +4274,7 @@ setInterval(()=>Voice.tick(),1000);
 
 /* ---------- Painel Viewmodel (temporário): ajusta o item na mão e gera o JSON ---------- */
 const VMPanel={el:null,key(){const id=heldId(),sp=id&&isSpr(id);return (me.cam?'tp':'fp')+(sp?'Sprite':'Block')},
- open(){if(this.el){this.el.style.display='block';this.render();return}const d=document.createElement('div');d.id='vmp';document.body.appendChild(d);this.el=d;this.render();setInterval(()=>{if(this.el.style.display!=='none'&&this.k!==this.key())this.render()},400)},
+ open(){if(this.el){this.el.style.display='block';this.render();syncHudUI();return}const d=document.createElement('div');d.id='vmp';document.body.appendChild(d);this.el=d;this.render();syncHudUI();setInterval(()=>{if(this.el.style.display!=='none'&&this.k!==this.key())this.render()},400)},
  render(){const k=this.k=this.key(),P=VM[k],d=this.el;d.innerHTML='';const row=(t,cls)=>{const e=document.createElement('div');e.className=cls||'';e.textContent=t;d.appendChild(e);return e};
   row('Viewmodel — '+({fpSprite:'1ª pessoa / item',fpBlock:'1ª pessoa / bloco',tpSprite:'3ª pessoa / item',tpBlock:'3ª pessoa / bloco'})[k],'vh');row('Troque o item na mão ou a câmera (V) para editar os outros perfis.','vs');
   const fp=k[0]==='f',lim=fp?[1.5,1.5,1.5]:[24,24,24];
@@ -4277,7 +4285,7 @@ const VMPanel={el:null,key(){const id=heldId(),sp=id&&isSpr(id);return (me.cam?'
   bt('Copiar JSON',()=>{const j=JSON.stringify(VM,(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v);ta.value=j;ta.style.display='block';ta.select();try{navigator.clipboard.writeText(j).then(()=>toast('JSON copiado'))}catch{toast('Selecione e copie o texto')}});
   bt('Ver em 3ª pessoa (V)',()=>{me.cam=me.cam?0:1;applyCfg&&applyCfg();this.render()});
   bt('Resetar este perfil',()=>{Object.assign(VM[k],VM_DEF[k]);this.save();this.render()});
-  bt('Fechar painel',()=>{this.el.style.display='none'});
+  bt('Fechar painel',()=>{this.el.style.display='none';syncHudUI()});
   const ta=document.createElement('textarea');ta.readOnly=true;ta.style.display='none';d.appendChild(ta)},
  save(){try{localStorage.setItem('mc_vm',JSON.stringify(VM))}catch{}}};
 
