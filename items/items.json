@@ -1313,5 +1313,333 @@
     "count": 3
    }
   ]
+ },
+ {
+  "id": "wheat",
+  "name": "Trigo",
+  "stack": 64,
+  "texture": "textures/items/wheat",
+  "damage": 0,
+  "category": "Nature",
+  "numeric_id": 340
+ },
+ {
+  "id": "carrot",
+  "name": "Cenoura",
+  "stack": 64,
+  "texture": "textures/items/carrot",
+  "damage": 0,
+  "category": "Nature",
+  "numeric_id": 341,
+  "food": 3,
+  "saturation": 3.6
+ },
+ {
+  "id": "shears",
+  "name": "Tesoura",
+  "stack": 1,
+  "texture": "textures/items/shears",
+  "damage": 0,
+  "category": "Equipment",
+  "numeric_id": 342,
+  "durability": 238,
+  "tool": "shears",
+  "recipe": [
+   {
+    "pattern": [
+     "I ",
+     " I"
+    ],
+    "key": {
+     "I": "iron_ingot"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     " I",
+     "I "
+    ],
+    "key": {
+     "I": "iron_ingot"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "bucket",
+  "name": "Balde",
+  "stack": 16,
+  "texture": "textures/items/bucket",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 343,
+  "recipe": [
+   {
+    "pattern": [
+     "I I",
+     " I "
+    ],
+    "key": {
+     "I": "iron_ingot"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "milk_bucket",
+  "name": "Balde de leite",
+  "stack": 1,
+  "texture": "textures/items/milk_bucket",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 344,
+  "drink": true,
+  "clears_effects": true,
+  "returns": "bucket"
+ },
+ {
+  "id": "egg",
+  "name": "Ovo",
+  "stack": 16,
+  "texture": "textures/items/egg",
+  "damage": 0,
+  "category": "Nature",
+  "numeric_id": 345,
+  "throwable": true,
+  "spawn_mob": "chicken",
+  "spawn_chance": 0.125
+ },
+ {
+  "id": "feather",
+  "name": "Pena",
+  "stack": 64,
+  "texture": "textures/items/feather",
+  "damage": 0,
+  "category": "Nature",
+  "numeric_id": 346
+ },
+ {
+  "id": "string",
+  "name": "Linha",
+  "stack": 64,
+  "texture": "textures/items/string",
+  "damage": 0,
+  "category": "Nature",
+  "numeric_id": 347
+ },
+ {
+  "id": "leather",
+  "name": "Couro",
+  "stack": 64,
+  "texture": "textures/items/leather",
+  "damage": 0,
+  "category": "Nature",
+  "numeric_id": 348
+ },
+ {
+  "id": "beef",
+  "name": "Bife cru",
+  "stack": 64,
+  "texture": "textures/items/beef",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 349,
+  "food": 3,
+  "saturation": 1.8,
+  "smelts_to": "cooked_beef"
+ },
+ {
+  "id": "cooked_beef",
+  "name": "Bife assado",
+  "stack": 64,
+  "texture": "textures/items/cooked_beef",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 350,
+  "food": 8,
+  "saturation": 12.8
+ },
+ {
+  "id": "chicken",
+  "name": "Frango cru",
+  "stack": 64,
+  "texture": "textures/items/chicken",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 351,
+  "food": 2,
+  "saturation": 1.2,
+  "smelts_to": "cooked_chicken"
+ },
+ {
+  "id": "cooked_chicken",
+  "name": "Frango assado",
+  "stack": 64,
+  "texture": "textures/items/cooked_chicken",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 352,
+  "food": 6,
+  "saturation": 7.2
+ },
+ {
+  "id": "mutton",
+  "name": "Carneiro cru",
+  "stack": 64,
+  "texture": "textures/items/mutton_raw",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 353,
+  "food": 2,
+  "saturation": 1.2,
+  "smelts_to": "cooked_mutton"
+ },
+ {
+  "id": "cooked_mutton",
+  "name": "Carneiro assado",
+  "stack": 64,
+  "texture": "textures/items/mutton_cooked",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 354,
+  "food": 6,
+  "saturation": 9.6
+ },
+ {
+  "id": "saddle",
+  "name": "Sela",
+  "stack": 1,
+  "texture": "textures/items/saddle",
+  "damage": 0,
+  "category": "Equipment",
+  "numeric_id": 355
+ },
+ {
+  "id": "lead",
+  "name": "Laço",
+  "stack": 64,
+  "texture": "textures/items/lead",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 356,
+  "recipe": [
+   {
+    "pattern": [
+     "SS ",
+     "S  ",
+     "  S"
+    ],
+    "key": {
+     "S": "string"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "name_tag",
+  "name": "Etiqueta",
+  "stack": 64,
+  "texture": "textures/items/name_tag",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 357
+ },
+ {
+  "id": "bow",
+  "name": "Arco",
+  "stack": 1,
+  "texture": "textures/items/bow",
+  "damage": 0,
+  "category": "Equipment",
+  "numeric_id": 358,
+  "durability": 384,
+  "tool": "bow",
+  "ranged": {
+   "projectile": "arrow",
+   "damage": 6
+  },
+  "recipe": [
+   {
+    "pattern": [
+     " ST",
+     "S T",
+     " ST"
+    ],
+    "key": {
+     "S": "stick",
+     "T": "string"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "arrow",
+  "name": "Flecha",
+  "stack": 64,
+  "texture": "textures/items/arrow",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 359,
+  "recipe": [
+   {
+    "pattern": [
+     "F",
+     "S",
+     "P"
+    ],
+    "key": {
+     "F": "flint",
+     "S": "stick",
+     "P": "feather"
+    },
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "spider_eye",
+  "name": "Olho de aranha",
+  "stack": 64,
+  "texture": "textures/items/spider_eye",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 360,
+  "food": 2,
+  "saturation": 3.2
+ },
+ {
+  "id": "rotten_flesh",
+  "name": "Carne podre",
+  "stack": 64,
+  "texture": "textures/items/rotten_flesh",
+  "damage": 0,
+  "category": "Items",
+  "numeric_id": 361,
+  "food": 4,
+  "saturation": 0.8
+ },
+ {
+  "id": "carrot_on_a_stick",
+  "name": "Cenoura no graveto",
+  "stack": 1,
+  "texture": "textures/items/carrot_on_a_stick",
+  "damage": 0,
+  "category": "Equipment",
+  "numeric_id": 362,
+  "durability": 25,
+  "recipe": [
+   {
+    "ingredients": [
+     "carrot",
+     "stick"
+    ],
+    "count": 1
+   }
+  ]
  }
 ]
