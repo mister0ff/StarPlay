@@ -6,8 +6,12 @@ const wg=fs.readFileSync('js/worldgen.js','utf8');const tn=fs.readFileSync('js/t
 const uijs=fs.readFileSync('js/ui.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-27-0.70',CACHE_ATUAL='20261227070',CACHE_ANTERIOR='20261227069';
+const APPV_ATUAL='2026-12-27-0.71',CACHE_ATUAL='20261227071',CACHE_ANTERIOR='20261227070';
 const checks=[
+ ['0.71 UI aberta esconde HUD inteira (tela+form+pack)',e.includes('function syncHudUI()')&&e.includes("classList.toggle('uiopen'")&&css.includes('body.uiopen #hud{display:none!important}')&&css.includes('body.uiopen #touch .tb{pointer-events:none!important}')],
+ ['0.71 form/tela de pack sincroniza HUD ao abrir e fechar',uijs.includes("o.style.display='block';if(window.syncHudUI)syncHudUI()")&&(uijs.match(/syncHudUI\(\)/g)||[]).length>=4],
+ ['0.71 scale padrao 150 chamado de 0, antigo converte (200=+50)',e.includes('const SCALE0=150')&&e.includes('scalePct=id=>cfg.scale[id]??SCALE0')&&e.includes("scaleLabel=pct=>(pct-SCALE0>0?'+':'')+(pct-SCALE0)")&&ht.includes('id="editscale" min="-150" max="50" step="5" value="0"')],
+ ['0.71 topo fora do menu scale/pos (fixo, sem slider)',e.includes("const TOPIDS=['assist1','assist2','camera','chat','voice','pause']")&&e.includes('if(editing&&isTop(id))')&&e.includes('custom=isTop(id)?null:cfg.layout[id]')&&!e.includes("range('Tamanho dos botões do top'")],
  ['drop cai no criativo',e.includes('dropTick(dt);if(surv())orbTick(dt)')],
  ['drop multiplayer nao flutua (gravidade local)',e.includes('gravidade local sempre')],
  ['bate em mob no criativo',e.includes('swing();if(hitMob())return;')],
