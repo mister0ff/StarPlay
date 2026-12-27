@@ -276,16 +276,64 @@ const MCUI=(()=>{
  function stopWorkers(){
   for(const wk of workers)try{wk.w.terminate()}catch{}
   workers.length=0;handledBlocks.clear();packScreens.clear()}
+ /* 0.69: tela Bedrock do Maker (ui/custom_chest_ui.json com
+    "nova_ui_4_panel") vira tela do jogo pelo nome que o bloco declara
+    ("ui":"nova_ui_4"): container com os slots da colecao + inventario. */
+ function bedrockScreen(def){
+  const out=[];
+  const walk=(o,fn)=>{if(!o||typeof o!=='object')return;fn(o);
+   for(const k in o)walk(o[k],fn)};
+  for(const key in def){
+   if(key==='namespace'||!/_panel$/.test(key))continue;
+   if(!JSON.stringify(def[key]).includes('root_panel'))continue;
+   let title=key.replace(/_panel$/,''),slots=0;
+   walk(def,o=>{
+    if(typeof o.collection_index==='number')slots=Math.max(slots,o.collection_index+1);
+    if(typeof o.text==='string'&&o.text&&!o.text.startsWith('$'))title=o.text});
+   const n=Math.max(1,Math.min(54,slots||1));
+   const els=[{type:'label',text:title,x:8,y:6}];
+   for(let i=0;i<n;i++)els.push({type:'slot',index:i,x:8+(i%9)*18,y:20+Math.floor(i/9)*18});
+   const iy=26+Math.ceil(n/9)*18;
+   els.push({type:'inventory_grid',collection:'inventory',columns:9,rows:3,x:8,y:iy});
+   els.push({type:'inventory_grid',collection:'hotbar',columns:9,rows:1,x:8,y:iy+58});
+   out.push({name:key.replace(/_panel$/,''),def:{title,container:n,size:[178,iy+82],elements:els}})}
+  return out}
+ /* 0.69: scripts do pack com import relativo (main.js importa forms.js
+    etc., como o Maker exporta) juntam num so, dependencias primeiro. */
+ function bundleScripts(list){
+  const by=new Map(list.map(sc=>[sc.name.replace(/^\.?\//,''),sc]));
+  const rel=(from,spec)=>{const base=from.split('/').slice(0,-1);
+   for(const p of spec.split('/')){if(p==='..')base.pop();else if(p&&p!=='.')base.push(p)}
+   let r=base.join('/');if(!/\.js$/i.test(r))r+='.js';return r};
+  const importsOf=sc=>[...String(sc.code||'').matchAll(/^\s*import\s+(?:[^'"]*?from\s+)?["'](\.[^"']+)["'];?\s*$/gm)]
+   .map(m=>rel(sc.name,m[1]));
+  const used=new Set(),order=[];
+  const visit=sc=>{if(!sc||used.has(sc.name))return;used.add(sc.name);
+   for(const dep of importsOf(sc))visit(by.get(dep));
+   order.push(sc)};
+  const entry=list.find(sc=>/(^|\/)main\.js$/i.test(sc.name));
+  if(entry)visit(entry);
+  const rest=list.filter(sc=>!used.has(sc.name));
+  const out=[];
+  if(order.length>1||(entry&&importsOf(entry).length))
+   out.push({name:entry?entry.name:'scripts/main.js',
+    code:order.map(sc=>'/* '+sc.name+' */\n'+String(sc.code||'')
+     .replace(/^\s*import\s+(?:[^'"]*?from\s+)?["']\.[^"']+["'];?\s*$/gm,'')).join('\n')});
+  else if(entry)out.push(entry);
+  for(const sc of rest)out.push(sc);
+  return out}
  function registerPacks(PK){
   stopWorkers();
   for(const pk of PK||[]){
    const tex=new Map();
    for(const [p,u] of pk.files||[])if(p.startsWith('ui/'))tex.set(p.replace(/\.png$/,''),u);
    for(const s of pk.uis||[]){
-    if(!s||!s.def)continue;
+    if(!s||!s.def||s.name.startsWith('_'))continue;
     packScreens.set(s.name,{def:s.def,pack:pk.name,tex});
-    const ns=s.def.namespace||s.def.name;if(ns)packScreens.set(String(ns),{def:s.def,pack:pk.name,tex})}
-   for(const sc of (pk.scripts||[]).slice(0,8))startScript(pk,sc,tex)}}
+    const ns=s.def.namespace||s.def.name;if(ns)packScreens.set(String(ns),{def:s.def,pack:pk.name,tex});
+    for(const bs of bedrockScreen(s.def))
+     packScreens.set(bs.name,{def:bs.def,pack:pk.name,tex})}
+   for(const sc of bundleScripts((pk.scripts||[]).slice(0,16)).slice(0,8))startScript(pk,sc,tex)}}
  function startScript(pk,sc,tex){
   let url;
   try{url=URL.createObjectURL(new Blob(['('+__mcWorkerMain.toString()+')()'],{type:'text/javascript'}))}
@@ -390,18 +438,20 @@ function __mcWorkerMain(){
   show(){return ask({t:'form',form:{kind:'modal',title:this._title,controls:this._controls}})}
   mostrar(){return this.show()}}
  const FormCancelationReason={UserBusy:'UserBusy',UserClosed:'UserClosed'};
- const mkPlayer=snap=>({
-  name:snap.name,id:'jogador',location:snap.location,dimension:{id:snap.dimension},
-  sendMessage:t=>post({t:'msg',text:String(t??'')}),
-  mandarMensagem(t){return this.sendMessage(t)},
-  runCommand:cmd=>ask({t:'cmd',cmd:String(cmd??'')}),
-  runCommandAsync(cmd){return this.runCommand(cmd)},
-  comando(cmd){return this.runCommand(cmd)},
-  onScreenDisplay:{
+ class Player{
+  constructor(snap){this.name=snap.name;this.id='jogador';this.location=snap.location;
+   this.dimension={id:snap.dimension};this.typeId='minecraft:player'}
+  sendMessage(t){post({t:'msg',text:String(t??'')})}
+  mandarMensagem(t){return this.sendMessage(t)}
+  runCommand(cmd){return ask({t:'cmd',cmd:String(cmd??'')})}
+  runCommandAsync(cmd){return this.runCommand(cmd)}
+  comando(cmd){return this.runCommand(cmd)}
+  darItem(item,n){post({t:'give',item:String(item??''),count:n|0||1})}
+  giveItem(item,n){return this.darItem(item,n)}
+  get onScreenDisplay(){return{
    setTitle:(t,o)=>post({t:'title',text:String(t??''),subtitle:o&&o.subtitle?String(o.subtitle):''}),
-   setActionBar:t=>post({t:'actionbar',text:String(t??'')})},
-  darItem:(item,n)=>post({t:'give',item:String(item??''),count:n|0||1}),
-  giveItem(item,n){return this.darItem(item,n)}});
+   setActionBar:t=>post({t:'actionbar',text:String(t??'')})}}}
+ const mkPlayer=snap=>new Player(snap);
  const subscribe=(type)=>(cb,opts)=>{
   (handlers[type]=handlers[type]||[]).push({cb,opts}); /* filtro {bloco} so chama naquele bloco */
   if(type==='playerInteractWithBlock'&&opts&&(opts.bloco||opts.block||opts.typeId))
@@ -409,10 +459,10 @@ function __mcWorkerMain(){
   return cb};
  const evObj=type=>({subscribe:subscribe(type),
   unsubscribe:cb=>{handlers[type]=(handlers[type]||[]).filter(f=>f.cb!==cb)}});
- const afterEvents={
-  playerInteractWithBlock:evObj('playerInteractWithBlock'),
-  playerSpawn:evObj('playerSpawn'),
-  uiOpen:evObj('uiOpen'),formButtonClick:evObj('formButtonClick'),formSubmit:evObj('formSubmit')};
+ /* qualquer evento da Script API pode ser assinado; os que o jogo emite
+    chamam o callback, os outros so ficam registrados sem erro. */
+ const afterEvents=new Proxy({},{
+  get:(t,k)=>typeof k==='string'?(t[k]||(t[k]=evObj(k))):undefined});
  const world={afterEvents,beforeEvents:afterEvents,
   sendMessage:t=>post({t:'msg',text:String(t??'')}),
   getPlayers:()=>[mkPlayer(playerSnap)],
@@ -425,7 +475,10 @@ function __mcWorkerMain(){
   clearRun:id=>{clearTimeout(id);clearInterval(id)}};
  const jogador=()=>mkPlayer(playerSnap);
  const api={
-  ActionFormData,MessageFormData,ModalFormData,FormCancelationReason,
+  ActionFormData,MessageFormData,ModalFormData,FormCancelationReason,Player,
+  CommandPermissionLevel:{Any:0,GameDirectors:1,Admin:2,Host:3,Owner:4},
+  CustomCommandStatus:{Success:0,Failure:1},
+  Entity:Player,BlockPermutation:class{},ItemStack:class{},
   FormCancellationReason:FormCancelationReason,world,system,
   get jogador(){return jogador()},get player(){return jogador()},
   formularioAcao:()=>new ActionFormData(),formularioMensagem:()=>new MessageFormData(),
@@ -450,6 +503,9 @@ function __mcWorkerMain(){
   if(m.t==='event'){
    if(m.data&&m.data.player)playerSnap=m.data.player;
    const data={...m.data,player:mkPlayer(playerSnap),jogador:mkPlayer(playerSnap)};
+   if(data.block){const perm={type:{id:data.block.slug},typeId:data.block.typeId};
+    data.brokenBlockPermutation=perm;data.blockPermutation=perm;
+    data.block={...data.block,typeId:data.block.typeId}}
    for(const h of handlers[m.type]||[]){
     const want=h.opts&&(h.opts.bloco||h.opts.block||h.opts.typeId);
     if(want&&data.block&&String(want).replace(/^minecraft:/,'')!==data.block.slug)continue;
@@ -460,7 +516,7 @@ function __mcWorkerMain(){
    let code=String(m.code||'');
    code=code.replace(/^\s*import\s+[^;]*?from\s+["']@minecraft\/(server|server-ui)["'];?\s*$/gm,'')
             .replace(/^\s*export\s+(?=(const|let|var|function|class)\s)/gm,'');
-   if(/^\s*import\s/m.test(code)){report(new Error('import de outro arquivo ainda não é suportado. Use a API direto: ActionFormData, world, system, jogador.'));post({t:'ready'});return}
+   if(/^\s*import\s/m.test(code)){report(new Error('import de arquivo que não está no plugin. Confira se o arquivo importado foi exportado junto no .minipack.'));post({t:'ready'});return}
    try{
     const names=Object.keys(api);
     const fn=new Function(...names,'window','document','fetch','XMLHttpRequest','WebSocket','importScripts','localStorage','indexedDB','navigator','location','self','globalThis',

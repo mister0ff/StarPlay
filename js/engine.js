@@ -1535,6 +1535,7 @@ const startRep=(fn,ms,set)=>setInterval(fn,surv()?ms:170);
 function doBreak(ray){if(me.spec)return;if(!OFFSWAP)mine.off=false;swing();if(hitMob())return;ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(!ray||(surv()&&isPortal(ray.id))||(surv()||ray.id!==BEDROCK)&&(ray.id===BEDROCK||(CUNBREAK[ray.id]&&isPortal(ray.id)?surv():CUNBREAK[ray.id]))){if(surv()){mine.c=null;mine.p=0}return} /* 0.58: bloco de portal so quebra no criativo */
  if(surv()){mine.at=performance.now();if(!mine.c||mine.c.join()!==ray.hit.join()){mine.c=ray.hit;mine.p=0}return}
  burst(ray.hit,ray.id);snd(ray.id,'break');
+ try{if(typeof MCUI!=='undefined')MCUI.emit('playerBreakBlock',{block:{typeId:'minecraft:'+slugOf(ray.id),slug:slugOf(ray.id),location:{x:ray.hit[0],y:ray.hit[1],z:ray.hit[2]}}})}catch{} /* 0.69: evento do script */
  if((isChest(ray.id)||CCHEST[ray.id])&&world.chests){const k=ck(ray.hit);delete world.chests[k];Net.sendChest(k,null)}
  edit(...ray.hit,AIR);
  if(DBL[ray.id]&&get(ray.hit[0],ray.hit[1]+1,ray.hit[2])===DBL[ray.id])edit(ray.hit[0],ray.hit[1]+1,ray.hit[2],AIR);
@@ -3197,7 +3198,7 @@ function quitWorld(){me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=nu
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-27-0.68';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-27-0.69';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
