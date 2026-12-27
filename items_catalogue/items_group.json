@@ -393,7 +393,21 @@
    "flint",
    "stick",
    "bone",
-   "bone_meal"
+   "bone_meal",
+   "wheat",
+   "feather",
+   "string",
+   "leather",
+   "egg",
+   "arrow",
+   "gunpowder",
+   "saddle",
+   "lead",
+   "name_tag",
+   "bucket",
+   "shears",
+   "bow",
+   "carrot_on_a_stick"
   ]
  },
  {
@@ -417,7 +431,17 @@
   "items": [
    "apple",
    "porkchop",
-   "cooked_porkchop"
+   "cooked_porkchop",
+   "carrot",
+   "beef",
+   "cooked_beef",
+   "chicken",
+   "cooked_chicken",
+   "mutton",
+   "cooked_mutton",
+   "rotten_flesh",
+   "spider_eye",
+   "milk_bucket"
   ]
  },
  {
