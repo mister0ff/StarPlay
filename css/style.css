@@ -322,6 +322,10 @@ input[type=password],input[type=email]{font:inherit;width:100%;padding:10px;back
 .tb.assist.open .asub{display:flex}
 .tb.assist .asub.sel{background:#3f9e2c}
 body.nohud #hud>*:not(#touch){display:none!important}
+/* 0.71: UI aberta esconde todos os botoes da HUD (sem clique por cima) */
+body.uiopen #hud{display:none!important}
+body.uiopen #touch .tb{pointer-events:none!important}
+body.editing .tb[data-b=assist1],body.editing .tb[data-b=assist2],body.editing .tb[data-b=camera],body.editing .tb[data-b=chat],body.editing .tb[data-b=voice],body.editing .tb[data-b=pause]{pointer-events:none}
 body.nohud #touch .tb:not(.assist){display:none!important}
 #info{max-width:92vw}
 
