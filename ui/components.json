@@ -1,0 +1,214 @@
+{
+  "namespace": "minicraft_ui",
+  "_leia": "Componentes da UI 0.67. Texturas sao as reais do pack ui.zip do usuario (pasta ui/). Coordenadas estilo Bedrock/UI-v7: janela 176, slot 18x18, botao 20 de altura.",
+  "panel": {
+    "type": "image",
+    "texture": "ui/dialog_background_opaque",
+    "nineslice_size": 4,
+    "size": [
+      "100%",
+      "100%"
+    ]
+  },
+  "panel_inner": {
+    "type": "image",
+    "texture": "ui/background_panel",
+    "nineslice_size": 4,
+    "size": [
+      "100%",
+      "100%"
+    ]
+  },
+  "recipe_panel": {
+    "type": "image",
+    "texture": "ui/recipe_back_panel",
+    "nineslice_size": 4,
+    "size": [
+      "100%",
+      "100%"
+    ]
+  },
+  "label": {
+    "type": "label",
+    "color": "#404040",
+    "font_scale_factor": 1,
+    "shadow": false,
+    "text_alignment": "left"
+  },
+  "title_label": {
+    "type": "label",
+    "color": "#404040",
+    "font_scale_factor": 1,
+    "shadow": false,
+    "offset": [
+      7,
+      6
+    ]
+  },
+  "button": {
+    "type": "button",
+    "size": [
+      160,
+      20
+    ],
+    "default_texture": "ui/pocket_button_default",
+    "hover_texture": "ui/pocket_button_hover",
+    "pressed_texture": "ui/pocket_button_pressed",
+    "disabled_texture": "ui/disabledButton",
+    "text_color": "#ffffff",
+    "text_shadow": true
+  },
+  "button_light": {
+    "type": "button",
+    "size": [
+      160,
+      20
+    ],
+    "default_texture": "ui/button_borderless_light",
+    "hover_texture": "ui/button_borderless_lighthover",
+    "pressed_texture": "ui/button_borderless_lightpressed",
+    "text_color": "#404040",
+    "text_shadow": false
+  },
+  "button_red": {
+    "type": "button",
+    "size": [
+      160,
+      20
+    ],
+    "default_texture": "ui/button_red",
+    "hover_texture": "ui/button_red",
+    "pressed_texture": "ui/button_red_pressed",
+    "text_color": "#ffffff",
+    "text_shadow": true
+  },
+  "close_button": {
+    "type": "button",
+    "size": [
+      15,
+      15
+    ],
+    "default_texture": "ui/close_X_button",
+    "hover_texture": "ui/close_X_button_hover",
+    "pressed_texture": "ui/close_button_pressed_light"
+  },
+  "slot": {
+    "type": "slot",
+    "size": [
+      18,
+      18
+    ],
+    "texture": "ui/slot_enabled",
+    "hover_texture": "ui/slot_enabled_hover",
+    "highlight_texture": "ui/highlight_slot",
+    "selected_texture": "ui/white_highlight_slot"
+  },
+  "slot_big": {
+    "type": "slot",
+    "size": [
+      26,
+      26
+    ],
+    "texture": "ui/slot_enabled",
+    "hover_texture": "ui/slot_enabled_hover"
+  },
+  "inventory_grid": {
+    "type": "grid",
+    "columns": 9,
+    "rows": 3,
+    "slot_size": [
+      18,
+      18
+    ],
+    "texture": "ui/slot_enabled",
+    "collection": "inventory"
+  },
+  "hotbar_grid": {
+    "type": "grid",
+    "columns": 9,
+    "rows": 1,
+    "slot_size": [
+      18,
+      18
+    ],
+    "texture": "ui/slot_enabled",
+    "selected_texture": "ui/selected_hotbar_slot",
+    "collection": "hotbar"
+  },
+  "toggle": {
+    "type": "toggle",
+    "size": [
+      30,
+      16
+    ],
+    "on_texture": "ui/toggle_on",
+    "off_texture": "ui/toggle_off",
+    "on_hover_texture": "ui/toggle_on_hover",
+    "off_hover_texture": "ui/toggle_off_hover"
+  },
+  "checkbox": {
+    "type": "toggle",
+    "size": [
+      10,
+      10
+    ],
+    "on_texture": "ui/checkbox_check",
+    "off_texture": "ui/checkbox_space"
+  },
+  "slider": {
+    "type": "slider",
+    "size": [
+      160,
+      16
+    ],
+    "background_texture": "ui/slider_background",
+    "progress_texture": "ui/slider_progress",
+    "button_texture": "ui/slider_button_default",
+    "button_hover_texture": "ui/slider_button_hover"
+  },
+  "dropdown": {
+    "type": "dropdown",
+    "size": [
+      160,
+      20
+    ],
+    "background_texture": "ui/dropdown_background",
+    "chevron_texture": "ui/dropdown_chevron",
+    "chevron_up_texture": "ui/dropdown_chevron_up",
+    "arrow_texture": "ui/x_dropdown_default",
+    "arrow_hover_texture": "ui/x_dropdown_hover"
+  },
+  "input": {
+    "type": "input",
+    "size": [
+      160,
+      20
+    ],
+    "background_texture": "ui/edit_box_indent",
+    "hover_texture": "ui/edit_box_indent_hover",
+    "base_texture": "ui/text_edit_base",
+    "base_hover_texture": "ui/text_edit_hover",
+    "text_color": "#ffffff"
+  },
+  "scroll": {
+    "type": "scroll",
+    "rail_texture": "ui/ScrollRail",
+    "handle_texture": "ui/ScrollHandle"
+  },
+  "armor_slots": {
+    "type": "grid",
+    "columns": 1,
+    "rows": 4,
+    "slot_size": [
+      18,
+      18
+    ],
+    "empty_textures": [
+      "ui/empty_armor_slot_helmet",
+      "ui/empty_armor_slot_chestplate",
+      "ui/empty_armor_slot_leggings",
+      "ui/empty_armor_slot_boots"
+    ],
+    "offhand_empty_texture": "ui/empty_armor_slot_shield"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "namespace": "inventory",
+  "title": "Inventário",
+  "size": [
+    176,
+    166
+  ],
+  "background": "ui/dialog_background_opaque",
+  "controls": [
+    {
+      "title@minicraft_ui.title_label": {
+        "text": "Inventário"
+      }
+    },
+    {
+      "armor_slots@minicraft_ui.armor_slots": {
+        "offset": [
+          7,
+          8
+        ]
+      }
+    },
+    {
+      "offhand_slot@minicraft_ui.slot": {
+        "offset": [
+          7,
+          80
+        ],
+        "empty_texture": "ui/empty_armor_slot_shield"
+      }
+    },
+    {
+      "craft_grid": {
+        "type": "grid",
+        "columns": 2,
+        "rows": 2,
+        "offset": [
+          98,
+          18
+        ],
+        "slot_size": [
+          18,
+          18
+        ],
+        "collection": "crafting"
+      }
+    },
+    {
+      "craft_arrow": {
+        "type": "image",
+        "offset": [
+          137,
+          27
+        ],
+        "size": [
+          22,
+          15
+        ],
+        "texture": "ui/arrow_inactive"
+      }
+    },
+    {
+      "craft_result@minicraft_ui.slot_big": {
+        "offset": [
+          143,
+          22
+        ],
+        "collection": "crafting_result"
+      }
+    },
+    {
+      "inventory_grid@minicraft_ui.inventory_grid": {
+        "offset": [
+          7,
+          83
+        ]
+      }
+    },
+    {
+      "hotbar_grid@minicraft_ui.hotbar_grid": {
+        "offset": [
+          7,
+          141
+        ]
+      }
+    }
+  ]
+}

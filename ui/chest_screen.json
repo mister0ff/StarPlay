@@ -1,0 +1,58 @@
+{
+  "namespace": "chest",
+  "title": "Baú",
+  "size": [
+    176,
+    166
+  ],
+  "background": "ui/dialog_background_opaque",
+  "controls": [
+    {
+      "title@minicraft_ui.title_label": {
+        "text": "Baú"
+      }
+    },
+    {
+      "chest_grid": {
+        "type": "grid",
+        "columns": 9,
+        "rows": 3,
+        "offset": [
+          7,
+          17
+        ],
+        "slot_size": [
+          18,
+          18
+        ],
+        "collection": "chest"
+      }
+    },
+    {
+      "inventory_label@minicraft_ui.label": {
+        "text": "Inventário",
+        "offset": [
+          7,
+          72
+        ]
+      }
+    },
+    {
+      "inventory_grid@minicraft_ui.inventory_grid": {
+        "offset": [
+          7,
+          83
+        ]
+      }
+    },
+    {
+      "hotbar_grid@minicraft_ui.hotbar_grid": {
+        "offset": [
+          7,
+          141
+        ]
+      }
+    }
+  ],
+  "container_slots": 27
+}

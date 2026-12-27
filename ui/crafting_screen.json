@@ -1,0 +1,80 @@
+{
+  "namespace": "crafting",
+  "title": "Mesa de trabalho",
+  "size": [
+    176,
+    166
+  ],
+  "background": "ui/dialog_background_opaque",
+  "controls": [
+    {
+      "title@minicraft_ui.title_label": {
+        "text": "Mesa de trabalho"
+      }
+    },
+    {
+      "craft_grid": {
+        "type": "grid",
+        "columns": 3,
+        "rows": 3,
+        "offset": [
+          29,
+          17
+        ],
+        "slot_size": [
+          18,
+          18
+        ],
+        "collection": "crafting"
+      }
+    },
+    {
+      "craft_arrow": {
+        "type": "image",
+        "offset": [
+          90,
+          35
+        ],
+        "size": [
+          22,
+          15
+        ],
+        "texture": "ui/arrow_inactive"
+      }
+    },
+    {
+      "craft_result@minicraft_ui.slot_big": {
+        "offset": [
+          124,
+          31
+        ],
+        "collection": "crafting_result"
+      }
+    },
+    {
+      "inventory_label@minicraft_ui.label": {
+        "text": "Inventário",
+        "offset": [
+          7,
+          72
+        ]
+      }
+    },
+    {
+      "inventory_grid@minicraft_ui.inventory_grid": {
+        "offset": [
+          7,
+          83
+        ]
+      }
+    },
+    {
+      "hotbar_grid@minicraft_ui.hotbar_grid": {
+        "offset": [
+          7,
+          141
+        ]
+      }
+    }
+  ]
+}

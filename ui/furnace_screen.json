@@ -1,0 +1,98 @@
+{
+  "namespace": "furnace",
+  "title": "Fornalha",
+  "size": [
+    176,
+    166
+  ],
+  "background": "ui/dialog_background_opaque",
+  "controls": [
+    {
+      "title@minicraft_ui.title_label": {
+        "text": "Fornalha"
+      }
+    },
+    {
+      "input_slot@minicraft_ui.slot": {
+        "offset": [
+          56,
+          17
+        ],
+        "collection": "furnace_input"
+      }
+    },
+    {
+      "flame": {
+        "type": "image",
+        "offset": [
+          56,
+          36
+        ],
+        "size": [
+          14,
+          14
+        ],
+        "empty_texture": "ui/flame_empty_image",
+        "full_texture": "ui/flame_full_image"
+      }
+    },
+    {
+      "fuel_slot@minicraft_ui.slot": {
+        "offset": [
+          56,
+          53
+        ],
+        "collection": "furnace_fuel"
+      }
+    },
+    {
+      "arrow": {
+        "type": "image",
+        "offset": [
+          79,
+          34
+        ],
+        "size": [
+          22,
+          15
+        ],
+        "empty_texture": "ui/arrow_inactive",
+        "full_texture": "ui/arrow_active"
+      }
+    },
+    {
+      "output_slot@minicraft_ui.slot_big": {
+        "offset": [
+          116,
+          31
+        ],
+        "collection": "furnace_output"
+      }
+    },
+    {
+      "inventory_label@minicraft_ui.label": {
+        "text": "Inventário",
+        "offset": [
+          7,
+          72
+        ]
+      }
+    },
+    {
+      "inventory_grid@minicraft_ui.inventory_grid": {
+        "offset": [
+          7,
+          83
+        ]
+      }
+    },
+    {
+      "hotbar_grid@minicraft_ui.hotbar_grid": {
+        "offset": [
+          7,
+          141
+        ]
+      }
+    }
+  ]
+}
