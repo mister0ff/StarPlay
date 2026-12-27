@@ -36,8 +36,22 @@ function validateManifest(m){
  if(!okVer(h.version))return 'manifest: header.version precisa ser [1, 0, 0]';
  if(h.min_engine_version!==undefined&&!okVer(h.min_engine_version))return 'manifest: min_engine_version inválido';
  if(!Array.isArray(m.modules)||!m.modules.length)return 'manifest: falta "modules"';
- for(const x of m.modules){if(!x||typeof x!=='object'||!['resources','data'].includes(x.type)||typeof x.uuid!=='string'||!UUID.test(x.uuid)||!okVer(x.version))return 'manifest: módulo inválido (type "resources", uuid, version)'}
- if(m.dependencies!==undefined){if(!Array.isArray(m.dependencies))return 'manifest: "dependencies" precisa ser lista';for(const d of m.dependencies)if(!d||typeof d.uuid!=='string'||!UUID.test(d.uuid))return 'manifest: dependência com uuid inválido'}
+ for(let i=0;i<m.modules.length;i++){const x=m.modules[i];
+  if(!x||typeof x!=='object'||Array.isArray(x))return 'manifest: modules['+i+'] precisa ser objeto';
+  if(!['resources','data','script'].includes(x.type))return 'manifest: modules['+i+'].type precisa ser "resources", "data" ou "script"';
+  if(typeof x.uuid!=='string'||!UUID.test(x.uuid))return 'manifest: modules['+i+'].uuid inválido';
+  if(!okVer(x.version))return 'manifest: modules['+i+'].version precisa ser [1, 0, 0]';
+  if(x.type==='script'){
+   if(x.language!==undefined&&x.language!=='javascript')return 'manifest: modules['+i+'].language precisa ser "javascript"';
+   if(x.entry!==undefined&&(typeof x.entry!=='string'||!x.entry.trim()))return 'manifest: modules['+i+'].entry precisa ser o caminho do script'}}
+ if(m.dependencies!==undefined){if(!Array.isArray(m.dependencies))return 'manifest: "dependencies" precisa ser lista';
+  for(let i=0;i<m.dependencies.length;i++){const d=m.dependencies[i];
+   if(!d||typeof d!=='object'||Array.isArray(d))return 'manifest: dependencies['+i+'] precisa ser objeto';
+   if(d.module_name!==undefined){ /* dependência Bedrock: @minecraft/server etc. */
+    if(typeof d.module_name!=='string'||!d.module_name.trim())return 'manifest: dependencies['+i+'].module_name inválido';
+    if(typeof d.version!=='string'&&!okVer(d.version))return 'manifest: dependencies['+i+'].version inválida'}
+   else if(typeof d.uuid!=='string'||!UUID.test(d.uuid))return 'manifest: dependencies['+i+'] precisa de "module_name" ou "uuid" válido';
+   else if(d.version!==undefined&&!okVer(d.version))return 'manifest: dependencies['+i+'].version precisa ser [1, 0, 0]'}}
  return null}
 
 const Minipack={
@@ -59,14 +73,12 @@ const Minipack={
   if(prefix===null)throw new Error('Não é um minipack: falta o manifest.json');
   let man;try{man=JSON.parse(new TextDecoder().decode(await z.get(prefix+'manifest.json')))}catch{throw new Error('manifest.json com erro de JSON')}
   const err=validateManifest(man);if(err)throw new Error(err);
-  const dirs=['blocks/','items/','entities/','biomes/','tree/','recipes/','structures/','items_catalogue/','item_catalogue/','dimensions/','ui/']; /* 0.52 dimensao; 0.67 ui/ + scripts/ */
-  let n=0;
-  for(const f of z.files.keys())if(f.startsWith(prefix)&&((f.endsWith('.json')&&dirs.some(d=>f.startsWith(prefix+d)))||((f.startsWith(prefix+'scripts/')||f.startsWith(prefix+'ui/'))&&f.endsWith('.js'))))n++;
-  if(!n)throw new Error('Minipack vazio: sem blocks/, items/, entities/, biomes/, tree/, ui/ ou scripts/');
+  /* 0.68: pack só com manifest.json (+ pack_icon.png) é válido: instala e
+     ativa sem adicionar nada, igual criar plugin novo vazio no Maker. */
   let icon=null;const ib=await z.get(prefix+'pack_icon.png');
   if(ib&&ib.length<2e6)icon=await new Promise(r=>{const im=new Image(),u=URL.createObjectURL(new Blob([ib],{type:'image/png'}));im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0,64,64);URL.revokeObjectURL(u);r(c.toDataURL('image/png'))};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u});
   const h=man.header,old=this.recs.find(r=>r.uuid===h.uuid);
-  await this.put({uuid:h.uuid,name:h.name.trim().slice(0,40),description:String(h.description||'').slice(0,300),version:h.version,icon,date:old?old.date:Date.now(),deps:(man.dependencies||[]).map(d=>d.uuid),zip:file.slice(0,file.size,'application/zip')});
+  await this.put({uuid:h.uuid,name:h.name.trim().slice(0,40),description:String(h.description||'').slice(0,300),version:h.version,icon,date:old?old.date:Date.now(),deps:(man.dependencies||[]).map(d=>d.uuid).filter(u=>typeof u==='string'&&UUID.test(u)),zip:file.slice(0,file.size,'application/zip')});
   await this.refresh();return {name:h.name.trim(),updated:!!old,uuid:h.uuid}},
  /* lê os JSON/texturas/sons dos plugins ativos (dependências primeiro) */
  async loadPacks(list){const out=[],seen=new Set(),by=Object.fromEntries(this.recs.map(r=>[r.uuid,r]));
