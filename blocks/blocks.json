@@ -8003,5 +8003,46 @@
    16,
    16
   ]
+ },
+ {
+  "id": "wool",
+  "name": "Lã branca",
+  "durability": 0.8,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/wool"
+  },
+  "numeric_id": 288,
+  "sound": "wool",
+  "sounds": {
+   "place": "sounds/blocks/wool.ogg",
+   "break": "sounds/blocks/wool.ogg",
+   "step": "sounds/blocks/wool_step.ogg",
+   "interact": "sounds/blocks/wool_interact.ogg"
+  },
+  "recipe": [
+   {
+    "pattern": [
+     "SS",
+     "SS"
+    ],
+    "key": {
+     "S": "string"
+    },
+    "count": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  }
 ]
