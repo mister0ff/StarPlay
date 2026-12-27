@@ -1765,7 +1765,8 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
   {const tl=tool(heldId());if(tl&&tl.k===2&&STRIP[h]){swing();edit(...ray.hit,STRIP[h]);snd(h,'interact',.9);return}
    if(tl&&(tl.k===3||tl.k===4)&&toolUseBlock(tl.k,ray)){swing();return}} /* 0.29: swing ao interagir (enxada/pa/machado) */
   if(CMDB[h]!==undefined||STRB[h]){if(Cmd.interact(h,ray.hit))return}
-  if(CCRAFT[h]){swing();csize=3;go('inv');return}
+  if(typeof MCUI!=='undefined'&&MCUI.blockUse(h,ray.hit)){swing();return} /* 0.67: UI propria do bloco/script consome o clique */
+  if(CCRAFT[h]){swing();csize=3;go('inv');if(typeof MCUI!=='undefined')MCUI.uiOpened('crafting');return}
   if(isChest(h)||CCHEST[h]){swing();openChest(ray.hit);return}
   if(isFurn(h)){swing();openFurn(ray.hit);return}
   if(isDoor(h)){swing();toggleDoor(ray.hit);return}
@@ -2045,14 +2046,14 @@ function returnCarry(){if(!carry)return true;if(carrySrc&&carrySrc[0]==='cat'){c
  if(left>0)left=addItem(carry.id,left,x);
  if(left>0){carry={id:carry.id,n:left,...(x||{})};carrySrc=null;return false} /* 0.29: item selecionado nunca some */
  carry=null;carrySrc=null;return true}
-function renderInv0(){chestSyncLocal();const sv=true;if(!carry)carrySrc=null;fixTools();$('#cinv').style.display='none';$('#sinv').style.display='flex';$('#invtitle').textContent=curFurn?'Fornalha':curChest?(curChest.length>27?'Baú grande':'Baú'):csize===3?'Mesa de trabalho':'Inventário';
+function renderInv0(){chestSyncLocal();const sv=true;if(!carry)carrySrc=null;fixTools();$('#cinv').style.display='none';$('#sinv').style.display='flex';$('#invtitle').textContent=typeof MCUI!=='undefined'?MCUI.titleFor(curFurn?'furnace':curChest?(curChest.length>27?'large_chest':'chest'):csize===3?'crafting':'inventory'):(curFurn?'Fornalha':curChest?(curChest.length>27?'Baú grande':'Baú'):csize===3?'Mesa de trabalho':'Inventário'); /* 0.67: titulo vem de ui/*_screen.json */
  const mode=curFurn?2:curChest?1:0;
  const sg=$('#sgrid');sg.textContent='';for(let i=9;i<36;i++)sg.appendChild(slotBtn(inv,i));const sep=document.createElement('div');sep.style.cssText='grid-column:1/-1;height:6px';sg.appendChild(sep);for(let i=0;i<9;i++)sg.appendChild(slotBtn(inv,i));
  $('#invlabel').style.display=mode?'':'none';$('#chesttitle').style.display=mode===1?'':'none';$('#furnbox').style.display=mode===2?'flex':'none';$('#toprow').style.display=mode?'none':'';
  const rv=!mode;$('#rside').style.display=rv?'':'none';
  if(mode===1){const g=$('#chestgrid');g.textContent='';for(let i=0;i<curChest.length;i++)g.appendChild(slotBtn(curChest,i))}
  if(mode===2)renderFurn();
- if(!mode){const ar=$('#armor');ar.textContent='';GH.forEach((g,i)=>ar.appendChild(slotBtn(arm,i,pix(g))));const of=$('#offh');of.textContent='';of.appendChild(slotBtn(off,0,pix(GS)));
+ if(!mode){const ar=$('#armor');ar.textContent='';['empty_armor_slot_helmet','empty_armor_slot_chestplate','empty_armor_slot_leggings','empty_armor_slot_boots'].forEach((g,i)=>ar.appendChild(slotBtn(arm,i,'<img src="ui/'+g+'.png" alt="">')));const of=$('#offh');of.textContent='';of.appendChild(slotBtn(off,0,'<img src="ui/empty_armor_slot_shield.png" alt="">')); /* 0.67: empty_armor_slot_* reais do ui.zip */
   const cd=$('#cgrid');cd.textContent='';cd.style.gridTemplateColumns=`repeat(${csize},46px)`;for(let r=0;r<csize;r++)for(let c=0;c<csize;c++)cd.appendChild(slotBtn(cg,r*3+c));
   $('#ctitle').textContent=csize===3?'Mesa de trabalho':'Fabricação';const R=recipe(),cr=$('#cres');cr.textContent='';const re=slotEl(R&&R[1],R&&R[2]);re.onclick=takeResult;cr.appendChild(re);
   if(rv)renderLeft()}
@@ -2788,7 +2789,8 @@ function openChest(c){world.chests=world.chests||{};const p=chestPartner(c);
  const cells=p?(p[0]<c[0]||p[2]<c[2]?[p,c]:[c,p]):[c];
  curChestKeys=cells.map(ck);curChestHalves=curChestKeys.map(k=>world.chests[k]=world.chests[k]||Array(27).fill(null));
  curChest=curChestHalves.length>1?[...curChestHalves[0],...curChestHalves[1]]:curChestHalves[0];
- csize=2;snd(get(c[0],c[1],c[2]),'interact',.7);go('inv')}
+ csize=2;snd(get(c[0],c[1],c[2]),'interact',.7);go('inv');
+ if(typeof MCUI!=='undefined')MCUI.uiOpened(curChest.length>27?'large_chest':'chest')} /* 0.67: ui/chest_screen.json */
 const CTABS=['Natureza','Construção','Equipamento','Itens','Tudo'];
 function renderCreative(){renderCreative0();fitInv()}
 function renderCreative0(){const tb=$('#ctabs');tb.textContent='';CTABS.forEach((t,i)=>{const b=document.createElement('button');b.appendChild(icon(i<4?catIcon(i):0));b.title=t;b.className=i===ctab?'sel':'';b.onclick=()=>{ctab=i;renderCreative()};tb.appendChild(b)});
@@ -2816,7 +2818,8 @@ const HS=trio(['.##...##.','#########','#########','#########','.#######.','..##
  AS=trio(['.#######.','#########','##.....##','#.......#','#.......#','.#.....#.','..#...#..','...###...'],'#c8ccd2','#ffffff','#3a3d42','#22242a'); /* escudinho da armadura */
 let curFurn=null,rbOpen=false,fsig='';
 function furnState(c){world.furn=world.furn||{};const k=ck(c),f=world.furn[k]=world.furn[k]||{s:[null,null,null],burn:0,max:0,prog:0};f.s.isF=true;return f}
-function openFurn(c){curFurn=furnState(c);curChest=null;csize=2;go('inv')}
+function openFurn(c){curFurn=furnState(c);curChest=null;csize=2;go('inv');
+ if(typeof MCUI!=='undefined')MCUI.uiOpened('furnace')} /* 0.67: ui/furnace_screen.json */
 function furnTick(dt){if(!world.furn)return;for(const k in world.furn){const f=world.furn[k],p=k.split(','),x=p[0]-(world.ox||0),y=+p[1],z=p[2]-(world.oz||0);if(!inb(x,y,z))continue;
   const inp=f.s[0],res=inp&&SMELT[inp.id],o=f.s[2],can=res&&(!o||(o.id===res&&o.n<64));
   if(f.burn<=0&&can&&f.s[1]&&FUEL[f.s[1].id]){f.max=f.burn=FUEL[f.s[1].id];if(--f.s[1].n<=0)f.s[1]=null}
@@ -3128,7 +3131,7 @@ function enterWorld(w,gpos){me.ride=null;world=w;ensureDims(w);applyDim(w.dim);c
  w.mY=0;computeLight();markAll();applyDimWater();if(p)placeAt(p);else me.pos=findSpawn();
  if(collides(me.pos)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]),Math.floor(me.pos[2]))))me.pos=safeSpotAt(me.pos)||findSpawn();
  if(w.migrated)setTimeout(()=>toast('Mundo atualizado: profundidade nova até y=-64 e dimensão Nether (/dimension nether @s)'),600);
- if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server;initSurv(w);renderHotbar();achEnter(w);const after=touchOn()&&!cfg.chosen?'controls':null;
+ if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server;initSurv(w);renderHotbar();achEnter(w);if(typeof MCUI!=='undefined')MCUI.emit('playerSpawn',{}); /* 0.67: evento do script */const after=touchOn()&&!cfg.chosen?'controls':null;
  if(dirty.size>6){LD={t0:performance.now(),n0:Math.max(1,nearDirty()),p:0,after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltitle').textContent='Gerando o mundo';$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
 let LD=null;
 function nearLeft(){const cx=Math.floor(me.pos[0]/16),cz=Math.floor(me.pos[2]/16);let n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(cx+a)+','+(cz+b);if(dirty.has(k)||MP.inflight.has(k))n++}return n+MP.q.length}
@@ -3194,7 +3197,7 @@ function quitWorld(){me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=nu
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-27-0.66';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-27-0.67';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;

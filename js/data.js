@@ -101,12 +101,15 @@ const SNDS=new Set(),FILEMAP=new Map();
     "copa":[3,5],"formato":"flat","cipo":{...},"cresce_em":[...]}.
    Aliases EN: generatable/type/biomes/dimensions/rarity/group/leaves. */
 const GENBLOCKS=[];
+const BLOCKUI={}; /* 0.67: bloco -> tela propria ("ui":"nome" de ui/nome.json do pack, ou "ui":{...}) */
 const fkey=p=>String(p).replace(/^\.?\//,'').toLowerCase();
 /* volta ao estado vazio para recarregar com outro conjunto de plugins */
 function resetData(){
+ try{_slugOf=null}catch{} /* 0.67: bloco novo de pack precisa de slug novo (script/UI) */
  for(const o of [DURA,ARMOR,ECATS,GROUPOF,CB,LOGROT,STRIP,PLACEON,SELBOX,COLBOX,BSND,MSND,DBL,DBLTOP,NAMES,HARD,KIND,FOOD,SMELT,FUEL,STACK,CAT,DMG,TOOLS,REQ,MINT,BMINE,ITAGS,DROPS,XPB,SOUND,SHIELD,SPAWN_MOB,HEAL,FIREPROOF,ID,MOBS,TILE,REG_B,REG_I,ENT,extItem,itemMeshes,TREEDEFS,TREES_BY_BIOME,GEO,GEOV])for(const k in o)delete o[k];
  GEOC.clear();ANIC.clear();GEOPARSE.clear();UNKNOWN.clear();for(const k in ITEMGEO)delete ITEMGEO[k];if(typeof ARMORGEO!=='undefined')for(const k in ARMORGEO)delete ARMORGEO[k];DYNIDS.length=0;dynDirty=true; /* 0.35: modelos Blockbench recarregam junto */
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
+ for(const k in BLOCKUI)delete BLOCKUI[k];
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
  for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS,GENBLOCKS])a.length=0;buildEnch();
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
@@ -278,7 +281,8 @@ async function loadData0(mods,forced){
  loadEnvTex();
  let [B,I,M,BI,TI,RC,SI,CT,EN,DM]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos']),getFolder('dimensions')]);buildEnch(EN); /* 0.52: dimensions/*.json */
  if(mods.length){const PK=await Minipack.loadPacks(mods);
-  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}} /* plugin traz dimensions/<id>.json */
+  for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}try{if(typeof MCUI!=='undefined')MCUI.registerPacks(PK)}catch(e){console.warn('ui/script do pack',e)}} /* plugin traz dimensions/<id>.json; 0.67: ui/*.json + scripts/*.js */
+ if(!mods.length&&typeof MCUI!=='undefined')MCUI.stopWorkers(); /* 0.67: sem pack, sem script rodando */
  try{if(typeof resetDimensions==='function')resetDimensions();if(typeof registerDimensions==='function')registerDimensions(DM||[])}catch(e){console.warn('dimensoes',e)} /* JSON quebrado nao derruba o jogo */
  if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
@@ -357,6 +361,8 @@ async function loadData0(mods,forced){
   if('drop' in o||'drops' in o)DROPS[n]=parseDrop(pv(o,'drop','drops'));
   const li=+pv(o,'light','luz');
   if(pv(o,'crafting_table')||md==='table')CCRAFT[n]=1;
+  {const uiDef=pv(o,'ui','interface','tela');if(typeof uiDef==='string'&&uiDef.trim())BLOCKUI[n]=uiDef.trim();
+   else if(uiDef&&typeof uiDef==='object'&&!Array.isArray(uiDef))BLOCKUI[n]=uiDef} /* 0.67: UI propria abre ao usar o bloco */
   if(tint!==undefined&&tint!==null&&tint!==false){const t=tint,norm2=v=>{v=String(v).toLowerCase();return v==='foliage'||v==='folhas'||v==='leaves'?'leaves':v==='grama'?'grass':v==='planta'||v==='plant'?'plant':v==='seca'||v==='dry'?'dry':v};TINTB[n]=typeof t==='string'?{all:norm2(t)}:{all:t.all?norm2(t.all):undefined,up:t.up?norm2(t.up):undefined,down:t.down?norm2(t.down):undefined,side:(t.side||t.sides)?norm2(t.side||t.sides):undefined}}
   if(o.command_block!==undefined)CMDB[n]=+o.command_block||0;if(o.structure_block)STRB[n]=1;
   if(o.no_spawn)CNOSPAWN[n]=1;
