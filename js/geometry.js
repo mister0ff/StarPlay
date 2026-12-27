@@ -296,7 +296,7 @@ const MQ=['query.anim_time','query.life_time','query.modified_distance_moved','q
 const EXPR=new Map();
 function compileExpr(src){let s=String(src).toLowerCase().trim();if(EXPR.has(s))return EXPR.get(s);let f=()=>0;
  if(s.length<300&&/^[a-z0-9_.+\-*/%(),<>=!&|?:\s]*$/.test(s)){let ok=true;
-  const js=s.replace(/[a-z_][a-z0-9_.]*/g,m=>{if(m in MOLANG)return 'M["'+m+'"]';if(MQ.includes(m))return 'Q["'+m+'"]';if(/^(variable|v|temp|t|context|c)\./.test(m))return '0';ok=false;return '0'});
+  const js=s.replace(/[a-z_][a-z0-9_.]*/g,m=>{if(m in MOLANG)return 'M["'+m+'"]';if(MQ.includes(m))return 'Q["'+m+'"]';if(/^(variable|v|temp|t|context|c|query|q)\./.test(m))return '(Q["'+m+'"]||0)';ok=false;return '0' /* 0.62 Molang com variavel no motor */});
   if(ok)try{const fn=new Function('M','Q','return ('+js+')');f=Q=>{const r=fn(MOLANG,Q);return Number.isFinite(r)?r:0}}catch{}}
  EXPR.set(s,f);return f}
 const evalE=(e,Q)=>typeof e==='number'?e:typeof e==='string'?compileExpr(e)(Q):0;
@@ -458,7 +458,14 @@ function drawGeoMob(vp,m,K,l,die){
  if(!K.gtex)K.gtex=texture(mkChecker(64,64));
  gl.uniform3f(U.ov,1,l[0],l[1]);
  const now=performance.now()/1000,moving=m.mv!==false,
-  Q=animQ(now,{'query.modified_distance_moved':m.ph*1.5,'query.ground_speed':moving?1:0,'query.is_moving':moving?1:0});
+  Q=animQ(now,{'query.modified_distance_moved':m.ph*1.5,'query.ground_speed':moving?1:0,'query.is_moving':moving?1:0,
+   /* 0.62 variaveis simuladas igual a previa do Maker: hoglin anda/ataca/olha */
+   'variable.tcos_right_side':moving?Math.cos(m.ph)*30:0,'variable.tcos_left_side':moving?-Math.cos(m.ph)*30:0,
+   'variable.attack_head_rot':m.atkT!=null?Math.sin(Math.min(1,m.atkT/.5)*Math.PI)*28:0,
+   'query.target_y_rotation':(()=>{const dx=me.pos[0]-m.pos[0],dz=me.pos[2]-m.pos[2];
+     let a=(Math.atan2(dx,dz)-m.yaw)*180/Math.PI;while(a>180)a-=360;while(a<-180)a+=360;
+     return Math.max(-60,Math.min(60,a))})(),
+   'query.target_x_rotation':0,'query.is_on_ground':1,'query.modified_move_speed':moving?1:0});
  const poses=new Map(),use=(clip,t,once)=>clipPose(clip,t,once,Q,poses);
  if(A){const D=K.animDur||{};
   if(A.death&&(m.die>0||m.hp<=0))use(A.death,Math.min(m.die||0,D.death||m.die||0),true); /* morte: so o clip, congela no fim */
