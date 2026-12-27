@@ -7965,5 +7965,43 @@
    "mud",
    "mycelium"
   ]
+ },
+ {
+  "id": "tnt",
+  "name": "TNT",
+  "durability": 0.5,
+  "model": "Block",
+  "category": "Construction",
+  "stack": 64,
+  "textures": {
+   "sides": "textures/blocks/tnt_side",
+   "up": "textures/blocks/tnt_top",
+   "down": "textures/blocks/tnt_bottom"
+  },
+  "sound": "soft",
+  "recipe": [
+   {
+    "pattern": [
+     "GSG",
+     "SGS",
+     "GSG"
+    ],
+    "key": {
+     "G": "gunpowder",
+     "S": "sand"
+    },
+    "count": 1
+   }
+  ],
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ]
  }
 ]
