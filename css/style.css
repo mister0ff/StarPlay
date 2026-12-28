@@ -866,3 +866,11 @@ body #inv .invpanel{width:auto}
 /* sobrevivencia lado a lado: sem campo de busca a grade de receitas
    cresce o que falta (busca+respiro) e preenche ate embaixo, sem sobra */
 #invwrap[data-view=inv][data-mode=surv] #rpanel.cols7{max-height:calc(7*44px + 48px);min-height:calc(7*44px + 48px)}
+
+/* 0.73: UI do jogo editavel por pack (ui/hud|chat|title.json): controles
+   absolutos em px sobre a tela certa, visual de botao do jogo (mcui-btn).
+   Container nao captura toque; so o botao captura. */
+.mcui-game{position:fixed;inset:0;z-index:8;pointer-events:none}
+#mcui-chat,#mcui-title{position:absolute;inset:0;z-index:5}
+.mcui-gamebtn{position:absolute;pointer-events:auto;min-height:0;padding:4px 10px}
+.mcui-gamelabel{position:absolute;pointer-events:none;color:#fff;text-shadow:2px 2px 0 #000;font-size:16px}
