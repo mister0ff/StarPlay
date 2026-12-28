@@ -693,3 +693,176 @@ input.mcui-slider::-moz-range-track{height:20px;background:url(../ui/slider_prog
 #rside{background:#c6c6c6;border:10px solid transparent;border-image:url(../ui/recipe_back_panel.png) 4 fill stretch;overflow:hidden}
 .mcui-x{background:url(../ui/slot_enabled.png) center/100% 100% no-repeat;image-rendering:pixelated}
 .mcui-x:hover{background-image:url(../ui/slot_enabled_hover.png)}
+
+/* 0.72: inventario igual ao original (prints dele): abas de categoria no topo
+   com ativa verde, barra direita escura (livro so criativo, inventario,
+   personagem, ?, X), titulo da categoria a direita, grade de slots colados
+   sobre fundo cinza escuro, hotbar embaixo no criativo. Sem efeito inventado. */
+#inv{padding:4px}
+#invwrap{--invslot:38px;display:flex;flex-direction:column;align-items:stretch;max-width:98vw}
+#invtop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;min-height:46px}
+#rtabs{display:flex;gap:2px;border:0;align-items:flex-end}
+#inv .invtab{width:48px;height:42px;min-height:0;padding:4px;flex:none;display:flex;align-items:center;justify-content:center;
+ background:#6f6f6f;border:2px solid;border-color:#a8a8a8 #2b2b2b #2b2b2b #a8a8a8;border-bottom:0;box-shadow:none;border-image:none;color:#fff}
+#inv .invtab canvas,#inv .invtab img{width:30px;height:30px;image-rendering:pixelated;pointer-events:none}
+#inv .invtab.search{margin-left:14px}
+#inv .invtab.sel{background:#4a9c2d;border-color:#8fd45f #1d4d13 #1d4d13 #8fd45f;height:46px}
+#inv .invtab:hover{filter:brightness(1.12)}
+#invbar{display:flex;gap:2px;background:#3a3a3a;border:2px solid #222;border-bottom:0;padding:3px 4px 0;align-items:flex-end}
+#inv .invbarbtn{width:46px;height:40px;min-height:0;padding:3px;flex:none;display:flex;align-items:center;justify-content:center;
+ background:#c6c6c6;border:2px solid;border-color:#fff #555 #555 #fff;box-shadow:none;border-image:none;color:#404040}
+#inv .invbarbtn canvas,#inv .invbarbtn .invico{width:28px;height:28px;image-rendering:pixelated;pointer-events:none}
+#inv .invbarbtn .face{object-fit:cover}
+#inv .invbarbtn.sel{background:#b9b9e8;border-color:#e2e2ff #55558a #55558a #e2e2ff}
+#inv .invbarbtn .invq,#inv .invbarbtn .invx{font-size:22px;color:#fff;text-shadow:2px 2px 0 #333;pointer-events:none}
+#inv .invbarbtn[data-view=help],#inv .invbarbtn[data-view=close]{background:none;border-color:transparent;width:34px}
+#sinv{display:flex;align-items:stretch;gap:6px}
+#inv .invpanel{width:auto;max-height:none;padding:8px 10px 10px}
+#rside{width:auto;flex:none;display:flex;flex-direction:column;gap:4px;background:#c6c6c6;border:12px solid transparent;
+ border-image:url(../ui/dialog_background_opaque.png) 4 repeat;image-rendering:pixelated;overflow:visible}
+#lefthead{display:flex;justify-content:flex-end;min-height:24px}
+#lefttitle{font-size:17px;font-weight:500;color:#404040}
+#csearch{height:36px;min-height:0;font-size:15px}
+#rpanel{display:grid;gap:0;background:#4d4d4d;border:2px solid;border-color:#373737 #fff #fff #373737;padding:2px;
+ overflow-y:auto;overflow-x:hidden;align-content:start;max-height:calc(7*34px + 4px);overscroll-behavior:contain}
+#rpanel.cols16{grid-template-columns:repeat(16,34px)!important}
+#rpanel.cols7{grid-template-columns:repeat(7,38px)!important;max-height:calc(9*38px + 4px)}
+#rpanel .slot{width:100%;aspect-ratio:1;touch-action:pan-y!important}
+#smain{flex:none;display:flex;flex-direction:column;gap:5px}
+#mainhead{background:none;border:0;color:#404040;min-height:30px;padding:0 2px 2px}
+#mainhead b{flex:none;text-align:left;text-transform:none;font-weight:500;font-size:17px}
+#mainbody{background:none;padding:0;gap:5px;overflow:visible}
+#inv .grid{gap:0}
+#sgrid,#chestgrid{background:none;padding:0}
+#sgrid,#chestgrid,#chot{grid-template-columns:repeat(9,var(--invslot))!important}
+#sgrid .slot,#chestgrid .slot,#chot .slot{width:var(--invslot);height:var(--invslot)}
+#armor{display:grid;gap:0;flex:none}
+#armor .slot,#offh .slot,#cgrid .slot,#cres .slot{width:var(--invslot);height:var(--invslot)}
+#fin .slot,#ffuel .slot{width:44px;height:44px}
+#invplayer{width:76px!important;height:114px!important;background:#000!important}
+#toprow{gap:8px!important}
+#craftbox{gap:4px}
+#ctitle{font-size:16px;color:#404040}
+#cgrid{display:grid;gap:0}
+#invhot{display:flex;justify-content:center;margin-top:2px}
+#chot{background:#c6c6c6;border:8px solid transparent;border-image:url(../ui/dialog_background_opaque.png) 4 repeat;padding:2px;image-rendering:pixelated}
+#invhelp{margin-top:4px;background:#c6c6c6;color:#404040;border:8px solid transparent;
+ border-image:url(../ui/dialog_background_opaque.png) 4 repeat;padding:6px 10px;font-size:14px;max-width:640px;align-self:center}
+#inv .grpbadge{font-size:16px;right:2px;bottom:-1px}
+#inv .slot.grp{outline:none}
+/* 0.72 ajustes pelo print: painel nao estica (regra antiga body #inv .panel),
+   aba/barra sem textura de botao por baixo, area escura com altura cheia */
+body #inv .invpanel{width:auto}
+#inv .invtab,#inv .invbarbtn{background-image:none}
+#inv .invtab.sel{background:#4a9c2d}
+#rpanel{min-height:calc(7*34px + 4px)}
+#rpanel.cols7{min-height:calc(9*38px + 4px)}
+#inv .invbarbtn .invico{width:32px;height:32px}
+#invtop{justify-content:flex-end}
+#rtabs{margin-right:auto}
+#csearch{padding-left:42px!important}
+#inv .tabs button.invtab{background-image:none;border-image:none}
+#inv .tabs button.invtab.sel{background:#4a9c2d;background-image:none;border-image:none;box-shadow:none}
+
+/* 0.72 refeita (ele: "ta ruim ainda", mandou o zip ui): visual do inventario
+   so com textura REAL do zip dele, nada de slot/aba/botao desenhado em CSS.
+   slot=cell_image, selecionado=pocket_ui_highlight_selected_slot sobre o
+   cell_image (o zip nao tem cell_image_selected), aba=TabTopBack/Front,
+   icones icon_recipe_*/creative_icon/recipe_book_icon/inventory_icon,
+   painel dialog_background_opaque, busca edit_box_indent+magnifying_glass,
+   barra toolbar_background, botao pocket_button_*, X close_X_button. */
+#invwrap{--invslot:36px}
+#inv .slot{background:#8b8b8b url(../ui/cell_image.png) center/100% 100% no-repeat;border:0;image-rendering:pixelated}
+#inv .slot:hover{background-image:url(../ui/white_highlight_slot.png),url(../ui/cell_image.png);background-size:100% 100%,100% 100%}
+#inv .slot.sel,#inv .slot.picked{border:0;outline:none;background-image:url(../ui/pocket_ui_highlight_selected_slot.png),url(../ui/cell_image.png);background-size:100% 100%,100% 100%}
+#inv .slot canvas{width:82%;height:82%}
+#inv .cnt{font-size:13px;right:3px;bottom:1px}
+#sgrid,#chestgrid{background:none;padding:0}
+#inv .invpanel{border-width:8px;padding:6px 8px 8px}
+#invtop{min-height:52px}
+#rtabs{gap:3px}
+#inv .invtab{width:56px;height:48px;padding:5px;border:0;background:#8b8b8b url(../ui/TabTopBack.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#inv .invtab.search{margin-left:16px}
+#inv .invtab img{width:36px;height:36px}
+#inv .tabs button.invtab.sel,#inv .invtab.sel{height:52px;background-color:#57a83c;background-image:url(../ui/TabTopFront.png);background-blend-mode:multiply;border:0}
+#inv .invtab:hover{filter:brightness(1.15)}
+#invbar{background:#3a3a3a url(../ui/toolbar_background.png) center/100% 100% no-repeat;border:0;padding:5px 6px 0;gap:3px;image-rendering:pixelated}
+#inv .invbarbtn{width:52px;height:44px;padding:4px;border:0;background:#c6c6c6 url(../ui/pocket_button_default.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#inv .invbarbtn:hover{background-image:url(../ui/pocket_button_hover.png)}
+#inv .invbarbtn.sel{background-image:url(../ui/recipe_book_touch_cell_selected.png),url(../ui/pocket_button_pressed.png);background-size:100% 100%,100% 100%}
+#inv .invbarbtn .invico{width:42px;height:29px;object-fit:contain}
+#inv .invbarbtn[data-view=close] .invico{width:26px;height:26px}
+#inv .invbarbtn[data-view=help],#inv .invbarbtn[data-view=close]{background:none;width:38px}
+#inv .invbarbtn[data-view=help]:hover,#inv .invbarbtn[data-view=close]:hover{background:none;filter:brightness(1.3)}
+#lefttitle{font-size:18px}
+#csearch{height:38px;background-image:url(../ui/magnifying_glass.png),url(../ui/edit_box_indent.png)!important;background-size:22px 22px,100% 100%!important;background-position:8px center,center!important;padding-left:40px!important}
+#rpanel{border:0;padding:0;max-height:calc(7*38px);min-height:calc(7*38px)}
+#rpanel.cols16{grid-template-columns:repeat(16,38px)!important}
+#rpanel.cols7{grid-template-columns:repeat(7,38px)!important;max-height:calc(9*38px);min-height:calc(9*38px)}
+#invplayer{width:72px!important;height:108px!important;border:2px solid #1e1e1f!important}
+#ctitle{font-size:18px}
+#ctitle::before{display:none}
+#craftbox img{width:32px!important;height:22px!important}
+#chot{border-width:8px;padding:0}
+#chot .slot{width:38px;height:38px}
+#invhelp{border-width:8px}
+/* 0.72 refeita ajuste pelo print: textura como 9-slice (nineslice_size do
+   .json dela), nao esticada inteira; aba ativa verde = TabTopFront tingida */
+#inv .slot{background:#8b8b8b;border:3px solid transparent;border-image:url(../ui/cell_image.png) 2 fill stretch}
+#inv .slot:hover{background:#a8a8a8 url(../ui/white_highlight_slot.png) center/100% 100% no-repeat}
+#inv .slot.sel,#inv .slot.picked{background:#8b8b8b;border-width:5px;border-image:url(../ui/pocket_ui_highlight_selected_slot.png) 5 fill stretch}
+#inv .invtab{position:relative;background:none;border:0}
+#inv .invtab::before{content:'';position:absolute;inset:0;background:url(../ui/TabTopBack.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#inv .tabs button.invtab.sel,#inv .invtab.sel{background:none}
+#inv .invtab.sel::before{background-image:url(../ui/TabTopFront.png);filter:sepia(1) hue-rotate(52deg) saturate(3.2) brightness(.92)}
+#inv .invtab img{position:relative;z-index:1}
+#invbar{background:none;border:10px solid transparent;border-bottom:0;border-image:url(../ui/toolbar_background.png) 4 fill stretch;padding:0 2px}
+#inv .invbarbtn{background:#c6c6c6;border:4px solid transparent;border-image:url(../ui/pocket_button_default.png) 2 fill stretch}
+#inv .invbarbtn:hover{border-image-source:url(../ui/pocket_button_hover.png)}
+#inv .invbarbtn.sel{background:#c6c6c6 url(../ui/pocket_button_pressed.png) center/100% 100% no-repeat;border-image:url(../ui/recipe_book_touch_cell_selected.png) 1 fill stretch}
+#inv .invbarbtn[data-view=help],#inv .invbarbtn[data-view=close]{background:none;border:0}
+#inv .invtab::before{background:none;border:12px solid transparent;border-image:url(../ui/TabTopBack.png) 4 fill stretch}
+#inv .invtab.sel::before{border-image-source:url(../ui/TabTopFront.png)}
+#inv .slot canvas{width:96%;height:96%}
+#csearch{background:#000 url(../ui/magnifying_glass.png) 8px center/22px 22px no-repeat!important;border:6px solid transparent;border-image:url(../ui/edit_box_indent.png) 2 fill stretch}
+#csearch{background-color:#4a4a4a!important}
+
+/* 0.72 ajuste fino (ele devolveu os lado a lado sobrevivencia e criativo
+   Todos+inventario: "um pouco diferentes, so melhora eles"): SO essas duas
+   telas (view char e inv) mais perto do original - painel maior, slots
+   maiores, player maior no quadro, abas mais altas/largas, lupa ativa
+   clara (nao verde), titulos maiores, seta cinza forte, barra maior.
+   Categoria/baú/fornalha/mesa nao mudam. */
+#invwrap[data-view=char],#invwrap[data-view=inv]{--invslot:42px}
+#invwrap[data-view=char] .invpanel,#invwrap[data-view=inv] .invpanel{border-width:10px;padding:8px 10px 10px}
+#invwrap[data-view=char] #invplayer,#invwrap[data-view=inv] #invplayer{width:96px!important;height:138px!important}
+#invwrap[data-view=char] #ctitle,#invwrap[data-view=inv] #ctitle{font-size:22px}
+#invwrap[data-view=char] #craftbox img,#invwrap[data-view=inv] #craftbox img{width:42px!important;height:29px!important;filter:brightness(.58)}
+#invwrap[data-view=inv] #lefttitle{font-size:22px}
+#invwrap[data-view=inv] #lefthead{min-height:30px}
+#invwrap[data-view=inv] #csearch{height:44px;font-size:17px}
+#invwrap[data-view=inv] #rpanel.cols7{grid-template-columns:repeat(7,44px)!important;max-height:calc(8*44px);min-height:calc(8*44px)}
+#invwrap[data-view=inv] .invtab{width:66px;height:58px}
+#invwrap[data-view=inv] .invtab.sel{height:62px}
+#invwrap[data-view=inv] .invtab img{width:44px;height:44px}
+#invwrap[data-view=inv] .invtab.search{margin-left:22px}
+#invwrap[data-view=inv] .invtab.search.sel::before{filter:none}
+#invwrap[data-view=char] .invbarbtn,#invwrap[data-view=inv] .invbarbtn{width:60px;height:52px}
+#invwrap[data-view=char] .invbarbtn .invico,#invwrap[data-view=inv] .invbarbtn .invico{width:48px;height:34px}
+#invwrap[data-view=char] .invbarbtn[data-view=help],#invwrap[data-view=char] .invbarbtn[data-view=close],
+#invwrap[data-view=inv] .invbarbtn[data-view=help],#invwrap[data-view=inv] .invbarbtn[data-view=close]{width:42px}
+#invwrap[data-view=char] .invbarbtn[data-view=close] .invico,#invwrap[data-view=inv] .invbarbtn[data-view=close] .invico{width:30px;height:30px}
+#invwrap[data-view=char] .cnt,#invwrap[data-view=inv] .cnt{font-size:15px}
+
+/* 0.72 sobra embaixo (ele: criativo Todos+inventario, painel direito com
+   muito espaco vazio embaixo): grade esquerda de 8 pra 7 linhas igual ao
+   original e respiro do painel direito igual ao original (fabricacao ->
+   grade e separacao da hotbar), pra os dois paineis terminarem juntos
+   logo depois da hotbar, sem sobra. Vale pra sobrevivencia lado a lado
+   (mesma view inv). Char/categoria/bau/fornalha/mesa nao mudam. */
+#invwrap[data-view=inv] #rpanel.cols7{max-height:calc(7*44px);min-height:calc(7*44px)}
+#invwrap[data-view=inv] #mainbody{gap:16px}
+#invwrap[data-view=inv] #sgrid>div:not(.slot){height:12px!important}
+/* sobrevivencia lado a lado: sem campo de busca a grade de receitas
+   cresce o que falta (busca+respiro) e preenche ate embaixo, sem sobra */
+#invwrap[data-view=inv][data-mode=surv] #rpanel.cols7{max-height:calc(7*44px + 48px);min-height:calc(7*44px + 48px)}
