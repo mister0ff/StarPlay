@@ -6,8 +6,13 @@ const wg=fs.readFileSync('js/worldgen.js','utf8');const tn=fs.readFileSync('js/t
 const uijs=fs.readFileSync('js/ui.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-27-0.71',CACHE_ATUAL='20261227071',CACHE_ANTERIOR='20261227070';
+const APPV_ATUAL='2026-12-28-0.72',CACHE_ATUAL='20261228072',CACHE_ANTERIOR='20261227071';
 const checks=[
+ ['0.72 inventario igual ao original: abas Construcao/Equipamento/Itens/Natureza/busca',e.includes("const INVCATS=[[1,'Construção'")&&e.includes("[2,'Equipamento'")&&e.includes("[3,'Itens'")&&e.includes("[0,'Natureza'")&&e.includes("[4,'Todos os itens'")&&css.includes('url(../ui/TabTopFront.png)')&&css.includes('url(../ui/TabTopBack.png)')&&e.includes('icon_recipe_construction')],
+ ['0.72 livro de receitas SO no criativo (sobrevivencia sem livro)',e.includes("if(!surv())mk('book','Livro de receitas'")&&e.includes('livro SO no criativo')],
+ ['0.72 barra direita inventario/personagem/?/X e hotbar embaixo no criativo',e.includes("mk('inv','Inventário'")&&e.includes("mk('char','Personagem'")&&e.includes("mk('help','Ajuda'")&&e.includes("mk('close','Fechar'")&&ht.includes('id="invhot"')&&ht.includes('id="invbar"')],
+ ['0.72 grade escura slots colados titulo a direita',css.includes('#rpanel{display:grid;gap:0;background:#4d4d4d')&&css.includes('#lefttitle{')&&css.includes('cols16')&&css.includes('cols7')],
+ ['0.72 refeita slot cell_image e selecionado pocket_ui_highlight_selected_slot do zip dele',css.includes('border-image:url(../ui/cell_image.png) 2 fill stretch')&&css.includes('pocket_ui_highlight_selected_slot.png'),css.includes('cell_image')&&fs.existsSync('ui/cell_image.png')&&fs.existsSync('ui/pocket_ui_highlight_selected_slot.png')&&fs.existsSync('ui/icon_recipe_nature.png')&&fs.existsSync('ui/creative_icon.png')&&fs.existsSync('ui/recipe_book_icon.png')&&fs.existsSync('ui/inventory_icon.png')],
  ['0.71 UI aberta esconde HUD inteira (tela+form+pack)',e.includes('function syncHudUI()')&&e.includes("classList.toggle('uiopen'")&&css.includes('body.uiopen #hud{display:none!important}')&&css.includes('body.uiopen #touch .tb{pointer-events:none!important}')],
  ['0.71 form/tela de pack sincroniza HUD ao abrir e fechar',uijs.includes("o.style.display='block';if(window.syncHudUI)syncHudUI()")&&(uijs.match(/syncHudUI\(\)/g)||[]).length>=4],
  ['0.71 scale padrao 150 chamado de 0, antigo converte (200=+50)',e.includes('const SCALE0=150')&&e.includes('scalePct=id=>cfg.scale[id]??SCALE0')&&e.includes("scaleLabel=pct=>(pct-SCALE0>0?'+':'')+(pct-SCALE0)")&&ht.includes('id="editscale" min="-150" max="50" step="5" value="0"')],
@@ -486,7 +491,7 @@ const checks=[
    const pngs=fs.readdirSync('ui').filter(f=>f.endsWith('.png'));
    const used=css+uijs+ht+e+['components','chest_screen','large_chest_screen','furnace_screen','inventory_screen','crafting_screen','server_form']
     .map(f=>fs.readFileSync('ui/'+f+'.json','utf8')).join('');
-   return pngs.length<=60&&pngs.every(f=>used.includes(f.replace('.png','')))
+   return pngs.length<=72 /* 0.72 refeita: +13 texturas do zip, todas usadas */&&pngs.every(f=>used.includes(f.replace('.png','')))
     &&!/#mcui[^}]*gradient/.test(css)&&!css.slice(css.indexOf('0.67: UI Minecraft')).includes('box-shadow:0 0')}catch{return false}})()],
  ['0.67 bau/fornalha: mesmo inventario Bedrock (slotBtn/grade/receitas) + titulo da definicao',
   e.includes('MCUI.titleFor(curFurn?')&&e.includes("MCUI.uiOpened(curChest.length>27?'large_chest':'chest')")
