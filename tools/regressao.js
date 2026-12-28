@@ -4,10 +4,21 @@ const mp=fs.readFileSync('js/minipack.js','utf8'),css=fs.readFileSync('css/style
 const geo=fs.readFileSync('js/geometry.js','utf8'),dt=fs.readFileSync('js/data.js','utf8'),tx=fs.readFileSync('js/textures.js','utf8'),cmd=fs.readFileSync('js/commands.js','utf8');
 const wg=fs.readFileSync('js/worldgen.js','utf8');const tn=fs.readFileSync('js/tnt.js','utf8');
 const uijs=fs.readFileSync('js/ui.js','utf8');
+const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-28-0.72',CACHE_ATUAL='20261228072',CACHE_ANTERIOR='20261227071';
+const APPV_ATUAL='2026-12-28-0.73',CACHE_ATUAL='20261228073',CACHE_ANTERIOR='20261228072';
 const checks=[
+ ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
+ ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
+ ['0.73 vazio de verdade: filtro base, pack entra, arvore/estrutura base fora',dt.includes('TST.canon.blocks')&&dt.includes('TI=[];SI=[]')&&dt.includes('PK.push(TST.pack)')&&dt.includes('__testeCatalog')],
+ ['0.73 chao=primeiro escolhido, void sem bloco, ids nao gravados',dt.includes('__testeGround')&&dt.includes('if(!FORCE_IDS&&!TST)store.set')&&e.includes('world.testeVoid')&&e.includes('plataforma invisivel do mundo de teste')],
+ ['0.73 mundo teste nao salva nem conquista nem thumb',e.includes('if(!world||world.teste)return')&&e.includes('if(w&&w.teste)return')&&e.includes('wantThumb=!w.server&&!w.teste')],
+ ['0.73 bioma escolhido limita geracao, agua so escolhida',wg.includes('bioma escolhido limita a geracao')&&wg.includes('agua so se escolhida')],
+ ['0.73 UI jogo hud/chat/title por pack, sem arquivo nada muda',uijs.includes("GAME_SCREENS=['hud','chat','title']")&&uijs.includes('mcui-gamebtn')&&uijs.includes('renderGameUI')&&css.includes('.mcui-game{')],
+ ['0.73 botao id liga UI (openScreen) e script (aoClicar/aoEvento/afterEvents)',uijs.includes('gameButtonClick')&&uijs.includes("emit('aoEvento',data)")&&uijs.includes('aoEvento:(cb,opts)')&&uijs.includes('__reg')],
+ ['0.73 HUD pack oculta com UI aberta (syncHudUI->syncGameUI)',e.includes('if(window.__syncGameUI)__syncGameUI()')&&uijs.includes('overlayOpen')],
+ ['0.73 __teste exposto pra prova (config/catalogo/mundoNovo)',tst.includes('window.__teste={config,catalogo,mundoNovo:true')],
  ['0.72 inventario igual ao original: abas Construcao/Equipamento/Itens/Natureza/busca',e.includes("const INVCATS=[[1,'Construção'")&&e.includes("[2,'Equipamento'")&&e.includes("[3,'Itens'")&&e.includes("[0,'Natureza'")&&e.includes("[4,'Todos os itens'")&&css.includes('url(../ui/TabTopFront.png)')&&css.includes('url(../ui/TabTopBack.png)')&&e.includes('icon_recipe_construction')],
  ['0.72 livro de receitas SO no criativo (sobrevivencia sem livro)',e.includes("if(!surv())mk('book','Livro de receitas'")&&e.includes('livro SO no criativo')],
  ['0.72 barra direita inventario/personagem/?/X e hotbar embaixo no criativo',e.includes("mk('inv','Inventário'")&&e.includes("mk('char','Personagem'")&&e.includes("mk('help','Ajuda'")&&e.includes("mk('close','Fechar'")&&ht.includes('id="invhot"')&&ht.includes('id="invbar"')],
