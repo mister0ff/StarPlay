@@ -1472,7 +1472,7 @@ function physics(dt){if(me.ride){ridePhysics(dt);return} /* 0.66: montado, quem 
  for(const a of [1,0,2]){const steps=Math.ceil(Math.abs(me.vel[a]*dt)/.4)||1,d=me.vel[a]*dt/steps;
   for(let k=0;k<steps;k++){const p=me.pos.slice();p[a]+=d;
    if(!collides(p)){
-    if(a!==1&&held.sneak&&wasGround&&!me.fly&&!collides([p[0],p[1]-.6,p[2]]))break; // agachado não cai da beirada
+    if(a!==1&&held.sneak&&wasGround&&!me.fly&&!(world&&world.testeVoid&&p[1]<=128.7)&&!collides([p[0],p[1]-.6,p[2]]))break; // agachado não cai da beirada (0.73: piso invisivel do teste nao tem beirada)
     me.pos=p;continue}
    if(a===1){if(d<0){me.ground=true;if(me.glide)hitGroundVy=me.vel[1];if(!stuck){const tp=collideTop(p);me.pos[1]=(tp>-1e8?tp:Math.floor(p[1])+1)+.001}}me.vel[1]=0}
    else if(wasGround&&!wat&&len>.05&&(()=>{for(let L=.0625;L<=.61;L+=.0625){const q=p.slice();q[1]+=L;if(!collides(q)){me.pos=q;me.ground=true;return true}}return false})()){continue}
@@ -1485,6 +1485,7 @@ function physics(dt){if(me.ride){ridePhysics(dt);return} /* 0.66: montado, quem 
   const dvh=vh0-Math.hypot(me.vel[0],me.vel[2]),dmg=Math.floor(10*(dvh/20)-3);
   me.lastKinetic={dvh:+dvh.toFixed(2),dmg:Math.max(0,dmg)};me.glideSp=Math.hypot(me.vel[0],me.vel[1],me.vel[2]);
   if(dmg>0)hurt(dmg,'kinetic')}
+ if(world&&world.testeVoid&&me.pos[1]<=128.001&&me.vel[1]<=0){me.pos[1]=128.001;me.vel[1]=0;me.ground=true;me.peak=me.pos[1]} /* 0.73: plataforma invisivel do mundo de teste vazio (void seguro) */
  if(me.pos[1]<-10)me.pos=findSpawn();
  if(me.glide){me.peak=me.pos[1];if(me.ground)stopGlide()}else if(me.fly||wat||me.ground){if(me.ground&&!wasGround&&me.peak-me.pos[1]>3.2)hurt(Math.floor(me.peak-me.pos[1]-3),'fall');if(me.ground&&!wasGround&&me.peak-me.pos[1]>1.2&&ID.farmland){const bx=Math.floor(me.pos[0]),by=Math.floor(me.pos[1]-.5),bz=Math.floor(me.pos[2]),fb=get(bx,by,bz);if(fb===ID.farmland||fb===ID.farmland_wet)edit(bx,by,bz,ID.dirt)}me.peak=me.pos[1]}else me.peak=Math.max(me.peak??me.pos[1],me.pos[1]);
  const real=me._pp?Math.hypot(me.pos[0]-me._pp[0],me.pos[2]-me._pp[1])/Math.max(dt,1e-3):0;me._pp=[me.pos[0],me.pos[2]];me.rs=(me.rs||0)+(Math.min(real,12)-(me.rs||0))*Math.min(1,dt*12);
@@ -3151,7 +3152,7 @@ function migrateFiniteBlocks(str,seed){const old=unpackOld(str);if(old.length>=N
  const DSL=ID.deepslate||0;for(let y=YOFF;y<YOFF+5;y++)for(let i=0;i<W*D;i++){const k=y*W*D+i;if(b[k]===BEDROCK)b[k]=DSL}
  return b}
 
-function saveWorld(){if(!world)return;saveDirty=false;settleFall();ensureDims(world);captureDim();
+function saveWorld(){if(!world||world.teste)return; /* 0.73: mundo de teste nunca salva por cima dos mundos dele */saveDirty=false;settleFall();ensureDims(world);captureDim();
  if(world.server){const ow=world.dims.overworld,ne=world.dims.nether,en=world.dims.end;
   const dimsAll={};for(const d of DIMS)if(!['overworld','nether','end'].includes(d)&&world.dims[d]&&(world.dims[d].ready||world.dims[d].edits.size))dimsAll[d]={edits:flatMap(world.dims[d].edits),flow:flatMap(world.dims[d].flow),chests:world.dims[d].chests||{}};
   store.set('starcatS'+world.server,{v:2,gen:world.genV||1,edits:flatMap(ow.edits),flow:flatMap(ow.flow),chests:ow.chests||{},nether:{edits:flatMap(ne.edits),flow:flatMap(ne.flow),chests:ne.chests||{}},end:{edits:flatMap(en.edits),flow:flatMap(en.flow),chests:en.chests||{}},dimsAll}); /* 0.52: custom no servidor sem mudar formato antigo */
@@ -3165,7 +3166,7 @@ function enterWorld(w,gpos){me.ride=null;world=w;ensureDims(w);applyDim(w.dim);c
  w.mY=0;computeLight();markAll();applyDimWater();if(p)placeAt(p);else me.pos=findSpawn();
  if(collides(me.pos)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]),Math.floor(me.pos[2]))))me.pos=safeSpotAt(me.pos)||findSpawn();
  if(w.migrated)setTimeout(()=>toast('Mundo atualizado: profundidade nova até y=-64 e dimensão Nether (/dimension nether @s)'),600);
- if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server;initSurv(w);renderHotbar();achEnter(w);if(typeof MCUI!=='undefined')MCUI.emit('playerSpawn',{}); /* 0.67: evento do script */const after=touchOn()&&!cfg.chosen?'controls':null;
+ if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server&&!w.teste;initSurv(w);renderHotbar();achEnter(w);if(typeof MCUI!=='undefined')MCUI.emit('playerSpawn',{}); /* 0.67: evento do script */const after=!w.teste&&touchOn()&&!cfg.chosen?'controls':null; /* 0.73: teste abre direto no mundo, sem tela de controle */
  if(dirty.size>6){LD={t0:performance.now(),n0:Math.max(1,nearDirty()),p:0,after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltitle').textContent='Gerando o mundo';$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
 let LD=null;
 function nearLeft(){const cx=Math.floor(me.pos[0]/16),cz=Math.floor(me.pos[2]/16);let n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(cx+a)+','+(cz+b);if(dirty.has(k)||MP.inflight.has(k))n++}return n+MP.q.length}
@@ -3231,7 +3232,7 @@ function quitWorld(){me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=nu
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-28-0.72';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-28-0.73';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3668,7 +3669,7 @@ function achItem(id){if(!id)return;const key=Object.keys(ID).find(k=>ID[k]===id)
 function achScan(){for(const arr of [inv,arm,off])for(const s of arr)if(s&&s.id)achItem(s.id)}
 function achKill(type){const K=MOBS[type];if(!K)return;achDone(K.hostile?'cacador-de-monstros':'cacador')}
 function achPlace(){if(achState.done.construtor)return;achState.prog.placed=(achState.prog.placed|0)+1;if(achState.prog.placed>=50){achSave();achDone('construtor')}else if(achState.prog.placed%5===0)achSave()}
-function achEnter(w){if(w&&w.survival)achDone('sobrevivente');achScan()}
+function achEnter(w){if(w&&w.teste)return;if(w&&w.survival)achDone('sobrevivente');achScan()} /* 0.73: teste nao mexe nas conquistas dele */
 function renderAch(){const st=achStats();$('#achpct').textContent=st.pct+'%';$('#achcount').textContent=st.done+' de '+st.total+' concluído';
  $('#achbarfill').style.width=st.pct+'%';$('#achprog').textContent=st.total-st.done;$('#achpoints').textContent=st.pts+'/'+st.max;
  $$('#achtabs button').forEach(b=>b.classList.toggle('sel',b.dataset.achtab===achTab));
@@ -3854,7 +3855,8 @@ const TOPIDS=['assist1','assist2','camera','chat','voice','pause'],isTop=id=>TOP
 const SCALE0=150,scalePct=id=>cfg.scale[id]??SCALE0,scaleLabel=pct=>(pct-SCALE0>0?'+':'')+(pct-SCALE0);
 /* 0.71: qualquer UI aberta (tela do jogo, form/tela de pack, painel) esconde TODOS os botoes da HUD; fechar volta. */
 function syncHudUI(){const mc=document.getElementById('mcui'),vm=document.getElementById('vmp');
- document.body.classList.toggle('uiopen',!editing&&(!!screen||!!(mc&&mc.style.display!=='none')||!!(vm&&vm.style.display!=='none')))}
+ document.body.classList.toggle('uiopen',!editing&&(!!screen||!!(mc&&mc.style.display!=='none')||!!(vm&&vm.style.display!=='none')));
+ if(window.__syncGameUI)__syncGameUI()} /* 0.73: botoes do pack (hud/chat/title) acompanham a HUD */
 window.syncHudUI=syncHudUI;
 let editing=false,picked=null;
 function applyCfg(){applyGlint();$('#touch').style.display=touchOn()||editing?'block':'none';$('#hotbar').style.zoom=$('#stats').style.zoom=$('#xp').style.zoom=cfg.hud;$('#joy').classList.toggle('dpad',cfg.move==='setas');

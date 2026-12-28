@@ -20,6 +20,12 @@ const MCUI=(()=>{
   inventory:{title:'Inventário'},crafting:{title:'Mesa de trabalho'}};
  let defs={...FALLBACK},components=null,defsLoaded=false;
  const packScreens=new Map(); /* nome -> {def,pack,tex:Map} */
+ /* 0.73: UI do jogo editavel por pack — ui/hud.json, ui/chat.json e
+    ui/title.json com {screen:'hud'|'chat'|'title',controls:[{type:
+    'button',id,text,x,y,w,h,action:{type:'ui',target}|{type:'script',
+    event}},{type:'label',id,text,x,y}]}. Sem esses arquivos, nada muda. */
+ const GAME_SCREENS=['hud','chat','title'];
+ let gameUI={hud:[],chat:[],title:[]},gameEls=null;
  const workers=[]; /* {w,pack,script,ready} */
  const handledBlocks=new Set(); /* slugs com aoUsarBloco filtrado: consome o clique */
  let overlay=null,formResolve=null,screenResolve=null,curScreen=null,errT=null,titleT=null;
@@ -278,7 +284,77 @@ const MCUI=(()=>{
   for(const wk of workers)try{wk.w.postMessage(msg)}catch{}}
  function stopWorkers(){
   for(const wk of workers)try{wk.w.terminate()}catch{}
-  workers.length=0;handledBlocks.clear();packScreens.clear()}
+  workers.length=0;handledBlocks.clear();packScreens.clear();
+  gameUI={hud:[],chat:[],title:[]};renderGameUI()}
+ /* 0.73: botoes/labels do pack sobre HUD, chat e tela inicial */
+ function ensureGameEls(){
+  if(gameEls)return gameEls;
+  gameEls={};
+  for(const s of GAME_SCREENS){
+   const d=document.createElement('div');
+   d.id='mcui-'+s;d.className='mcui-game';d.dataset.screen=s;
+   d.style.display='none';
+   const host=s==='chat'?$id('chat'):s==='title'?$id('title'):document.body;
+   (host||document.body).appendChild(d);gameEls[s]=d}
+  return gameEls}
+ function gameButtonClick(screenName,c){
+  const act=c.action&&typeof c.action==='object'?c.action:null;
+  const actType=act?String(act.type||'').toLowerCase():
+   (typeof c.action==='string'?c.action.split(':')[0].toLowerCase():'');
+  const target=act?(act.target||act.nome||act.screen||act.ui):
+   (typeof c.action==='string'&&actType==='ui'?c.action.slice(3):(c.target||c.open||c.abrir));
+  const event=act?(act.event||act.evento):
+   (typeof c.action==='string'&&actType==='script'?c.action.slice(7):c.event);
+  if(actType==='ui'||(!actType&&target)){if(target)openScreen(String(target));return}
+  const data={id:c.id||'',buttonId:c.id||'',event:event||'',
+   screen:screenName,text:c.text??c.label??''};
+  emit('formButtonClick',data); /* aoClicar(cb) do script */
+  emit('buttonClick',data);
+  emit('aoClicar',data); /* function aoClicar(id) declarada no script */
+  emit('aoEvento',data); /* aoEvento(cb) / function aoEvento(event) */
+  if(event)emit(String(event),data)} /* world.afterEvents.<evento> */
+ function renderGameUI(){
+  const els=ensureGameEls();
+  for(const s of GAME_SCREENS){
+   const box=els[s];box.textContent='';
+   for(const c of gameUI[s]||[]){
+    if(!c||typeof c!=='object')continue;
+    const type=String(c.type||'label').toLowerCase();
+    const x=+c.x||0,y=+c.y||0;
+    if(['button','botao','botão'].includes(type)){
+     const b=document.createElement('button');
+     b.className='mcui-btn mcui-gamebtn';
+     b.dataset.uiId=c.id||'';b.dataset.screen=s;
+     if(c.id)b.id='mcui-'+s+'-'+c.id;
+     b.textContent=c.text??c.label??'Botão';
+     b.style.left=x+'px';b.style.top=y+'px';
+     if(c.w)b.style.width=(+c.w)+'px';
+     b.style.height=((+c.h)||40)+'px';
+     b.addEventListener('pointerdown',e=>e.stopPropagation());
+     b.onclick=e=>{e.preventDefault();e.stopPropagation();gameButtonClick(s,c)};
+     box.appendChild(b)}
+    else if(['label','texto','text'].includes(type)){
+     const d=document.createElement('div');
+     d.className='mcui-gamelabel';d.dataset.uiId=c.id||'';d.dataset.screen=s;
+     if(c.id)d.id='mcui-'+s+'-'+c.id;
+     d.textContent=c.text??c.label??'';
+     d.style.left=x+'px';d.style.top=y+'px';
+     if(c.w)d.style.width=(+c.w)+'px';if(c.h)d.style.height=(+c.h)+'px';
+     if(c.color)d.style.color=c.color;
+     box.appendChild(d)}}}
+  syncGameUI()}
+ function syncGameUI(){
+  if(!gameEls)return;
+  const scr=typeof screen!=='undefined'?screen:null;
+  const overlayOpen=!!(overlay&&overlay.style.display!=='none');
+  const inWorld=typeof world!=='undefined'&&!!world;
+  const editingHud=typeof editing!=='undefined'&&editing;
+  /* HUD do pack segue a regra da HUD do jogo: UI aberta esconde */
+  gameEls.hud.style.display=
+   inWorld&&!scr&&!overlayOpen&&!editingHud&&gameUI.hud.length?'block':'none';
+  gameEls.chat.style.display=scr==='chat'&&gameUI.chat.length?'block':'none';
+  gameEls.title.style.display=scr==='title'&&gameUI.title.length?'block':'none'}
+ window.__syncGameUI=syncGameUI;
  /* 0.69: tela Bedrock do Maker (ui/custom_chest_ui.json com
     "nova_ui_4_panel") vira tela do jogo pelo nome que o bloco declara
     ("ui":"nova_ui_4"): container com os slots da colecao + inventario. */
@@ -332,11 +408,21 @@ const MCUI=(()=>{
    for(const [p,u] of pk.files||[])if(p.startsWith('ui/'))tex.set(p.replace(/\.png$/,''),u);
    for(const s of pk.uis||[]){
     if(!s||!s.def||s.name.startsWith('_'))continue;
+    /* 0.73: ui/hud|chat|title.json (ou "screen" hud/chat/title) e UI
+       do jogo, nao tela de pack: controles vao pra tela certa. */
+    const gs=String(s.def.screen||'').toLowerCase();
+    const gameScreen=GAME_SCREENS.includes(gs)?gs:
+     (GAME_SCREENS.includes(s.name)&&Array.isArray(s.def.controls)?s.name:null);
+    if(gameScreen){
+     for(const c of s.def.controls||[])
+      if(c&&typeof c==='object')gameUI[gameScreen].push(c);
+     continue}
     packScreens.set(s.name,{def:s.def,pack:pk.name,tex});
     const ns=s.def.namespace||s.def.name;if(ns)packScreens.set(String(ns),{def:s.def,pack:pk.name,tex});
     for(const bs of bedrockScreen(s.def))
      packScreens.set(bs.name,{def:bs.def,pack:pk.name,tex})}
-   for(const sc of bundleScripts((pk.scripts||[]).slice(0,16)).slice(0,8))startScript(pk,sc,tex)}}
+   for(const sc of bundleScripts((pk.scripts||[]).slice(0,16)).slice(0,8))startScript(pk,sc,tex)}
+  renderGameUI()}
  function startScript(pk,sc,tex){
   let url;
   try{url=URL.createObjectURL(new Blob(['('+__mcWorkerMain.toString()+')()'],{type:'text/javascript'}))}
@@ -384,6 +470,7 @@ const MCUI=(()=>{
  return {defs:()=>defs,components:()=>components,titleFor,showForm,openScreen,close:()=>closeOverlay(true),
   registerPacks,stopWorkers,blockUse,uiOpened,emit,showError,showTitle,
   screens:()=>[...packScreens.keys()],handledBlocks:()=>[...handledBlocks],
+  gameUI:()=>gameUI,syncGameUI,
   workerCount:()=>workers.length};
 })();
 
@@ -488,7 +575,17 @@ function __mcWorkerMain(){
   formularioModal:()=>new ModalFormData(),
   aoUsarBloco:(cb,opts)=>subscribe('playerInteractWithBlock')(cb,opts),
   aoAbrirUI:cb=>subscribe('uiOpen')(cb),
-  aoClicar:cb=>subscribe('formButtonClick')(cb),
+  /* 0.73: botao da UI do jogo (hud/chat/title) com action script.
+     aoClicar(cb[,{id}]) recebe {id,event,screen,text,player};
+     aoEvento(cb[,'meu_evento'|{event}]) idem. Tambem vale declarar
+     function aoClicar(id){} / function aoEvento(event){} no script
+     (capturado no fim da execucao, ver __reg) e assinar
+     world.afterEvents.<evento>.subscribe(cb). */
+  aoClicar:(cb,opts)=>subscribe('formButtonClick')(cb,opts),
+  aoEvento:(cb,opts)=>subscribe('aoEvento')(cb,opts),
+  __reg:(name,fn)=>{if(typeof fn!=='function')return;
+   if(name==='aoClicar')subscribe('aoClicar')(d=>fn(d.id,d));
+   else if(name==='aoEvento')subscribe('aoEvento')(d=>fn(d.event,d))},
   aoEnviarForm:cb=>subscribe('formSubmit')(cb),
   mensagem:t=>post({t:'msg',text:String(t??'')}),
   titulo:(t,sub)=>post({t:'title',text:String(t??''),subtitle:sub?String(sub):''}),
@@ -499,6 +596,7 @@ function __mcWorkerMain(){
   console:{log:(...a)=>post({t:'msg',text:a.map(String).join(' ')}),
    warn:(...a)=>post({t:'msg',text:a.map(String).join(' ')}),
    error:(...a)=>report(a.map(String).join(' '))}};
+ api.__orig={aoClicar:api.aoClicar,aoEvento:api.aoEvento};
  self.onmessage=ev=>{
   const m=ev.data||{};
   if(m.t==='formResult'||m.t==='uiResult'||m.t==='cmdResult'){
@@ -512,6 +610,12 @@ function __mcWorkerMain(){
    for(const h of handlers[m.type]||[]){
     const want=h.opts&&(h.opts.bloco||h.opts.block||h.opts.typeId);
     if(want&&data.block&&String(want).replace(/^minecraft:/,'')!==data.block.slug)continue;
+    /* 0.73: filtro por evento/id do botao da UI do jogo */
+    const wantEv=typeof h.opts==='string'?h.opts:
+     h.opts&&(h.opts.event||h.opts.evento);
+    if(wantEv&&data.event!==wantEv)continue;
+    const wantId=h.opts&&typeof h.opts==='object'&&(h.opts.id||h.opts.buttonId);
+    if(wantId&&data.id!==wantId)continue;
     try{h.cb(data)}catch(e){report(e)}}
    return}
   if(m.t==='run'){
@@ -522,6 +626,10 @@ function __mcWorkerMain(){
    if(/^\s*import\s/m.test(code)){report(new Error('import de arquivo que não está no plugin. Confira se o arquivo importado foi exportado junto no .minipack.'));post({t:'ready'});return}
    try{
     const names=Object.keys(api);
+    /* 0.73: function aoClicar(id)/aoEvento(event) declarada no script
+       substitui o parametro da API; captura no fim e registra. */
+    code+='\n;try{if(typeof aoClicar==="function"&&aoClicar!==__orig.aoClicar)__reg("aoClicar",aoClicar)}catch(e){}'
+     +'\n;try{if(typeof aoEvento==="function"&&aoEvento!==__orig.aoEvento)__reg("aoEvento",aoEvento)}catch(e){}';
     const fn=new Function(...names,'window','document','fetch','XMLHttpRequest','WebSocket','importScripts','localStorage','indexedDB','navigator','location','self','globalThis',
      '"use strict";\n'+code);
     fn.call(Object.freeze(Object.create(null)),...names.map(k=>api[k]),

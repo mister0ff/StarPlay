@@ -17,7 +17,15 @@ const GEN2_SEA=63;
 function mkGen2(seed){
  const list=BIOMES.length?BIOMES:[DEFBIOME],byId={};for(const b of list)byId[b.id]=b;
  const deep=byId.deep_ocean||Object.assign({},byId.ocean||DEFBIOME,{id:'deep_ocean',name:'Oceano profundo'});
- const B=id=>byId[id]||byId.plains||DEFBIOME;
+ /* 0.73 modo teste: bioma escolhido limita a geracao — clima que pediria
+    bioma fora da selecao cai num dos escolhidos (1 escolhido = so ele),
+    nunca num bioma do base nao escolhido. Jogo normal intacto. */
+ const B=id=>{if(byId[id])return byId[id];
+  if(typeof window!=='undefined'&&window.__testeMode&&BIOMES.length){
+   if(list.length===1)return list[0];
+   let h=0;for(const c of id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;
+   return list[h%list.length]}
+  return byId.plains||DEFBIOME};
  const nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
  const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={},
   dn=[noise3(seed^0xd330),noise3(seed^0xd340),noise3(seed^0xd350)],ln=noise(seed^0x1a7a);
@@ -235,7 +243,8 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
   if(B.id==='taiga'&&ID.podzol&&g.hash((wx>>2)*13+7,(wz>>2)*17+3)<.16&&g.hash(wx*13+7,wz*17+3)<.75){b[idx(x,h+YOFFW,z)]=ID.podzol;top=ID.podzol}
   else if(B.id==='swamp'&&ID.mycelium&&g.hash((wx>>2)*29+11,(wz>>2)*31+5)<.05&&g.hash(wx*29+11,wz*31+5)<.7){b[idx(x,h+YOFFW,z)]=ID.mycelium;top=ID.mycelium}
   else if(B.id==='swamp'&&ID.mud&&g.hash((wx>>2)*37+3,(wz>>2)*41+9)<.22&&g.hash(wx*37+3,wz*41+9)<.8){b[idx(x,h+YOFFW,z)]=ID.mud;top=ID.mud}} /* 0.59 manchas de barro no pantano (mangue) */
- for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER;
+ if(typeof window==='undefined'||!window.__testeMode||(typeof ID!=='undefined'&&ID.water))
+  for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER; /* 0.73: no teste, agua so se escolhida/do pack */
  if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top)){b[idx(x,h+1+YOFFW,z)]=id;if(typeof DBL!=='undefined'&&DBL[id])b[idx(x,h+2+YOFFW,z)]=DBL[id]}break}}}
  /* cavernas: gen1 y exibido 2..30; gen2 sobe até perto da superfície nova,

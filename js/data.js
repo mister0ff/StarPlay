@@ -274,17 +274,32 @@ function parseMobFn(K,o){
  return K}
 /* MOBFN-END */
 
-async function loadData(mods=[],forced=null){try{await loadData0(mods,forced)}catch(e){console.error(e);toast('Erro ao carregar os dados do jogo: '+(e&&e.message||e))}}
+async function loadData(mods=[],forced=null,teste=null){try{await loadData0(mods,forced,teste)}catch(e){console.error(e);toast('Erro ao carregar os dados do jogo: '+(e&&e.message||e))}}
 let FORCE_IDS=null;
-async function loadData0(mods,forced){
+async function loadData0(mods,forced,teste){
  resetData();FORCE_IDS=forced||null;
+ const TST=teste||null; /* 0.73: modo teste (js/teste.js) */
  loadEnvTex();
  let [B,I,M,BI,TI,RC,SI,CT,EN,DM]=await Promise.all([getJSON('blocks/blocks.json',['blocks']),getJSON('items/items.json',['items']),getJSON('entities/mobs.json',['mobs','entities']),getFolder('biomes'),getFolder('tree'),getJSON('recipes/recipes.json',['recipes']),getFolder('structures'),Promise.all([getJSON('items_catalogue/items_group.json',['groups','grupos']),getFolder('item_catalogue')]).then(([a,b])=>[...(a||[]),...(b||[])]),getJSON('enchantments/enchantments.json',['enchantments','encantamentos']),getFolder('dimensions')]);buildEnch(EN); /* 0.52: dimensions/*.json */
- if(mods.length){const PK=await Minipack.loadPacks(mods);
+ if(TST){/* 0.73 vazio de verdade: do base so entra o escolhido na config;
+    arvore/estrutura do base fora (colocariam bloco nao escolhido);
+    receita so se o resultado foi escolhido ou e do pack. O pack em
+    criacao entra inteiro logo abaixo, igual plugin instalado. */
+  const sel=(list,ids)=>{const s=new Set(ids||[]);return (list||[]).filter(o=>o&&s.has(norm(o.id)))};
+  const pkIds=k=>((TST.pack&&TST.pack[k])||[]).map(o=>norm(o&&o.id)).filter(Boolean);
+  B=sel(B,TST.canon.blocks);I=sel(I,TST.canon.items);M=sel(M,TST.canon.mobs);
+  BI=sel(BI,TST.canon.biomes).filter(o=>norm(o.type||'biome')==='biome');
+  TI=[];SI=[];
+  const recOk=new Set([...TST.canon.blocks,...TST.canon.items,...pkIds('blocks'),...pkIds('items')]);
+  RC=(RC||[]).filter(r=>{try{return recOk.has(norm(recRes(r)))}catch{return false}})}
+ const PK=mods.length?await Minipack.loadPacks(mods):[];
+ if(TST&&TST.pack)PK.push(TST.pack); /* 0.73: pack do Maker entra sempre */
+ if(PK.length){
   for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}try{if(typeof MCUI!=='undefined')MCUI.registerPacks(PK)}catch(e){console.warn('ui/script do pack',e)}} /* plugin traz dimensions/<id>.json; 0.67: ui/*.json + scripts/*.js */
- if(!mods.length&&typeof MCUI!=='undefined')MCUI.stopWorkers(); /* 0.67: sem pack, sem script rodando */
+ else if(typeof MCUI!=='undefined')MCUI.stopWorkers(); /* 0.67: sem pack, sem script rodando */
  try{if(typeof resetDimensions==='function')resetDimensions();if(typeof registerDimensions==='function')registerDimensions(DM||[])}catch(e){console.warn('dimensoes',e)} /* JSON quebrado nao derruba o jogo */
- if(!B||!B.length){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
+ if((!B||!B.length)&&!TST){toast(location.protocol==='file:'?'Abra o jogo por um servidor (http://): os JSON não carregam direto do arquivo':'blocks/blocks.json não encontrado ou vazio');loadIdbTex();return}
+ B=B||[];
  const blocks=B.filter(o=>o&&norm(o.id)),items=(I||[]).filter(o=>o&&norm(o.id));
  if(!blocks.some(o=>norm(o.id)==='unknown'))blocks.push({id:'unknown',name:'Desconhecido',texture:'textures/blocks/unknown',durability:.3,hidden:true,drops:[],no_spawn:true});
  /* 0.56: pack pode definir so o plano X do portal; sem a variante _z o
@@ -547,7 +562,7 @@ async function loadData0(mods,forced){
  for(const o of [...blocks,...items]){const n=ID[norm(o.id)];if(!n)continue;for(const r of arr(pv(o,'recipe','receita','recipes')))addRecipe(r,n)}
  for(const r of RC||[])addRecipe(r)
  rebuildRB();
- hotbar=arr(hotbar).map(id=>id&&(VALID[id]===1||ID_SLOT.has(id)||isItem(id)&&NAMES[id])?id:0);
+ hotbar=TST?starters.slice():arr(hotbar).map(id=>id&&(VALID[id]===1||ID_SLOT.has(id)||isItem(id)&&NAMES[id])?id:0); /* 0.73: hotbar do teste = starters escolhidos, nao a do dono */
  if(!hotbar.some(Boolean))hotbar=starters.slice();
  /* ---- mobs ---- */
  const mobJobs=[],texJobs=[];
@@ -584,8 +599,22 @@ async function loadData0(mods,forced){
  /* ---- bioma padrão: planície ---- */
  const first=x=>blocks.map(o=>ID[norm(o.id)]).find(n=>n&&isSolid(n)&&!CUNBREAK[n]&&!isWater(n));
  const pick=(...names)=>{for(const n of names)if(ID[n])return ID[n];return first()||1};
- const top0=pick('grass','dirt'),fill0=pick('dirt','grass'),stone0=pick('stone','cobblestone','dirt');
- DEFBIOME={id:'plains',name:'Planície',weight:1,base:13,variation:22,scale:1,radius:1,top:top0,filler:fill0,stone:stone0,shore:ID.sand||null,fillerDepth:3,ores:[],plants:ID.short_grass?[{ids:[ID.short_grass],c:.14}]:[]};
+ /* 0.73 modo teste: chao = primeiro bloco solido escolhido (config, na
+    ordem) ou do pack; sem bloco solido, o primeiro escolhido; sem
+    nenhum, 0 = void (plataforma invisivel na fisica, js/teste.js).
+    Bioma escolhido sem bloco de superficie escolhido cai nesse chao;
+    nenhum bioma escolhido = esta planicie interna de fallback (fora
+    do catalogo). */
+ let groundId=0,groundSlug=null;
+ if(TST){const cand=[...TST.canon.blocks,
+   ...((TST.pack&&TST.pack.blocks)||[]).map(o=>norm(o&&o.id))].filter(Boolean);
+  groundSlug=cand.find(s=>ID[s]&&isSolid(ID[s])&&!isWater(ID[s]))||
+   cand.find(s=>ID[s])||null;
+  groundId=groundSlug?ID[groundSlug]:0;
+  window.__testeGround={id:groundId,slug:groundSlug,
+   void:!groundId||!isSolid(groundId)}}
+ const top0=TST?groundId:pick('grass','dirt'),fill0=TST?groundId:pick('dirt','grass'),stone0=TST?groundId:pick('stone','cobblestone','dirt');
+ DEFBIOME={id:'plains',name:'Planície',weight:1,base:13,variation:22,scale:1,radius:1,top:top0,filler:fill0,stone:stone0,shore:TST?null:(ID.sand||null),fillerDepth:3,ores:[],plants:!TST&&ID.short_grass?[{ids:[ID.short_grass],c:.14}]:[]};
  /* ---- biomas, rios, cavernas ---- */
  const blk=x=>ID[norm(x)]||0;
  for(const o of BI||[]){const type=norm(o.type||'biome'),id=norm(o.id);if(!id)continue;
@@ -628,7 +657,24 @@ async function loadData0(mods,forced){
  for(const B of BIOMES)for(const e of B.__trees||[]){const T=TREEDEFS[e.tree];if(T)(TREES_BY_BIOME[B.id]||(TREES_BY_BIOME[B.id]=[])).push({tree:T,chance:prob(e.c)})}
  await loadStructs(SI);
  TREE_MAXCHANCE=Object.values(TREES_BY_BIOME).reduce((m,l)=>Math.max(m,l.reduce((a,e)=>a+e.chance,0)),0);
- if(!FORCE_IDS)store.set('ids',idmap);
+ if(TST){/* 0.73: catalogo real do teste (o que esta no inventario/spawn);
+    alias pedido (grass_block) entra junto do id canonico (grass). */
+  const pkSlugs=k=>((TST.pack&&TST.pack[k])||[]).map(o=>norm(o&&o.id)).filter(Boolean);
+  const inAll=s=>!!(ID[s]&&ALL.includes(ID[s]));
+  const cat=(canon,raw,packK)=>{const out=[],seen=new Set();
+   for(const s of [...canon,...pkSlugs(packK)]){if(seen.has(s)||!inAll(s))continue;
+    seen.add(s);out.push(s);
+    for(const r of raw)if(r!==s&&(TST.alias[r]||r)===s&&!out.includes(r))out.push(r)}
+   return out};
+  const cb=cat(TST.canon.blocks,TST.config.blocks,'blocks'),
+   ci=cat(TST.canon.items,TST.config.items,'items');
+  const cBio=[];for(const B of BIOMES){if(!cBio.includes(B.id))cBio.push(B.id);
+   for(const r of TST.config.biomes)if(r!==B.id&&(TST.alias[r]||r)===B.id&&!cBio.includes(r))cBio.push(r)}
+  window.__testeCatalog={blocks:cb,items:ci,biomes:cBio,mobs:Object.keys(MOBS)};
+  window.__testeResumo={blocks:cb.filter(s=>inAll(s)).length,
+   items:ci.filter(s=>inAll(s)).length,biomes:BIOMES.length,
+   mobs:Object.keys(MOBS).length}}
+ if(!FORCE_IDS&&!TST)store.set('ids',idmap); /* 0.73: teste nao grava ids (nao desloca bloco de mundo salvo) */
  const go1=()=>{sndPreload([...SNDS]);removeEventListener('pointerdown',go1,true);removeEventListener('keydown',go1,true)};
  addEventListener('pointerdown',go1,true);addEventListener('keydown',go1,true);
  if(typeof portalIdsInvalidate==='function')portalIdsInvalidate(); /* 0.53: ids novos -> tabela de portais refeita 1x */
