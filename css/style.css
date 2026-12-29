@@ -874,3 +874,32 @@ body #inv .invpanel{width:auto}
 #mcui-chat,#mcui-title{position:absolute;inset:0;z-index:5}
 .mcui-gamebtn{position:absolute;pointer-events:auto;min-height:0;padding:4px 10px}
 .mcui-gamelabel{position:absolute;pointer-events:none;color:#fff;text-shadow:2px 2px 0 #000;font-size:16px}
+
+/* 0.80: tela inicial STAR BLOCK com AS TEXTURAS DELE (pack mirac,
+   textures/ui/starblock/): fundo background.png, logo title.png, botoes
+   form.png (hover glass_pane_hover.png, apertado button_dark_default.png)
+   em 9-slice pelos .json dele (form 7, glass/button 4). Nada redesenhado.
+   Jogar, Ajustes, Plugins|LOJA; Nick com avatar, Social, personagem. */
+#title{padding:0;overflow:hidden}
+#titlestage{left:0;top:13%;width:37%;height:87%}
+#title button{background:transparent;color:#fff;border:12px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;image-rendering:pixelated}
+#title button:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+#title button:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill;transform:translateY(2px)}
+#profilecard{left:2.8%;top:2.2%;width:29%;height:11.5%;min-height:0;padding:0 14px 0 8px;gap:10px}
+#profileface{height:76%;width:auto;aspect-ratio:1;border:none;background:transparent;image-rendering:pixelated}
+#profiletx{flex:1;align-items:center}
+#profilename{font-size:3.8vmin;font-weight:700}
+#profilestate,#profiledot{display:none}
+#socialbtn{position:absolute;right:2.2%;top:2.2%;width:10.5%;height:11.5%;z-index:3;font-size:3.4vmin;font-weight:700;padding:0}
+#achbtn{top:15.5%;right:2.2%;width:8vmin;height:8vmin;min-height:0;padding:0}
+#achbtn svg{fill:#e8e8e8;filter:none}
+#title h1{position:absolute;left:35%;top:4%;width:49%;z-index:2;margin:0;line-height:0;text-shadow:none}
+#titlelogo{width:100%;height:auto;display:block;image-rendering:pixelated}
+#title #splash{position:absolute;left:61%;top:23.5%;width:30%;z-index:2;margin:0;text-align:center;
+ color:#ff5;font-size:3.4vmin;font-weight:700;text-shadow:2px 2px 0 #3f3f00;white-space:nowrap;
+ transform:rotate(-8deg);animation:pulse .5s infinite alternate}
+#title .menu{position:absolute;left:38%;top:28.5%;width:42%;height:45.5%;margin:0;gap:1.8vmin;z-index:2}
+#title .menu>button{flex:1;min-height:0;font-size:4.6vmin;font-weight:700;padding:0}
+#title .menurow{flex:1;gap:1.8vmin}
+#title .menurow button{min-height:0;font-size:4.6vmin;font-weight:700;padding:0}
+#gamever{color:#9a9a9a;font-size:2.4vmin;text-shadow:1px 1px 0 #000}
