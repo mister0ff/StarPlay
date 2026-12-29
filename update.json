@@ -1,7 +1,7 @@
 {
-  "versionCode": 84,
-  "versionName": "0.84",
+  "versionCode": 85,
+  "versionName": "0.85",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "e063269938cc1ed216501b6da82b122fb3305ee8d941153baac389d360ab93ce",
-  "notes": "0.84: pause igual referencia (title topo, Social+Gravar, Voltar ao Jogo/Ajustes/Loja/Salvar e Sair, veu hud_cube ~80% sobre o jogo) e LOJA/Emotes/Capas/Skin igual referencia com categorias no header, tudo com as texturas do pack (button_pressed nos cards, form na barra/botoes)."
+  "sha256": "d40461bd9df632703351e6ce30444ecf16d28e6b17d95766451ae146b66a3c9a",
+  "notes": "musica porcelain horizon de fundo, categoria Som (Musica do jogo e Entidades 0-100), Salvar e Sair 1,5s"
 }
