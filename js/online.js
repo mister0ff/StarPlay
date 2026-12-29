@@ -161,16 +161,16 @@ const Online = (() => {
   renderCapes = function () {
     const g = $id('capegrid'); if (!g) return;
     g.textContent = '';
-    if ($id('nocape')) $id('nocape').style.outline = profile.capeId ? '' : '3px solid #5fd35f';
+    if ($id('nocape')) $id('nocape').classList.toggle('sel', !profile.capeId);
     const st = $id('capestate');
     if (!configured) { if (st) st.textContent = 'Firebase não configurado: nenhuma capa no jogo. Cole a config em js/firebase-config.js.'; return; }
     if (!user) { if (st) st.textContent = 'Entre na sua conta para ver suas capas. Nenhuma capa fica fixa no jogo.'; return; }
-    const mine = [...owned].map(id => catalog.get(id)).filter(Boolean);
+    const mine = [...owned].map(id => catalog.get(id)).filter(Boolean); window.__capeCount = mine.length; if (typeof renderLoja === 'function' && document.querySelector('#loja.on')) renderLoja(); /* 0.84: contagem de capas no armario */
     if (st) st.textContent = mine.length ? 'Suas capas (da sua conta no Firebase):' : 'Você ainda não tem capa. Resgate um código aqui embaixo.';
     for (const c of mine) {
       const b = document.createElement('button');
       b.title = capeName(c);
-      b.style.cssText = 'padding:4px;min-height:84px;display:flex;align-items:center;justify-content:center;background:#4a4b1c;position:relative;' + (profile.capeId === c.id ? 'outline:3px solid #5fd35f' : '');
+      if (profile.capeId === c.id) b.className = 'sel'; /* 0.84: card preto borda branca, selecionado verde (CSS) */
       const cv = document.createElement('canvas'); cv.width = 10; cv.height = 16;
       cv.style.cssText = 'width:40px;height:64px;image-rendering:pixelated';
       const im = new Image(); im.onload = () => cv.getContext('2d').drawImage(im, 1, 1, 10, 16, 0, 0, 10, 16); im.src = capeTex(c);

@@ -2168,9 +2168,18 @@ const ip=$('#invplayer'),ipc=ip.getContext('2d');
 function drawInvPlayer(now,cw,ch){const r=rectApp(ip.getBoundingClientRect()),dp=cw/VW(),x=Math.round(r.left*dp),w=Math.round(r.width*dp),h=Math.round(r.height*dp),y=Math.round(ch-r.bottom*dp);if(w<4||h<4)return;
  gl.enable(gl.SCISSOR_TEST);gl.viewport(x,y,w,h);gl.scissor(x,y,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
  drawPlayer(chain(persp(.7,w/h,.1,50),T(0,-.95,-2.95)),myLook,[0,0,0],UIP.inv.yaw,UIP.inv.pitch,0,0,1,0,{armor:uiArmor(),item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-inv',block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);ipc.drawImage(cv,x,ch-y-h,w,h,0,0,ip.width,ip.height)}
-function drawPausePlayer(cw,ch){const w=.34,h=.8,x=.04,y=.1;const X=Math.round(x*cw),Y=Math.round(y*ch),Wd=Math.round(w*cw),Ht=Math.round(h*ch);
- gl.enable(gl.SCISSOR_TEST);gl.viewport(X,Y,Wd,Ht);gl.scissor(X,Y,Wd,Ht);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
+let pauseVeilTex=null;{const im=new Image();im.onload=()=>{pauseVeilTex=texture(im)};im.src='textures/ui/starblock/hud_cube.png'} /* 0.84: veu da pause = hud_cube.png dele (preto alpha 200/255, ~80%), nao cor desenhada */
+function drawPausePlayer(cw,ch){const st=$('#pausestage');if(!st)return;const r=rectApp(st.getBoundingClientRect()),dp=cw/VW(),X=Math.round(r.left*dp),Wd=Math.round(r.width*dp),Ht=Math.round(r.height*dp),Y=Math.round(ch-r.bottom*dp);if(Wd<4||Ht<4)return; /* 0.84: pause igual referencia, mundo atras do veu */
+ gl.viewport(0,0,cw,ch);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.ALWAYS);if(pauseVeilTex)drawBg(pauseVeilTex);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT); /* veu sempre por cima do fundo/mundo */
+ gl.enable(gl.SCISSOR_TEST);gl.viewport(X,Y,Wd,Ht);gl.scissor(X,Y,Wd,Ht);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
  drawPlayer(chain(persp(.7,Wd/Ht,.1,50),T(0,-.95,-3.4)),myLook,[0,0,0],UIP.pause.yaw,UIP.pause.pitch,0,0,1,0,{armor:uiArmorUI(),item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-pause',block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch)}
+function drawShopPlayer(now,cw,ch){const st=$(screen==='loja'?'#lojastage':'#wardstage');if(!st)return;const r=rectApp(st.getBoundingClientRect()),dp=cw/VW(),X=Math.round(r.left*dp),Wd=Math.round(r.width*dp),Ht=Math.round(r.height*dp),Y=Math.round(ch-r.bottom*dp);if(Wd<4||Ht<4)return; /* 0.84: personagem a esquerda igual referencia da loja */
+ const ui=UIP[screen];if(!ui.drag&&Math.abs(ui.vel)>.02){ui.yaw+=ui.vel/60;ui.vel*=Math.exp(-2.2/60)}
+ gl.viewport(0,0,cw,ch);drawBg(bgStarTex);gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.SCISSOR_TEST);gl.viewport(X,Y,Wd,Ht);gl.scissor(X,Y,Wd,Ht);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
+ const z=screen==='wardrobe'?ui.zoom:1;
+ drawPlayer(chain(persp(.7,Wd/Ht,.1,50),T(0,-.95,-4.6/z)),myLook,[0,0,0],ui.yaw,ui.pitch,now/180,0,1,0,{armor:screen==='loja'?[0,0,0,0]:uiArmorUI(),capeKey:'ui-'+screen,emote:{key:'ui-wardrobe',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}});
+ gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch)}
 /* mobs */
 function bx(t,x,y,z,w,h,d){const o=[],u=(t%8)/8+.01,v=(t/8|0)/8+.01;FACES.forEach(F=>quad(o,F.c.map(c=>[x+c[0]*w,y+c[1]*h,z+c[2]*d]),u,v,u+.1,v+.1,1,0,F.s));return o}
 /* os mobs vêm de entities/mobs.json */
@@ -3335,7 +3344,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-29-0.83';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-29-0.84';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3741,9 +3750,9 @@ function go(id){if(id==='title'){try{stopEmote();wardEmote=null}catch{}}uiReset(
  if(id&&document.pointerLockElement)document.exitPointerLock();
  if(id==='title')updateProfileCard();if(id==='worlds'){renderWorlds();tabSel(0)}if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
  if(id==='plugins'&&typeof Minipack!=='undefined')Minipack.refresh().then(renderPlugins);if(id==='pause'){wantThumb=true;saveWorld()}
- if(id==='emotes')renderEmotePanel();if(id==='record'&&window.Recorder)Recorder.render();if(id==='chat'){cmdSub=-1;renderChatScreen()}if(id==='inv')renderInv();if(id==='wardrobe')updateWardrobe();if(id==='controls')renderControls();if(id==='assistcfg')renderAssist();applyCfg()}
+ if(id==='emotes')renderEmotePanel();if(id==='record'&&window.Recorder)Recorder.render();if(id==='chat'){cmdSub=-1;renderChatScreen()}if(id==='inv')renderInv();if(id==='wardrobe')updateWardrobe();if(id==='loja')renderLoja(); /* 0.84: LOJA armario */if(id==='controls')renderControls();if(id==='assistcfg')renderAssist();applyCfg()}
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$$('[data-close]').forEach(b=>b.onclick=()=>go(null));
-$('#friendsx').onclick=$('#setx').onclick=()=>go(back);$('#resume').onclick=$('#resume2').onclick=()=>go(null);$('#quit').onclick=()=>quitWorld(true); /* 0.82: Salvar e sair com loading 5-7s */
+$('#friendsx').onclick=$('#setx').onclick=()=>go(back);$('#resume').onclick=()=>go(null);$('#quit').onclick=()=>quitWorld(true); /* 0.82: Salvar e sair com loading 5-7s */
 $('#chatsend').onclick=sendChat;
 function tabSel(i){$('#wbody').style.display=i===0?'':'none';$('#rbody').style.display=i===1?'':'none';$('#sbody').style.display=i===2?'':'none';
  $('#wtabw').classList.toggle('sel',i===0);$('#wtabrealm').classList.toggle('sel',i===1);$('#wtabsrv').classList.toggle('sel',i===2)}
@@ -3828,7 +3837,7 @@ let walking=true;
    Antes um preYaw/prePitch/preZoom global vazava de uma tela pra outra:
    girar o boneco na inicial deixava ele virado no inventario/pausa. */
 const UIP0=()=>({yaw:.5,pitch:0,vel:0,zoom:1,drag:false});
-const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0()};
+const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0(),loja:UIP0()}; /* 0.84: loja tambem tem seu player */
 const uiReset=id=>{if(UIP[id])UIP[id]=UIP0()};
 const uiArmor=()=>arm.map(x=>x?x.id:0);
 const uiArmorUI=()=>{const a=uiArmor();return [0,isElytraId(a[1])?a[1]:0,0,0]}; /* 0.57: title/pausa/vestiario sem armadura (elitra/capa ficam); inventario e mundo mostram */
@@ -3884,7 +3893,17 @@ upload($('#fskin'),'skin');/* capa: só pelo Firebase (js/online.js), sem upload
 const relook=()=>{saveProfile();setLook(myLook,profile.skin,profile.cape,profile.slim);updateWardrobe()};
 /* nenhuma capa fixa no jogo: renderCapes real vem de js/online.js (Firebase) */
 function renderCapes(){const g=$('#capegrid');if(g)g.textContent='';const st=$('#capestate');if(st)st.textContent='As capas vêm da sua conta no Firebase.'}
-function wTab(i){$('#wskinbox').style.display=i===0?'flex':'none';$('#wcapebox').style.display=i===1?'flex':'none';$('#wemotebox').style.display=i===2?'flex':'none';$('#wtskin').classList.toggle('sel',i===0);$('#wtcape').classList.toggle('sel',i===1);$('#wtemote').classList.toggle('sel',i===2);if(i===1)renderCapes();if(i===2)renderWardEmotes()}
+/* 0.84: LOJA vira armario (suas coisas, nada pra comprar): cards
+   Emotes/Capas/Skin com o que ele ja tem, abrindo o vestiario na aba. */
+let wardBack=null;
+function renderLoja(){$$('[data-sbcat]').forEach(b=>b.classList.toggle('sel',b.dataset.sbcat==='loja'));const em=EMOTES.filter(x=>emoteUnlocked(x)).length;
+ const a=$('#lojaemotes');if(a)a.textContent=em?em+' de '+EMOTES.length+' liberados':'Nenhum liberado ainda';
+ const c=$('#lojacapes'),n=window.__capeCount??(profile.capeId?1:0);
+ if(c)c.textContent=n?n+(n===1?' capa sua':' capas suas'):'Nenhuma capa ainda';
+ const s=$('#lojaskin');if(s)s.textContent=profile.skinId||(profile.skin?'Skin carregada':'Skin padrão')}
+$$('[data-ward]').forEach(b=>b.onclick=()=>{wardBack='loja';go('wardrobe');wTab(+b.dataset.ward)});
+$('#lojaback').onclick=()=>go(world?'pause':'title');
+function wTab(i){const wt=$('#wardtitle');if(wt)wt.textContent=['Skin','Capas','Emotes'][i]; /* 0.84: nome na barra muda (Loja/Emotes/Capas/Skin) */$('#wskinbox').style.display=i===0?'flex':'none';$('#wcapebox').style.display=i===1?'flex':'none';$('#wemotebox').style.display=i===2?'flex':'none';$$('[data-sbcat]').forEach(b=>b.classList.toggle('sel',b.dataset.sbcat===String(i))); /* 0.84: categoria ativa no header */if(i===1)renderCapes();if(i===2)renderWardEmotes()}
 function emoteBtn(e,fn){const un=emoteUnlocked(e),b=document.createElement('button');b.className='emoteslot'+(un?'':' locked');const nm=document.createElement('small');nm.className='emname';nm.textContent=e[1];b.appendChild(nm);if(!un){const lk=document.createElement('small');lk.className='emlock';lk.textContent='Bloqueado';b.appendChild(lk)}b.onclick=()=>fn(e);return b}
 /* 7 slots equipados da roda (config local); nenhum emote vem liberado, slot com bloqueado esvazia */
 function emoteSlots(){let a=Array.isArray(cfg.emoteSlots)?cfg.emoteSlots.slice(0,7):[];
@@ -3913,7 +3932,7 @@ function renderWardEmotes(){const g=$('#wardemotegrid');if(!g)return;g.textConte
 
 /* girar o boneco 360 com toque/mouse (tela inicial e vestiario): arrasto no palco,
    inercia ao soltar e fica onde parou; grade/botoes nao giram */
-for(const [sel,ui] of [['#titlestage','title'],['#wardstage','wardrobe']]){const el=$(sel);if(!el)continue;let pid=null,lx=0,ly=0,lt=0;
+for(const [sel,ui] of [['#titlestage','title'],['#wardstage','wardrobe'],['#pausestage','pause'],['#lojastage','loja']]){const el=$(sel);if(!el)continue;let pid=null,lx=0,ly=0,lt=0;
  el.addEventListener('pointerdown',e=>{pid=e.pointerId;lx=e.clientX;ly=e.clientY;lt=performance.now();UIP[ui].vel=0;UIP[ui].drag=true;try{el.setPointerCapture(pid)}catch{}});
  el.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const now=performance.now(),dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
   UIP[ui].yaw+=dx*.012;UIP[ui].pitch=Math.max(-.45,Math.min(.45,UIP[ui].pitch+dy*.005));
@@ -3921,7 +3940,7 @@ for(const [sel,ui] of [['#titlestage','title'],['#wardstage','wardrobe']]){const
  const end=e=>{if(e.pointerId!==pid)return;pid=null;UIP[ui].drag=false};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  el.addEventListener('wheel',e=>{if(ui==='wardrobe')UIP.wardrobe.zoom=Math.max(.6,Math.min(2,UIP.wardrobe.zoom-e.deltaY*.001))},{passive:true})}
-$('#wtskin').onclick=()=>wTab(0);$('#wtcape').onclick=()=>wTab(1);$('#wtemote').onclick=()=>wTab(2);$('#wardback').onclick=$('#wardx').onclick=()=>go(world?'pause':'title');
+$$('[data-sbcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.sbcat;if(c==='loja'){go('loja');return}if(screen!=='wardrobe')wardBack='loja';go('wardrobe');wTab(+c)}); /* 0.84: categorias no header, ate na Loja */$('#wardback').onclick=$('#wardx').onclick=()=>{const d=wardBack||(world?'pause':'title');wardBack=null;go(d)}; /* 0.84: vestiario volta pra LOJA quando veio dela */
 $('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.skinId=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
 
 /* ícones em pixel 12x12 */
@@ -4291,9 +4310,10 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;frame._resized=true}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
-  gl.colorMask(true,true,true,true);gl.clearColor(.11,.15,.2,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawBg(screen==='title'?bgStarTex:null); /* 0.80: inicial STAR BLOCK, resto igual */
+  gl.colorMask(true,true,true,true);gl.clearColor(.11,.15,.2,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawBg((screen==='title'||screen==='loja'||screen==='wardrobe')?bgStarTex:null); /* 0.80/0.84: fundo dele na inicial, loja e vestiario */
   if(LD&&LD.timeOnly)loadTick(); /* 0.82: loading de salvar roda sem mundo (saiu) */
-  if(screen!=='title'&&screen!=='wardrobe')return;
+  if(screen==='loja'||screen==='wardrobe'){drawShopPlayer(now,cw,ch);if(screen==='wardrobe')pumpSkinPrev(cw,ch);return}
+  if(screen!=='title')return;
   const ui=UIP[screen];
   if(!ui.drag&&Math.abs(ui.vel)>.02){ui.yaw+=ui.vel*dt;ui.vel*=Math.exp(-dt*2.2)} /* inercia do giro, so desta UI */
   let x=screen==='title'?.025:0,y=0,w=screen==='wardrobe'?.38:.35,h=1; /* 0.80: personagem a esquerda igual ao print */
@@ -4382,9 +4402,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(wantThumb&&!dirty.size&&!lightDirty&&!MP.inflight.size&&!MP.q.length){wantThumb=false;const th=()=>{if(world&&world.host&&!world.server)timed('Thumb',takeThumb)};if(window.requestIdleCallback)requestIdleCallback(th,{timeout:3000});else setTimeout(th,300)} /* readback da GPU fora do frame */
  if(screen==='inv')drawInvPlayer(now,cw,ch);
  if(screen==='pause')drawPausePlayer(cw,ch);
- if(screen==='wardrobe'){const Wd=Math.round(.38*cw);gl.enable(gl.SCISSOR_TEST);gl.viewport(0,0,Wd,ch);gl.scissor(0,0,Wd,ch);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
-  drawPlayer(chain(persp(.7,Wd/ch,.1,50),T(0,-.95,-3.4/UIP.wardrobe.zoom)),myLook,[0,0,0],UIP.wardrobe.yaw,UIP.wardrobe.pitch,now/180,0,1,0,{armor:uiArmorUI(),capeKey:'ui-wardrobe',emote:{key:'ui-wardrobe',id:wardEmote,t:wardEmote?(now-wardEmoteT0)/1000:0}});
-  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);pumpSkinPrev(cw,ch)}
+ if(screen==='wardrobe'||screen==='loja'){drawShopPlayer(now,cw,ch);if(screen==='wardrobe')pumpSkinPrev(cw,ch)} /* 0.84: loja/vestiario igual referencia mesmo vindo da pause */
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
