@@ -1,7 +1,7 @@
 {
-  "versionCode": 80,
-  "versionName": "0.80",
+  "versionCode": 81,
+  "versionName": "0.81",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "4eb79feb13b3403a8ba5b6a8fe45343b8254ab94b271f672dee1bf6522c38566",
-  "notes": "0.80: o jogo agora se chama Star Block, com icone novo e tela inicial STAR BLOCK com as texturas do pack (fundo, logo e botoes), splash rotativa igual Minecraft, Jogar/Ajustes/Plugins/LOJA, Nick com avatar, Social no topo, personagem com sua skin e som de clique nos botoes de UI. LOJA abre o vestiario, Ajustes abre as configuracoes."
+  "sha256": "4e6cb6ef3e38da1476e18785966473c2a988f90f2069a5c9505b6de024d6b213",
+  "notes": "0.81: correcoes da tela inicial (personagem so com a skin, sem itens do mundo; title 3px pra cima; botao do nick mais curto), loading novo com o fundo e o logo da tela inicial, barra branca, quadradinho girando e CARREGANDO..., e ciclo da elitra no criativo: dois pulos voa do criativo, dois pulos elitra, dois pulos cai."
 }
