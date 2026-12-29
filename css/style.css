@@ -934,6 +934,118 @@ input[type=range]::-moz-range-progress{background:#fff}
 #settings button:not(.sw),#wardrobe button:not(.skincard),#wardrobe .btn{background-color:#000;color:#fff;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;image-rendering:pixelated}
 #settings button:not(.sw):hover,#wardrobe button:not(.skincard):hover,#wardrobe .btn:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
 #settings button:not(.sw):active,#wardrobe button:not(.skincard):active,#wardrobe .btn:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill}
-#settings button.sel,#wardrobe button.sel,#settings .seg button.sel{background-color:#3c8527;color:#fff}
-#settings button.red,#wardrobe button.red{background-color:#c33636;color:#fff}
-#settings button.green,#wardrobe button.green{background-color:#3c8527;color:#fff}
+#settings button.sel,#wardrobe button.sel:not(.skincard),#settings .seg button.sel{background-color:transparent;color:#fff;border-image:url(../textures/ui/starblock/textbox_g.png) 7 fill stretch}
+#settings button.red,#wardrobe button.red{background-color:transparent;color:#fff;border-image:url(../textures/ui/starblock/title_box.png) 7 fill stretch}
+#settings button.green,#wardrobe button.green{background-color:transparent;color:#fff;border-image:url(../textures/ui/starblock/title_box_g.png) 7 fill stretch}
+#settings button.sel:hover,#wardrobe button.sel:not(.skincard):hover,#settings button.green:hover,#wardrobe button.green:hover{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
+#settings button.red:hover,#wardrobe button.red:hover{border-image-source:url(../textures/ui/starblock/head_title.png);border-image-slice:7 fill}
+
+/* 0.84: pause igual a referencia dele (476887): title STAR BLOCK no topo
+   centro, Social no topo direito com Gravar do lado, personagem a esquerda
+   com a skin real, botoes grandes Voltar ao Jogo (verde title_box_g),
+   Ajustes/Loja (button_dark_default), Salvar e Sair (vermelho title_box),
+   texturas dele. Fundo: preto transparente 80% por cima do jogo pausado
+   (veu desenhado no canvas, mundo visivel atras), sem fundo quadriculado
+   da imagem e sem outline laranja. */
+#pause{padding:0;background:transparent}
+#pauselogo{position:absolute;left:26.5%;top:1%;width:47%;height:auto;image-rendering:pixelated;z-index:2}
+#pausestage{position:absolute;left:4%;top:20%;width:21%;height:74%;z-index:1;touch-action:none;cursor:grab}
+#pausestage:active{cursor:grabbing}
+#pause button{background:transparent;color:#fff;border:8px solid transparent;box-shadow:none;
+ text-shadow:2px 2px 0 #222;image-rendering:pixelated;font-weight:500;padding:0;min-height:0}
+#pause .pdark:hover{border-image-source:url(../textures/ui/starblock/button_dark_hover.png);border-image-slice:4 fill}
+#pause .pgreen:hover{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
+#pause .pred:hover{border-image-source:url(../textures/ui/starblock/head_title.png);border-image-slice:7 fill}
+#pause .pbtn{position:absolute;left:43.5%;width:40%;height:10%;font-size:3vmin;z-index:2;border-width:1.6vmin}
+#pause .pgreen{top:30%;border-image:url(../textures/ui/starblock/title_box_g.png) 7 fill stretch}
+#pause .pgreen:active{border-image-source:url(../textures/ui/starblock/textbox_g.png);border-image-slice:7 fill}
+#pause .pdark{border-image:url(../textures/ui/starblock/button_dark_default.png) 4 fill stretch}
+#pause .pdark:active{border-image-source:url(../textures/ui/starblock/button_black_hover.png);border-image-slice:3 fill}
+#pause .pred{top:66%;border-image:url(../textures/ui/starblock/title_box.png) 7 fill stretch}
+#pause .pred:active{border-image-source:url(../textures/ui/starblock/textbox.png);border-image-slice:7 fill}
+#pause #psocial{background-color:transparent;position:absolute;right:2%;top:2.5%;width:8.5%;height:7.5%;font-size:2.2vmin;border-width:1.2vmin;z-index:3;
+ border-image:url(../textures/ui/starblock/form.png) 7 fill stretch}
+#pause #pgravar{background-color:transparent;position:absolute;right:11.5%;top:2.5%;width:8.5%;height:7.5%;font-size:2.2vmin;border-width:1.2vmin;z-index:3;
+ border-image:url(../textures/ui/starblock/form.png) 7 fill stretch}
+#psocial:hover,#pgravar:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+#psocial:active,#pgravar:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill}
+
+/* 0.84: LOJA/Emotes/Capas/Skin igual a referencia dele (476889):
+   barra superior preta borda cinza, logo STAR BLOCK pequena a esquerda,
+   nome da tela no centro (Loja/Emotes/Capas/Skin), fundo background.png
+   dele (desenhado no canvas atras do personagem), personagem a esquerda
+   com a skin real, grade 3 colunas de cards pretos grandes com borda
+   branca grossa pixelada. Sem a outline laranja do painel da referencia.
+   LOJA continua armario: cards Emotes/Capas/Skin com suas coisas +
+   slots "item" vazios (nada pra comprar por enquanto). */
+.sbbar{position:relative;flex:none;height:13%;min-height:52px;display:flex;align-items:center;justify-content:flex-start;gap:1.5vmin;width:100%;box-sizing:border-box;
+ padding:0 2.2%;background:transparent;border:12px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;image-rendering:pixelated;z-index:3}
+.sbbar .sblogo{height:52%;width:auto;image-rendering:pixelated;flex:none}
+.sbbar b{position:absolute;left:19%;right:46%;text-align:center;text-transform:none;color:#fff;font-size:5.2vmin;font-weight:700;
+ letter-spacing:.04em;text-shadow:3px 3px 0 #222;pointer-events:none}
+.sbbar .x,.sbbar .sbspace{width:8vmin;flex:none}
+.sbbar .x:last-child,.sbbar .sbspace{margin-left:auto}
+.sbbar .x{background-color:transparent;color:#fff;border:8px solid transparent;min-height:0;height:72%;padding:0;
+ border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;
+ text-shadow:2px 2px 0 #222;image-rendering:pixelated;font-size:4vmin;font-weight:700;z-index:1}
+.sbbar .x:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+.sbbar .x:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill}
+#loja{padding:0;overflow:hidden;background:transparent;flex-direction:column;justify-content:flex-start;align-items:stretch}
+#lojastage{position:absolute;left:0;top:13%;width:32%;height:87%;z-index:1;touch-action:none;cursor:grab}
+#lojastage:active{cursor:grabbing}
+#lojamain{position:absolute;left:35%;right:2.2%;top:13%;bottom:0;z-index:2;display:flex;flex-direction:column;padding:2.2vmin 0}
+#lojasub{flex:none;text-align:center;color:#ddd;font-size:2.6vmin;text-shadow:2px 2px 0 #000;padding-bottom:1.6vmin}
+#lojagrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:2.2vmin}
+.lojacard{background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.4vmin;
+ color:#fff;border:14px solid transparent;border-image:url(../textures/ui/starblock/button_pressed.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;padding:3vmin 1.5vmin;min-height:0;image-rendering:pixelated}
+button.lojacard:hover{border-image-source:url(../textures/ui/starblock/background_g.png);border-image-slice:7 fill}
+button.lojacard:active{border-image-source:url(../textures/ui/starblock/button_pressed.png);border-image-slice:7 fill;transform:translateY(2px)}
+.lojacard b{font-size:4.4vmin}
+.lojacard small{font-size:2.9vmin;color:#ff5;text-align:center}
+.lojacard span{font-size:2.5vmin;color:#ddd;text-align:center}
+.lojaempty b{color:#fff;font-weight:400}
+/* vestiario (Emotes/Capas/Skin) no mesmo visual da referencia */
+#wardrobe{background:transparent}
+#wardrobe .wardpanel{display:flex;flex-direction:column}
+#wardrobe .head.sbbar{height:13%}
+.wardmain{position:relative}
+#wardstage{flex:0 0 32%}
+.wardhint{display:none}
+.wardcontent{background:transparent;border-left:0;padding:2.2vmin 2.2% 2.2vmin 0;gap:1.6vmin}
+.wardcontent .row button{min-height:0;padding:1vmin 2px;font-size:2.8vmin}
+.wardbody{overflow-y:auto;scrollbar-width:thin}
+.wardbody::-webkit-scrollbar{width:12px}
+.wardbody::-webkit-scrollbar-track{background:url(../textures/ui/starblock/scrollbar.png) center/100% 100%;image-rendering:pixelated}
+.wardbody::-webkit-scrollbar-thumb{background:url(../textures/ui/starblock/scrollbarac.png) center/100% 100%;image-rendering:pixelated;border:0}
+#skingrid,#capegrid,#wardemotegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2.2vmin}
+#wardrobe .skincard,#wardrobe #capegrid button,#wardrobe #wardemotegrid .emoteslot{
+ background:transparent;color:#fff;border:14px solid transparent;border-image:url(../textures/ui/starblock/button_pressed.png) 7 fill stretch;box-shadow:none;min-height:31vmin;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1vmin;
+ padding:2.4vmin 1vmin;position:relative;image-rendering:pixelated;clip-path:none}
+#wardrobe .skincard:hover,#wardrobe #capegrid button:hover,#wardrobe #wardemotegrid .emoteslot:hover{border-image-source:url(../textures/ui/starblock/background_g.png);border-image-slice:7 fill}
+#wardrobe .skincard:active,#wardrobe #capegrid button:active,#wardrobe #wardemotegrid .emoteslot:active{border-image-source:url(../textures/ui/starblock/button_pressed.png);border-image-slice:7 fill}
+#wardrobe .skincard.sel,#wardrobe #capegrid button.sel{border-image-source:url(../textures/ui/starblock/background_g.png);border-image-slice:7 fill;outline:none;box-shadow:none}
+#wardrobe .skincard canvas{width:auto;height:21vmin}
+#wardrobe .skincard small{font-size:2.6vmin}
+#wardrobe #capegrid button canvas{width:auto!important;height:21vmin!important}
+#capegrid .capename{position:static;background:none;font-size:2.6vmin;padding:0;text-shadow:2px 2px 0 #222}
+#wardrobe #wardemotegrid .emoteslot .emname{font-size:3.4vmin;font-weight:700;text-shadow:2px 2px 0 #222}
+#wardrobe #wardemotegrid .emoteslot.locked{opacity:1;color:#999}
+#wardrobe #wardemotegrid .emlock{font-size:2.4vmin;color:#bbb}
+#wardrobe .emoteslot .slotn{top:1vmin;right:1vmin;background:url(../textures/ui/starblock/green_head.png) center/100% 100% no-repeat;image-rendering:pixelated;width:3.4vmin;height:3.4vmin;font-size:2.2vmin;font-weight:700}
+#wardrobe small{color:#ddd;text-shadow:2px 2px 0 #000}
+
+/* 0.84 textura dele: campo de codigo (capas/emotes) com form.png, foco glass_pane_hover */
+#wardrobe input[type=text]{background:transparent;color:#fff;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;image-rendering:pixelated}
+#wardrobe input[type=text]:focus{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill;outline:none}
+
+/* 0.84: categorias (Loja/Skin/Capas/Emotes) no header de todas as telas,
+   botoes com textura dele: form, hover glass_pane_hover, ativa textbox_g */
+.sbnav{margin-left:auto;display:flex;gap:1vmin;height:72%;z-index:1}
+.sbnav button{background-color:transparent;color:#fff;border:8px solid transparent;min-height:0;height:100%;padding:0 1.4vmin;
+ border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;
+ text-shadow:2px 2px 0 #222;image-rendering:pixelated;font-size:2.7vmin;font-weight:700}
+.sbnav button:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+.sbnav button:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill}
+.sbnav button.sel{border-image-source:url(../textures/ui/starblock/textbox_g.png);border-image-slice:7 fill}
+.sbnav button.sel:hover{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
