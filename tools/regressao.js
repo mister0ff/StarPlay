@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-28-0.73',CACHE_ATUAL='20261228073',CACHE_ANTERIOR='20261228072';
+const APPV_ATUAL='2026-12-28-0.79',CACHE_ATUAL='20261228079',CACHE_ANTERIOR='20261228074';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -19,6 +19,9 @@ const checks=[
  ['0.73 botao id liga UI (openScreen) e script (aoClicar/aoEvento/afterEvents)',uijs.includes('gameButtonClick')&&uijs.includes("emit('aoEvento',data)")&&uijs.includes('aoEvento:(cb,opts)')&&uijs.includes('__reg')],
  ['0.73 HUD pack oculta com UI aberta (syncHudUI->syncGameUI)',e.includes('if(window.__syncGameUI)__syncGameUI()')&&uijs.includes('overlayOpen')],
  ['0.73 __teste exposto pra prova (config/catalogo/mundoNovo)',tst.includes('window.__teste={config,catalogo,mundoNovo:true')],
+ ['0.74 tela real editavel: real:true aplica mover/esconder/texto',uijs.includes('REAL_SEL')&&uijs.includes('applyRealUI')&&uijs.includes('resetRealUI')&&uijs.includes('c.visible===false')],
+ ['0.74 mapa real hud/chat/title (joy,hotbar,campo,jogar,logo)',uijs.includes("joy:'#joy'")&&uijs.includes("hotbar:'#hotbar'")&&uijs.includes("campo:'#chatin'")&&uijs.includes('data-go=worlds')&&uijs.includes("logo:'#title h1'")],
+ ['0.74 applyCfg reaplica elemento real (layout nao desfaz o mover)',e.includes('refreshAssist();if(window.__syncGameUI)__syncGameUI()')],
  ['0.72 inventario igual ao original: abas Construcao/Equipamento/Itens/Natureza/busca',e.includes("const INVCATS=[[1,'Construção'")&&e.includes("[2,'Equipamento'")&&e.includes("[3,'Itens'")&&e.includes("[0,'Natureza'")&&e.includes("[4,'Todos os itens'")&&css.includes('url(../ui/TabTopFront.png)')&&css.includes('url(../ui/TabTopBack.png)')&&e.includes('icon_recipe_construction')],
  ['0.72 livro de receitas SO no criativo (sobrevivencia sem livro)',e.includes("if(!surv())mk('book','Livro de receitas'")&&e.includes('livro SO no criativo')],
  ['0.72 barra direita inventario/personagem/?/X e hotbar embaixo no criativo',e.includes("mk('inv','Inventário'")&&e.includes("mk('char','Personagem'")&&e.includes("mk('help','Ajuda'")&&e.includes("mk('close','Fechar'")&&ht.includes('id="invhot"')&&ht.includes('id="invbar"')],
@@ -518,9 +521,10 @@ const checks=[
   ['class ActionFormData','class MessageFormData','class ModalFormData','textField(','toggle(','slider(','dropdown(',
    'button1(','button2(','formularioAcao','formularioMensagem','formularioModal','aoUsarBloco','aoAbrirUI',
    'aoClicar','aoEnviarForm','FormCancelationReason','UserBusy','UserClosed'].every(x=>uijs.includes(x))],
- ['0.67 script sandbox Worker sem window/document/rede + erro em portugues na tela',
-  uijs.includes('new Worker(url)')&&uijs.includes("'window','document','fetch','XMLHttpRequest','WebSocket','importScripts'")
-  &&uijs.includes('Erro no script')&&uijs.includes('não existe aqui')&&ht.includes('id="mcerr"')],
+ ['0.79 script thread principal sincrono sem window/document/fetch passados + erro em portugues',
+  !uijs.includes('new Worker(url)')&&uijs.includes("'window','document','fetch','XMLHttpRequest'")
+  &&uijs.includes('Script V2')&&uijs.includes('Erro no script')
+  &&uijs.includes('não existe aqui')&&ht.includes('id="mcerr"')],
  ['0.67 slug de bloco novo de pack nao fica preso no cache',dt.includes('_slugOf=null')],
  ['0.67 eventos usar bloco/abrir UI/clicar/enviar form/entrar',
   ['playerInteractWithBlock','uiOpen','formButtonClick','formSubmit'].every(x=>uijs.includes(x))
@@ -537,9 +541,50 @@ const checks=[
   uijs.includes('function bedrockScreen')&&uijs.includes("replace(/_panel$/,'')")&&uijs.includes("s.name.startsWith('_')")],
  ['0.69 script API: Player instanceof + eventos genericos + playerBreakBlock',
   uijs.includes('class Player')&&uijs.includes('new Proxy')&&uijs.includes('brokenBlockPermutation')
-  &&e.includes("MCUI.emit('playerBreakBlock'")],
+  &&e.includes("mcB('playerBreakBlock'")&&e.includes("mcA('playerBreakBlock'")],
  ['0.70 APPV/cache novos (code 70)',e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.70 imagem template textures/ui resolve pra ui/ (chama/seta)',uijs.includes("flame_empty_pocket:'flame_empty_image'")&&uijs.includes("'ui/'+alias+'.png'")],
+ ['0.79 APPV/cache 0.79 (code 79, sem 0.74/0.75 nessa entrega)',
+  e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
+ ['0.79 beforeEvents cancela: quebrar/colocar/interagir/item/dano/chat/container/pegar',
+  ["mcB('playerBreakBlock'","mcB('playerPlaceBlock'","mcB('playerInteractWithBlock'",
+   "mcB('itemUse'","mcB('entityHurt'","mcB('chatSend'","mcB('containerOpen'",
+   "mcB('playerPickupItem'"].every(x=>e.includes(x))
+  &&uijs.includes("fireBefore('containerOpen'")],
+ ['0.79 afterEvents: quebrar/colocar/spawn/join/leave/morte/respawn/chat/item/mob',
+  ["mcA('playerBreakBlock'","mcA('playerPlaceBlock'","mcA('playerSpawn'",
+   "mcA('playerJoin'","mcA('playerLeave'","mcA('entityDie'","mcA('playerDie'",
+   "mcA('playerRespawn'","mcA('chatSend'","mcA('itemUse'","mcA('entitySpawn'",
+   "mcA('entityHurt'","mcA('playerPickupItem'"].every(x=>e.includes(x))],
+ ['0.79 API Player/Entity/ItemStack reais (health, gamemode PT, inventario, tags, dyn)',
+  ['class Player','class Entity','class ItemStack','getComponent(name)',
+   'setGameMode(mode)','darItem(item,n)','tirarItem(item,n=1)',
+   'limparInventario()','addTag(tag)','getDynamicProperty(k)',
+   'sobrevivência','espectador'].every(x=>uijs.includes(x))],
+ ['0.79 API world/system (dimensao, clima, tempo, scoreboard, times, comando custom)',
+  ['getDimension:id=>dimensionObj(id)','setBlockType(loc,typeId)',
+   'spawnEntity(typeId,loc)','getTimeOfDay()','setWeather(w)',
+   'getDefaultSpawnLocation()','scoreboard:{','criarTime:(nome,cor)',
+   'customCommandRegistry:{','registrarComando:registrar',
+   'currentTick(){return tickN}'].every(x=>uijs.includes(x))],
+ ['0.79 atalhos PT novos + protegerArea + antigos mantidos',
+  ['aoQuebrarBloco:atalho','aoColocarBloco:atalho','aoUsarItem:atalho',
+   'aoReceberDano:','aoMorrer:','aoNascer:','protegerArea',
+   'formularioAcao','aoUsarBloco:','aoClicar:','aoEvento:','abrirUI:']
+   .every(x=>uijs.includes(x))],
+ ['0.79 host: edicao do convidado pelo before com resync (fix) se cancelar',
+  e.includes('edicao do convidado passa pelo beforeEvent')
+  &&e.includes("mcB('playerBreakBlock',{player:_gp")
+  &&e.includes("mcB('playerPlaceBlock',{player:_gp")],
+ ['0.79 spectator/adventure no motor (sem visual novo)',
+  e.includes('function setAdv(on)')&&e.includes('if(me.spec||me.adv)return')
+  &&e.includes('aventura: nao quebra nem coloca')],
+ ['0.79 scriptData salva no mundo (dyn/score/time sobrevivem save/load)',
+  e.includes('script:world.scriptData||null')
+  &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
+ ['0.79 comando de script antes dos comandos do jogo',
+  e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
 ];
+
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
 process.exit(fail?1:0);
