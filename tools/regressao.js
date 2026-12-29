@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-29-0.81',CACHE_ATUAL='20261229081',CACHE_ANTERIOR='20261229080';
+const APPV_ATUAL='2026-12-29-0.82',CACHE_ATUAL='20261229082',CACHE_ANTERIOR='20261229081';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -362,7 +362,7 @@ const checks=[
  ['0.51 camera dinamica: toggle Video dyncam padrao ligado + salvo cfg',e.includes('dyncam:true')&&e.includes("toggle('Animação de câmera dinâmica','dyncam')")&&e.includes("range('Campo de visão','fov',55,100,1)")],
  ['0.51 altura camera suave: sy interpola degrau/pouso, olho desce planando/nadando',e.includes('function camDynStep(dt)')&&e.includes('me.sy+=(py-me.sy)*(1-Math.exp(-dt*(me.ground&&!me.fly&&!me.glide?16:30)))')&&e.includes('target=1.62-.27*(me.cc||0)-1.22*ga-.72*sw*(1-ga)')&&e.includes('me.eyeH+(target-me.eyeH)*(1-Math.exp(-dt*10))')],
  ['0.52 FOV +25 correndo/voando/planando suave, base salvo intacto',e.includes('25*(me.fovK||0)')&&!e.includes('15*(me.fovK||0)')&&e.includes('(held.sprint&&spH>4.5&&!me.fly&&!me.glide)||me.glide||(me.fly&&spT>1)')&&e.includes('me.fovK+(want-(me.fovK||0))')===false&&e.includes('(want-(me.fovK||0))*(1-Math.exp(-dt*6))')&&!e.includes('cfg.fov=')&&!e.includes('cfg.fov+=')],
- ['0.51 toggle desligado zera efeito: altura seca + FOV base',e.includes('if(!cfg.dyncam){me.sy=py;me.cc=me.crouch;me.eyeH=1.62-.27*me.crouch;me.fovK=0;return}')],
+ ['0.51 toggle desligado zera efeito: altura seca + FOV base',e.includes('if(!cfg.dyncam){me.sy=py;me.cc=me.crouch;me.eyeH=1.62-.27*me.crouch-(me.glide?1.22:me.swim?.72:0);me.fovK=0;return}')],
  ['0.51 mira/render usam FOV atual (rayFromScreen + projecao)',e.includes('Math.tan(fovNow()*Math.PI/360)')&&(e.match(/persp\(fovNow\(\)\*Math\.PI\/180/g)||[]).length===3],
 
  ['0.52 dimensions/: overworld/nether/end/teste JSON + index documentados',(()=>{const fs2=require('fs');const idx=JSON.parse(fs2.readFileSync('dimensions/index.json','utf8'));const ow=JSON.parse(fs2.readFileSync('dimensions/overworld.json','utf8'));const te=JSON.parse(fs2.readFileSync('dimensions/teste.json','utf8'));return idx.join()=='overworld.json,nether.json,end.json,teste.json'&&ow._doc.includes('dimensions/<id>.json')&&ow.bedrockBottom===true&&te.portal.portalBlock==='portal_teste'&&te.portal.size==='5x5x1'&&te.portal.loadingBackground==='textures/blocks/portal_teste'})()],
@@ -584,7 +584,7 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
- ['0.81 APPV/cache 0.81 (code 81, build local sem publicar)',
+ ['0.82 APPV/cache 0.82 (code 82, build local sem publicar)',
   e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
   ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="wardrobe">LOJA')
@@ -622,6 +622,31 @@ const checks=[
  ['0.81 ciclo elitra criativo: dois pulos criativo -> elitra -> cai',
   e.includes('ciclo criativo com elitra')&&e.includes('if(me.glide){stopGlide();me.glideRearm=0}')
   &&e.includes('if(!tryStartGlide())me.fly=true')&&e.includes('else{me.fly=true;held.sneak=false')],
+ ['0.82 loading title center_middle maior (inicial e mundo)',
+  ht.includes('#loadscreen .ls-title{position:absolute;left:50%;top:50%;width:64%')
+  &&ht.includes('transform:translate(-50%,-50%)')
+  &&css.includes('#llogo{left:50%;top:50%;width:64%;transform:translate(-50%,-50%)}')],
+ ['0.82 tempos loading: criar 6-8s, salvar e sair 5-7s, max forca sair',
+  e.includes('showLoad(6000,8000)')&&e.includes('showLoad(5000,7000)')
+  &&e.includes('minMs:5000,maxMs:7000')&&e.includes('timeOnly:true')
+  &&e.includes('(left===0&&el>=minMs)||el>=maxMs')
+  &&e.includes("$('#quit').onclick=()=>quitWorld(true)")],
+ ['0.82 sem delay: clicar no mundo mostra loading na hora',
+  e.includes("showLoad(); /* 0.82: clicou no mundo")
+  &&e.includes('requestAnimationFrame(()=>setTimeout(()=>openWorld0(slot),0))')
+  &&e.includes('const pl=pendingLoad;pendingLoad=null')],
+ ['0.82 hitbox deitado 0,6 elitra/nadar, levanta so com espaco',
+  e.includes('const playerH=()=>me.lowH?.6:1.8')
+  &&e.includes('if(me.glide||me.swim)me.lowH=true;else if(me.lowH&&!collides(me.pos,1.8))me.lowH=false')
+  &&e.includes('const stuck=pCollides(me.pos)')
+  &&e.includes('hit(me.pos,playerH())')&&e.includes('(p.flags&34)?.62:1.82')],
+ ['0.82 slider branco (sem verde no preenchimento)',
+  css.includes('linear-gradient(90deg,#fff var(--p,50%),#8c8d90 var(--p,50%))')
+  &&css.includes('input[type=range]::-moz-range-progress{background:#fff}')],
+ ['0.82 botoes configuracoes/vestiario = textura do Jogar (form.png dele)',
+  css.includes('#settings button:not(.sw),#wardrobe button:not(.skincard),#wardrobe .btn{')
+  &&css.includes('border-image:url(../textures/ui/starblock/form.png) 7 fill stretch')
+  &&css.includes('#settings button.sel,#wardrobe button.sel')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
