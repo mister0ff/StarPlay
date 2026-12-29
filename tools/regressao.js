@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-28-0.79',CACHE_ATUAL='20261228079',CACHE_ANTERIOR='20261228074';
+const APPV_ATUAL='2026-12-29-0.80',CACHE_ATUAL='20261229080',CACHE_ANTERIOR='20261228079';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -134,7 +134,7 @@ const checks=[
  ['loading: marcos reais css/scripts/dados/frame',ht.includes("__loadMark(18,'Interface carregada')")&&ht.includes("__loadMark(42,'Motor do jogo carregado')")&&fs.readFileSync('js/main.js','utf8').includes('dataReady.then(()=>__loadData')&&fs.readFileSync('js/main.js','utf8').includes('__loadFrame()')],
  ['loading: teto seguranca 10s + cinematica + remove do DOM',ht.includes('},10000)')&&ht.includes("o.classList.add('cinematic')")&&ht.includes('removeChild(o)')&&ht.includes('750-(performance.now()-t0)')],
  ['loading: pagina separada removida sem referencias',!fs.existsSync('loading.html')&&!ht.includes('loading.html')&&!e.includes('loading.html')],
- ['perf2: canvas opaco sem compositing de tela toda',e.includes('alpha:false')&&e.includes('powerPreference')&&e.includes('function drawBg()')],
+ ['perf2: canvas opaco sem compositing de tela toda',e.includes('alpha:false')&&e.includes('powerPreference')&&e.includes('function drawBg(tex)')],
  ['perf2: programa opaco sem discard + cutout com discard',e.includes('PROG_OPQ=mkProg(false)')&&e.includes("cutout?'if(opq<.5&&c.a<.1)discard;':''")],
  ['perf2: mesh dividido opq/cut/dbl nos workers e local',e.includes('commitChunk(cx,cz,opq,cut,dbl,water,fx)')&&fs.readFileSync('js/mesher.js','utf8').includes('opq:r.opq,cut:r.cut,dbl:r.dbl')],
  ['perf2: backface culling no opaco/nuvem, cutout dupla-face',e.includes('gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)')&&e.includes('draw(c.o)')&&e.includes('useOpq(false);gl.disable(gl.CULL_FACE); /* cutout dupla-face')&&e.includes('draw(c.c)')],
@@ -584,6 +584,35 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
+ ['0.80 APPV/cache 0.80 (code 80, build local sem publicar)',
+  e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
+ ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
+  ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="wardrobe">LOJA')
+  &&ht.includes('id="socialbtn" data-go="friends">Social')
+  &&ht.includes('id="profileface"')&&ht.includes('aria-label="STAR BLOCK"')
+  &&ht.includes('textures/ui/starblock/title.png')&&!ht.includes('logocube')
+  &&e.includes("SPLASHES=['Star Block!','Boa Sorte!','Bem-vindo!'")&&e.includes('mostraSplash')&&css.includes('#title #splash{position:absolute;left:61%')&&css.includes('animation:pulse .5s infinite alternate')],
+ ['0.80 fundo/logo/botoes = texturas dele (pack mirac), nada redesenhado',
+  e.includes("textures/ui/starblock/background.png")&&e.includes("drawBg(screen==='title'?bgStarTex:null)")
+  &&!e.includes('starblock-bg')&&!fs.existsSync('img/starblock-bg.png')
+  &&['background','title','form','glass_pane_hover','button_dark_default'].every(n=>
+    fs.existsSync('textures/ui/starblock/'+n+'.png')&&fs.existsSync('textures/ui/starblock/'+n+'.json'))
+  &&css.includes('border-image:url(../textures/ui/starblock/form.png) 7 fill stretch')
+  &&css.includes('glass_pane_hover.png')&&css.includes('button_dark_default.png')
+  &&css.includes('#titlestage{left:0;top:13%;width:37%')
+  &&css.includes('#title .menu{position:absolute;left:38%')],
+ ['0.80 click.ogg dele em botao de UI (button/.btn, volume do jogo)',
+  au.includes("click:['sounds/click.ogg']")&&au.includes('function uiClick()')
+  &&au.includes("closest('button,.btn')")&&fs.existsSync('sounds/click.ogg')],
+ ['0.80 nome Star Block: titulo/loading/manifest, sem Minicraft visivel na inicial',
+  ht.includes('<title>Star Block</title>')&&ht.includes('STAR BLOCK<span class="ls-tm">')
+  &&!ht.includes('MINICRAFT')&&!ht.includes('Nos Menus do Minicraft')
+  &&JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).name==='Star Block'
+  &&e.includes('Nos Menus do Star Block')],
+ ['0.80 icone novo dele: favicon/manifest 192+512 gerados do icon.jpg',
+  ht.includes('img/icon-192.png')&&ht.includes('img/favicon-32.png')
+  &&['img/icon-512.png','img/icon-192.png','img/icon-180.png','img/favicon-32.png'].every(f=>fs.existsSync(f))
+  &&JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).icons.length===2],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
