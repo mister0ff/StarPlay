@@ -1,7 +1,7 @@
 {
-  "versionCode": 73,
-  "versionName": "0.73",
+  "versionCode": 79,
+  "versionName": "0.79",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "d6e84b1c4e080c298cccd7cf84ca546f689efae6f3e6edc04858b6d13115878f",
-  "notes": "0.73: modo teste do Plugin Maker (?teste=1, mundo vazio personalizavel, pack por postMessage) e UI do jogo editavel por pack (ui/hud.json, ui/chat.json, ui/title.json com botao ligando UI/script)."
+  "sha256": "c4ea33112802c40b231bcb5ad371dbee3adf8a547412cbf56c98a4bf60409165",
+  "notes": "0.79: Script V2 no motor (sem mudar nada visualmente): script de plugin roda no jogo de verdade, beforeEvents cancela quebrar/colocar/usar item/dano/chat/abrir bau/pegar item, API de jogador/bloco/item/mundo/times/placar/comando proprio, atalhos em portugues e protegerArea. Exemplos: Protecao de Area e Mini-BedWars. Inclui a 0.74 (HUD, Chat e Tela inicial editaveis)."
 }
