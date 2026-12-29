@@ -43,7 +43,7 @@ const sndLast={};function snd(id,ev,vol=1){const now=performance.now(),k=ev;if(n
  sfx(matOf(id),vol)}
 /* mob: hit / death / ambient / attack, com queda de volume pela distância (pos local) */
 function mobSnd(type,ev,pos,vol=1){const K=MOBS[type],f=K&&K.sounds&&K.sounds[ev];if(!f)return;
- let v=vol;if(pos){const d=Math.hypot(pos[0]-me.pos[0],pos[1]-me.pos[1],pos[2]-me.pos[2]);v*=Math.max(0,1-d/24);if(v<.03)return}playFile(f,v)}
+ let v=vol*((cfg.entVol??100)/100); /* 0.85: slider Entidades */ if(v<=0)return;if(pos){const d=Math.hypot(pos[0]-me.pos[0],pos[1]-me.pos[1],pos[2]-me.pos[2]);v*=Math.max(0,1-d/24);if(v<.03)return}playFile(f,v)}
 /* ambiente: toca em tempo aleatório dentro de ambient_interval; depois de tocar espera no mínimo ambient_cooldown */
 function ambientTick(m,K,dt){if(!K.sounds||!K.sounds.ambient)return;const mx=Math.max(K.ambCool,K.ambMax);
  if(m.amb===undefined)m.amb=Math.random()*mx;m.amb-=dt;
@@ -70,3 +70,15 @@ function uiClick(){if(!cfg.vol)return;const v=sndBuf.get('sounds/click.ogg');
  else if(v===undefined&&location.protocol!=='file:')sndLoad('sounds/click.ogg').then(b=>b&&startBuf(b,1,1))}
 document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,.btn');
  if(b&&!b.disabled)uiClick()},true);
+
+/* 0.85: musica de fundo "porcelain horizon" (arquivo dele) em loop.
+   Nao trava a abertura: o elemento so e criado/tocado no primeiro
+   toque/clique/tecla (exigencia do navegador p/ autoplay com som).
+   Volume = slider "Musica do jogo" 0-100 (cfg.music, salvo). */
+let musicEl=null;
+function musicApply(){if(musicEl)musicEl.volume=Math.max(0,Math.min(1,(cfg.music??100)/100))}
+function musicStart(){try{
+ if(!musicEl){musicEl=new Audio('sounds/porcelain_horizon.mp3');musicEl.loop=true;musicEl.preload='auto';musicApply()}
+ if(musicEl.paused)musicEl.play().catch(()=>{})}catch{}}
+window.musicApply=musicApply;
+for(const ev of ['pointerdown','touchend','click','keydown'])addEventListener(ev,musicStart,true);

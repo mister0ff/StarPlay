@@ -11,9 +11,10 @@ const rand6=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...crypto.ge
 const cleanNick=v=>String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
 const profile=Object.assign({code:rand6(),nick:'Jogador',skin:null,skinId:null,cape:null,capeId:null,uid:null,slim:false,friends:[]},store.get('profile',{}));profile.nick=cleanNick(profile.nick)||'Jogador';if(!profile.capeId)profile.cape=null; /* nenhuma capa fixa no jogo: só capa do Firebase (capeId) */
 const saveProfile=()=>{if(!store.set('profile',profile))toast('Sem espaço para salvar')};saveProfile();
-const DEF={gon:true,gsp:1,gstr:.8,bob:true,dyncam:true,clouds:true,cloudMode:'detalhadas',particles:true,aoR:1,eagle:false,full:true,chat:true,skins:true,res:1,sens:1,fov:75,dist:4,bright:0.1,vol:0.5,invert:false,autojump:true,time:'ciclo',info:true,fps:false,dev:false,assist:false,autorun:false,topsize:1,assistCfg:{aSide:'F3',aDown:'F1',bSide:'F5',bDown:'F6'},move:'joystick',scale:{},touch:'auto',tmode:'toque',bsize:1,bopac:0.8,hud:1,lefty:false,
+const DEF={gon:true,gsp:1,gstr:.8,bob:true,dyncam:true,clouds:true,cloudMode:'detalhadas',particles:true,aoR:1,eagle:false,full:true,chat:true,skins:true,res:1,sens:1,fov:75,dist:4,bright:0.1,vol:0.5,music:100,entVol:100,invert:false,autojump:true,time:'ciclo',info:true,fps:false,dev:false,assist:false,autorun:false,topsize:1,assistCfg:{aSide:'F3',aDown:'F1',bSide:'F5',bDown:'F6'},move:'joystick',scale:{},touch:'auto',tmode:'toque',bsize:1,bopac:0.8,hud:1,lefty:false,
  keys:{drop:'KeyQ',forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sneak:'ShiftLeft',sprint:'ControlLeft',inventory:'KeyE',camera:'KeyV',chat:'KeyT',fly:'KeyH',offhand:'KeyF',offuse:'KeyX',voice:'KeyG'},layout:{}};
 const _cfgRaw=store.get('cfg',{});const cfg=Object.assign(structuredClone(DEF),_cfgRaw);if(_cfgRaw.aoR===undefined&&_cfgRaw.ao===false)cfg.aoR=0;if(![0,1,2,3,99].includes(cfg.aoR))cfg.aoR=1;if(!['detalhadas','rapidas','nao'].includes(cfg.cloudMode))cfg.cloudMode=cfg.clouds===false?'nao':'detalhadas';cfg.clouds=cfg.cloudMode!=='nao'; /* sombras nos cantos: raio em chunks (0=off,1=3x3,2=5x5,3=7x7,99=tudo) */cfg.keys=Object.assign({},DEF.keys,cfg.keys);cfg.assistCfg=Object.assign({},DEF.assistCfg,cfg.assistCfg);if(cfg.keys.fly==='KeyF')cfg.keys.fly='KeyH';
+cfg.music=Math.max(0,Math.min(100,+cfg.music||0));if(_cfgRaw.music===undefined)cfg.music=100;cfg.entVol=Math.max(0,Math.min(100,+cfg.entVol||0));if(_cfgRaw.entVol===undefined)cfg.entVol=100;
 const saveCfg=()=>store.set('cfg',cfg);
 /* ---------- config externa: shaders/shadows.json + chunks/chunks.json ----------
    Padrao embutido = comportamento da 0.12. O jogo le os JSON na abertura; erro,
@@ -3335,16 +3336,16 @@ function takeThumb(){const t=document.createElement('canvas');t.width=256;t.heig
  t.getContext('2d').drawImage(cv,(cv.width-w)/2,(cv.height-h)/2,w,h,0,0,256,144);store.set('thumb'+world.slot,t.toDataURL('image/jpeg',.6))}
 function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=null;portalCd=0;saveWorld();mcA('playerLeave',{});parts.length=0;rocketFx.length=0;projs.length=0;bossHide();Net.leave();world=null;$('#tags').textContent='';$('#chatlog').textContent=''};
  if(!comLoading){sair();go('title');return}
- /* 0.82: Salvar e sair mostra loading minimo 5s maximo 7s (salva de verdade
-    logo apos a tela pintar, a barra acompanha o tempo) */
+ /* 0.85: Salvar e sair mostra loading de 1,5s (salva de verdade logo
+    apos a tela pintar, a barra acompanha o tempo) */
  if(LD&&LD.timeOnly)return;
- const pl=showLoad(5000,7000);
- LD={t0:pl.t0,minMs:5000,maxMs:7000,p:0,timeOnly:true,after:()=>go('title')};
+ const pl=showLoad(1500,1500);
+ LD={t0:pl.t0,minMs:1500,maxMs:1500,p:0,timeOnly:true,after:()=>go('title')};
  requestAnimationFrame(()=>setTimeout(sair,0))}
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-29-0.84';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-29-0.85';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3973,7 +3974,7 @@ let rebinding=null;
 const TABS0=['Vídeo','Controles','Mobile','Desktop'],TABS=TABS0;let tab='Vídeo';
 const fill=i=>i.style.setProperty('--p',(i.value-i.min)/(i.max-i.min)*100+'%');
 function renderSettings(){const tabs=$('#tabs'),l=$('#setlist');tabs.textContent='';l.textContent='';
- const inW=world&&!world.server,CATS=[...(inW?[['Mundo',[['Jogo','Mundo'],['Multijogador','Multi']]]]:[]),['Controles',[['Controle','Controles'],['Toque','Mobile'],['Teclado e mouse','Desktop']]],['Geral',[['Vídeo','Vídeo']]]];
+ const inW=world&&!world.server,CATS=[...(inW?[['Mundo',[['Jogo','Mundo'],['Multijogador','Multi']]]]:[]),['Controles',[['Controle','Controles'],['Toque','Mobile'],['Teclado e mouse','Desktop']]],['Geral',[['Vídeo','Vídeo'],['Som','Som']]]];
  if(!CATS.some(c=>c[1].some(t=>t[1]===tab)))tab=CATS[0][1][0][1];
  for(const [cn,items] of CATS){const h=document.createElement('div');h.className='cat';h.textContent=cn;tabs.appendChild(h);for(const [lbl,t] of items){const b=document.createElement('button');b.textContent=lbl;b.className=t===tab?'sel':'';b.onclick=()=>{tab=t;rebinding=null;renderSettings();l.scrollTop=0};tabs.appendChild(b)}}
  const el=(tag,cls,text,parent=l)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;parent.appendChild(e);return e};
@@ -3984,6 +3985,7 @@ function renderSettings(){const tabs=$('#tabs'),l=$('#setlist');tabs.textContent
  if(tab==='Mundo'){renderWset(l);return}
  if(tab==='Multi'){if(world.host&&!world.server){const c=el('div','card opt');el('div','','Mundo aberto para amigos',c);const b=el('button','sw','',c);b.classList.toggle('on',!!world.open);b.onclick=()=>{world.open=!world.open;if(!world.open)Net.leave();saveWorld();b.classList.toggle('on',!!world.open)}}{const c=el('div','card opt');el('div','','Voice Chat (microfone)',c);const b=el('button','sw','',c);b.classList.toggle('on',Voice.on);b.onclick=async()=>{b.disabled=true;if(Voice.on)Voice.stop();else await Voice.start();b.disabled=false;b.classList.toggle('on',Voice.on)};const vb=el('button','','Abrir Voice Chat');vb.onclick=()=>go('voice')}const f=el('button','','Amigos / convidar');f.onclick=()=>go('friends');return}
  if(tab==='Vídeo'){range('Campo de visão','fov',55,100,1);range('Distância (chunks)','dist',2,6,1);range('Brilho','bright',0,1,.1);toggle('Mostrar FPS','fps');toggle('Menu Dev (F3)','dev');pick('Sombras nos cantos (perto de você)','aoR',[[0,'Desligado'],[1,'3×3'],[2,'5×5'],[3,'7×7'],[99,'Tudo']]);toggle('EagleGL (otimizador)','eagle');toggle('Tela cheia automática','full');{const vb=el('button','','Painel Viewmodel (temporário)');vb.onclick=()=>{go(null);VMPanel.open()}}pick('Nuvens','cloudMode',[['detalhadas','Detalhadas'],['rapidas','Rápidas'],['nao','Não']]);toggle('Partículas','particles');toggle('Glint (brilho encantado)','gon');range('Velocidade do Glint','gsp',0,3,.1);range('Força do Glint','gstr',0,1,.05);toggle('Balanço da câmera','bob');toggle('Animação de câmera dinâmica','dyncam');range('Resolução (menor = mais FPS)','res',.5,2,.1);toggle('Skins dos outros no servidor','skins');range('Tamanho da barra de itens','hud',.7,1.4,.1);range('Volume','vol',0,1,.1)}
+ if(tab==='Som'){range('Música do jogo','music',0,100,1);range('Entidades','entVol',0,100,1)}
  if(tab==='Controles'){range('Sensibilidade','sens',.2,3,.1);toggle('Inverter olhar','invert');toggle('Pulo automático','autojump')}
  if(tab==='Mobile'){pick('Botões na tela','touch',[['auto','Auto'],['sim','Sim'],['nao','Não']]);const cc=el('button','',`Escolher controle: ${cfg.move==='setas'?'Setas':'Joystick'} + ${cfg.tmode==='mira'?'Mira':'Toque'}`);cc.onclick=()=>{controlsBack='settings';go('controls')};toggle('Canhoto','lefty');range('Opacidade dos botões','bopac',.2,1,.1);toggle('Botões Assistentes','assist');toggle('Correr Automático','autorun');{const ab=el('button','','Configurar Botões Assistentes (F1 a F7)');ab.onclick=()=>go('assistcfg')}
   const e=el('button','green','Ajustar posição e tamanho dos botões');e.disabled=!world;e.onclick=startEdit;if(!world){e.className='';e.style.opacity=.5;el('small','','Entre num mundo para ajustar os botões.')}}
@@ -4019,7 +4021,7 @@ function syncHudUI(){const mc=document.getElementById('mcui'),vm=document.getEle
  if(window.__syncGameUI)__syncGameUI()} /* 0.73: botoes do pack (hud/chat/title) acompanham a HUD */
 window.syncHudUI=syncHudUI;
 let editing=false,picked=null;
-function applyCfg(){applyGlint();$('#touch').style.display=touchOn()||editing?'block':'none';$('#hotbar').style.zoom=$('#stats').style.zoom=$('#xp').style.zoom=cfg.hud;$('#joy').classList.toggle('dpad',cfg.move==='setas');
+function applyCfg(){if(window.musicApply)musicApply();applyGlint();$('#touch').style.display=touchOn()||editing?'block':'none';$('#hotbar').style.zoom=$('#stats').style.zoom=$('#xp').style.zoom=cfg.hud;$('#joy').classList.toggle('dpad',cfg.move==='setas');
  for(const el of $$('.tb')){const id=el.dataset.b;if(!POS[id])continue;const [x,y,side0]=POS[id],custom=isTop(id)?null:cfg.layout[id],st=el.style;let pct=isTop(id)?100:scalePct(id);
   st.left=st.right=st.top=st.bottom='';const ghost=editing&&pct<30;st.opacity=ghost?.35:cfg.bopac;st.visibility=pct===0&&!editing?'hidden':'';
   const k=ghost?.3:pct/100;el.classList.toggle('picked',editing&&picked===id);
