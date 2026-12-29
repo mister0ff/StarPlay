@@ -919,3 +919,21 @@ body #inv .invpanel{width:auto}
 #lbox2 .lbar{position:relative;height:22px;background:rgba(0,0,0,.55);border:2px solid #555;padding:2px;overflow:hidden}
 #lbox2 .lbar::before{content:none}
 #lfill{position:absolute;left:2px;top:2px;bottom:2px;height:auto;max-width:calc(100% - 4px);background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 17px);transition:width .2s ease-out}
+
+/* 0.82: title do loading no centro (center_middle) e maior, igual ao
+   loadscreen inicial. Barra branca + CARREGANDO... continuam embaixo. */
+#llogo{left:50%;top:50%;width:64%;transform:translate(-50%,-50%)}
+/* 0.82: slider branco (era verde #3c8527): preenchido branco, resto cinza */
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#fff var(--p,50%),#8c8d90 var(--p,50%))}
+input[type=range]::-moz-range-progress{background:#fff}
+/* 0.82: botoes de Configuracoes e Vestiario com a MESMA textura do botao
+   Jogar (form.png dele, hover glass_pane_hover, apertado button_dark_default,
+   9-slice pelos .json dele). Selecionado/vermelho mantem a cor por baixo do
+   centro translucido da textura. Switch (.sw) e card de skin nao sao botao
+   de menu: ficam como estavam. */
+#settings button:not(.sw),#wardrobe button:not(.skincard),#wardrobe .btn{background-color:#000;color:#fff;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;image-rendering:pixelated}
+#settings button:not(.sw):hover,#wardrobe button:not(.skincard):hover,#wardrobe .btn:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+#settings button:not(.sw):active,#wardrobe button:not(.skincard):active,#wardrobe .btn:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill}
+#settings button.sel,#wardrobe button.sel,#settings .seg button.sel{background-color:#3c8527;color:#fff}
+#settings button.red,#wardrobe button.red{background-color:#c33636;color:#fff}
+#settings button.green,#wardrobe button.green{background-color:#3c8527;color:#fff}
