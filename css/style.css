@@ -885,7 +885,7 @@ body #inv .invpanel{width:auto}
 #title button{background:transparent;color:#fff;border:12px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;image-rendering:pixelated}
 #title button:hover{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
 #title button:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill;transform:translateY(2px)}
-#profilecard{left:2.8%;top:2.2%;width:29%;height:11.5%;min-height:0;padding:0 14px 0 8px;gap:10px}
+#profilecard{left:2.8%;top:2.2%;width:22%;height:11.5%;min-height:0;padding:0 14px 0 8px;gap:10px} /* 0.81: botao do nick mais curto, tava muito largo */
 #profileface{height:76%;width:auto;aspect-ratio:1;border:none;background:transparent;image-rendering:pixelated}
 #profiletx{flex:1;align-items:center}
 #profilename{font-size:3.8vmin;font-weight:700}
@@ -893,9 +893,9 @@ body #inv .invpanel{width:auto}
 #socialbtn{position:absolute;right:2.2%;top:2.2%;width:10.5%;height:11.5%;z-index:3;font-size:3.4vmin;font-weight:700;padding:0}
 #achbtn{top:15.5%;right:2.2%;width:8vmin;height:8vmin;min-height:0;padding:0}
 #achbtn svg{fill:#e8e8e8;filter:none}
-#title h1{position:absolute;left:35%;top:4%;width:49%;z-index:2;margin:0;line-height:0;text-shadow:none}
+#title h1{position:absolute;left:35%;top:calc(4% - 3px);width:49%;z-index:2;margin:0;line-height:0;text-shadow:none} /* 0.81: title 3px pra cima */
 #titlelogo{width:100%;height:auto;display:block;image-rendering:pixelated}
-#title #splash{position:absolute;left:61%;top:23.5%;width:30%;z-index:2;margin:0;text-align:center;
+#title #splash{position:absolute;left:61%;top:calc(23.5% - 3px);width:30%;z-index:2;margin:0;text-align:center;
  color:#ff5;font-size:3.4vmin;font-weight:700;text-shadow:2px 2px 0 #3f3f00;white-space:nowrap;
  transform:rotate(-8deg);animation:pulse .5s infinite alternate}
 #title .menu{position:absolute;left:38%;top:28.5%;width:42%;height:45.5%;margin:0;gap:1.8vmin;z-index:2}
@@ -903,3 +903,19 @@ body #inv .invpanel{width:auto}
 #title .menurow{flex:1;gap:1.8vmin}
 #title .menurow button{min-height:0;font-size:4.6vmin;font-weight:700;padding:0}
 #gamever{color:#9a9a9a;font-size:2.4vmin;text-shadow:1px 1px 0 #000}
+
+/* 0.81: loading (gerando/carregando mundo) = background + title da tela
+   inicial (texturas dele) e SO barra branca segmentada + quadradinho
+   girando + CARREGANDO... embaixo, igual referencia dele. Sem caixa,
+   sem dica, sem porcentagem. */
+#loadscr{background:#000 url(../textures/ui/starblock/background.png) center/cover no-repeat!important;justify-content:flex-start;padding:0;gap:0}
+#llogo{position:absolute;left:35%;top:calc(4% - 3px);width:49%;line-height:0}
+#llogo img{width:100%;height:auto;display:block;image-rendering:pixelated}
+#lbox2{position:absolute;left:2.2%;right:2.2%;bottom:4.5%;width:auto;background:none;border:0;box-shadow:none;padding:0;gap:8px}
+#llabel{display:flex;align-items:center;gap:10px;color:#fff;font-size:3.2vmin;font-weight:700;letter-spacing:.06em;text-shadow:2px 2px 0 #000}
+#llabel .lsq{width:3.2vmin;height:3.2vmin;flex:none;border:3px solid #fff;box-sizing:border-box;animation:lssqspin .9s linear infinite}
+@keyframes lssqspin{to{transform:rotate(360deg)}}
+#ltip,#lpct{display:none}
+#lbox2 .lbar{position:relative;height:22px;background:rgba(0,0,0,.55);border:2px solid #555;padding:2px;overflow:hidden}
+#lbox2 .lbar::before{content:none}
+#lfill{position:absolute;left:2px;top:2px;bottom:2px;height:auto;max-width:calc(100% - 4px);background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 17px);transition:width .2s ease-out}
