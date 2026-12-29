@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Cubolândia</title>
+<title>Star Block</title>
 <style>
 /* Loading screen azul dungeon (0.47): CSS inline pinta no primeiro frame */
 html,body{background:#141c2f}
@@ -91,15 +91,15 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Luckiest+Guy&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261228079" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="css/style.css?v=20261229080" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
-<div id="loadscreen" role="progressbar" aria-label="Carregando Minicraft" aria-valuemin="0" aria-valuemax="100">
+<div id="loadscreen" role="progressbar" aria-label="Carregando Star Block" aria-valuemin="0" aria-valuemax="100">
   <div class="ls-vignette"></div>
   <svg class="ls-bricks" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#0f1b33" stroke="#091020" stroke-width="5" stroke-linejoin="round"><rect x="40" y="60" width="180" height="72" rx="8"/><rect x="140" y="150" width="210" height="68" rx="8"/><rect x="60" y="250" width="150" height="64" rx="8"/><rect x="380" y="120" width="160" height="66" rx="8"/><rect x="760" y="80" width="190" height="64" rx="8"/><rect x="980" y="110" width="140" height="60" rx="8"/><rect x="830" y="190" width="170" height="66" rx="8"/><rect x="1420" y="90" width="200" height="70" rx="8"/><rect x="1660" y="70" width="180" height="68" rx="8"/><rect x="1520" y="190" width="190" height="66" rx="8"/><rect x="1740" y="260" width="140" height="62" rx="8"/><rect x="110" y="470" width="180" height="66" rx="8"/><rect x="1600" y="450" width="210" height="68" rx="8"/><rect x="1480" y="540" width="150" height="60" rx="8"/><rect x="280" y="640" width="170" height="64" rx="8"/><rect x="1120" y="590" width="180" height="68" rx="8"/><rect x="1320" y="610" width="160" height="64" rx="8"/><rect x="1220" y="675" width="175" height="60" rx="8"/></g></svg>
   <div class="ls-beam" aria-hidden="true"></div>
   <div class="ls-particles" id="ls-particles" aria-hidden="true"></div>
-  <div class="ls-titlewrap"><div class="ls-glow"></div><div class="ls-logo">MINICRAFT<span class="ls-tm">TM</span></div></div>
+  <div class="ls-titlewrap"><div class="ls-glow"></div><div class="ls-logo">STAR BLOCK<span class="ls-tm">TM</span></div></div>
   <div class="ls-hud">
     <div class="ls-label"><span>LOADING...</span><svg id="ls-spin" class="ls-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path><polyline points="21 3 21 9 15 9"></polyline></svg></div>
     <div class="ls-frame"><div class="ls-fill" id="ls-fill"></div><div class="ls-pct" id="ls-pct">0%</div></div>
@@ -130,15 +130,14 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="achpop" aria-live="polite"></div>
 
 <div class="screen on" id="title"><div id="titlestage" title="Arraste para girar"></div><div id="gamever" aria-label="Versão do jogo"></div>
-  <button id="profilecard" title="Social" aria-label="Abrir Social"><img id="profileface" alt=""><span id="profiletx"><b id="profilename">Jogador</b><small id="profilestate">Nos Menus do Minicraft</small></span><i id="profiledot"></i></button>
+  <button id="profilecard" title="Social" aria-label="Abrir Social"><img id="profileface" alt=""><span id="profiletx"><b id="profilename">Jogador</b><small id="profilestate">Nos Menus do Star Block</small></span><i id="profiledot"></i></button>
+  <button id="socialbtn" data-go="friends">Social</button>
   <button id="achbtn" title="Conquistas" aria-label="Conquistas"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg></button>
-  <h1>MINICRAFT</h1><div id="splash"></div>
+  <h1 aria-label="STAR BLOCK"><img id="titlelogo" src="textures/ui/starblock/title.png" alt="STAR BLOCK"></h1><div id="splash">Star Block!</div>
   <div class="menu">
-    <button class="green" data-go="worlds">Jogar</button>
-    <button data-go="wardrobe">Vestiário</button>
-    <button data-go="friends">Amigos</button>
-    <div class="menurow"><button data-go="plugins">Plugins</button><button id="accountbtn">Conta</button></div>
-    <button data-go="record">🔴 Gravar</button>
+    <button data-go="worlds">Jogar</button>
+    <button data-go="settings">Ajustes</button>
+    <div class="menurow"><button data-go="plugins">Plugins</button><button data-go="wardrobe">LOJA</button></div>
   </div>
 </div>
 
@@ -217,10 +216,10 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
     <div class="card wbackup"><small>Backup dos mundos (APK / aparelho)</small>
       <div class="row"><button id="backupbtn">Exportar</button><button id="restorebtn">Importar</button></div>
       <input type="file" id="restorefile" accept="application/json,.json" hidden>
-      <small id="backupstate">No APK, os mundos também são copiados para a pasta Minicraft quando o plugin de arquivos está ativo.</small></div></div>
+      <small id="backupstate">No APK, os mundos também são copiados para a pasta de backup do jogo quando o plugin de arquivos está ativo.</small></div></div>
   <div class="body" id="rbody" style="flex:1;display:none">
     <div class="card realmcard"><div class="realmicon">◆</div><div style="flex:1"><b>Realms</b><br><small>Mundo online sempre aberto pra jogar com amigos.</small></div></div>
-    <small>Por enquanto o mundo online do Minicraft é o StarCat MC, na aba Servidores. Seu mundo, posição e itens ficam salvos lá.</small>
+    <small>Por enquanto o mundo online do Star Block é o StarCat MC, na aba Servidores. Seu mundo, posição e itens ficam salvos lá.</small>
     <button class="green" id="realmtosrv">Ir para Servidores</button></div>
   <div class="body" id="sbody" style="flex:1;display:none"><div class="card srvcard"><div class="srvicon">★</div><div style="flex:1"><b>StarCat MC</b><br><small>Sobrevivência · mundo infinito · salas de até 20 jogadores</small></div></div>
    <small>Servidor único: todo mundo entra no mesmo mundo. Seu mundo, posição e itens ficam salvos.</small><button class="green" id="starcat">Jogar</button></div>
@@ -279,7 +278,7 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
   <div class="wefoot"><button class="green" id="wesave">Salvar</button><button class="red" id="wedel">Excluir mundo</button></div>
 </div></div>
 
-<div class="screen" id="loadscr"><h1 id="llogo">MINICRAFT</h1><div id="lbox2"><b id="ltitle">Gerando o mundo</b><div id="ltip"></div><div class="lbar"><i id="lfill"></i></div><small id="lpct">0%</small></div></div>
+<div class="screen" id="loadscr"><h1 id="llogo">STAR BLOCK</h1><div id="lbox2"><b id="ltitle">Gerando o mundo</b><div id="ltip"></div><div class="lbar"><i id="lfill"></i></div><small id="lpct">0%</small></div></div>
 <div class="screen dim" id="modscreen"><div class="panel lpanel">
   <div class="head"><span style="width:36px"></span><b id="mtitle">Carregando...</b><span style="width:36px"></span></div>
   <div class="lbox"><div id="mtext"></div><small id="mname"></small>
@@ -387,20 +386,20 @@ setTimeout(function(){finish('Demorando mais que o normal, abrindo mesmo assim..
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=20261228079" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=20261228079" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=20261228079" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=20261228079" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=20261228079" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=20261228079" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=20261228079" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=20261228079" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=20261228079" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/tnt.js?v=20261228079" onload="__loadMark(92,'TNT pronta')" onerror="__loadMark(92,'TNT pronta')"></script>
-<script src="js/ui.js?v=20261228079" onload="__loadMark(93,'Interface e scripts prontos')" onerror="__loadMark(93,'Interface e scripts prontos')"></script>
-<script src="js/teste.js?v=20261228079" onload="__loadMark(93,'Modo teste pronto')" onerror="__loadMark(93,'Modo teste pronto')"></script>
-<script src="js/main.js?v=20261228079" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=20261228079" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=20261228079" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
-<div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Minicraft.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
+<script src="js/engine.js?v=20261229080" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=20261229080" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=20261229080" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=20261229080" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=20261229080" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=20261229080" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=20261229080" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=20261229080" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=20261229080" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/tnt.js?v=20261229080" onload="__loadMark(92,'TNT pronta')" onerror="__loadMark(92,'TNT pronta')"></script>
+<script src="js/ui.js?v=20261229080" onload="__loadMark(93,'Interface e scripts prontos')" onerror="__loadMark(93,'Interface e scripts prontos')"></script>
+<script src="js/teste.js?v=20261229080" onload="__loadMark(93,'Modo teste pronto')" onerror="__loadMark(93,'Modo teste pronto')"></script>
+<script src="js/main.js?v=20261229080" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=20261229080" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=20261229080" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Star Block.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
