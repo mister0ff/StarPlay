@@ -3298,7 +3298,7 @@ function quitWorld(){me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=nu
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-29-0.80';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-29-0.81';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4017,7 +4017,13 @@ function renderAssist(){const pv=$('#assistpreview'),ls=$('#assistlist');pv.text
 $('#assistok').onclick=()=>go('settings');$('#assistx').onclick=()=>go('settings');
 function press(b,on,touch){const sn=$('[data-b=sneak]');
  if(b==='jump'){if(on){const n=performance.now();
-   if(me.glide){cancelGlide();press.last=0} /* pular no meio do voo cancela e fecha a elitra */
+   if(!surv()&&!me.spec&&elytraOn()){ /* 0.81 ciclo criativo com elitra: dois pulos = voa do criativo, dois pulos = elitra, dois pulos = cai (e repete). Sem voar do criativo, elitra nao decola do chao/caindo */
+    if(n-press.last<300){press.last=0;
+     if(me.glide){stopGlide();me.glideRearm=0} /* cai */
+     else if(me.fly){me.fly=false;held.sneak=false;sn.classList.remove('lock');if(!tryStartGlide())me.fly=true;applyCfg()} /* elitra; se nao deu (chao/agua) continua voando do criativo */
+     else{me.fly=true;held.sneak=false;sn.classList.remove('lock');applyCfg()}} /* voa do criativo */
+    else press.last=n}
+   else if(me.glide){cancelGlide();press.last=0} /* pular no meio do voo cancela e fecha a elitra */
    else if(me.glideRearm>0&&!me.ground&&elytraOn()){me.glideRearm--;press.last=0;if(me.glideRearm<=0)tryStartGlide()} /* dois pulos de novo pra voar */
    else if(tryStartGlide())press.last=0;
    else{if(n-press.last<300&&!surv()){me.fly=!me.fly;held.sneak=false;sn.classList.remove('lock');applyCfg()}press.last=n}}held.jump=on}
@@ -4255,7 +4261,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   let x=screen==='title'?.025:0,y=0,w=screen==='wardrobe'?.38:.35,h=1; /* 0.80: personagem a esquerda igual ao print */
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
   const z=screen==='wardrobe'?ui.zoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,(screen==='title'?-4.55:-3.4)/z));
-  drawPlayer(vp,myLook,[0,0,0],ui.yaw,ui.pitch,now/180,0,1,0,{armor:uiArmorUI(),capeKey:'ui-'+screen,emote:{key:'ui-wardrobe',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}}); /* 0.50: player proprio da UI, emote so no vestiario */
+  drawPlayer(vp,screen==='title'?{tex:myLook.tex,cape:null,slim:myLook.slim}:myLook,[0,0,0],ui.yaw,ui.pitch,now/180,0,1,0,{armor:screen==='title'?[0,0,0,0]:uiArmorUI(),capeKey:'ui-'+screen,emote:{key:'ui-wardrobe',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}}); /* 0.81: inicial so a skin, sem item/elitra/capa do mundo; vestiario igual */
   if(screen==='wardrobe')pumpSkinPrev(cw,ch);return}
  camStep(dt);const dead=screen==='death';
  if(!screen)timed('Fisica',()=>physics(dt));else if(!dead&&(!world.host||Net.conns.size)){const keep={...held};timed('Fisica',()=>physics(dt));Object.assign(held,keep)}
