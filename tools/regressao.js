@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-29-0.82',CACHE_ATUAL='20261229082',CACHE_ANTERIOR='20261229081';
+const APPV_ATUAL='2026-12-29-0.83',CACHE_ATUAL='20261229083',CACHE_ANTERIOR='20261229082';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -185,7 +185,7 @@ const checks=[
  ['gen2: deep_ocean no index, gen1 filtra',fs.readFileSync('biomes/index.json','utf8').includes('deep_ocean.json')&&fs.readFileSync('js/worldgen.js','utf8').includes("filter(b=>b.id!=='deep_ocean')")],
  ['colormap: transicao suave media vizinhos + paleta anti-preto',e.includes('function tintGrid')&&e.includes('degradacao suave entre biomas')&&e.includes('paleta cheia: cor mais proxima, nunca preto')&&e.includes('function sanitizeColormap')],
  ['colormap: wiki pantano/badlands/cerejeira + fixos pinheiro/betula',e.includes("swamp:['#424523','#6a7039','#424523']")&&e.includes("badlands:['#595030','#9e814d','#654f2b']")&&b.includes('"#619961"')&&b.includes('"#80a755"')],
- ['cabeca: nasce do tronco, limite 60 graus, sem pescoco manual',e.includes(':chain(upper,T(0,24,0),RY(head),RX(pitch-ga*Math.PI/4))')&&!e.includes('const neck=')&&e.includes('HEAD_LIM=1.05')&&e.includes('head=Math.max(-HEAD_LIM')],
+ ['cabeca: nasce do tronco, limite 60 graus, sem pescoco manual',e.includes(':chain(upper,T(0,24,0),RY(head),RX(pitch-Math.max(ga,ca)*Math.PI/4))')&&!e.includes('const neck=')&&e.includes('HEAD_LIM=1.05')&&e.includes('head=Math.max(-HEAD_LIM')],
  ['cores percebidas: tint wiki x textura (savana/selva/taiga sem palido)',e.includes("savanna:['#767135','#aea42a','#654f2b']")&&e.includes("jungle:['#377d25','#30bb0b','#377d25']")&&e.includes("taiga:['#537151','#619961','#537151']")&&e.includes('GRASS_REF')],
  ['savana aberta: espacamento 9 + chance acacia baixa',fs.readFileSync('js/worldgen.js','utf8').includes('savanna:9')&&JSON.parse(fs.readFileSync('tree/acacia_tree.json','utf8')).biomes[0].chance<=0.02],
  ['bioma finito: escalas climaticas curtas (sem selva infinita)',fs.readFileSync('js/worldgen.js','utf8').includes('fbm(nT,wx,wz,320)')&&fs.readFileSync('js/worldgen.js','utf8').includes('fbm(nH,wx+913,wz-641,280)')],
@@ -347,7 +347,7 @@ const checks=[
  ['0.51 APPV/cache atuais',e.includes("APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)],
  ['0.49 mao 1a pessoa sem textura elitra (skin do player sempre)',e.includes('arm[1]&&!isElytraId(arm[1].id)')&&e.includes('mao sempre com a skin do player')],
  ['0.49 dois pulos decola: lift ate 1,5 bloco do pulo, sem pulo recente sem lift',e.includes('me.jumpY=me.pos[1];me.jumpT=performance.now()')&&e.includes('me.glideLiftY=recentJump?me.jumpY+1.5:me.pos[1]')&&e.includes('performance.now()-me.jumpT<1100')&&e.includes('me.glideLiftT=0')],
- ['0.50 FlyingAnimation ancora nos pes: corpo segue olhar, cabeca -pi/4, bracos +-pi/4',e.includes('glidePitch:Math.PI/2+Math.max(-1.57')&&e.includes('chain(base0,RX(ga*(an.glidePitch')&&e.includes('RX(pitch-ga*Math.PI/4)')&&e.includes('-ga*Math.PI/4')&&e.includes('+ga*Math.PI/4')],
+ ['0.50 FlyingAnimation ancora nos pes: corpo segue olhar, cabeca -pi/4, bracos +-pi/4',e.includes('glidePitch:Math.PI/2+Math.max(-1.57')&&e.includes('RX(ga*(an.glidePitch')&&e.includes('RX(pitch-Math.max(ga,ca)*Math.PI/4)')&&e.includes('-ga*Math.PI/4')&&e.includes('+ga*Math.PI/4')],
  ['0.64 mergulho falcao olhar 100% baixo: equilibrio 78,4, teto 78,4, stall subindo',e.includes('16+62.4*Math.pow(-d[1],1.5)')&&e.includes('Math.min(78.4,sp)')&&e.includes('stallK')],
  ['0.49 loop elitra 2a vez nao quebra (sndLoad sempre Promise)',au.includes('return Promise.resolve(v)')],
  ['0.50 UI player isolado por tela (UIP title/wardrobe/inv/pause + reset ao abrir)',e.includes('const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0()}')&&e.includes('uiReset(id)')&&e.includes('UIP.inv.yaw')&&e.includes('UIP.pause.yaw')&&e.includes("capeKey:'ui-inv'")&&e.includes("key:'ui-wardrobe'")&&!e.includes('preYaw+=')],
@@ -362,7 +362,7 @@ const checks=[
  ['0.51 camera dinamica: toggle Video dyncam padrao ligado + salvo cfg',e.includes('dyncam:true')&&e.includes("toggle('Animação de câmera dinâmica','dyncam')")&&e.includes("range('Campo de visão','fov',55,100,1)")],
  ['0.51 altura camera suave: sy interpola degrau/pouso, olho desce planando/nadando',e.includes('function camDynStep(dt)')&&e.includes('me.sy+=(py-me.sy)*(1-Math.exp(-dt*(me.ground&&!me.fly&&!me.glide?16:30)))')&&e.includes('target=1.62-.27*(me.cc||0)-1.22*ga-.72*sw*(1-ga)')&&e.includes('me.eyeH+(target-me.eyeH)*(1-Math.exp(-dt*10))')],
  ['0.52 FOV +25 correndo/voando/planando suave, base salvo intacto',e.includes('25*(me.fovK||0)')&&!e.includes('15*(me.fovK||0)')&&e.includes('(held.sprint&&spH>4.5&&!me.fly&&!me.glide)||me.glide||(me.fly&&spT>1)')&&e.includes('me.fovK+(want-(me.fovK||0))')===false&&e.includes('(want-(me.fovK||0))*(1-Math.exp(-dt*6))')&&!e.includes('cfg.fov=')&&!e.includes('cfg.fov+=')],
- ['0.51 toggle desligado zera efeito: altura seca + FOV base',e.includes('if(!cfg.dyncam){me.sy=py;me.cc=me.crouch;me.eyeH=1.62-.27*me.crouch-(me.glide?1.22:me.swim?.72:0);me.fovK=0;return}')],
+ ['0.51 toggle desligado zera efeito: altura seca + FOV base',e.includes('if(!cfg.dyncam){me.sy=py;me.cc=me.crouch;me.eyeH=1.62-.27*me.crouch-(me.glide||me.crawl?1.22:me.swim?.72:0);me.fovK=0;return}')],
  ['0.51 mira/render usam FOV atual (rayFromScreen + projecao)',e.includes('Math.tan(fovNow()*Math.PI/360)')&&(e.match(/persp\(fovNow\(\)\*Math\.PI\/180/g)||[]).length===3],
 
  ['0.52 dimensions/: overworld/nether/end/teste JSON + index documentados',(()=>{const fs2=require('fs');const idx=JSON.parse(fs2.readFileSync('dimensions/index.json','utf8'));const ow=JSON.parse(fs2.readFileSync('dimensions/overworld.json','utf8'));const te=JSON.parse(fs2.readFileSync('dimensions/teste.json','utf8'));return idx.join()=='overworld.json,nether.json,end.json,teste.json'&&ow._doc.includes('dimensions/<id>.json')&&ow.bedrockBottom===true&&te.portal.portalBlock==='portal_teste'&&te.portal.size==='5x5x1'&&te.portal.loadingBackground==='textures/blocks/portal_teste'})()],
@@ -584,7 +584,7 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
- ['0.82 APPV/cache 0.82 (code 82, build local sem publicar)',
+ ['0.83 APPV/cache 0.83 (code 83, build local sem publicar)',
   e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
   ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="wardrobe">LOJA')
@@ -639,7 +639,14 @@ const checks=[
   e.includes('const playerH=()=>me.lowH?.6:1.8')
   &&e.includes('if(me.glide||me.swim)me.lowH=true;else if(me.lowH&&!collides(me.pos,1.8))me.lowH=false')
   &&e.includes('const stuck=pCollides(me.pos)')
-  &&e.includes('hit(me.pos,playerH())')&&e.includes('(p.flags&34)?.62:1.82')],
+  &&e.includes('hit(me.pos,playerH())')&&e.includes('(p.flags&162)?.62:1.82')],
+ ['0.83 crawl forcado: modelo/camera/hitbox deitados em 1 bloco, so levanta com 2 livres',
+  e.includes('me.crawl=!!(me.lowH&&!me.glide&&!me.swim&&!me.spec)')
+  &&e.includes('ca=an.crawl||0,la=1-(1-sa)*(1-ca)')
+  &&e.includes('crawl:me.crawlA||0')&&e.includes('(me.crawl?128:0)')
+  &&e.includes('me.glide||me.crawl?1.22')
+  &&e.includes('Math.max(me.glideA||0,me.crawlA||0)')
+  &&e.includes('deitado em 1 bloco nao pula')],
  ['0.82 slider branco (sem verde no preenchimento)',
   css.includes('linear-gradient(90deg,#fff var(--p,50%),#8c8d90 var(--p,50%))')
   &&css.includes('input[type=range]::-moz-range-progress{background:#fff}')],
