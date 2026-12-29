@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-29-0.84',CACHE_ATUAL='20261229084',CACHE_ANTERIOR='20261229083';
+const APPV_ATUAL='2026-12-29-0.85',CACHE_ATUAL='20261229085',CACHE_ANTERIOR='20261229084';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -584,7 +584,7 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
- ['0.84 APPV/cache 0.84 (code 84, build local sem publicar)',
+ ['0.85 APPV/cache 0.85 (code 85, build local sem publicar)',
   e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
   ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="loja">LOJA')
@@ -626,9 +626,9 @@ const checks=[
   ht.includes('#loadscreen .ls-title{position:absolute;left:50%;top:50%;width:64%')
   &&ht.includes('transform:translate(-50%,-50%)')
   &&css.includes('#llogo{left:50%;top:50%;width:64%;transform:translate(-50%,-50%)}')],
- ['0.82 tempos loading: criar 6-8s, salvar e sair 5-7s, max forca sair',
-  e.includes('showLoad(6000,8000)')&&e.includes('showLoad(5000,7000)')
-  &&e.includes('minMs:5000,maxMs:7000')&&e.includes('timeOnly:true')
+ ['0.85 tempos loading: criar 6-8s, salvar e sair 1,5s, max forca sair',
+  e.includes('showLoad(6000,8000)')&&e.includes('showLoad(1500,1500)')
+  &&e.includes('minMs:1500,maxMs:1500')&&e.includes('timeOnly:true')
   &&e.includes('(left===0&&el>=minMs)||el>=maxMs')
   &&e.includes("$('#quit').onclick=()=>quitWorld(true)")],
  ['0.82 sem delay: clicar no mundo mostra loading na hora',
@@ -698,6 +698,16 @@ const checks=[
   (ht.match(/data-sbcat=/g)||[]).length===8&&ht.includes('class="sbnav"')
   &&!ht.includes('id="wtskin"')&&css.includes('.sbnav button.sel{border-image-source:url(../textures/ui/starblock/textbox_g.png)')
   &&e.includes("$$('[data-sbcat]').forEach(b=>b.onclick=")&&e.includes("b.dataset.sbcat==='loja'")],
+ ['0.85 musica porcelain horizon em loop, comeca no primeiro gesto, sem travar abertura',
+  fs.existsSync('sounds/porcelain_horizon.mp3')&&au.includes("new Audio('sounds/porcelain_horizon.mp3')")
+  &&au.includes('musicEl.loop=true')&&au.includes('musicStart')
+  &&au.includes("(cfg.music??100)/100")&&e.includes('music:100')],
+ ['0.85 categoria Som: Musica do jogo e Entidades slider 0-100 salvos, slider branco, textura dele',
+  e.includes("['Som','Som']")&&e.includes("range('Música do jogo','music',0,100,1)")
+  &&e.includes("range('Entidades','entVol',0,100,1)")&&e.includes('entVol:100')
+  &&au.includes('((cfg.entVol??100)/100)')
+  &&css.includes('linear-gradient(90deg,#fff var(--p,50%)')
+  &&css.includes('#settings button:not(.sw)')&&css.includes('border-image:url(../textures/ui/starblock/form.png) 7 fill stretch')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
