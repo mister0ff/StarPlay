@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-29-0.83',CACHE_ATUAL='20261229083',CACHE_ANTERIOR='20261229082';
+const APPV_ATUAL='2026-12-29-0.84',CACHE_ATUAL='20261229084',CACHE_ANTERIOR='20261229083';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -166,7 +166,7 @@ const checks=[
  ['skins: card imagem plana snapshot 3D cacheado max2/frame',e.includes('skinPrevCache')&&e.includes('done<2')&&e.includes('skinPrevIO')],
  ['skins: aplicar salva dataURL+skinId (multiplayer igual upload)',e.includes('profile.skin=url;profile.skinId=file')&&e.includes("if(kind==='skin')profile.skinId=null")],
  ['vestiario fullscreen + palco',ht.includes('id="wardstage"')&&fs.readFileSync('css/style.css','utf8').includes('#wardrobe .wardpanel{width:100%;height:100%')],
- ['girar boneco 360 titulo+vestiario com inercia (estado por UI)',e.includes("['#titlestage','title'],['#wardstage','wardrobe']")&&e.includes('ui.vel*=Math.exp(-dt*2.2)')&&ht.includes('id="titlestage"')],
+ ['girar boneco 360 titulo+vestiario com inercia (estado por UI)',e.includes("['#titlestage','title'],['#wardstage','wardrobe'],['#pausestage','pause'],['#lojastage','loja']")&&e.includes('ui.vel*=Math.exp(-dt*2.2)')&&ht.includes('id="titlestage"')],
  ['perspectiva: boom classico reto, near-clip anti-lag, sem desviar/sumir',!e.includes('camBoom')&&e.includes('camera 3a pessoa CLASSICA')&&e.includes('const vpP=camDist<1.05')&&!e.includes('camDist>.7')],
  ['sombra: ceu da borda preservado (sem retangulo preto)',e.includes('ceu da borda preservado')],
  ['sombra: job mesh com luz velha descartado (LIGHT_EPOCH)',e.includes('LIGHT_EPOCH')&&fs.readFileSync('js/mesher.js','utf8').includes('le:m.le')],
@@ -350,7 +350,7 @@ const checks=[
  ['0.50 FlyingAnimation ancora nos pes: corpo segue olhar, cabeca -pi/4, bracos +-pi/4',e.includes('glidePitch:Math.PI/2+Math.max(-1.57')&&e.includes('RX(ga*(an.glidePitch')&&e.includes('RX(pitch-Math.max(ga,ca)*Math.PI/4)')&&e.includes('-ga*Math.PI/4')&&e.includes('+ga*Math.PI/4')],
  ['0.64 mergulho falcao olhar 100% baixo: equilibrio 78,4, teto 78,4, stall subindo',e.includes('16+62.4*Math.pow(-d[1],1.5)')&&e.includes('Math.min(78.4,sp)')&&e.includes('stallK')],
  ['0.49 loop elitra 2a vez nao quebra (sndLoad sempre Promise)',au.includes('return Promise.resolve(v)')],
- ['0.50 UI player isolado por tela (UIP title/wardrobe/inv/pause + reset ao abrir)',e.includes('const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0()}')&&e.includes('uiReset(id)')&&e.includes('UIP.inv.yaw')&&e.includes('UIP.pause.yaw')&&e.includes("capeKey:'ui-inv'")&&e.includes("key:'ui-wardrobe'")&&!e.includes('preYaw+=')],
+ ['0.50 UI player isolado por tela (UIP title/wardrobe/inv/pause + reset ao abrir)',e.includes('const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0(),loja:UIP0()}')&&e.includes('uiReset(id)')&&e.includes('UIP.inv.yaw')&&e.includes('UIP.pause.yaw')&&e.includes("capeKey:'ui-inv'")&&e.includes("key:'ui-wardrobe'")&&!e.includes('preYaw+=')],
  ['0.64 elitra nao infinita: minimo 7,2 + sink no stall, foguete ate cruzeiro 33,5',e.includes('Math.max(7.2,16-17.6*d[1])')&&e.includes('stallK')&&e.includes('const alvo=boosting?Math.max(eq,33.5):eq')&&e.includes('me.boostT=Math.min(2.5')],
  ['0.50 pular no voo cancela e pede dois pulos de novo',e.includes('function cancelGlide()')&&e.includes('me.glideRearm=2')&&e.includes('if(me.glide){cancelGlide()')&&e.includes('me.glideRearm--;press.last=0;if(me.glideRearm<=0)tryStartGlide()')],
  ['0.50 escudo receita wiki Y 6 tabuas+ferro, durabilidade 336',(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const sh=I.find(x=>x.id==='shield');return sh.durability===336&&sh.stack===1&&sh.recipe[0].pattern.join()==='PIP,PPP, P '&&sh.recipe[0].key.I==='iron_ingot'&&sh.recipe[0].key.P==='#planks'})()],
@@ -391,7 +391,7 @@ const checks=[
  ['0.56 bloco geravel: parse tipo/biome/dimension/raridade/grupo/minY/maxY',dt.includes('const GENBLOCKS=[]')&&dt.includes("pv(cfg,'grupo','group','quantidade','cluster','veio')")&&dt.includes("pv(cfg,'minY','min_y','altura_min','y_min')")&&dt.includes("['ore','minerio','minério']")&&dt.includes("['tree','arvore','árvore']")],
  ['0.56 filtros geravel: so dimension=toda, so biome=bioma, os dois=bioma na dimensao',wg.includes('function geravelMatch(G,def,biomeId,biomeName)')&&wg.includes('if(dims.length&&!dims.includes')&&wg.includes('if(bios.length&&!bios.includes')],
  ['0.56 geravel ore veio+altura, plants grupo perto, tree tronco',wg.includes("if(G.tipo==='ore')")&&wg.includes("else if(G.tipo==='plants')")&&wg.includes('genCustomTreeAt(def,g,b,ox,oz,wx,wz,{h:info0.h')&&wg.includes('hasGerTree')],
- ['0.57/0.81 armadura fora do title/pausa/vestiario, elitra fica pausa/vestiario, inventario mostra',e.includes('const uiArmorUI=')&&e.includes('isElytraId(a[1])?a[1]:0')&&e.includes("armor:uiArmorUI(),item:heldId()")&&e.includes("capeKey:'ui-pause'")&&e.includes("armor:uiArmor(),item:heldId()")&&(e.match(/armor:uiArmorUI\(\)/g)||[]).length===2],
+ ['0.57/0.81 armadura fora do title/pausa/vestiario, elitra fica pausa/vestiario, inventario mostra',e.includes('const uiArmorUI=')&&e.includes('isElytraId(a[1])?a[1]:0')&&e.includes("armor:uiArmorUI(),item:heldId()")&&e.includes("capeKey:'ui-pause'")&&e.includes("armor:uiArmor(),item:heldId()")&&e.includes("armor:screen==='loja'?[0,0,0,0]:uiArmorUI()")&&(e.match(/armor:uiArmorUI\(\)/g)||[]).length===1],
  ['0.58 capacete sobe 2px de volta (skin + geo, desfaz 0.57)',e.includes('head:part(0,0,8,8,8,-4,0,-4,1),hat:part(32,0,8,8,8,-4,0,-4,1)')&&e.includes('head:chain(headMat,T(0,-24,0))')&&!e.includes('T(0,-26,0)')],
  ['0.57 nether teto bedrock y127 + netherrack, template dimension.json',(()=>{const n=JSON.parse(fs.readFileSync('dimensions/nether.json','utf8'));return n.bedrockTop===true&&n.ceilingHeight===127&&wg.includes('y===ceilTop)id=BEDROCK')&&wg.includes('hasCeil&&y>=ceil&&y<ceilTop')&&e.includes('ceilingHeight:127')&&e.includes("'ceilingHeight','ceiling_height','altura_teto'")})()],
  ['0.57 spawn com teto nao nasce em cima da bedrock',e.includes('if(dd.bedrockTop)')&&e.includes('(dd.ceilingHeight||127)-8')&&e.includes('!isSolid(get(x,y+2,z))')],
@@ -584,16 +584,16 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
- ['0.83 APPV/cache 0.83 (code 83, build local sem publicar)',
+ ['0.84 APPV/cache 0.84 (code 84, build local sem publicar)',
   e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
-  ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="wardrobe">LOJA')
+  ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="loja">LOJA')
   &&ht.includes('id="socialbtn" data-go="friends">Social')
   &&ht.includes('id="profileface"')&&ht.includes('aria-label="STAR BLOCK"')
   &&ht.includes('textures/ui/starblock/title.png')&&!ht.includes('logocube')
   &&e.includes("SPLASHES=['Star Block!','Boa Sorte!','Bem-vindo!'")&&e.includes('mostraSplash')&&css.includes('#title #splash{position:absolute;left:61%')&&css.includes('animation:pulse .5s infinite alternate')],
  ['0.80 fundo/logo/botoes = texturas dele (pack mirac), nada redesenhado',
-  e.includes("textures/ui/starblock/background.png")&&e.includes("drawBg(screen==='title'?bgStarTex:null)")
+  e.includes("textures/ui/starblock/background.png")&&e.includes("drawBg((screen==='title'||screen==='loja'||screen==='wardrobe')?bgStarTex:null)")
   &&!e.includes('starblock-bg')&&!fs.existsSync('img/starblock-bg.png')
   &&['background','title','form','glass_pane_hover','button_dark_default'].every(n=>
     fs.existsSync('textures/ui/starblock/'+n+'.png')&&fs.existsSync('textures/ui/starblock/'+n+'.json'))
@@ -654,6 +654,50 @@ const checks=[
   css.includes('#settings button:not(.sw),#wardrobe button:not(.skincard),#wardrobe .btn{')
   &&css.includes('border-image:url(../textures/ui/starblock/form.png) 7 fill stretch')
   &&css.includes('#settings button.sel,#wardrobe button.sel')],
+ ['0.84 pause igual referencia dele: title topo centro, Social+Gravar topo direito, personagem esquerda, veu preto 80% sobre o jogo',
+  ht.includes('id="pauselogo"')&&ht.includes('id="pausestage"')&&!ht.includes('id="pausewrap"')
+  &&css.includes('#pauselogo{position:absolute;left:26.5%;top:1%;width:47%')&&css.includes('#pausestage{position:absolute;left:4%;top:20%;width:21%;height:74%')&&css.includes('#pause .pbtn{position:absolute;left:43.5%;width:40%;height:10%;font-size:3vmin')
+  &&css.includes('#pause{padding:0;background:transparent}')
+  &&css.includes('title_box_g.png) 7 fill stretch')&&css.includes('title_box.png) 7 fill stretch')
+  &&['file','title_box','title_box_g'].every(n=>fs.existsSync('textures/ui/starblock/'+n+'.png')&&fs.existsSync('textures/ui/starblock/'+n+'.json'))
+  &&e.includes("im.src='textures/ui/starblock/hud_cube.png'")&&e.includes('if(pauseVeilTex)drawBg(pauseVeilTex)')&&fs.existsSync('textures/ui/starblock/hud_cube.png')],
+ ['0.84 pause: Gravar do lado do Social, Voltar ao Jogo/Ajustes/Loja/Salvar e Sair ligados',
+  ht.includes('id="pgravar" data-go="record">Gravar')&&ht.includes('id="psocial" data-go="friends">Social')
+  &&ht.includes('id="resume">Voltar ao Jogo')&&ht.includes('data-go="settings" style="top:42%">Ajustes')
+  &&ht.includes('data-go="loja" style="top:54%">Loja')&&ht.includes('id="quit">Salvar e Sair')
+  &&css.includes('#pause #pgravar{background-color:transparent;position:absolute;right:11.5%')&&css.includes('#pause #psocial{background-color:transparent;position:absolute;right:2%')],
+ ['0.84 LOJA armario: Emotes/Capas/Skin suas coisas, abre vestiario na aba e volta pra loja',
+  ht.includes('id="loja"')&&ht.includes('data-ward="2"><b>Emotes</b>')&&ht.includes('data-ward="1"><b>Capas</b>')
+  &&ht.includes('data-ward="0"><b>Skin</b>')&&ht.includes('nada pra comprar, é seu armário')
+  &&e.includes('function renderLoja()')&&e.includes("wardBack='loja';go('wardrobe');wTab(+b.dataset.ward)")
+  &&e.includes("$('#lojaback').onclick=()=>go(world?'pause':'title')")
+  &&on.includes('window.__capeCount = mine.length')],
+ ['0.84 LOJA/Emotes/Capas/Skin igual referencia: barra preta logo esquerda nome centro, personagem esquerda, grade 3 cards pretos borda branca',
+  ht.includes('class="sbbar"')&&ht.includes('id="lojahead">Loja')&&ht.includes('id="wardtitle">Skin')
+  &&ht.includes('id="lojastage"')&&ht.includes('lojaempty')
+  &&css.includes('.sbbar{position:relative')&&css.includes('#lojagrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr)')
+  &&css.includes('#skingrid,#capegrid,#wardemotegrid{display:grid;grid-template-columns:repeat(3,1fr)')
+  &&css.includes('border-image:url(../textures/ui/starblock/button_pressed.png) 7 fill stretch')&&!css.includes('border:7px solid #fff')&&!css.includes('orange')
+  &&e.includes("wt.textContent=['Skin','Capas','Emotes'][i]")&&e.includes('function drawShopPlayer')],
+ ['0.84 textura dele em tudo: card button_pressed, barra form, hover/apertado/selecionado do pack, sem desenho CSS',
+  ['button_pressed','button_dark_hover','textbox','head_title'].every(n=>
+    fs.existsSync('textures/ui/starblock/'+n+'.png')&&fs.existsSync('textures/ui/starblock/'+n+'.json'))
+  &&['background_g','textbox_g','green_head','gray_background','scrollbar','hud_cube'].every(n=>
+    fs.existsSync('textures/ui/starblock/'+n+'.png'))
+  &&css.includes('.sbbar{position:relative')&&css.includes('border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;image-rendering:pixelated;z-index:3}')
+  &&css.includes('button.lojacard:hover{border-image-source:url(../textures/ui/starblock/background_g.png)')
+  &&css.includes('#wardrobe .skincard.sel,#wardrobe #capegrid button.sel{border-image-source:url(../textures/ui/starblock/background_g.png)')
+  &&css.includes('#pause .pdark:hover{border-image-source:url(../textures/ui/starblock/button_dark_hover.png)')
+  &&css.includes('#pause .pgreen:hover{border-image-source:url(../textures/ui/starblock/green_head.png)')
+  &&css.includes('#pause .pred:hover{border-image-source:url(../textures/ui/starblock/head_title.png)')
+  &&css.includes('border-image:url(../textures/ui/starblock/textbox_g.png) 7 fill stretch')
+  &&!css.includes('clip-path:polygon(14px')&&!css.includes('background:#050505')
+  &&!css.includes('border-color:#5fd35f')&&!css.includes('background-color:#3c8527;color:#fff}')
+  &&!css.includes('background-color:#c33636')],
+ ['0.84 categorias no header (Loja/Skin/Capas/Emotes) em todas as telas, textura dele, sem aba no conteudo',
+  (ht.match(/data-sbcat=/g)||[]).length===8&&ht.includes('class="sbnav"')
+  &&!ht.includes('id="wtskin"')&&css.includes('.sbnav button.sel{border-image-source:url(../textures/ui/starblock/textbox_g.png)')
+  &&e.includes("$$('[data-sbcat]').forEach(b=>b.onclick=")&&e.includes("b.dataset.sbcat==='loja'")],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
