@@ -50,7 +50,7 @@ setTimeout(finish,10000);
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261229083" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
+<link rel="stylesheet" href="css/style.css?v=20261229084" onload="__loadMark(18,'Interface carregada')" onerror="__loadMark(18,'Interface carregada')">
 </head>
 <body>
 <div id="loadscreen" role="progressbar" aria-label="Carregando Star Block" aria-valuemin="0" aria-valuemax="100">
@@ -89,7 +89,7 @@ setTimeout(finish,10000);
   <div class="menu">
     <button data-go="worlds">Jogar</button>
     <button data-go="settings">Ajustes</button>
-    <div class="menurow"><button data-go="plugins">Plugins</button><button data-go="wardrobe">LOJA</button></div>
+    <div class="menurow"><button data-go="plugins">Plugins</button><button data-go="loja">LOJA</button></div>
   </div>
 </div>
 
@@ -111,11 +111,10 @@ setTimeout(finish,10000);
 </div></div>
 
 <div class="screen" id="wardrobe"><div class="panel wardpanel">
-  <div class="head"><button class="x" id="wardback">‹</button><b>Vestiário</b><button class="x" id="wardx">✕</button></div>
+  <div class="head sbbar"><button class="x" id="wardback" aria-label="Voltar">‹</button><img class="sblogo" src="textures/ui/starblock/title.png" alt="STAR BLOCK"><b id="wardtitle">Skin</b><nav class="sbnav"><button data-sbcat="loja">Loja</button><button data-sbcat="0">Skin</button><button data-sbcat="1">Capas</button><button data-sbcat="2">Emotes</button></nav><button class="x" id="wardx" aria-label="Fechar">✕</button></div>
   <div class="wardmain">
    <div id="wardstage" title="Arraste para girar"><small class="wardhint">Arraste o boneco para girar 360°</small></div>
    <div class="wardcontent">
-    <div class="row" style="flex:none;gap:4px"><button id="wtskin" class="sel" style="flex:1">Skin</button><button id="wtcape" style="flex:1">Capas</button><button id="wtemote" style="flex:1">Emotes</button></div>
     <div class="body wardbody">
     <div id="wskinbox" style="display:flex;flex-direction:column;gap:8px">
       <div class="row" id="skinfilter" style="flex:none;gap:4px"><button data-sf="all" class="sel">Todas</button><button data-sf="trending">Trending</button><button data-sf="pvp">PvP</button><button data-sf="moe">Moe</button></div>
@@ -125,7 +124,7 @@ setTimeout(finish,10000);
     </div>
     <div id="wcapebox" style="display:none;flex-direction:column;gap:8px">
       <button id="nocape">Nenhuma capa</button>
-      <div class="grid" id="capegrid" style="grid-template-columns:repeat(4,1fr)"></div>
+      <div class="grid" id="capegrid"></div>
       <small id="capestate">As capas vêm da sua conta no Firebase. Nenhuma capa fica fixa no jogo.</small>
       <div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Código (capa ou emote)" autocomplete="off"><button class="green" id="redeembtn" style="flex:0 0 120px">Resgatar</button></div>
     </div>
@@ -138,6 +137,23 @@ setTimeout(finish,10000);
    </div>
   </div>
 </div></div>
+
+
+<div class="screen" id="loja">
+  <div class="sbbar"><button class="x" id="lojaback" aria-label="Voltar">‹</button><img class="sblogo" src="textures/ui/starblock/title.png" alt="STAR BLOCK"><b id="lojahead">Loja</b><nav class="sbnav"><button data-sbcat="loja">Loja</button><button data-sbcat="0">Skin</button><button data-sbcat="1">Capas</button><button data-sbcat="2">Emotes</button></nav></div>
+  <div id="lojastage" title="Arraste para girar"></div>
+  <div id="lojamain">
+    <div id="lojasub">Suas coisas — por enquanto nada pra comprar, é seu armário.</div>
+    <div id="lojagrid">
+      <button class="lojacard" data-ward="2"><b>Emotes</b><small id="lojaemotes">Suas coisas</small><span>Ver e equipar na roda</span></button>
+      <button class="lojacard" data-ward="1"><b>Capas</b><small id="lojacapes">Suas coisas</small><span>Ver e equipar</span></button>
+      <button class="lojacard" data-ward="0"><b>Skin</b><small id="lojaskin">Sua skin</small><span>Trocar de skin</span></button>
+      <div class="lojacard lojaempty"><b>item</b></div>
+      <div class="lojacard lojaempty"><b>item</b></div>
+      <div class="lojacard lojaempty"><b>item</b></div>
+    </div>
+  </div>
+</div>
 
 <div class="screen" id="emotes">
   <div id="emwheel"></div>
@@ -302,17 +318,16 @@ setTimeout(finish,10000);
   <div class="body" id="setlist"></div></div>
 </div></div>
 
-<div class="screen dim" id="pause"><button data-go="friends" id="psocial">Social</button><div class="panel">
-  <div class="head"><span style="width:36px"></span><b>Pausa</b><button class="x" id="resume">✕</button></div>
-  <div class="body">
-    <button class="green" id="resume2">Voltar ao jogo</button>
-    <button data-go="wardrobe">Vestiário</button>
-    <button data-go="emotes">Emotes</button>
-    <button data-go="record">🔴 Gravar</button>
-    <button data-go="settings">Configurações</button>
-    <button class="red" id="quit">Salvar e sair</button>
-  </div>
-</div></div>
+<div class="screen" id="pause">
+  <img id="pauselogo" src="textures/ui/starblock/title.png" alt="STAR BLOCK">
+  <div id="pausestage" title="Arraste para girar"></div>
+  <button id="pgravar" data-go="record">Gravar</button>
+  <button id="psocial" data-go="friends">Social</button>
+  <button class="pbtn pgreen" id="resume">Voltar ao Jogo</button>
+  <button class="pbtn pdark" data-go="settings" style="top:42%">Ajustes</button>
+  <button class="pbtn pdark" data-go="loja" style="top:54%">Loja</button>
+  <button class="pbtn pred" id="quit">Salvar e Sair</button>
+</div>
 
 <div class="screen dim" id="inv"><div id="invwrap">
   <div id="invtop"><div class="tabs" id="rtabs"></div><div id="invbar"></div></div>
@@ -338,20 +353,20 @@ setTimeout(finish,10000);
 <div id="recind" style="display:none"></div>
 
 <script src="js/firebase-config.js" onload="__loadMark(26,'Conectando serviços...')" onerror="__loadMark(26,'Conectando serviços...')"></script>
-<script src="js/engine.js?v=20261229083" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
-<script src="js/audio.js?v=20261229083" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
-<script src="js/worldgen.js?v=20261229083" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
-<script src="js/textures.js?v=20261229083" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
-<script src="js/geometry.js?v=20261229083" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
-<script src="js/data.js?v=20261229083" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
-<script src="js/minipack.js?v=20261229083" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
-<script src="js/commands.js?v=20261229083" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
-<script src="js/font.js?v=20261229083" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
-<script src="js/tnt.js?v=20261229083" onload="__loadMark(92,'TNT pronta')" onerror="__loadMark(92,'TNT pronta')"></script>
-<script src="js/ui.js?v=20261229083" onload="__loadMark(93,'Interface e scripts prontos')" onerror="__loadMark(93,'Interface e scripts prontos')"></script>
-<script src="js/teste.js?v=20261229083" onload="__loadMark(93,'Modo teste pronto')" onerror="__loadMark(93,'Modo teste pronto')"></script>
-<script src="js/main.js?v=20261229083" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
-<script src="js/online.js?v=20261229083" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
-<script src="js/recorder.js?v=20261229083" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
+<script src="js/engine.js?v=20261229084" onload="__loadMark(42,'Motor do jogo carregado')" onerror="__loadMark(42,'Motor do jogo carregado')"></script>
+<script src="js/audio.js?v=20261229084" onload="__loadMark(50,'Áudio pronto')" onerror="__loadMark(50,'Áudio pronto')"></script>
+<script src="js/worldgen.js?v=20261229084" onload="__loadMark(58,'Gerador de mundos pronto')" onerror="__loadMark(58,'Gerador de mundos pronto')"></script>
+<script src="js/textures.js?v=20261229084" onload="__loadMark(66,'Texturas prontas')" onerror="__loadMark(66,'Texturas prontas')"></script>
+<script src="js/geometry.js?v=20261229084" onload="__loadMark(72,'Modelos prontos')" onerror="__loadMark(72,'Modelos prontos')"></script>
+<script src="js/data.js?v=20261229084" onload="__loadMark(80,'Carregando dados do jogo...')" onerror="__loadMark(80,'Carregando dados do jogo...')"></script>
+<script src="js/minipack.js?v=20261229084" onload="__loadMark(84,'Plugins prontos')" onerror="__loadMark(84,'Plugins prontos')"></script>
+<script src="js/commands.js?v=20261229084" onload="__loadMark(88,'Comandos prontos')" onerror="__loadMark(88,'Comandos prontos')"></script>
+<script src="js/font.js?v=20261229084" onload="__loadMark(90,'Fonte pronta')" onerror="__loadMark(90,'Fonte pronta')"></script>
+<script src="js/tnt.js?v=20261229084" onload="__loadMark(92,'TNT pronta')" onerror="__loadMark(92,'TNT pronta')"></script>
+<script src="js/ui.js?v=20261229084" onload="__loadMark(93,'Interface e scripts prontos')" onerror="__loadMark(93,'Interface e scripts prontos')"></script>
+<script src="js/teste.js?v=20261229084" onload="__loadMark(93,'Modo teste pronto')" onerror="__loadMark(93,'Modo teste pronto')"></script>
+<script src="js/main.js?v=20261229084" onload="__loadMark(94,'Abrindo tela inicial...')" onerror="__loadMark(94,'Abrindo tela inicial...')"></script>
+<script src="js/online.js?v=20261229084" onload="__loadMark(95,'Online pronto')" onerror="__loadMark(95,'Online pronto')"></script>
+<script src="js/recorder.js?v=20261229084" onload="__loadMark(96,'Quase lá...')" onerror="__loadMark(96,'Quase lá...')"></script>
 <div id="updpend" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:sans-serif;text-align:center;padding:20px"><div style="font-size:26px;font-weight:bold">Atualização Pendente</div><div>Tem uma versão nova do Star Block.<br>Atualize para não ficar com blocos/texturas trocados no multiplayer.</div><button onclick="location.reload(true)" style="font-size:18px;padding:12px 28px;background:#4a9c2d;color:#fff;border:0;border-radius:6px">Atualizar agora</button><button onclick="document.getElementById('updpend').style.display='none'" style="background:none;border:0;color:#bbb">Depois</button></div></body>
 </html>
