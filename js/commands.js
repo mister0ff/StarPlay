@@ -404,7 +404,7 @@ Cmd.H={
  help(){this.fb('Comandos: /dimension /execute /say /title /fill /setblock /tp /give /kill /summon /clear /structure /enchant /gamemode /time /weather /setworldspawn');this.fb('Seletores: @a todos os jogadores, @e todas as entidades, @r jogador aleatório, @s você, @p mais próximo (aceita [type=,distance=..N,limit=,name=])');return 1}};
 Cmd.H.teleport=Cmd.H.tp;Cmd.H.gm=Cmd.H.gamemode;Cmd.H.tellraw=Cmd.H.say;
 /* entra no lugar do runCmd do motor */
-const _runCmd0=runCmd;runCmd=function(t){if(!world)return;const c0=t.slice(1).trim().split(/\s+/)[0].toLowerCase();if(c0==='dimension'&&(world.server||cheatsOn())){Cmd.run(t,null);return}const ok=world.server?isAdmin():(world.host&&cheatsOn());if(ok){Cmd.run(t,null);return}_runCmd0(t)};
+const _runCmd0=runCmd;runCmd=function(t){if(!world)return;if(typeof MCUI!=='undefined'&&MCUI.customCommand(t))return; /* 0.79: comando de script antes dos do jogo */const c0=t.slice(1).trim().split(/\s+/)[0].toLowerCase();if(c0==='dimension'&&(world.server||cheatsOn())){Cmd.run(t,null);return}const ok=world.server?isAdmin():(world.host&&cheatsOn());if(ok){Cmd.run(t,null);return}_runCmd0(t)};
 /* itens do menu de comandos */
 const SELH='@s você · @a todos jogadores · @e todas entidades · @r aleatório · @p mais próximo';
 CMDS0.length=0;
