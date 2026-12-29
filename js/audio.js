@@ -24,7 +24,7 @@ function sndLoad(path){let v=sndBuf.get(path);if(v!==undefined)return Promise.re
 function sndPreload(list){if(location.protocol==='file:')return;for(const p of list)sndLoad(p)}
 function startBuf(buf,vol,pitch){try{const a=actx(),s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.playbackRate.value=pitch;g.gain.value=Math.min(1,cfg.vol*vol*1.2);s.connect(g).connect(audioDest(a));s.start()}catch{}}
 /* toca um arquivo sorteado da lista; devolve false se não há arquivo utilizável (aí vale o fallback) */
-const GSND={equip:['sounds/items/equip_item.ogg'],firework:[],pick:['pick_item','pick','item_pick','pickup','pegar_item'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x)),hit_player:['hit_player','player_hit','hit','hurt','dano_player'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x))};
+const GSND={click:['sounds/click.ogg'],equip:['sounds/items/equip_item.ogg'],firework:[],pick:['pick_item','pick','item_pick','pickup','pegar_item'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x)),hit_player:['hit_player','player_hit','hit','hurt','dano_player'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x))};
 /* sons globais em sounds/: toca o primeiro arquivo existente; senão devolve false (fallback sintético) */
 function gsnd(kind,vol=1){const l=GSND[kind]||[];for(const p of l){const v=sndBuf.get(p);if(v instanceof AudioBuffer){if(cfg.vol)startBuf(v,vol,.96+Math.random()*.08);return true}}return false}
 setTimeout(()=>{if(location.protocol!=='file:'){for(const k in GSND)for(const p of GSND[k])sndLoad(p)}},1500);
@@ -63,3 +63,10 @@ function startLoopSnd(key,path,vol=.35){if(loopSnds[key]||!cfg.vol)return;loopSn
 function stopLoopSnd(key){const cur=loopSnds[key];delete loopSnds[key];
  if(cur&&cur.src){try{cur.gain.gain.setTargetAtTime(0,actx().currentTime,.05);
   const s=cur.src;setTimeout(()=>{try{s.stop()}catch{}},180)}catch{try{cur.src.stop()}catch{}}}}
+
+/* 0.80: click.ogg dele ao clicar em botao de UI (button/.btn), volume do jogo */
+function uiClick(){if(!cfg.vol)return;const v=sndBuf.get('sounds/click.ogg');
+ if(v instanceof AudioBuffer)startBuf(v,1,1);
+ else if(v===undefined&&location.protocol!=='file:')sndLoad('sounds/click.ogg').then(b=>b&&startBuf(b,1,1))}
+document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,.btn');
+ if(b&&!b.disabled)uiClick()},true);

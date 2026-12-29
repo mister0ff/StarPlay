@@ -215,13 +215,13 @@ const aoRadFor=r=>r>=99?[1e4,10016]:r<=0?[0,0]:[(r+1)*16,(r+1+SH.ao.fadeChunks)*
 function texture(img,tex){tex=tex||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return tex}
 const atlasTex=texture(atlas);
-let bgTex=null;{const im=new Image();im.onload=()=>{bgTex=texture(im)};im.src='img/background.png'}
+let bgTex=null,bgStarTex=null;{const im=new Image();im.onload=()=>{bgTex=texture(im)};im.src='img/background.png';const im2=new Image();im2.onload=()=>{bgStarTex=texture(im2)};im2.src='textures/ui/starblock/background.png'} /* 0.80: fundo STAR BLOCK = background.png do pack dele, so na tela inicial */
 const bgQuad=mesh(new Float32Array([-1,1,0,0,0,1,0,129,-1,-1,0,0,1,1,0,129,1,-1,0,1,1,1,0,129,-1,1,0,0,0,1,0,129,1,-1,0,1,1,1,0,129,1,1,0,1,0,1,0,129]));
 /* warm-up: compila/link os 2 programas e sobe o atlas AGORA (loading), nao no primeiro frame do mundo */
 try{gl.viewport(0,0,1,1);for(const on of [true,false]){useOpq(on);gl.uniformMatrix4fv(U.m,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));gl.uniform3f(U.ov,1,1,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);draw(bgQuad)}useOpq(false)}catch{}
-function drawBg(){gl.disable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.m,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));
+function drawBg(tex){gl.disable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.m,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));
  gl.uniform3f(U.ov,1,1,0);gl.uniform1f(U.day,1);gl.uniform1f(U.br,0);gl.uniform1f(U.far,1e4);gl.uniform3f(U.fog,0,0,0);gl.uniform3f(U.tint,1,1,1);
- if(bgTex){gl.bindTexture(gl.TEXTURE_2D,bgTex);draw(bgQuad)}gl.enable(gl.DEPTH_TEST)}
+ const bt=tex||bgTex;if(bt){gl.bindTexture(gl.TEXTURE_2D,bt);draw(bgQuad)}gl.enable(gl.DEPTH_TEST)}
 {const bt=gl.bindTexture.bind(gl);gl.bindTexture=(a,t)=>{bt(a,t);gl.uniform1f(U.vs,t===atlasTex?.125:1)}}
 function mesh(data,old){const m=old||{buf:gl.createBuffer()};gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);m.n=data.length/8;return m}
 
@@ -3298,7 +3298,7 @@ function quitWorld(){me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=nu
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-28-0.79';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-29-0.80';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3672,7 +3672,7 @@ function renderFriends(){const l=$('#friendlist');if(!l)return;
   c.innerHTML='<div class="socavwrap"><img class="socav" alt=""><i class="socdot"></i></div><div class="soctx"><b></b><small></small></div>';
   c.querySelector('img').src=myAvatar()||faceURL(defSkinCanvas);
   c.querySelector('b').textContent=profile.nick+' (Você)';
-  c.querySelector('small').textContent=world?('No mundo '+world.name):'Nos Menus do Minicraft';
+  c.querySelector('small').textContent=world?('No mundo '+world.name):'Nos Menus do Star Block';
   me.appendChild(c)}
  const q=(($('#friendsearch')||{}).value||'').trim().toLowerCase();
  const all=profile.friends.filter(f=>!q||f.name.toLowerCase().includes(q)||f.code.toLowerCase().includes(q));
@@ -3688,7 +3688,7 @@ function renderFriends(){const l=$('#friendlist');if(!l)return;
  updateSocialCount();updateProfileCard()}
 function updateProfileCard(){const f=$('#profileface'),n=$('#profilename'),st=$('#profilestate');if(!f||!n)return;
  const av=myAvatar();if(av&&f.src!==av)f.src=av;n.textContent=profile.nick;
- if(st){let wn='';try{wn=world?world.name:''}catch{}st.textContent=wn?('No mundo '+wn):'Nos Menus do Minicraft'}}
+ if(st){let wn='';try{wn=world?world.name:''}catch{}st.textContent=wn?('No mundo '+wn):'Nos Menus do Star Block'}}
 window.updateProfileCard=updateProfileCard;
 $('#addf').onclick=()=>{const code=$('#fcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))return toast('O código tem 6 letras/números');if(code===profile.code)return toast('Esse é o seu código');
  if(!profile.friends.some(f=>f.code===code)){profile.friends.push({code,name:'Amigo'});saveProfile()}$('#fcode').value='';renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())};
@@ -3721,7 +3721,13 @@ $('#friendsearch').addEventListener('input',()=>renderFriends());
 $('#friends').addEventListener('click',e=>{if(e.target.id==='friends')go(back);if(!e.target.closest('.socrow'))$$('.socmenu').forEach(m=>m.remove())});
 $('#profilecard').onclick=()=>go('friends');updateProfileCard();
 {const gv=$('#gamever');if(gv){let v='';try{v=window.MinicraftNative&&MinicraftNative.appVersion?MinicraftNative.appVersion():''}catch{}if(!v)v=(APPV.match(/0\.\d+/)||[''])[0];gv.textContent=v?'v '+v:''}} /* 0.30: versao real no canto esquerdo embaixo */
-$('#splash').textContent=['Agora com StarCat MC!','Cuidado com a areia!','Blocos infinitos!','Miau!','Leve uma tocha!'][Math.random()*5|0];
+{const SPLASHES=['Star Block!','Boa Sorte!','Bem-vindo!','Bem-vindo de volta!','Cuidado com o creeper!','Diamante logo ali!','Não cave pra baixo!','Boa mineração!','Chama os amigos!','Protege tua área!','BedWars em breve!','SkyWars em breve!','Faz teu plugin!','Importa um pack!','Sobrevive à noite!','Boa construção!'];
+ let si=Math.floor(Math.random()*SPLASHES.length);const sp=$('#splash');
+ const mostraSplash=()=>{sp.textContent=SPLASHES[si];
+  sp.style.fontSize=(SPLASHES[si].length>18?2.5:SPLASHES[si].length>13?3:3.4)+'vmin'};
+ mostraSplash(); /* 0.80: splash igual Minecraft, sorteia na abertura e troca a cada 4s na inicial */
+ setInterval(()=>{if(!$('#title').classList.contains('on'))return;
+  let n;do{n=Math.floor(Math.random()*SPLASHES.length)}while(n===si);si=n;mostraSplash()},4000)}
 $('#chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 
 
@@ -4242,13 +4248,13 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const cw=window.REC_SIZE?window.REC_SIZE[0]:Math.round(VW()*dpr),ch=window.REC_SIZE?window.REC_SIZE[1]:Math.round(VH()*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;frame._resized=true}
  gl.uniform1i(U.s,0);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.viewport(0,0,cw,ch);
  if(!world){ // menu e vestiário: só o boneco
-  gl.colorMask(true,true,true,true);gl.clearColor(.11,.15,.2,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawBg();
+  gl.colorMask(true,true,true,true);gl.clearColor(.11,.15,.2,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawBg(screen==='title'?bgStarTex:null); /* 0.80: inicial STAR BLOCK, resto igual */
   if(screen!=='title'&&screen!=='wardrobe')return;
   const ui=UIP[screen];
   if(!ui.drag&&Math.abs(ui.vel)>.02){ui.yaw+=ui.vel*dt;ui.vel*=Math.exp(-dt*2.2)} /* inercia do giro, so desta UI */
-  let x=0,y=0,w=screen==='wardrobe'?.38:.52,h=1;
+  let x=screen==='title'?.025:0,y=0,w=screen==='wardrobe'?.38:.35,h=1; /* 0.80: personagem a esquerda igual ao print */
   gl.viewport(x*cw,y*ch,w*cw,h*ch);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
-  const z=screen==='wardrobe'?ui.zoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,-3.4/z));
+  const z=screen==='wardrobe'?ui.zoom:1,vp=chain(persp(.7,w*cw/(h*ch),.1,50),T(0,-.95,(screen==='title'?-4.55:-3.4)/z));
   drawPlayer(vp,myLook,[0,0,0],ui.yaw,ui.pitch,now/180,0,1,0,{armor:uiArmorUI(),capeKey:'ui-'+screen,emote:{key:'ui-wardrobe',id:screen==='wardrobe'?wardEmote:null,t:wardEmote?(now-wardEmoteT0)/1000:0}}); /* 0.50: player proprio da UI, emote so no vestiario */
   if(screen==='wardrobe')pumpSkinPrev(cw,ch);return}
  camStep(dt);const dead=screen==='death';
@@ -4338,9 +4344,9 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Minicraft (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${dimName(dimOf())})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[1],me.vel[2]).toFixed(2)} m/s  horizontal ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)}  vertical ${me.vel[1].toFixed(2)}${me.glide?'  (elitra'+(me.boostT>0?' + foguete':'')+')':''}`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Star Block (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${dimName(dimOf())})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[1],me.vel[2]).toFixed(2)} m/s  horizontal ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)}  vertical ${me.vel[1].toFixed(2)}${me.glide?'  (elitra'+(me.boostT>0?' + foguete':'')+')':''}`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else if(now-(frame._it2||0)>240||infoText===''){frame._it2=now;info=[[wo('coords')?`Posição: ${dispPos(global_(me.pos)).map(Math.floor).join(', ')}${inNether()?' (Nether)':''}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''] .filter(Boolean).join('\n')}else info=infoText;
- if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='minicraft.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
+ if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='star-block.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}
 
 /* nome do item ao tocar num slot do inventário: acima do slot, ou abaixo se não houver espaço */
@@ -4370,7 +4376,7 @@ const Notif={cap(){return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins
  async ask(){if(this.asked)return;this.asked=true;try{const L=this.cap();if(L){const r=await L.checkPermissions();if(r.display!=='granted')await L.requestPermissions();
    try{await L.createChannel({id:'convites',name:'Convites',importance:4,visibility:1})}catch{}}else if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch{}},
  join(code){if(!code)return;const go=()=>Net.start().then(ok=>ok&&Net.join(code));go()},
- async invite(name,code){if(!document.hidden)return;const title='Minicraft • convite',body='👉 '+name+' convidou você para o mundo!';try{const L=this.cap();
+ async invite(name,code){if(!document.hidden)return;const title='Star Block • convite',body='👉 '+name+' convidou você para o mundo!';try{const L=this.cap();
   if(L){await L.schedule({notifications:[{id:Math.floor(Math.random()*2147483000),title,body,channelId:'convites',extra:{code}}]})}
   else if('Notification' in window&&Notification.permission==='granted'){const n=new Notification(title,{body,tag:'inv'+code});n.onclick=()=>{window.focus();this.join(code);n.close()}}}catch{}},
  init(){const L=this.cap();if(L)try{L.addListener('localNotificationActionPerformed',e=>{const c=e&&e.notification&&e.notification.extra&&e.notification.extra.code;this.join(c)})}catch{}
