@@ -663,7 +663,7 @@ const myEmoteAn=()=>({key:'me',id:myEmote?myEmote.id:null,t:myEmote?(performance
 function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(look.slim),ep=an.emote?emoteSmooth(an.emote.key,an.emote.id,an.emote.t):null,u=1.8/32,
  base0=ep?chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),T(ep.rootX*u,ep.rootY*u,ep.rootZ*u),RY(ep.rootRY),RX(ep.rootRX),RZ(ep.rootRZ),S(u),new Float32Array([1,0,0,0,0,ep.scaleY,0,0,0,0,1,0,0,0,0,1]))
         :chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),RZ(an.die||0),S(u)),
- sa=an.swim||0,ga=an.glideA||0,base=ga>.02?chain(base0,RX(ga*(an.glidePitch??Math.PI/2))):sa>.02?chain(base0,T(0,12,0),RX(sa*1.3),T(0,-12,0)):base0; /* 0.50: pe e a ancora do planeio, corpo gira em torno dele */
+ sa=an.swim||0,ga=an.glideA||0,ca=an.crawl||0,la=1-(1-sa)*(1-ca),ay=(1-ga)*(sa*12*(1-ca)+ca*6),base=(ga>.02||la>.02)?chain(base0,T(0,ay,0),RX(ga*(an.glidePitch??Math.PI/2)+(1-ga)*Math.max(sa*1.3,ca*1.52)),T(0,-ay,0)):base0; /* 0.50: pe e a ancora do planeio; 0.83: crawl forcado horizontal rente ao chao (nadar mantem 1.3) */
  const mvF=an.mvF||0,mvS=an.mvS||0,mvSp=Math.hypot(mvF,mvS),fwdF=mvSp>.05?mvF/mvSp:1,latF=mvSp>.05?mvS/mvSp:0;
  const sw=Math.sin(phase)*amp*fwdF*(1-ga),latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1)*(1-ga),cr=an.crouch||0,hit=an.hit||0,head=Math.max(-HEAD_LIM,Math.min(HEAD_LIM,an.head||0)),tm=performance.now()/1000; /* cabeca nunca alem de ~60 graus do tronco */
  const rz=Math.cos(tm*1.8)*.045+.05,ix=Math.sin(tm*1.34)*.045,hold=an.item?-.3:0;
@@ -674,7 +674,7 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  /* cabeca nasce do tronco (upper): herda inclinacao de andar/agachar, pivo no topo
     do torso (0,24,0) = pescoco conectado, sem flutuar nem ficar pra tras */
  const headMat=ep?chain(upper,T(0,24,0),RX(pitch+ep.headRX),RY(head+ep.headRY),RZ(ep.headRZ))
-                                  :chain(upper,T(0,24,0),RY(head),RX(pitch-ga*Math.PI/4)); /* FlyingAnimation: cabeca levanta -pi/4 com corpo horizontal */
+                                  :chain(upper,T(0,24,0),RY(head),RX(pitch-Math.max(ga,ca)*Math.PI/4)); /* FlyingAnimation: cabeca levanta -pi/4 com corpo horizontal (0.83: crawl tambem) */
  gl.uniformMatrix4fv(U.m,false,headMat);
  if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
  const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)-ga*Math.PI/4),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)]; /* FlyingAnimation: bracos abrem +-pi/4 */
@@ -1470,9 +1470,11 @@ function physics(dt){if(me.ride){ridePhysics(dt);return} /* 0.66: montado, quem 
  else if(ID.vine&&(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))===ID.vine||get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+1.4),Math.floor(me.pos[2]))===ID.vine)){
   me.vel[1]=held.jump?3.2:held.sneak?0:-2.2;me.peak=me.pos[1]} /* 0.59 escalar vinha igual escada: pular sobe, agachar segura, solto desce devagar sem dano de queda */
  else if(wat){if(swim){const dd=dirOf(me.yaw,me.pitch);me.vel[1]+=(dd[1]*4.6*f-me.vel[1])*Math.min(1,dt*6);if(held.jump)me.vel[1]=Math.max(me.vel[1],3.2)}else{me.vel[1]=Math.max(me.vel[1]-(lav?5:9)*dt,lav?-1.2:-2.5);if(held.sneak)me.vel[1]=lav?-1.5:-3;if(held.jump)me.vel[1]=lav?2.2:3.2}}
- else{me.vel[1]=Math.max(me.vel[1]-28*dt,-77.71); /* queda terminal */if(held.jump&&me.ground){me.vel[1]=8.6;me.jumpY=me.pos[1];me.jumpT=performance.now()}}
+ else{me.vel[1]=Math.max(me.vel[1]-28*dt,-77.71); /* queda terminal */if(held.jump&&me.ground&&!(me.lowH&&!me.glide)){me.vel[1]=8.6; /* 0.83: deitado em 1 bloco nao pula */me.jumpY=me.pos[1];me.jumpT=performance.now()}}
  me.swim=swim;
  if(me.glide||me.swim)me.lowH=true;else if(me.lowH&&!collides(me.pos,1.8))me.lowH=false; /* 0.82: levanta so com espaco */
+ me.crawl=!!(me.lowH&&!me.glide&&!me.swim&&!me.spec); /* 0.83: teto de 1 bloco = deitado forcado (modelo/camera/hitbox), so levanta com 2 blocos livres */
+ me.crawlA=(me.crawlA||0)+((me.crawl?1:0)-(me.crawlA||0))*Math.min(1,dt*14);
  me.swimA=(me.swimA||0)+((swim?1:0)-(me.swimA||0))*Math.min(1,dt*8);
  if(me.spec){for(let a=0;a<3;a++)me.pos[a]+=me.vel[a]*dt;me.ground=false;me.peak=me.pos[1];me.swim=false;me.amp=0;me.mvF=me.mvS=0;return}
  const stuck=pCollides(me.pos),wasGround=me.ground;me.ground=false;
@@ -1508,11 +1510,11 @@ const eye=()=>[me.pos[0],(me.sy??me.pos[1])+(me.eyeH??(1.62-.27*(me.cc===undefin
    seca e FOV fixo no base, sem efeito. cfg.fov salvo nunca e alterado. */
 const fovNow=()=>cfg.fov+(cfg.dyncam?25*(me.fovK||0)+(typeof portalWarpK==='function'?10*portalWarpK():0):0); /* 0.52: +25 (era +15) + warp do portal */
 function camDynStep(dt){const py=me.pos[1];
- if(!cfg.dyncam){me.sy=py;me.cc=me.crouch;me.eyeH=1.62-.27*me.crouch-(me.glide?1.22:me.swim?.72:0);me.fovK=0;return} /* 0.82: olho na barriga deitado mesmo sem camera dinamica */
+ if(!cfg.dyncam){me.sy=py;me.cc=me.crouch;me.eyeH=1.62-.27*me.crouch-(me.glide||me.crawl?1.22:me.swim?.72:0);me.fovK=0;return} /* 0.82/0.83: olho na barriga deitado (elitra/crawl) mesmo sem camera dinamica */
  if(me.sy===undefined||Math.abs(py-me.sy)>2.5)me.sy=py; /* teleporte/respawn: sem arrastar a camera */
  else me.sy+=(py-me.sy)*(1-Math.exp(-dt*(me.ground&&!me.fly&&!me.glide?16:30))); /* degrau/pouso suave, voo/queda acompanha perto */
  me.cc=(me.cc||0)+(me.crouch-(me.cc||0))*(1-Math.exp(-dt*15.9));
- const ga=me.glideA||0,sw=me.swimA||0,target=1.62-.27*(me.cc||0)-1.22*ga-.72*sw*(1-ga); /* planando/nadando o olho desce com o corpo deitado */
+ const ga=Math.max(me.glideA||0,me.crawlA||0),sw=me.swimA||0,target=1.62-.27*(me.cc||0)-1.22*ga-.72*sw*(1-ga); /* planando/nadando/crawl o olho desce com o corpo deitado (0.83) */
  me.eyeH=me.eyeH===undefined?target:me.eyeH+(target-me.eyeH)*(1-Math.exp(-dt*10));
  const spH=Math.hypot(me.vel[0],me.vel[2]),spT=Math.hypot(spH,me.vel[1]);
  const want=(held.sprint&&spH>4.5&&!me.fly&&!me.glide)||me.glide||(me.fly&&spT>1)?1:0;
@@ -1550,7 +1552,7 @@ function doBreak(ray){if(me.spec||me.adv)return;if(!OFFSWAP)mine.off=false;swing
  if(DBL[ray.id]&&get(ray.hit[0],ray.hit[1]+1,ray.hit[2])===DBL[ray.id])edit(ray.hit[0],ray.hit[1]+1,ray.hit[2],AIR);
  if(DBLTOP[ray.id]&&get(ray.hit[0],ray.hit[1]-1,ray.hit[2])===DBLTOP[ray.id])edit(ray.hit[0],ray.hit[1]-1,ray.hit[2],AIR);
  mcA('playerBreakBlock',{blockCell:ray.hit,blockId:ray.id,itemStack:mcHeld()})}
-function occupied(c,id){const bx=id?collisionBoxes(id,c[0],c[1],c[2]):FULLBOX;if(!bx.length)return false;const hit=(p,h)=>bx.some(b=>p[0]+.3>c[0]+b[0]&&p[0]-.3<c[0]+b[3]&&p[1]+h>c[1]+b[1]&&p[1]<c[1]+b[4]&&p[2]+.3>c[2]+b[2]&&p[2]-.3<c[2]+b[5]);return hit(me.pos,playerH())||[...Net.players.values()].some(p=>(p.dim||'overworld')===world.dim&&hit(local(p.pos),(p.flags&34)?.6:1.8))}
+function occupied(c,id){const bx=id?collisionBoxes(id,c[0],c[1],c[2]):FULLBOX;if(!bx.length)return false;const hit=(p,h)=>bx.some(b=>p[0]+.3>c[0]+b[0]&&p[0]-.3<c[0]+b[3]&&p[1]+h>c[1]+b[1]&&p[1]<c[1]+b[4]&&p[2]+.3>c[2]+b[2]&&p[2]-.3<c[2]+b[5]);return hit(me.pos,playerH())||[...Net.players.values()].some(p=>(p.dim||'overworld')===world.dim&&hit(local(p.pos),(p.flags&162)?.6:1.8) /* 0.83: crawl remoto tambem ocupa so 1 bloco */)}
 function toggleDoor(c){const id=get(...c);if(!isDoor(id))return;const low=doorUp(id)?[c[0],c[1]-1,c[2]]:c,up=[low[0],low[1]+1,low[2]],a=get(...low),b=get(...up);if(!isDoor(a)||!isDoor(b))return;const d=dOpen(a)?-4:4;edit(...low,a+d);edit(...up,b+d);snd(a,'interact',.8);
  const k=(a-DOOR0)&3;for(const sd of [k+1,k+3]){const q=[low[0]+DX[sd&3],low[1],low[2]+DZ[sd&3]],qa=get(...q),qb=get(q[0],q[1]+1,q[2]);if(isDoor(qa)&&isDoor(qb)&&!doorUp(qa)&&((qa-DOOR0)&3)===k&&dOpen(qa)===dOpen(a)){edit(...q,qa+d);edit(q[0],q[1]+1,q[2],qb+d)}}}
 function stateFor(id,ray,c){const n=[c[0]-ray.hit[0],c[1]-ray.hit[1],c[2]-ray.hit[2]],py=ray.p?ray.p[1]-ray.hit[1]:.5,k=kOf(me.yaw),top=n[1]===0?py>.5:n[1]<0; /* 0.46: metade de baixo/cima pela face atingida (laje/escada) */
@@ -2745,7 +2747,7 @@ function hitMob(){if(me.spec)return false;const o=eye(),d=dirOf(me.yaw,me.pitch)
  const nowT=performance.now();
  const test=(m,pos,who)=>{if(m.hp<=0||m.die||entFrozen(pos)||nowT-(m._hit||0)<380)return; /* 0.65: sem interacao com congelado */const K=MOBS[m.type]||{h:1},h=mh(m,K),hw=mwM(m,K)/2+.04,t=rayBox(o,d,[pos[0]-hw,pos[1]-.02,pos[2]-hw],[pos[0]+hw,pos[1]+h+.02,pos[2]+hw]);if(t==null||t>bt)return;best=m;owner=who;bt=t};
  for(const m of mobs)test(m,m.pos,null);for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[])test(m,local(m.pos),p.info.id)}
- let pv=null;if(world.survival)for(const p of Net.players.values()){if(p.dead||nowT-(p._hit||0)<380||(p.dim||'overworld')!==world.dim)continue;if(p.flags&4)continue;const q=local(p.pos),t=rayBox(o,d,[q[0]-.34,q[1]-.02,q[2]-.34],[q[0]+.34,q[1]+((p.flags&34)?.62:1.82),q[2]+.34]); /* 0.82: deitado hitbox baixa */if(t==null||t>bt)continue;pv=p;bt=t;best=null}
+ let pv=null;if(world.survival)for(const p of Net.players.values()){if(p.dead||nowT-(p._hit||0)<380||(p.dim||'overworld')!==world.dim)continue;if(p.flags&4)continue;const q=local(p.pos),t=rayBox(o,d,[q[0]-.34,q[1]-.02,q[2]-.34],[q[0]+.34,q[1]+((p.flags&162)?.62:1.82),q[2]+.34]); /* 0.82: deitado hitbox baixa */if(t==null||t>bt)continue;pv=p;bt=t;best=null}
  const hS=inv[sel],t=tool(heldId()),base=baseDmg(heldId());
  const cdn=t&&t.k===0?625:500,chg=Math.min(1,(nowT-atkLast)/cdn);let dmg=surv()?base*(.2+.8*chg*chg):999;if(chg>.9&&!me.ground&&!me.fly&&me.vel[1]<-.5){dmg*=1.5;sfx('soft',1)}
  {const sh=eLv(hS,'sharpness'),sm=eLv(hS,'smite'),ba=eLv(hS,'bane_of_arthropods'),ty=best?best.type||'':'';let b2=0;if(sh)b2+=.5*sh+.5;if(sm&&UNDEAD.test(ty))b2+=2.5*sm;if(ba&&ARTHRO.test(ty))b2+=2.5*ba;dmg+=b2*(.2+.8*chg*chg)}
@@ -3333,7 +3335,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-29-0.82';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-29-0.83';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3467,7 +3469,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
    if(curChestHalves&&curChestHalves.includes(cur)){curChest=curChestHalves.length>1?[...curChestHalves[0],...curChestHalves[1]]:curChestHalves[0];if(screen==='inv')renderInv()}
    else if(cur===curChest&&screen==='inv')renderInv()}else st.chests[d.k]=clean},
  states(){const row=(id,pos,y,x,sq,c,h,m,f,so,oh,em,dim,ar)=>[id,+pos[0].toFixed(2),+pos[1].toFixed(2),+pos[2].toFixed(2),+(+y).toFixed(2),+(+x).toFixed(2),sq,c?1:0,h,m,f|0,so|0,oh|0,em|0,dim,ar||[0,0,0,0]];
-  return [row(profile.code,global_(me.pos),me.yaw,me.pitch,me.swings,held.sneak&&!me.fly,me.hp<=0?-1:heldId()||0,this.myMobs(),(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0)|(me.burnT>0?16:0)|(me.glide?32:0)|(shieldActive()?64:0),me.swingsO,off[0]?off[0].id:0,myEmote?emoteIdx(myEmote.id)+1:0,world.dim,arm.map(x=>x?x.id:0)),...[...this.players.values()].map(p=>row(p.info.id,p.goal,p.yaw,p.pitch,p.seq||0,p.sneak,p.item||0,this.myMobsOf(p),p.flags,p.seqO,p.item2,p.emote||0,p.dim||'overworld',p.armor))]},
+  return [row(profile.code,global_(me.pos),me.yaw,me.pitch,me.swings,held.sneak&&!me.fly,me.hp<=0?-1:heldId()||0,this.myMobs(),(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0)|(me.burnT>0?16:0)|(me.glide?32:0)|(shieldActive()?64:0)|(me.crawl?128:0),me.swingsO,off[0]?off[0].id:0,myEmote?emoteIdx(myEmote.id)+1:0,world.dim,arm.map(x=>x?x.id:0)),...[...this.players.values()].map(p=>row(p.info.id,p.goal,p.yaw,p.pitch,p.seq||0,p.sneak,p.item||0,this.myMobsOf(p),p.flags,p.seqO,p.item2,p.emote||0,p.dim||'overworld',p.armor))]},
 myMobsOf:p=>p.rows||[],
  ents(){const g=p=>{const a=global_(p);return [+a[0].toFixed(2),+a[1].toFixed(2),+a[2].toFixed(2)]};
   return {t:'ent',dim:world.dim,m:mobs.slice(0,60).map(m=>{const K=MOBS[m.type];return [m.mid,Math.max(0,mobList().indexOf(m.type)),...g(m.pos),+m.yaw.toFixed(2),m.hp<=0?0:1,m.ht>0?1:0,m.die?+m.die.toFixed(2):0,m.mv?1:0,m.burn>0?1:0,m.atkT!=null?+m.atkT.toFixed(2):-1,K?+Math.max(0,Math.min(1,m.hp/K.hp)).toFixed(3):1,mobState(m)]}), /* 0.66: estado basico do mob */
@@ -4260,7 +4262,7 @@ function tickWorld(dt){if(projs.length)projTick(dt);bossBarTick(dt);if(world.hos
  else{portalTick(dt);if(wo('cycle'))world.time=(world.time+dt)%600}
  acc.net+=dt;if(acc.net>.05){acc.net-=.05;
   if(world.host){if(Net.conns.size){Net.broadcast({t:'states',l:Net.states()});if(!world.server){const em=Net.ents();for(const [k,c] of Net.conns){const p=Net.players.get(k);if(p&&(p.dim||'overworld')===world.dim&&c.open)c.send(em)}}if(world.server){const now=performance.now();for(const [k,c] of Net.conns){const p=Net.players.get(k);if(p&&now-p.seen>12000){c.close();Net.drop(k)}}}}}
-  else{Net.send({t:'pos',dim:world.dim,p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0)|(me.burnT>0?16:0)|(me.glide?32:0)|(shieldActive()?64:0),so:me.swingsO,oh:off[0]?off[0].id:0,em:myEmote?emoteIdx(myEmote.id)+1:0,ar:arm.map(x=>x?x.id:0)});
+  else{Net.send({t:'pos',dim:world.dim,p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0)|(me.burnT>0?16:0)|(me.glide?32:0)|(shieldActive()?64:0)|(me.crawl?128:0),so:me.swingsO,oh:off[0]?off[0].id:0,em:myEmote?emoteIdx(myEmote.id)+1:0,ar:arm.map(x=>x?x.id:0)});
    if(world.server){if(Net.host&&performance.now()-Net.lastHost>7000)Net.migrate();acc.save+=.1;if(acc.save>20){acc.save=0;saveWorld()}}}}
  for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz),ox=p.pos[0],oz=p.pos[2];for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*(1-Math.exp(-dt*13.4));animStep(p,(p.pos[0]-ox)/Math.max(dt,1e-3),(p.pos[2]-oz)/Math.max(dt,1e-3),p.body??p.yaw,dt);p.rk=(p.rk||0)+(((p.flags&8)?1:0)-(p.rk||0))*Math.min(1,dt*10);
   {const k=1-Math.exp(-dt*24);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.cc=(p.cc||0)+((p.sneak?1:0)-(p.cc||0))*(1-Math.exp(-dt*15.9));p.crouch=p.cc}}
@@ -4356,15 +4358,15 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim){if(p._tv){p.tag.style.display='none';p._tv=false}continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){if(p._tv){p.tag.style.display='none';p._tv=false}continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}
-  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,block:(p.bla=(p.bla||0)+(((p.flags&64)?1:0)-(p.bla||0))*Math.min(1,dt*10)),glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*Math.min(1,dt*7)),glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,p.pitch||0))});gl.uniform3f(U.tint,1,1,1);
-  const q=[at[0],at[1]+2.15,at[2],1],c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
+  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,block:(p.bla=(p.bla||0)+(((p.flags&64)?1:0)-(p.bla||0))*Math.min(1,dt*10)),glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*Math.min(1,dt*7)),crawl:(p.cra=(p.cra||0)+(((p.flags&128)?1:0)-(p.cra||0))*Math.min(1,dt*10)),glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,p.pitch||0))});gl.uniform3f(U.tint,1,1,1);
+  const q=[at[0],at[1]+((p.flags&162)?1:2.15),at[2],1] /* 0.83: nick acompanha o corpo deitado */,c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
   if(p._vc!==p.vc){p._vc=p.vc;vcTag(p)}{const vis=c[3]>0,tx=Math.round((c[0]/c[3]+1)*VW()/2),ty=Math.round((1-c[1]/c[3])*VH()/2);if(vis!==p._tv){p._tv=vis;p.tag.style.display=vis?'':'none'}if(vis&&(tx!==p._tx||ty!==p._ty)){p._tx=tx;p._ty=ty;p.tag.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-100%)'}}}
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
   if(m.atkT!=null){m.atkT+=dt;if(m.atkT>3)m.atkT=null}if(m.hurtT!=null){m.hurtT+=dt;if(m.hurtT>3)m.hurtT=null}
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{...m,pos:at,mv:mv>.03})}} /* 0.66: bebe/sela/cor do mob remoto */
  for(const m of mobs)if(!entFrozen(m.pos))drawMob(vp,m);mobNameTags(vp);drawProjs(vp,now); /* 0.66: nome sobre a cabeca */for(const d of drops)if(!entFrozen(d.pos))drawDrop(vp,d,now);for(const o of orbs)if(!entFrozen(o.pos))drawOrb(vp,o,now);for(const f of fall)if(!entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))drawFall(vp,f); /* 0.65: congelado nao desenha */drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
  if(me.cam){const vpP=camDist<1.05?chain(persp(fovNow()*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
-  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
+  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,crawl:me.crawlA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
  drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);
  if(cfg.cloudMode!=='nao'&&!under&&dimDef().sky.sun)drawClouds(chain(persp(fovNow()*Math.PI/180,cw/ch,.05,600),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])));
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
