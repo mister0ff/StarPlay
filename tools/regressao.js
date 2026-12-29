@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-29-0.80',CACHE_ATUAL='20261229080',CACHE_ANTERIOR='20261228079';
+const APPV_ATUAL='2026-12-29-0.81',CACHE_ATUAL='20261229081',CACHE_ANTERIOR='20261229080';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -107,9 +107,9 @@ const checks=[
  ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou aqui')&&e.includes('!dimDef().water.enabled')&&b.includes('"id": "lava"')],
  ['dimensions: APPV novo forca mesma versao',e.includes("APPV='"+APPV_ATUAL+"'")],
  ['dimensions: cache bump 20261225050',ht.includes('?v='+CACHE_ATUAL)&&!ht.includes('1799014800')],
- ['loading 0.47: dungeon local sem url discord',ht.includes('img/loading-dungeon.jpg')&&!ht.includes('discordapp')&&ht.includes('ls-vignette')&&ht.includes('Luckiest+Guy')],
- ['loading 0.47: cinematica preto + reverso home',ht.includes("o.classList.add('cinematic')")&&ht.includes('id="homereveal"')&&ht.includes('lsreveal')&&ht.includes('revealHome')],
- ['loading 0.47: marcos reais + teto 10s + seguranca',ht.includes('__loadData')&&ht.includes('__loadFrame')&&ht.includes('},10000)')&&ht.includes('lssafety')&&ht.includes('segurança absoluta')],
+ ['0.81 loading: background+title da inicial, sem dungeon/discord',ht.includes("url('textures/ui/starblock/background.png')")&&ht.includes('class="ls-title"><img src="textures/ui/starblock/title.png"')&&!ht.includes('loading-dungeon')&&!ht.includes('discordapp')],
+ ['0.81 loading: so barra branca + quadradinho girando + CARREGANDO...',ht.includes('CARREGANDO...')&&ht.includes('id="ls-spin" class="ls-spin"')&&ht.includes('repeating-linear-gradient(90deg,#fff 0 14px')&&!ht.includes("classList.add('cinematic')")&&!ht.includes('homereveal')],
+ ['loading: marcos reais + teto 10s + seguranca',ht.includes('__loadData')&&ht.includes('__loadFrame')&&ht.includes('setTimeout(finish,10000)')&&ht.includes('lssafety')],
  ['costura: epoch de luz por chunk (edit longe nao descarta job)',e.includes('LIGHT_CH')&&e.includes('lightStaleFor(m.cx,m.cz,m.le)')],
  ['costura: apply reconfere luz/faixa (sem mesh velho)',e.includes('luz mudou depois que o job chegou')],
  ['costura: anel de chunk antigo continua desenhado (sem buraco)',e.includes('anel antigo continua desenhado')&&e.includes('oc.stale')],
@@ -130,9 +130,9 @@ const checks=[
  ['perf: job de faixa velha descartado',e.includes('m.band!==BAND_EPOCH')&&fs.readFileSync('js/mesher.js','utf8').includes('band:m.band')],
  ['perf: shift reaproveita chunks, remesh so faixa+borda',e.includes('reaproveita mesh dos chunks')&&e.includes('regs.push([sx0-16,sx1+16,0,D-1,0,H-1])')&&e.includes('wakeWater(sx0,sx1,0,D-1)')],
  ['perf: topo por chunk nao infla faixa',e.includes('function chunkBand(cx,cz)')&&e.includes('[ymin,ymax]=chunkBand(cx,cz)')],
- ['loading: overlay inline no minicraft.html (css+html+controlador)',ht.includes('id="loadscreen"')&&ht.includes('#loadscreen{position:fixed')&&ht.includes('window.__loadMark')&&ht.includes('loading-dungeon.jpg')],
+ ['loading: overlay inline no minicraft.html (css+html+controlador)',ht.includes('id="loadscreen"')&&ht.includes('#loadscreen{position:fixed')&&ht.includes('window.__loadMark')&&ht.includes('textures/ui/starblock/background.png')],
  ['loading: marcos reais css/scripts/dados/frame',ht.includes("__loadMark(18,'Interface carregada')")&&ht.includes("__loadMark(42,'Motor do jogo carregado')")&&fs.readFileSync('js/main.js','utf8').includes('dataReady.then(()=>__loadData')&&fs.readFileSync('js/main.js','utf8').includes('__loadFrame()')],
- ['loading: teto seguranca 10s + cinematica + remove do DOM',ht.includes('},10000)')&&ht.includes("o.classList.add('cinematic')")&&ht.includes('removeChild(o)')&&ht.includes('750-(performance.now()-t0)')],
+ ['loading: teto seguranca 10s + remove do DOM',ht.includes('setTimeout(finish,10000)')&&ht.includes('removeChild(o)')&&ht.includes('750-(performance.now()-t0)')],
  ['loading: pagina separada removida sem referencias',!fs.existsSync('loading.html')&&!ht.includes('loading.html')&&!e.includes('loading.html')],
  ['perf2: canvas opaco sem compositing de tela toda',e.includes('alpha:false')&&e.includes('powerPreference')&&e.includes('function drawBg(tex)')],
  ['perf2: programa opaco sem discard + cutout com discard',e.includes('PROG_OPQ=mkProg(false)')&&e.includes("cutout?'if(opq<.5&&c.a<.1)discard;':''")],
@@ -320,7 +320,7 @@ const checks=[
  ['0.43 mundos dark abas Mundos/Realms/Servidores+criar verde',ht.includes('id="wtabrealm"')&&ht.includes('id="newworld"')&&css.includes('#worlds{background:rgba(8,10,14,.78)}')&&e.includes("tw.textContent=")],
  ['0.43 card mundo imagem/modo/dono, clique abre, editar separado',e.includes('Mundo local')&&e.includes("'Mundo de '+profile.nick")&&e.includes('c.onclick=()=>openWorld(s)')&&e.includes('e.stopPropagation();editWorld(s)')],
  ['0.43 mundos mantem backup+StarCat+editar/excluir',ht.includes('id="backupbtn"')&&ht.includes('id="starcat"')&&ht.includes('id="wedel"')&&ht.includes('id="pllist"')||ht.includes('id="backupbtn"')&&ht.includes('id="starcat"')&&ht.includes('id="wedel"')],
- ['0.43 gerando mundo logo+caixa clara+fundo da inicial',ht.includes('id="llogo"')&&css.includes('#loadscr{background:url(../img/background.png)')&&e.includes("ltitle').textContent='Gerando o mundo'")],
+ ['0.81 gerando mundo: background+title da inicial + barra branca',ht.includes('id="llogo"><img src="textures/ui/starblock/title.png"')&&css.includes('#loadscr{background:#000 url(../textures/ui/starblock/background.png)')&&ht.includes('id="llabel"><span class="lsq"></span>CARREGANDO...')&&css.includes('#lfill{position:absolute;left:2px;top:2px;bottom:2px')&&css.includes('repeating-linear-gradient(90deg,#fff 0 14px')],
  ['0.43 perfil cara+nome canto esquerdo inicial',ht.includes('id="profilecard"')&&ht.includes('id="profileface"')&&e.includes('function updateProfileCard')&&css.includes('#profilecard{position:absolute;left:')],
  ['0.43 texturas embutidas completas (sem podar)',require('fs').readdirSync('textures',{recursive:true}).filter(f=>/\.(png|tga|txt)$/.test(String(f))).length>=1397],
  ['0.44 laje dupla generica base+pack (SLABFULLS)',e.includes('const SLABFULLS={}')&&e.includes('baseOf(h)===id')&&dt.includes('SLABFULLS[x.n]=ID[norm(f)]')&&dt.includes('for(const k in SLABFULLS)delete SLABFULLS[k]')],
@@ -344,7 +344,7 @@ const checks=[
  ['0.48 foguete fora do planeio: visual sem dano + cooldown',e.includes('rocketFx.push')&&e.includes('fireworkCd=now+350')&&e.includes('visual, sem dano')],
  ['0.48 sons: equip + loop elitra para sem vazar',au.includes("equip:['sounds/items/equip_item.ogg']")&&au.includes('function startLoopSnd')&&au.includes('function stopLoopSnd')&&fs.existsSync('sounds/items/elytra_loop.ogg')&&fs.existsSync('sounds/items/equip_item.ogg')&&e.includes("gsnd('equip')")],
  ['0.48 multiplayer: flag 32 planando + asas remotas + armadura sync',e.includes('(me.glide?32:0)')&&e.includes('p.flags&32')&&e.includes('ar:arm.map')],
- ['0.51 APPV/cache 0.51, loading 0.47 intacta',e.includes("APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&ht.includes('img/loading-dungeon.jpg')&&ht.includes('ls-vignette')],
+ ['0.51 APPV/cache atuais',e.includes("APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)],
  ['0.49 mao 1a pessoa sem textura elitra (skin do player sempre)',e.includes('arm[1]&&!isElytraId(arm[1].id)')&&e.includes('mao sempre com a skin do player')],
  ['0.49 dois pulos decola: lift ate 1,5 bloco do pulo, sem pulo recente sem lift',e.includes('me.jumpY=me.pos[1];me.jumpT=performance.now()')&&e.includes('me.glideLiftY=recentJump?me.jumpY+1.5:me.pos[1]')&&e.includes('performance.now()-me.jumpT<1100')&&e.includes('me.glideLiftT=0')],
  ['0.50 FlyingAnimation ancora nos pes: corpo segue olhar, cabeca -pi/4, bracos +-pi/4',e.includes('glidePitch:Math.PI/2+Math.max(-1.57')&&e.includes('chain(base0,RX(ga*(an.glidePitch')&&e.includes('RX(pitch-ga*Math.PI/4)')&&e.includes('-ga*Math.PI/4')&&e.includes('+ga*Math.PI/4')],
@@ -391,7 +391,7 @@ const checks=[
  ['0.56 bloco geravel: parse tipo/biome/dimension/raridade/grupo/minY/maxY',dt.includes('const GENBLOCKS=[]')&&dt.includes("pv(cfg,'grupo','group','quantidade','cluster','veio')")&&dt.includes("pv(cfg,'minY','min_y','altura_min','y_min')")&&dt.includes("['ore','minerio','minério']")&&dt.includes("['tree','arvore','árvore']")],
  ['0.56 filtros geravel: so dimension=toda, so biome=bioma, os dois=bioma na dimensao',wg.includes('function geravelMatch(G,def,biomeId,biomeName)')&&wg.includes('if(dims.length&&!dims.includes')&&wg.includes('if(bios.length&&!bios.includes')],
  ['0.56 geravel ore veio+altura, plants grupo perto, tree tronco',wg.includes("if(G.tipo==='ore')")&&wg.includes("else if(G.tipo==='plants')")&&wg.includes('genCustomTreeAt(def,g,b,ox,oz,wx,wz,{h:info0.h')&&wg.includes('hasGerTree')],
- ['0.57 armadura fora do title/pausa/vestiario, elitra fica, inventario mostra',e.includes('const uiArmorUI=')&&e.includes('isElytraId(a[1])?a[1]:0')&&e.includes("armor:uiArmorUI(),item:heldId()")&&e.includes("capeKey:'ui-pause'")&&e.includes("armor:uiArmor(),item:heldId()")&&(e.match(/armor:uiArmorUI\(\)/g)||[]).length===3],
+ ['0.57/0.81 armadura fora do title/pausa/vestiario, elitra fica pausa/vestiario, inventario mostra',e.includes('const uiArmorUI=')&&e.includes('isElytraId(a[1])?a[1]:0')&&e.includes("armor:uiArmorUI(),item:heldId()")&&e.includes("capeKey:'ui-pause'")&&e.includes("armor:uiArmor(),item:heldId()")&&(e.match(/armor:uiArmorUI\(\)/g)||[]).length===2],
  ['0.58 capacete sobe 2px de volta (skin + geo, desfaz 0.57)',e.includes('head:part(0,0,8,8,8,-4,0,-4,1),hat:part(32,0,8,8,8,-4,0,-4,1)')&&e.includes('head:chain(headMat,T(0,-24,0))')&&!e.includes('T(0,-26,0)')],
  ['0.57 nether teto bedrock y127 + netherrack, template dimension.json',(()=>{const n=JSON.parse(fs.readFileSync('dimensions/nether.json','utf8'));return n.bedrockTop===true&&n.ceilingHeight===127&&wg.includes('y===ceilTop)id=BEDROCK')&&wg.includes('hasCeil&&y>=ceil&&y<ceilTop')&&e.includes('ceilingHeight:127')&&e.includes("'ceilingHeight','ceiling_height','altura_teto'")})()],
  ['0.57 spawn com teto nao nasce em cima da bedrock',e.includes('if(dd.bedrockTop)')&&e.includes('(dd.ceilingHeight||127)-8')&&e.includes('!isSolid(get(x,y+2,z))')],
@@ -584,7 +584,7 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
- ['0.80 APPV/cache 0.80 (code 80, build local sem publicar)',
+ ['0.81 APPV/cache 0.81 (code 81, build local sem publicar)',
   e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
   ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="wardrobe">LOJA')
@@ -605,7 +605,7 @@ const checks=[
   au.includes("click:['sounds/click.ogg']")&&au.includes('function uiClick()')
   &&au.includes("closest('button,.btn')")&&fs.existsSync('sounds/click.ogg')],
  ['0.80 nome Star Block: titulo/loading/manifest, sem Minicraft visivel na inicial',
-  ht.includes('<title>Star Block</title>')&&ht.includes('STAR BLOCK<span class="ls-tm">')
+  ht.includes('<title>Star Block</title>')&&ht.includes('class="ls-title"><img src="textures/ui/starblock/title.png"')
   &&!ht.includes('MINICRAFT')&&!ht.includes('Nos Menus do Minicraft')
   &&JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).name==='Star Block'
   &&e.includes('Nos Menus do Star Block')],
@@ -613,6 +613,15 @@ const checks=[
   ht.includes('img/icon-192.png')&&ht.includes('img/favicon-32.png')
   &&['img/icon-512.png','img/icon-192.png','img/icon-180.png','img/favicon-32.png'].every(f=>fs.existsSync(f))
   &&JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).icons.length===2],
+ ['0.81 inicial so skin: sem item/elitra/capa do mundo, vestiario igual',
+  e.includes("screen==='title'?{tex:myLook.tex,cape:null,slim:myLook.slim}:myLook")
+  &&e.includes("armor:screen==='title'?[0,0,0,0]:uiArmorUI()")],
+ ['0.81 title 3px pra cima + botao do nick mais curto (22%)',
+  css.includes('#title h1{position:absolute;left:35%;top:calc(4% - 3px)')
+  &&css.includes('#profilecard{left:2.8%;top:2.2%;width:22%')],
+ ['0.81 ciclo elitra criativo: dois pulos criativo -> elitra -> cai',
+  e.includes('ciclo criativo com elitra')&&e.includes('if(me.glide){stopGlide();me.glideRearm=0}')
+  &&e.includes('if(!tryStartGlide())me.fly=true')&&e.includes('else{me.fly=true;held.sneak=false')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
