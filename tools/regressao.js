@@ -7,7 +7,7 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-29-0.85',CACHE_ATUAL='20261229085',CACHE_ANTERIOR='20261229084';
+const APPV_ATUAL='2026-12-30-0.86',CACHE_ATUAL='20261230086',CACHE_ANTERIOR='20261229085';
 const checks=[
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
@@ -584,7 +584,7 @@ const checks=[
   &&e.includes('scriptData:s.script||null')&&uijs.includes('function scriptData()')],
  ['0.79 comando de script antes dos comandos do jogo',
   e.includes('MCUI.customCommand(t)')&&cmd.includes('MCUI.customCommand(t)')&&uijs.includes('function runCustomCommand')],
- ['0.85 APPV/cache 0.85 (code 85, build local sem publicar)',
+ ['0.86 APPV/cache 0.86 (code 86, build local sem publicar)',
   e.includes("const APPV='"+APPV_ATUAL+"'")&&ht.includes('?v='+CACHE_ATUAL)&&!ht.includes(CACHE_ANTERIOR)],
  ['0.80 tela inicial STAR BLOCK: Jogar/Ajustes/Plugins|LOJA, Social topo, Nick com avatar',
   ht.includes('data-go="settings">Ajustes')&&ht.includes('data-go="loja">LOJA')
@@ -708,6 +708,24 @@ const checks=[
   &&au.includes('((cfg.entVol??100)/100)')
   &&css.includes('linear-gradient(90deg,#fff var(--p,50%)')
   &&css.includes('#settings button:not(.sw)')&&css.includes('border-image:url(../textures/ui/starblock/form.png) 7 fill stretch')],
+ ['0.86 preview contorno script: mostrarPreview caixa/forma wireframe, atualizar/remover, motor desenha',
+  uijs.includes('function mostrarPreview')&&uijs.includes('function pvSegsForma')
+  &&uijs.includes('function pvSegsBox')&&uijs.includes('previews:previewList')
+  &&e.includes('function drawPreviews(vp)')&&e.includes('drawPreviews(vp); /* 0.86 preview contorno */')
+  &&uijs.includes('limparPreviews();')],
+ ['0.86 actionbar script de verdade + barra progresso ■■■□□ %',
+  uijs.includes('function showActionBar')&&uijs.includes("Cmd.title('actionbar',t)")
+  &&uijs.includes('function barraProgressoTexto')&&uijs.includes("'■'.repeat(cheio)+'□'.repeat(10-cheio)")
+  &&uijs.includes('setActionBar:t=>showActionBar')],
+ ['0.86 script mira/rotacao: getBlockFromViewDirection/blocoNaMira/getRotation',
+  uijs.includes('getBlockFromViewDirection(maxDist)')&&uijs.includes('blocoNaMira(maxDist)')
+  &&uijs.includes('getRotation()')],
+ ['script: Player.isSneaking/offhandItem/heldItem + ItemStack.isBlock (marcador construtor)',
+  uijs.includes('get isSneaking()')&&uijs.includes('get agachado()')
+  &&uijs.includes('get offhandItem()')&&uijs.includes('get itemOffhand()')
+  &&uijs.includes('get isBlock()')&&uijs.includes('get ehBloco()')],
+ ['script: itemUse do item da mao dispara antes da troca pra offhand (clique nao some com bloco na offhand)',
+  e.includes('itemUse ANTES da troca pra offhand')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
