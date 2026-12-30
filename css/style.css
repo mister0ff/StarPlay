@@ -1049,3 +1049,20 @@ button.lojacard:active{border-image-source:url(../textures/ui/starblock/button_p
 .sbnav button:active{border-image-source:url(../textures/ui/starblock/button_dark_default.png);border-image-slice:4 fill}
 .sbnav button.sel{border-image-source:url(../textures/ui/starblock/textbox_g.png);border-image-slice:7 fill}
 .sbnav button.sel:hover{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
+
+/* 0.87: Reportar bug e Discord na inicial, mesmo tamanho do botao de
+   conquistas (8vmin), empilhados embaixo dele, textura form.png dele
+   (regra #title button). Texto limpo, sem emoji. */
+#bugbtn,#discordbtn{position:absolute;right:2.2%;width:8vmin;height:8vmin;min-height:0;padding:0;z-index:3;font-size:1.9vmin;font-weight:700;line-height:1.15}
+#bugbtn{top:calc(15.5% + 9.2vmin)}
+#discordbtn{top:calc(15.5% + 18.4vmin)}
+/* 0.87: tela Reportar bug */
+#bugreport .bugpanel{width:min(560px,96%)}
+.bugbody{display:flex;flex-direction:column;gap:10px;padding:12px}
+#bugtext{font:inherit;width:100%;padding:10px;background:#313233;color:#fff;border:2px solid #1e1e1f;resize:none;user-select:text;-webkit-user-select:text}
+#bugfile{display:none}
+#bugprev{max-width:100%;max-height:38vh;object-fit:contain;border:2px solid #1e1e1f;background:#000}
+#bugstatus{min-height:1.2em;color:#fff;text-shadow:1px 1px 0 #000}
+#bugreport button:not(.x),#bugreport .btn{background-color:#000;color:#fff;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;image-rendering:pixelated;text-align:center;padding:6px;cursor:pointer}
+#bugreport button.green{border-image:url(../textures/ui/starblock/title_box_g.png) 7 fill stretch}
+#bugreport button:disabled{opacity:.55}
