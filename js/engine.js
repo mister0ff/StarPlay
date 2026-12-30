@@ -290,17 +290,12 @@ function model(slim){const k=slim?'s':'w';if(modelCache[k])return modelCache[k];
    winding invertido (espelhar com escala viraria o cull). Dobrada, as
    duas asas se sobrepoem nas costas (grupos em x=+-5); a 0.48 punha as
    asas pra fora do corpo e viravam placas gigantes abertas parado. */
-const elytraWingGeo=skinBox(22,0,10,20,2,-5,-20,-1,0,64,32); /* 1.0: asa tamanho REAL 10x20x2 sem inflate (12x22x4 virava vestido/gigante no aparelho), centrada no pivo, pontas pra baixo coladas nas costas igual referencia dele */
+const elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,0,64,32); /* 0.109 caixa REAL do modelo dele (model.geo.json/print Blockbench UV 22,0): asa 10x20x2, 2px de grossura, SEM inflate — textura cai 1:1 nas faces do layout (frente 24,2 / costas 36,2 / lados 22,2 e 34,2 / topo 24,0 / baixo 34,0), igual print; antes inflate 12x22x4 esticava a textura */
 const mirrorXGeo=geo=>{const o=[];for(let i=0;i<geo.length;i+=24){const v=[geo.slice(i,i+8),geo.slice(i+8,i+16),geo.slice(i+16,i+24)];for(const q of [v[0],v[2],v[1]]){q[0]=-q[0];o.push(...q)}}return o};
 const elytraWingL=mesh(elytraWingGeo),elytraWingR=mesh(mirrorXGeo(elytraWingGeo));
 let elytraTex=null,elytraTexTry=false;
 function getElytraTex(){if(elytraTex||elytraTexTry)return elytraTex;elytraTexTry=true;
- loadImg(texSrc('textures/models/armor/elytra')).then(img=>{ /* 0.98: a textura da elitra so tem a face -z pintada; a +z vazia renderizava cinza — espelha a face pintada pra vazia */
-  try{const c=document.createElement('canvas');c.width=64;c.height=32;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,0,0,64,32);
-   const op=(x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>10)n++;return n};
-   if(op(24,2,10,20)<40&&op(36,2,10,20)>=40){g.save();g.translate(34,2);g.scale(-1,1);g.drawImage(c,36,2,10,20,0,0,10,20);g.restore()}
-   if(op(36,2,10,20)<40&&op(24,2,10,20)>=40){g.save();g.translate(46,2);g.scale(-1,1);g.drawImage(c,24,2,10,20,0,0,10,20);g.restore()}
-   elytraTex=texture(c)}catch{elytraTex=texture(img)}}).catch(()=>{});return null}
+ loadImg(texSrc('textures/models/armor/elytra')).then(img=>{elytraTex=texture(img)}).catch(()=>{});return null} /* 0.108: UV exato skinview3d, face vazia fica vazia/transparente, sem preencher */
 const isElytraId=id=>typeof ID!=='undefined'&&id&&(id===ID.elytra||id===ID.broken_elytra);
 /* 0.50 escudo real: placa 12x22x1 + cabo 2x6x6, UV entity shield_base 64x64 */
 const shieldMesh=mesh([...skinBox(0,0,12,22,1,-6,-11,-2,0,64,64),...skinBox(24,0,2,6,6,-1,-3,-7,0,64,64)]);
@@ -445,29 +440,7 @@ async function setLook(look,skin,cape,slim){look.slim=!!slim;
  let ci=null;if(validPng(cape))try{const i=await loadImg(cape);
   if(i.width>=22&&i.height>=17){if(i.width===64&&i.height===32)ci=i;else{const c=document.createElement('canvas');c.width=64;c.height=32;const g2=c.getContext('2d');g2.imageSmoothingEnabled=false;g2.drawImage(i,0,0,64,32);ci=c}}}catch{} /* 1.0: capa HD ou fora de 64x32 normaliza, nao some (textura da capa dele na elitra) */
  look.cape=null;look.capeElytra=null;
- if(ci){try{
-  /* 0.98 CAUSA da capa/elitra cinza sem textura: a composicao antiga pintava
-     so a face +z da asa (24,2); a face que aparece de costas e a -z (38,2),
-     que ficava transparente e renderizava cinza. Agora TODA face visivel
-     (capa +z/-z e asa +z/-z/lados/topo) e conferida e preenchida com o
-     desenho da capa quando esta vazia. */
-  const c=document.createElement('canvas');c.width=64;c.height=32;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(ci,0,0);
-  const opq=(x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>10)n++;return n};
-  const fill=(sx,sy,dx,dy,w,h,flip)=>{g.save();if(flip){g.translate(dx+w,dy);g.scale(-1,1);g.drawImage(ci,sx,sy,10,16,0,0,w,h)}else g.drawImage(ci,sx,sy,10,16,dx,dy,w,h);g.restore()};
-  if(opq(1,1,10,16)<20&&opq(12,1,10,16)>=20)fill(12,1,1,1,10,16,true); /* capa: frente vazia pega as costas (back x=12 no layout 64x32 do skinview3d) */
-  if(opq(12,1,10,16)<20&&opq(1,1,10,16)>=20)fill(1,1,12,1,10,16,true); /* capa: costas vazia pega a frente (era o cinza) */
-  look.cape=texture(c,look.cape||undefined);
-  const e=document.createElement('canvas');e.width=64;e.height=32;const eg=e.getContext('2d');eg.imageSmoothingEnabled=false;eg.drawImage(c,0,0);
-  const eop=(x,y,w,h)=>{const d=eg.getImageData(x,y,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>10)n++;return n};
-  const efill=(sx,sy,dx,dy,w,h,flip)=>{eg.save();if(flip){eg.translate(dx+w,dy);eg.scale(-1,1);eg.drawImage(c,sx,sy,10,16,0,0,w,h)}else eg.drawImage(c,sx,sy,10,16,dx,dy,w,h);eg.restore()};
-  if(eop(24,2,10,20)<40)efill(1,1,24,2,10,20,false);   /* asa +z */
-  if(eop(36,2,10,20)<40)efill(12,1,36,2,10,20,true);  /* asa -z (back x=36): a que aparece de costas */
-  if(eop(22,2,2,20)<8)efill(12,1,22,2,2,20,false);
-  if(eop(34,2,2,20)<8)efill(12,1,34,2,2,20,false);
-  if(eop(24,0,10,2)<4)efill(12,1,24,0,10,2,false);
-  if(eop(34,0,10,2)<4)efill(12,1,34,0,10,2,false);
-  look.capeElytra=texture(e,look.capeElytra||undefined);
- }catch{look.cape=texture(ci,look.cape||undefined)}}
+ if(ci){look.cape=texture(ci,look.cape||undefined);look.capeElytra=texture(ci,look.capeElytra||undefined)} /* 0.108: textura da capa do jeito que veio, UV exato; face sem desenho fica vazia igual skinview3d, sem preenchimento */
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* cabeca e tronco como uma peca so: cabeca no maximo ~60 graus do tronco,
@@ -774,10 +747,10 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
      (CrouchAnimation dele) rotZ ate 0.72; planando (FlyingAnimation)
      rotX 0.34906584 rotZ pi/2. Nada de angulo nosso: era o wz .885
      agachado + grupo z-0.55 que cruzava a asa gigante no print dele. */
-  const eo=elyOpen(an.capeKey||'preview',Math.max(ga,cr*.18),an.dt); /* 1.0 code102 dobrada igual referencia dele: asas caindo dos OMBROS pelas costas/laterais igual manto (pivo +-1.2, wz +.22 pontas pra fora na altura das pernas, wy .35 abracando a lateral, desenho da capa nas duas asas, largura do corpo); agachar abre pouco; planando V pra cima */
-  const wx=.18+eo*.17,wz=.22+eo*1.0,wy=.35*(1-eo)+.01,px=1.2-eo*.2;
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(px,24,-3.1),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-px,24,-3.1),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
+  const cro=elyOpen((an.capeKey||'preview')+'c',cr,an.dt); /* 0.107 skinview3d LITERAL, sem angulo nosso: repouso leftWing rotX .2617994 rotY .01 rotZ .2617994 (resetJoints); CrouchAnimation rotZ .72 rotY .3; FlyingAnimation rotX .34906584 rotZ pi/2; grupo elytra (0,24,-2), asas x=+-5, direita espelhada (updateRightWing) */
+  const wx=.2617994+ga*(.34906584-.2617994),wy=.01+cro*(.3-.01),wz=.2617994+Math.max(cro*.4582006,ga*(Math.PI/2-.2617994));
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),T(5,0,0),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),T(-5,0,0),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
  if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);const cp=capeAngle(an.capeKey||'preview',amp,an.run,an.dt,mvS,an.turn,0,phase);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),RX(cp.a),RY(Math.PI)));draw(m.cape) /* 0.99: pivo/rotacao do CapeObject skinview3d */} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado; 0.95: rz/ry = capa fluindo de lado/curva igual video */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
@@ -3440,7 +3413,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.101';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.109';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
