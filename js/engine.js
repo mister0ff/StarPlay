@@ -774,10 +774,10 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
      (CrouchAnimation dele) rotZ ate 0.72; planando (FlyingAnimation)
      rotX 0.34906584 rotZ pi/2. Nada de angulo nosso: era o wz .885
      agachado + grupo z-0.55 que cruzava a asa gigante no print dele. */
-  const eo=elyOpen(an.capeKey||'preview',Math.max(ga,cr*.35),an.dt); /* 1.0 dobrada: asas juntas caindo nas costas igual capa de escamas, pontas pra baixo pra dentro (wz negativo), coladas no corpo; agachar abre um pouco; planando V pra cima atras, tamanho normal (referencias dele) */
-  const wx=.12+eo*.23,wz=-.10+eo*1.32,wy=.01;
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(.5,24,-3.1),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-.5,24,-3.1),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
+  const eo=elyOpen(an.capeKey||'preview',Math.max(ga,cr*.18),an.dt); /* 1.0 code102 dobrada igual referencia dele: asas caindo dos OMBROS pelas costas/laterais igual manto (pivo +-1.2, wz +.22 pontas pra fora na altura das pernas, wy .35 abracando a lateral, desenho da capa nas duas asas, largura do corpo); agachar abre pouco; planando V pra cima */
+  const wx=.18+eo*.17,wz=.22+eo*1.0,wy=.35*(1-eo)+.01,px=1.2-eo*.2;
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(px,24,-3.1),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-px,24,-3.1),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
  if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);const cp=capeAngle(an.capeKey||'preview',amp,an.run,an.dt,mvS,an.turn,0,phase);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),RX(cp.a),RY(Math.PI)));draw(m.cape) /* 0.99: pivo/rotacao do CapeObject skinview3d */} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado; 0.95: rz/ry = capa fluindo de lado/curva igual video */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
