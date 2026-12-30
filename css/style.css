@@ -1071,3 +1071,37 @@ button.lojacard:active{border-image-source:url(../textures/ui/starblock/button_p
 #bugreport button:not(.x),#bugreport .btn{background-color:#000;color:#fff;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;box-shadow:none;text-shadow:2px 2px 0 #222;image-rendering:pixelated;text-align:center;padding:6px;cursor:pointer}
 #bugreport button.green{border-image:url(../textures/ui/starblock/title_box_g.png) 7 fill stretch}
 #bugreport button:disabled{opacity:.55}
+
+/* 0.97: hover por toque/mouse (.hov via pointerover, sem som): mesma
+   textura hover dele que o :hover usa, pra funcionar no toque tambem */
+button.hov,.btn.hov{filter:brightness(1.12)}
+#title button.hov{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+#settings button:not(.sw).hov,#wardrobe button:not(.skincard).hov,#wardrobe .btn.hov{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+#settings button.sel.hov,#wardrobe button.sel:not(.skincard).hov,#settings button.green.hov,#wardrobe button.green.hov{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
+#settings button.red.hov,#wardrobe button.red.hov{border-image-source:url(../textures/ui/starblock/head_title.png);border-image-slice:7 fill}
+#pause .pdark.hov{border-image-source:url(../textures/ui/starblock/button_dark_hover.png);border-image-slice:4 fill}
+#pause .pgreen.hov{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
+#pause .pred.hov{border-image-source:url(../textures/ui/starblock/head_title.png);border-image-slice:7 fill}
+#psocial.hov,#pgravar.hov,.sbbar .x.hov,.sbnav button.hov{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+.sbnav button.sel.hov{border-image-source:url(../textures/ui/starblock/green_head.png);border-image-slice:7 fill}
+button.lojacard.hov,#wardrobe .skincard.hov,#wardrobe #capegrid button.hov,#wardrobe #wardemotegrid .emoteslot.hov{border-image-source:url(../textures/ui/starblock/background_g.png);border-image-slice:7 fill}
+.world.hov{outline:2px solid #fff}
+#onlinecount{pointer-events:auto}
+#onlinecount.admin{cursor:pointer}
+#onlinecount.hov{border-image-source:url(../textures/ui/starblock/glass_pane_hover.png);border-image-slice:4 fill}
+/* 0.97: menu Online do admin (quem ta online + todas as contas), textura dele */
+#adminonline .panel{background:#000 url(../textures/ui/starblock/background.png) center/cover no-repeat}
+.admonwrap{overflow:auto;display:flex;flex-direction:column;gap:1.2vmin;padding:1.5vmin}
+.admonsec{color:#fff;font-weight:700;font-size:2.8vmin;text-shadow:2px 2px 0 #222}
+.admonrow{display:flex;align-items:center;gap:1.4vmin;color:#fff;padding:.8vmin 1.4vmin;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;image-rendering:pixelated}
+.admonrow img{width:5vmin;height:5vmin;image-rendering:pixelated;flex:none}
+.admonrow .tx{flex:1;min-width:0}
+.admonrow b{font-size:2.8vmin;text-shadow:2px 2px 0 #222}
+.admonrow small{display:block;color:#ccc;font-size:2.2vmin}
+.admondot{width:1.8vmin;height:1.8vmin;border-radius:50%;flex:none;border:2px solid #222}
+.admondot.on{background:#3c8527}
+.admondot.off{background:#666}
+#adminonline .panel{height:94%;display:flex;flex-direction:column}
+#adminonline .sbbar b{left:32%;right:12%}
+#adminonline .admonwrap{flex:1}
+#adminonline .sbbar b{left:12%;right:12%}
