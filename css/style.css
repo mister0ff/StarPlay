@@ -1053,7 +1053,12 @@ button.lojacard:active{border-image-source:url(../textures/ui/starblock/button_p
 /* 0.87: Reportar bug e Discord na inicial, mesmo tamanho do botao de
    conquistas (8vmin), empilhados embaixo dele, textura form.png dele
    (regra #title button). Texto limpo, sem emoji. */
-#bugbtn,#discordbtn{position:absolute;right:2.2%;width:8vmin;height:8vmin;min-height:0;padding:0;z-index:3;font-size:1.9vmin;font-weight:700;line-height:1.15}
+#bugbtn,#discordbtn{position:absolute;right:2.2%;width:8vmin;height:8vmin;min-height:0;padding:0;z-index:3}
+/* 0.89: icones dele (pause_screen-1) em vez de nome, byte a byte */
+#bugbtn img,#discordbtn img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+/* 0.89: Online <qtd> embaixo do botao do nick+avatar, bolinha verde, contagem real */
+#onlinecount{position:absolute;left:2.8%;top:calc(2.2% + 11.5% + 1.2vmin);z-index:3;display:flex;align-items:center;gap:1vmin;padding:.7vmin 1.6vmin;color:#fff;font-size:2.8vmin;font-weight:700;text-shadow:2px 2px 0 #222;border:8px solid transparent;border-image:url(../textures/ui/starblock/form.png) 7 fill stretch;image-rendering:pixelated;pointer-events:none}
+#onlinecount i{width:1.8vmin;height:1.8vmin;border-radius:50%;background:#3c8527;border:2px solid #1d4d13;flex:none}
 #bugbtn{top:calc(15.5% + 9.2vmin)}
 #discordbtn{top:calc(15.5% + 18.4vmin)}
 /* 0.87: tela Reportar bug */
