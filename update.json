@@ -1,7 +1,7 @@
 {
-  "versionCode": 90,
-  "versionName": "0.90",
+  "versionCode": 91,
+  "versionName": "0.91",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "f99fabe5d890a856c643750745bdd3a50afdb2b087bb95714d3e08bd4f99542f",
-  "notes": "Viewmodel: Rot X gira o item pra frente e pra tras, Rot Y de lado e Rot Z inclina"
+  "sha256": "2dfa3d51aa988e70d86ed26e96516a67752cbcb9522ab88f25be308d19c571a8",
+  "notes": "Texturas quentes: upa imagem em textures/ no repo e ela aparece ao abrir a Loja ou entrar em mundo, sem atualizar o APK"
 }
