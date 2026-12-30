@@ -442,12 +442,22 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
    tronco gira junto suave (exponencial, igual em qualquer FPS) olhando pro lado */
 const HEAD_LIM=1.05;
 function bodyTurn(e,headYaw,moving,dt,vx,vz){if(e.body===undefined)e.body=headYaw;
- /* 0.87: sem suavizacao do tronco (ele pediu tirar as animacoes suaves):
-    tronco vai direto pra direcao do movimento/cabeca, igual Minecraft */
- if(moving&&vx!==undefined&&Math.hypot(vx,vz)>.1){let rel=wrap(Math.atan2(vx,vz)-headYaw);if(Math.abs(rel)>Math.PI/2)rel=wrap(rel+Math.PI);e.body=headYaw+rel*.45;e.turning=false;return}
- let d=wrap(headYaw-e.body);
- if(Math.abs(d)>=HEAD_LIM-.01)e.turning=true;
- if(moving||e.turning){e.body=headYaw;e.turning=false}}
+ /* 0.95 movimentacao do video (Bedrock): o tronco NAO pula pra direcao nova.
+    Andando/de lado ele persegue a direcao do movimento com atraso (cabeca
+    fica na mira, tronco vem atras virando), parado so vira quando a cabeca
+    passa do limite, e tambem com atraso. turnRate alimenta a inclinacao
+    nas curvas e o balanco lateral da capa. */
+ let target=null;
+ if(moving&&vx!==undefined&&Math.hypot(vx,vz)>.1){let rel=wrap(Math.atan2(vx,vz)-headYaw);if(Math.abs(rel)>Math.PI/2)rel=wrap(rel+Math.PI);
+  target=headYaw+rel*.62;e.turning=false}
+ else{const d=wrap(headYaw-e.body);if(Math.abs(d)>=HEAD_LIM-.01)e.turning=true;
+  if(e.turning){target=headYaw;if(Math.abs(d)<.12)e.turning=false}}
+ const prev=e.body;
+ if(target!==null){const d=wrap(target-e.body),k=1-Math.exp(-Math.max(dt,0)*(moving?5.5:4.5));
+  let step=d*k;const maxStep=4.5*Math.max(dt,0); /* teto de giro: virada brusca leva ~0.2s, igual Bedrock */
+  if(Math.abs(step)>maxStep)step=Math.sign(step)*maxStep;e.body=wrap(e.body+step)}
+ const rate=dt>0?wrap(e.body-prev)/dt:0;
+ e.turnRate=(e.turnRate||0)+(rate-(e.turnRate||0))*(1-Math.exp(-Math.max(dt,0)*10))}
 const SWING=.38; // duração do golpe em segundos
 const swingAmount=e=>e.swingT<SWING?Math.sin(e.swingT/SWING*Math.PI):0; /* 0.87: golpe linear, sem easing */
 /* movimento: lado/tras metade da velocidade (sem voo); voo 50% mais lento */
@@ -458,17 +468,30 @@ const ampForSpeed=sp=>Math.min(.95,Math.max(0,sp)/3.9*.8); /* passos proporciona
    andar, correr e ir pros lados): frente/lado e amp direto da velocidade,
    sem suavizar; no ar (pulo) as pernas param, fase congela */
 function animStep(e,vx,vz,yaw,dt,cap,fly,air){const sy=Math.sin(yaw),cy=Math.cos(yaw),f=vx*sy+vz*cy,s=-vx*cy+vz*sy;
- e.mvF=f;e.mvS=s;
- const sp=Math.min(Math.hypot(vx,vz),cap===undefined?1e9:cap),ampT=air?0:sp>.1?(fly?.8:ampForSpeed(sp)):0;
- e.amp=ampT;
- if(!air)e.phase=(e.phase||0)+dt*Math.min(sp,5.2)*1.9;return{f,s,sp,ampT}}
+ /* 0.95: frente/lado e amplitude acompanham com atraso curto (arranca e para
+    igual Bedrock, sem seco nem borracha); no ar guarda a pose de pulo */
+ const k=1-Math.exp(-Math.max(dt,0)*14);
+ e.mvF=(e.mvF||0)+(f-(e.mvF||0))*k;e.mvS=(e.mvS||0)+(s-(e.mvS||0))*k;
+ const sp=Math.min(Math.hypot(vx,vz),cap===undefined?1e9:cap),ampT=sp>.1?(fly?.8:ampForSpeed(sp)):0;
+ e.amp=(e.amp||0)+(ampT-(e.amp||0))*(1-Math.exp(-Math.max(dt,0)*(ampT>(e.amp||0)?10:7)));
+ if(e.amp<.004&&ampT===0)e.amp=0;
+ e.airA=(e.airA||0)+(((air&&!fly)?1:0)-(e.airA||0))*(1-Math.exp(-Math.max(dt,0)*9));
+ if(!air)e.phase=(e.phase||0)+dt*Math.min(sp,5.2)*1.9*(e.amp>.02?1:0);return{f,s,sp,ampT}}
 /* capa: angulo guardado por player, sobe rapido e desce devagar ao parar (sem fisica nova) */
 const capeAng=new Map();
 const capeStep=(cur,target,dt)=>cur+(target-cur)*(1-Math.exp(-dt*(target>cur?8:2.8)));
-function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.115+a*.38+(run||0)*a*.45; /* 0.94: topo colado nas costas (pivo -1.4) caindo com inclinacao natural ~6.6 graus igual Minecraft, nao reta (2 graus da 0.93 ele rejeitou) nem flutuando (10.8 da 0.92); ponta ~1.8px fora, andando/correndo sobe */
- let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.115};capeAng.set(key,st)}
- st.a=capeStep(st.a,target,dt>0?Math.min(dt,.1):1/60);return st.a} /* 0.92: balanco suave de volta (sobe rapido, desce devagar ao parar), sem pulo instantaneo; UI sem dt usa 1/60 */
-
+function capeAngle(key,amp,run,dt,lat,turn,air){const a=Math.min(amp,.8),target=.115+a*.38+(run||0)*a*.45+(air||0)*.55; /* 0.94: topo colado nas costas (pivo -1.4) caindo com inclinacao natural ~6.6 graus igual Minecraft, nao reta (2 graus da 0.93 ele rejeitou) nem flutuando (10.8 da 0.92); ponta ~1.8px fora, andando/correndo sobe; 0.95: no pulo/queda a capa levanta atras igual ao video */
+ let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.115,rz:0,ry:0};capeAng.set(key,st)}
+ const d=dt>0?Math.min(dt,.1):1/60;
+ st.a=capeStep(st.a,target,d);
+ /* 0.95 capa fluindo do video: de lado/curva ela atrasa e abre pro lado
+    contrario do movimento (rz inclina, ry gira a folha), depois volta
+    balancando devagar ao centro quando para */
+ const latC=Math.max(-1,Math.min(1,(lat||0)/2.2)),turnC=Math.max(-1,Math.min(1,(turn||0)/4));
+ const rzT=Math.max(-.85,Math.min(.85,latC*.62+turnC*.38))*(0.35+Math.min(1,a+.25));
+ const ryT=Math.max(-.8,Math.min(.8,-latC*.55-turnC*.45))*(0.35+Math.min(1,a+.25));
+ const kk=1-Math.exp(-d*5.5);st.rz+=(rzT-st.rz)*kk;st.ry+=(ryT-st.ry)*kk;
+ return st} /* 0.92: balanco suave de volta (sobe rapido, desce devagar ao parar), sem pulo instantaneo; UI sem dt usa 1/60 */
 /* ---------- emotes ---------- */
 /* [id, nome (sem emoji), frase do chat]; NENHUM vem liberado: so por codigo redeem/admin na conta */
 const EMOTES=[
@@ -668,10 +691,18 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
         :chain(vp,T(pos[0],pos[1],pos[2]),RY(yaw),RZ(an.die||0),S(u)),
  sa=an.swim||0,ga=an.glideA||0,ca=an.crawl||0,la=1-(1-sa)*(1-ca),ay=(1-ga)*(sa*12*(1-ca)+ca*6),base=(ga>.02||la>.02)?chain(base0,T(0,ay,0),RX(ga*(an.glidePitch??Math.PI/2)+(1-ga)*Math.max(sa*1.3,ca*1.52)),T(0,-ay,0)):base0; /* 0.50: pe e a ancora do planeio; 0.83: crawl forcado horizontal rente ao chao (nadar mantem 1.3) */
  const mvF=an.mvF||0,mvS=an.mvS||0,mvSp=Math.hypot(mvF,mvS),fwdF=mvSp>.05?mvF/mvSp:1,latF=mvSp>.05?mvS/mvSp:0;
- const sw=Math.sin(phase)*amp*fwdF*(1-ga),latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1)*(1-ga),cr=an.crouch||0,hit=an.hit||0,head=Math.max(-HEAD_LIM,Math.min(HEAD_LIM,an.head||0)),tm=performance.now()/1000; /* cabeca nunca alem de ~60 graus do tronco */
- const rz=0,ix=0,hold=an.item?-.3:0; /* 0.87: sem balanco parado inventado */
+ const airA=(an.air||0)*(1-ga)*(1-la),sw=Math.sin(phase)*amp*fwdF*(1-ga)*(1-airA*.55),latSw=Math.sin(phase)*amp*Math.abs(latF)*Math.sign(latF||1)*(1-ga)*(1-airA*.55),cr=an.crouch||0,hit=an.hit||0,head=Math.max(-HEAD_LIM,Math.min(HEAD_LIM,an.head||0)),tm=performance.now()/1000; /* cabeca nunca alem de ~60 graus do tronco */
+ const rz=.05,ix=0,hold=an.item?-.3:0; /* bracos levemente abertos igual Bedrock, sem balanco parado */
+ /* 0.95 movimentacao do video: tronco pende pro lado do strafe/curva,
+    inclina pra frente andando/correndo, torce com o passo e sobe/desce
+    no ritmo dos pes; no pulo o tronco inclina e os membros abrem */
+ const leanZ=Math.max(-.34,Math.min(.34,-latF*Math.min(1,amp+.15)*.30-(an.turn||0)*.035))*(1-ga)*(1-la),
+       leanX=(Math.max(0,fwdF)*amp*.10+(an.run||0)*amp*.10+airA*.14)*(1-ga)*(1-la),
+       twist=Math.sin(phase)*amp*.13*fwdF*(1-ga)*(1-airA),
+       bob=(1-Math.cos(2*phase))*.55*amp*(1-ga)*(1-la)*(1-airA);
  const upper=ep?chain(base,T(0,12-cr,-4*cr),RX(.5*cr+ep.torsoRX),RY(ep.torsoRY),RZ(ep.torsoRZ),T(0,-12,0))
-               :chain(base,T(0,12-cr,-4*cr),RX(.5*cr),T(0,-12,0)),legs=chain(base,T(0,0,-4*cr)); /* 0.87: sem inclinacao suave do tronco andando/de lado */
+               :chain(base,T(0,bob,0),T(0,12-cr,-4*cr),RZ(leanZ),RX(.5*cr+leanX),RY(twist),T(0,-12,0)),
+       legs=ep?chain(base,T(0,0,-4*cr)):chain(base,T(0,bob*.45,0),T(0,0,-4*cr),RZ(leanZ*.45));
  gl.uniform3f(U.ov,1,sk,bk);gl.bindTexture(gl.TEXTURE_2D,look.tex);
  const p=(from,part,...rot)=>{gl.uniformMatrix4fv(U.m,false,chain(from,T(part.px,part.py,0),...rot));draw(part.mesh)};
  /* cabeca nasce do tronco (upper): herda inclinacao de andar/agachar, pivo no topo
@@ -680,11 +711,11 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
                                   :chain(upper,T(0,24,0),RY(head),RX(pitch-Math.max(ga,ca)*Math.PI/4)); /* FlyingAnimation: cabeca levanta -pi/4 com corpo horizontal (0.83: crawl tambem) */
  gl.uniformMatrix4fv(U.m,false,headMat);
  if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
- const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)-ga*Math.PI/4),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix)]; /* FlyingAnimation: bracos abrem +-pi/4 */
- const ho=an.hitO||0,blk=an.block||0,lrot=ep?[RX(ep.armLRX),RY(ep.armLRY),RZ(ep.armLRZ)]:[RY(-ho*.4),RZ((rz-(zm?0:latSw*.7)+ga*Math.PI/4)*(1-blk)+blk*.12),RX((zm?-1.5-ix*.3:-sw-ix-ho*1.7)*(1-blk)+blk*-1.42)]; /* escudo levantado: braco esquerdo na frente */
+ const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)-ga*Math.PI/4-airA*.38),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix-airA*.35)]; /* FlyingAnimation: bracos abrem +-pi/4; 0.95: no pulo bracos abrem pra tras/lado igual video */
+ const ho=an.hitO||0,blk=an.block||0,lrot=ep?[RX(ep.armLRX),RY(ep.armLRY),RZ(ep.armLRZ)]:[RY(-ho*.4),RZ((rz-(zm?0:latSw*.7)+ga*Math.PI/4+airA*.38)*(1-blk)+blk*.12),RX((zm?-1.5-ix*.3:-sw-ix-ho*1.7+airA*.2)*(1-blk)+blk*-1.42)]; /* escudo levantado: braco esquerdo na frente */
  p(upper,m.rarm,...rrot);p(upper,m.larm,...lrot);
- const legR=ep?[RX(ep.legRRX),RZ(ep.legRRZ)]:[RX(-sw),RZ(-latSw)],
-       legL=ep?[RX(ep.legLRX),RZ(ep.legLRZ)]:[RX(sw),RZ(latSw)];
+ const legR=ep?[RX(ep.legRRX),RZ(ep.legRRZ)]:[RX(-sw-airA*.55),RZ(-latSw-airA*.10)],
+       legL=ep?[RX(ep.legLRX),RZ(ep.legLRZ)]:[RX(sw+airA*.38),RZ(latSw+airA*.10)]; /* 0.95: pulo/queda com pernas separadas igual video, nao paradas retas */
  p(legs,m.rleg,...legR);p(legs,m.lleg,...legL);
  an._legR=legR;an._legL=legL;drawArmorParts(an,m,upper,legs,rrot,lrot,headMat);
  const ely=an.armor&&isElytraId(an.armor[1]);
@@ -696,7 +727,7 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
   const wx=.035+ga*(.34906584-.035),wz=.025+ga*(Math.PI/2-.025);
   gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,0.2),RX(wx),RY(.01),RZ(wz)));draw(elytraWingL);
   gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,0.2),RX(wx),RY(-.01),RZ(-wz)));draw(elytraWingR)}}
- if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-1.4),RX(capeAngle(an.capeKey||'preview',amp,an.run,an.dt)),RY(Math.PI)));draw(m.cape)} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado */
+ if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);const cp=capeAngle(an.capeKey||'preview',amp,an.run,an.dt,mvS,an.turn,airA);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-1.4),RZ(cp.rz),RX(cp.a),RY(Math.PI+cp.ry)));draw(m.cape)} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado; 0.95: rz/ry = capa fluindo de lado/curva igual video */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
    const b=side<0?blk:0; /* defendendo, placa na frente do tronco; parado, ao lado do braco */
@@ -3358,7 +3389,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.94';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.95';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4358,7 +4389,7 @@ function tickWorld(dt){if(projs.length)projTick(dt);bossBarTick(dt);if(world.hos
   if(world.host){if(Net.conns.size){Net.broadcast({t:'states',l:Net.states()});if(!world.server){const em=Net.ents();for(const [k,c] of Net.conns){const p=Net.players.get(k);if(p&&(p.dim||'overworld')===world.dim&&c.open)c.send(em)}}if(world.server){const now=performance.now();for(const [k,c] of Net.conns){const p=Net.players.get(k);if(p&&now-p.seen>12000){c.close();Net.drop(k)}}}}}
   else{Net.send({t:'pos',dim:world.dim,p:global_(me.pos).map(v=>+v.toFixed(2)),y:me.yaw,x:me.pitch,s:me.swings,c:held.sneak&&!me.fly,h:me.hp<=0?-1:heldId()||0,m:Net.myMobs(),f:(eatS?1:0)|(me.swim?2:0)|(me.spec?4:0)|(held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?8:0)|(me.burnT>0?16:0)|(me.glide?32:0)|(shieldActive()?64:0)|(me.crawl?128:0),so:me.swingsO,oh:off[0]?off[0].id:0,em:myEmote?emoteIdx(myEmote.id)+1:0,ar:arm.map(x=>x?x.id:0)});
    if(world.server){if(Net.host&&performance.now()-Net.lastHost>7000)Net.migrate();acc.save+=.1;if(acc.save>20){acc.save=0;saveWorld()}}}}
- for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz),ox=p.pos[0],oz=p.pos[2];for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*(1-Math.exp(-dt*13.4));animStep(p,(p.pos[0]-ox)/Math.max(dt,1e-3),(p.pos[2]-oz)/Math.max(dt,1e-3),p.body??p.yaw,dt);p.rk=(p.flags&8)?1:0; /* 0.87: correr seco */
+ for(const p of Net.players.values()){const dx=p.goal[0]-p.pos[0],dz=p.goal[2]-p.pos[2],sp=Math.hypot(dx,dz),ox=p.pos[0],oz=p.pos[2];for(let i=0;i<3;i++)p.pos[i]+=(p.goal[i]-p.pos[i])*(1-Math.exp(-dt*13.4));animStep(p,(p.pos[0]-ox)/Math.max(dt,1e-3),(p.pos[2]-oz)/Math.max(dt,1e-3),p.body??p.yaw,dt,undefined,false,Math.abs(p.pos[1]-(p._py??p.pos[1]))>.004&&!(p.flags&162));p._py=p.pos[1];p.rk=(p.flags&8)?1:0; /* 0.87: correr seco */
   {const k=1-Math.exp(-dt*24);if(p.gyaw!==undefined){p.yaw+=wrap(p.gyaw-p.yaw)*k;p.pitch+=(p.gpitch-p.pitch)*k}}bodyTurn(p,p.yaw,sp>.05,dt,dx,dz);p.swingT+=dt;p.swingO+=dt;p.cc=p.sneak?1:0;p.crouch=p.cc /* 0.87: agachar seco tambem no outro player */}}
 function lightFor(p){const x=Math.floor(p[0]),y=Math.floor(p[1]+1),z=Math.floor(p[2]);return [skyAt(x,y,z)/15,blkAt(x,y,z)/15]}
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);
@@ -4453,7 +4484,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim){if(p._tv){p.tag.style.display='none';p._tv=false}continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){if(p._tv){p.tag.style.display='none';p._tv=false}continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}
-  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,block:(p.bla=(p.bla||0)+(((p.flags&64)?1:0)-(p.bla||0))*Math.min(1,dt*10)),glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*(1-Math.exp(-dt*5))),crawl:(p.cra=(p.cra||0)+(((p.flags&128)?1:0)-(p.cra||0))*Math.min(1,dt*10)),glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,p.pitch||0))});gl.uniform3f(U.tint,1,1,1);
+  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,turn:p.turnRate||0,air:p.airA||0,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,block:(p.bla=(p.bla||0)+(((p.flags&64)?1:0)-(p.bla||0))*Math.min(1,dt*10)),glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*(1-Math.exp(-dt*5))),crawl:(p.cra=(p.cra||0)+(((p.flags&128)?1:0)-(p.cra||0))*Math.min(1,dt*10)),glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,p.pitch||0))});gl.uniform3f(U.tint,1,1,1);
   const q=[at[0],at[1]+((p.flags&162)?1:2.15),at[2],1] /* 0.83: nick acompanha o corpo deitado */,c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
   if(p._vc!==p.vc){p._vc=p.vc;vcTag(p)}{const vis=c[3]>0,tx=Math.round((c[0]/c[3]+1)*VW()/2),ty=Math.round((1-c[1]/c[3])*VH()/2);if(vis!==p._tv){p._tv=vis;p.tag.style.display=vis?'':'none'}if(vis&&(tx!==p._tx||ty!==p._ty)){p._tx=tx;p._ty=ty;p.tag.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-100%)'}}}
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
@@ -4461,7 +4492,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
   const at=local(m.pos);if(Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2])<40)drawMob(vp,{...m,pos:at,mv:mv>.03})}} /* 0.66: bebe/sela/cor do mob remoto */
  for(const m of mobs)if(!entFrozen(m.pos))drawMob(vp,m);mobNameTags(vp);drawProjs(vp,now); /* 0.66: nome sobre a cabeca */for(const d of drops)if(!entFrozen(d.pos))drawDrop(vp,d,now);for(const o of orbs)if(!entFrozen(o.pos))drawOrb(vp,o,now);for(const f of fall)if(!entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))drawFall(vp,f); /* 0.65: congelado nao desenha */drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
  if(me.cam){const vpP=camDist<1.05?chain(persp(fovNow()*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
-  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,crawl:me.crawlA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
+  drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,turn:me.turnRate||0,air:me.airA||0,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,crawl:me.crawlA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
  drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);drawPreviews(vp); /* 0.86 preview contorno */
  if(cfg.cloudMode!=='nao'&&!under&&dimDef().sky.sun)drawClouds(chain(persp(fovNow()*Math.PI/180,cw/ch,.05,600),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])));
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
