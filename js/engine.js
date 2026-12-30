@@ -465,8 +465,8 @@ function animStep(e,vx,vz,yaw,dt,cap,fly,air){const sy=Math.sin(yaw),cy=Math.cos
 /* capa: angulo guardado por player, sobe rapido e desce devagar ao parar (sem fisica nova) */
 const capeAng=new Map();
 const capeStep=(cur,target,dt)=>cur+(target-cur)*(1-Math.exp(-dt*(target>cur?8:2.8)));
-function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.1885+a*.45+(run||0)*a*.55; /* 0.92: parado = 10.8 graus do skinview3d (CapeDefaultAngle), andando/correndo sobe seguindo o movimento */
- let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.1885};capeAng.set(key,st)}
+function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.035+a*.38+(run||0)*a*.45; /* 0.93: parado quase encostada nas costas (2 graus; os 10.8 da 0.92 deixavam a ponta 3px fora do torso, ele reclamou), andando/correndo sobe seguindo o movimento */
+ let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.035};capeAng.set(key,st)}
  st.a=capeStep(st.a,target,dt>0?Math.min(dt,.1):1/60);return st.a} /* 0.92: balanco suave de volta (sobe rapido, desce devagar ao parar), sem pulo instantaneo; UI sem dt usa 1/60 */
 
 /* ---------- emotes ---------- */
@@ -689,20 +689,19 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  an._legR=legR;an._legL=legL;drawArmorParts(an,m,upper,legs,rrot,lrot,headMat);
  const ely=an.armor&&isElytraId(an.armor[1]);
  if(ely){const et=getElytraTex();if(et){gl.bindTexture(gl.TEXTURE_2D,et);
-  /* 0.92: grupo em (+-5,24,-2) igual skinview3d, mas dobrada com rotX/rotZ
-     menores (0.14/0.12): os 15 graus dos dois eixos abriam um cone pra fora
-     do corpo (ponta em x+-11.4, z-10.8, quase no pe). Dobrada agora abraça
-     as costas; planando abre rotZ ate pi/2 e rotX ate 0.34906584 igual
-     FlyingAnimation, interpolado pelo glideA suave ida e volta. */
-  const wx=.14+ga*(.34906584-.14),wz=.12+ga*(Math.PI/2-.12);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,-2),RX(wx),RY(.01),RZ(wz)));draw(elytraWingL);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,-2),RX(wx),RY(-.01),RZ(-wz)));draw(elytraWingR)}}
- if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),RX(capeAngle(an.capeKey||'preview',amp,an.run,an.dt)),RY(Math.PI)));draw(m.cape)} /* 0.92 capa skinview3d: pivo (0,24,-2) colado nas costas, caixa 10x16x1, rotY pi */
+  /* 0.93: grupo em (+-5,24,0.2) e dobrada quase reta (rotX 0.035/rotZ 0.025):
+     asa encostada nas costas, sem o vao da 0.92 (grupo z-2 + cone 0.14/0.12
+     afastava a ponta). Planando abre rotZ ate pi/2 e rotX ate 0.34906584
+     igual FlyingAnimation, glideA suave ida e volta, raiz presa no torso. */
+  const wx=.035+ga*(.34906584-.035),wz=.025+ga*(Math.PI/2-.025);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,0.2),RX(wx),RY(.01),RZ(wz)));draw(elytraWingL);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,0.2),RX(wx),RY(-.01),RZ(-wz)));draw(elytraWingR)}}
+ if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-1.4),RX(capeAngle(an.capeKey||'preview',amp,an.run,an.dt)),RY(Math.PI)));draw(m.cape)} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
    const b=side<0?blk:0; /* defendendo, placa na frente do tronco; parado, ao lado do braco */
    gl.uniformMatrix4fv(U.m,false,chain(upper,T(armPart.px,armPart.py,0),...rot,T(side*(2+b*3),-10+b*2,3+b*3),RY(side*.18*(1-b))));draw(shieldMesh)}return}
-  const it=itemMesh(id),isBlk=!isSpr(id),VMt=VM[isBlk?'tpBlock':'tpSprite'];gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
+  const it=itemMesh(id),VMt=VM[vmKey(id,true)];gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
   const mm=chain(upper,T(armPart.px,armPart.py,0),...rot,T(side<0?-VMt.px:VMt.px,VMt.py,VMt.pz),vmMat(VMt,Math.PI/180));
   if(it.geo&&!it.dyn)drawItemGeo(mm,id);else{gl.uniformMatrix4fv(U.m,false,mm);draw(it.m)}};
  drawHeld(an.item,m.rarm,rrot,1);drawHeld(an.item2,m.larm,lrot,-1)}
@@ -2008,7 +2007,7 @@ function offUse(auto){if(me.spec||screen||!world||!off[0])return;const id=off[0]
 function drawShieldFP(hproj,l,side){const st=getShieldTex();if(!st)return;const b=side<0?shieldBlockA():0;
  gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,st);
  gl.uniformMatrix4fv(U.m,false,chain(hproj,T(side*(.44-b*.14),-.66+b*.3,-.95),RY(side*.22*(1-b)),S(.038)));draw(shieldMesh)}
-function drawOffHand(hproj,l,bob,dt=0){const o=off[0];if(!o||!o.id)return;const id=o.id;if(isShieldId(id))return drawShieldFP(hproj,l,-1);if(id!==me.eqOId){me.eqOId=id;me.eqO=0}me.eqO=Math.min(1,(me.eqO??1)+dt*5);const dropO=(1-me.eqO)*.45,it=itemMesh(id),P=VM[isSpr(id)?'fpSprite':'fpBlock'],D=Math.PI/180,p=me.swingO<SWING?me.swingO/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
+function drawOffHand(hproj,l,bob,dt=0){const o=off[0];if(!o||!o.id)return;const id=o.id;if(isShieldId(id))return drawShieldFP(hproj,l,-1);if(id!==me.eqOId){me.eqOId=id;me.eqO=0}me.eqO=Math.min(1,(me.eqO??1)+dt*5);const dropO=(1-me.eqO)*.45,it=itemMesh(id),P=VM[vmKey(id,false)],D=Math.PI/180,p=me.swingO<SWING?me.swingO/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI);gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
  const mm=chain(hproj,T(.4*g-Math.sin(me.phase)*me.amp*.025,.2*Math.sin(sp*2*Math.PI)+bob-dropO,-.2*Math.sin(p*Math.PI)),T(-P.px,P.py-.05*me.crouch,P.pz),RY(-(45+Math.sin(p*p*Math.PI)*-20)*D),RZ(g*20*D),RX(g*-80*D),RY(45*D),vmMat(P,D));if(it.geo&&!it.dyn)drawItemGeo(mm,id);else{gl.uniformMatrix4fv(U.m,false,mm);gdraw(it.m,isEnch(o),it.tex||atlasTex)}}
 function eat(ray){if(!surv())return false;const id=heldId();
  const f=FOOD[id];if(!f)return false;if(me.food<20&&!eatS)eatS={t:0,id,b:0,off:OFFSWAP};return true}
@@ -2860,13 +2859,19 @@ const VCS={talking:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z" fil
  muted:'<svg viewBox="0 0 16 16"><path d="M8 1a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM3 7h2v1a3 3 0 0 0 6 0V7h2v1a5 5 0 0 1-4 4.9V15H7v-2.1A5 5 0 0 1 3 8z" fill="#ddd"/><path d="M2 2.5L3.2 1.3 14.7 12.8 13.5 14z" fill="#e22"/></svg>',
  idle:'<svg viewBox="0 0 16 16"><path d="M8 1a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM3 7h2v1a3 3 0 0 0 6 0V7h2v1a5 5 0 0 1-4 4.9V15H7v-2.1A5 5 0 0 1 3 8z" fill="#aaa"/></svg>'};
 function vcTag(p){const o=p.tag.querySelector('.vci');if(o)o.remove();if(!p.vc)return;const k=p.vc===3?'talking':p.vc===2?'muted':null;if(!k)return;const i=document.createElement('i');i.className='vci';i.innerHTML=VCS[k];const im=new Image();im.onload=()=>{i.innerHTML='';i.appendChild(im)};im.src=texSrc('textures/gui/voice/icon_'+k);p.tag.appendChild(i)}
-const VM_DEF={fpSprite:{px:.6,py:-.38,pz:-.7,rx:0,ry:-90,rz:5,s:.95},fpBlock:{px:.56,py:-.52,pz:-.72,rx:0,ry:45,rz:0,s:.4},tpSprite:{px:-1,py:-12,pz:4,rx:11.5,ry:-90,rz:0,s:9},tpBlock:{px:-1,py:-11,pz:2.5,rx:0,ry:40,rz:0,s:4.5}};
-const VM=JSON.parse(JSON.stringify(VM_DEF));try{const sv=JSON.parse(localStorage.getItem('mc_vm')||'null');if(sv)for(const k in VM)if(sv[k])Object.assign(VM[k],sv[k])}catch{}
+/* 0.93: animacao de segurar separada: "items" (item comum) e "tools"
+   (ferramenta: espada/picareta/machado/pa/enxada/arco/etc), 1a e 3a pessoa,
+   editaveis separadamente no editor Viewmodel. Os dois comecam iguais a
+   animacao atual (fpSprite/tpSprite antigos semeiam items E tools). */
+const VM_DEF={fpItems:{px:.6,py:-.38,pz:-.7,rx:0,ry:-90,rz:5,s:.95},fpTools:{px:.6,py:-.38,pz:-.7,rx:0,ry:-90,rz:5,s:.95},fpBlock:{px:.56,py:-.52,pz:-.72,rx:0,ry:45,rz:0,s:.4},tpItems:{px:-1,py:-12,pz:4,rx:11.5,ry:-90,rz:0,s:9},tpTools:{px:-1,py:-12,pz:4,rx:11.5,ry:-90,rz:0,s:9},tpBlock:{px:-1,py:-11,pz:2.5,rx:0,ry:40,rz:0,s:4.5}};
+const VM=JSON.parse(JSON.stringify(VM_DEF));try{const sv=JSON.parse(localStorage.getItem('mc_vm')||'null');if(sv){if(sv.fpSprite&&!sv.fpItems&&!sv.fpTools){Object.assign(VM.fpItems,sv.fpSprite);Object.assign(VM.fpTools,sv.fpSprite)}if(sv.tpSprite&&!sv.tpItems&&!sv.tpTools){Object.assign(VM.tpItems,sv.tpSprite);Object.assign(VM.tpTools,sv.tpSprite)}for(const k in VM)if(sv[k])Object.assign(VM[k],sv[k])}}catch{}
+const isToolVM=id=>!!(tool(id)||(typeof ID!=='undefined'&&[ID.bow,ID.crossbow,ID.trident,ID.shears,ID.fishing_rod,ID.flint_and_steel].includes(id)));
+const vmKey=(id,tp)=>!isSpr(id)?(tp?'tpBlock':'fpBlock'):(tp?'tp':'fp')+(isToolVM(id)?'Tools':'Items');
 /* 0.90: ordem RZ*RX*RY — Rot X gira pra frente/tras (pitch no espaco da mao), Rot Y de lado, Rot Z inclina; antes RY*RX fazia Rot X virar inclinacao lateral com item em pe (ry=-90) */
 const vmMat=(P,D)=>chain(RZ(P.rz*D),RX(P.rx*D),RY(P.ry*D),S(P.s),T(0,-.5,0));
 function drawHand(hproj,cw,ch,hit,bob,l){const id=heldId();if(!id)return;if(isShieldId(id))return drawShieldFP(hproj,l,1);const it=itemMesh(id),pe=eatP(),w=eatS?Math.sin(eatS.t*22)*.025*pe:0;gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
  const D=Math.PI/180,p=me.swingT<SWING?me.swingT/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI),spr=isSpr(id);
- const P=VM[spr?'fpSprite':'fpBlock'],itx=vmMat(P,D);
+ const P=VM[vmKey(id,false)],itx=vmMat(P,D);
  const mm=chain(hproj,T(-.4*g+Math.sin(me.phase)*me.amp*.025-.2*pe,.2*Math.sin(sp*2*Math.PI)+bob+w+.1*pe,-.2*Math.sin(p*Math.PI)),T(P.px,P.py-.05*me.crouch,P.pz),RY((45+Math.sin(p*p*Math.PI)*-20)*D),RZ(g*-20*D),RX(g*-80*D),RY(-45*D),RX(-.7*pe),itx);if(it.geo&&!it.dyn)drawItemGeo(mm,id);else{gl.uniformMatrix4fv(U.m,false,mm);gdraw(it.m,isEnch(inv[sel]),it.tex||atlasTex)}}
 function eatTick(dt){if(!eatS)return;if((eatS.off?(off[0]?off[0].id:0):heldId())!==eatS.id){eatS=null;return}eatS.t+=dt;const b=Math.floor(eatS.t*5);if(b!==eatS.b){eatS.b=b;blip(160+Math.random()*80);try{const t=FACE_TILES(eatS.id,4);if(t!==undefined){const o=eye(),d=dirOf(me.yaw,me.pitch);for(let i=0;i<4;i++)addPart([o[0]+d[0]*.55+(Math.random()-.5)*.2,o[1]-.28+(Math.random()-.5)*.1,o[2]+d[2]*.55+(Math.random()-.5)*.2],[d[0]+(Math.random()-.5),Math.random()*1.3,d[2]+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14)}}catch{}}
  if(eatS.t>=1.6){mcA('itemUse',{itemId:eatS.id,itemCount:1});const f=FOOD[eatS.id];me.food=Math.min(20,me.food+f[0]);me.sat=Math.min(me.food,me.sat+f[1]);if(eatS.off)withOff(useOne);else useOne();blip(300);eatS=null;achDone('barriga-cheia')}}
@@ -3353,7 +3358,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.92';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.93';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4544,10 +4549,10 @@ const Voice={on:false,stream:null,calls:new Map(),els:new Map(),bound:null,mic:t
 setInterval(()=>Voice.tick(),1000);
 
 /* ---------- Painel Viewmodel (temporário): ajusta o item na mão e gera o JSON ---------- */
-const VMPanel={el:null,key(){const id=heldId(),sp=id&&isSpr(id);return (me.cam?'tp':'fp')+(sp?'Sprite':'Block')},
+const VMPanel={el:null,key(){const id=heldId();return vmKey(id,!!me.cam)},
  open(){if(this.el){this.el.style.display='block';this.render();syncHudUI();return}const d=document.createElement('div');d.id='vmp';document.body.appendChild(d);this.el=d;this.render();syncHudUI();setInterval(()=>{if(this.el.style.display!=='none'&&this.k!==this.key())this.render()},400)},
  render(){const k=this.k=this.key(),P=VM[k],d=this.el;d.innerHTML='';const row=(t,cls)=>{const e=document.createElement('div');e.className=cls||'';e.textContent=t;d.appendChild(e);return e};
-  row('Viewmodel — '+({fpSprite:'1ª pessoa / item',fpBlock:'1ª pessoa / bloco',tpSprite:'3ª pessoa / item',tpBlock:'3ª pessoa / bloco'})[k],'vh');row('Troque o item na mão ou a câmera (V) para editar os outros perfis.','vs');
+  row('Viewmodel — '+({fpItems:'1ª pessoa / items',fpTools:'1ª pessoa / tools',fpBlock:'1ª pessoa / bloco',tpItems:'3ª pessoa / items',tpTools:'3ª pessoa / tools',tpBlock:'3ª pessoa / bloco'})[k],'vh');row('Ferramenta usa "tools", item comum usa "items". Troque o item na mão ou a câmera (V) para editar os outros perfis.','vs');
   const fp=k[0]==='f',lim=fp?[1.5,1.5,1.5]:[24,24,24];
   const sl=(lab,f,min,max,st)=>{const r=document.createElement('label');r.textContent=lab;const v=document.createElement('b');const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=st;i.value=P[f];v.textContent=(+P[f]).toFixed(2);i.oninput=()=>{P[f]=+i.value;v.textContent=(+P[f]).toFixed(2);this.save()};r.append(v,i);d.appendChild(r)};
   sl('Pos X','px',-lim[0],lim[0],fp?.01:.25);sl('Pos Y','py',-lim[1]-(fp?0:0),lim[1],fp?.01:.25);sl('Pos Z','pz',-lim[2]-(fp?.5:0),lim[2],fp?.01:.25);
