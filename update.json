@@ -1,7 +1,7 @@
 {
-  "versionCode": 97,
-  "versionName": "0.97",
+  "versionCode": 98,
+  "versionName": "0.98",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "5b7e5e14b4287c1786d4a4e84513a5a3dafd40fec5ea4f998aec4776a9ca98fa",
-  "notes": "Elitra um tiquinho pra tras e abre ao agachar, cabelo so gira em Y e X, click ao clicar em mundo, hover sem som, viewmodel novo e menu Online do admin"
+  "sha256": "6110085e2e9db089b68142198ccf1b1224690f44fd125aa1fbdb300f4a2f5c42",
+  "notes": "Textura da capa/elitra de volta (sem cinza), cabeca reta sem acompanhar o corpo, elitra abre pouco ao agachar e cosmeticos/capa na tela inicial"
 }
