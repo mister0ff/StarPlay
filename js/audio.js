@@ -64,11 +64,11 @@ function stopLoopSnd(key){const cur=loopSnds[key];delete loopSnds[key];
  if(cur&&cur.src){try{cur.gain.gain.setTargetAtTime(0,actx().currentTime,.05);
   const s=cur.src;setTimeout(()=>{try{s.stop()}catch{}},180)}catch{try{cur.src.stop()}catch{}}}}
 
-/* 0.80: click.ogg dele ao clicar em botao de UI (button/.btn), volume do jogo */
+/* 0.80: click.ogg dele ao clicar em botao de UI (button/.btn), volume do jogo; 0.97: tambem ao clicar em mundo (.world na lista) */
 function uiClick(){if(!cfg.vol)return;const v=sndBuf.get('sounds/click.ogg');
  if(v instanceof AudioBuffer)startBuf(v,1,1);
  else if(v===undefined&&location.protocol!=='file:')sndLoad('sounds/click.ogg').then(b=>b&&startBuf(b,1,1))}
-document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,.btn');
+document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,.btn,.world');
  if(b&&!b.disabled)uiClick()},true);
 
 /* 0.85: musica de fundo "porcelain horizon" (arquivo dele) em loop.
@@ -82,3 +82,13 @@ function musicStart(){try{
  if(musicEl.paused)musicEl.play().catch(()=>{})}catch{}}
 window.musicApply=musicApply;
 for(const ev of ['pointerdown','touchend','click','keydown'])addEventListener(ev,musicStart,true);
+
+/* 0.97: hover ao passar toque ou mouse por cima dos botoes (visual dele
+   via classe .hov no CSS), SEM tocar som no hover — som so no clique. */
+(()=>{const sel='button,.btn,.world';let cur=null;
+ const set=b=>{if(cur===b)return;if(cur)cur.classList.remove('hov');cur=b;if(cur)cur.classList.add('hov')};
+ document.addEventListener('pointerover',e=>{const b=e.target&&e.target.closest&&e.target.closest(sel);if(b&&!b.disabled)set(b)},true);
+ document.addEventListener('pointerout',e=>{const b=e.target&&e.target.closest&&e.target.closest(sel);if(b&&b===cur&&!(e.relatedTarget&&b.contains(e.relatedTarget)))set(null)},true);
+ document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest(sel);if(b&&!b.disabled)set(b)},true);
+ for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>set(null),120),true);
+})();

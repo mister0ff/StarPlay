@@ -19,7 +19,7 @@ const Online = (() => {
      ultimos 120s, ao vivo por onSnapshot + relogio local pra expirar.
      So conta jogador LOGADO na versao com heartbeat; sem conta mostra
      traco, nunca numero inventado. */
-  let presenceTimer = null, presenceUnsub = null, presenceSeen = new Map(), onlineCount = null;
+  let presenceTimer = null, presenceUnsub = null, presenceSeen = new Map(), onlineCount = null, isAdmin = false; /* 0.97: admins/{uid} */
   const PRESENCE_WINDOW = 120000;
   const presenceCount = (seenList, now) => seenList.filter(t => typeof t === 'number' && now - t < PRESENCE_WINDOW && t - now < PRESENCE_WINDOW).length;
   function recountPresence() {
@@ -28,7 +28,7 @@ const Online = (() => {
   }
   function heartbeat() {
     if (!user || !db || document.hidden) return;
-    db.collection('users').doc(user.uid).set({ nick: profile.nick, code: profile.code, capeId: profile.capeId || null, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(e => console.error(e));
+    db.collection('users').doc(user.uid).set({ nick: profile.nick, code: profile.code, capeId: profile.capeId || null, skin: profile.skin || null, slim: !!profile.slim, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }) /* 0.97: skin pra avatar na lista do admin */.catch(e => console.error(e));
   }
   function stopPresence() {
     if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
@@ -81,7 +81,7 @@ const Online = (() => {
       await loadScript(base + 'firebase-firestore-compat.js');
       if (!firebase.apps.length) firebase.initializeApp(cfg);
       auth = firebase.auth(); db = firebase.firestore();
-      auth.onAuthStateChanged(async u => { user = u; profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); stopPresence(); if (!u && typeof setOwnedEmotes === 'function') setOwnedEmotes([], null); if (u) { await loadAccount(); startListeners(); startPresence(); } refreshAccountUI(); renderCapes(); if (typeof renderWardEmotes === 'function') renderWardEmotes(); renderRequests([], []); });
+      auth.onAuthStateChanged(async u => { user = u; isAdmin = false; const oc=document.getElementById('onlinecount'); if (oc) oc.classList.remove('admin'); profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); stopPresence(); if (!u && typeof setOwnedEmotes === 'function') setOwnedEmotes([], null); if (u) { await loadAccount(); startListeners(); startPresence(); checkAdmin(); } refreshAccountUI(); renderCapes(); if (typeof renderWardEmotes === 'function') renderWardEmotes(); renderRequests([], []); });
     } catch (e) { console.error(e); setAuthState('Não consegui carregar o Firebase. Confira a internet e a config.'); if (window.setOnlineCount) setOnlineCount(null); }
   }
 
@@ -151,6 +151,28 @@ const Online = (() => {
       const m = { 'auth/email-already-in-use': 'Esse e-mail já tem conta. Use Entrar.', 'auth/invalid-credential': 'E-mail ou senha errados.', 'auth/wrong-password': 'Senha errada.', 'auth/user-not-found': 'Conta não encontrada. Crie uma.', 'auth/weak-password': 'Senha fraca (mínimo 6).', 'nick-taken': 'Esse nick já existe.' }[e.code || e.message] || ('Erro: ' + (e.message || e));
       toast(m); setAuthState(m);
     } finally { btn.disabled = false; }
+  }
+
+  /* 0.97: admin = admins/{uid} com admin:true (mesma regra do painel) */
+  async function checkAdmin() {
+    try {
+      const snap = await db.collection('admins').doc(user.uid).get();
+      isAdmin = !!(snap.exists && snap.data().admin === true);
+    } catch (e) { isAdmin = false; }
+    const oc = $id('onlinecount'); if (oc) oc.classList.toggle('admin', isAdmin);
+  }
+  /* 0.97: menu do admin — quem ta online + todas as contas com avatar */
+  async function openAdminOnline() {
+    if (!isAdmin || !user || !db) return; /* jogador comum nao abre */
+    go('adminonline');
+    try {
+      const snap = await db.collection('users').get();
+      const now = Date.now(), list = [];
+      snap.forEach(d => { const a = d.data() || {}; const t = a.lastSeen && a.lastSeen.toMillis ? a.lastSeen.toMillis() : (typeof a.lastSeen === 'number' ? a.lastSeen : null);
+        list.push({ uid: d.id, nick: a.nick || 'Jogador', code: a.code || '', capeId: a.capeId || null, skin: a.skin || null, lastSeen: t, online: !!(t && now - t < PRESENCE_WINDOW) }); });
+      list.sort((x, y) => (y.online - x.online) || String(x.nick).localeCompare(String(y.nick)));
+      if (window.renderAdminOnline) renderAdminOnline(list);
+    } catch (e) { console.error(e); toast('Não consegui carregar as contas: ' + (e.message || e)); }
   }
 
   /* ---------- capas (só do Firebase) ---------- */
@@ -398,6 +420,6 @@ const Online = (() => {
   renderFriends = function () { profile.friends.forEach(f => { f.name = cleanNick(f.name) || 'Amigo'; }); _renderFriends(); };
 
   refreshAccountUI(); renderRequests(); renderCapes(); initFirebase(); writeAppFolder();
-  return { syncProfile, redeem, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get user() { return user; }, get configured() { return configured; } };
+  return { syncProfile, redeem, openAdminOnline, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get isAdmin() { return isAdmin; }, get user() { return user; }, get configured() { return configured; } };
 })();
 window.Online = Online;

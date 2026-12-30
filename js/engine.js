@@ -514,6 +514,10 @@ function capeAngle(key,amp,run,dt,lat,turn,air){const a=Math.min(amp,.8),target=
  const ryT=Math.max(-.8,Math.min(.8,-latC*.55-turnC*.45))*(0.35+Math.min(1,a+.25));
  const kk=1-Math.exp(-d*5.5);st.rz+=(rzT-st.rz)*kk;st.ry+=(ryT-st.ry)*kk;
  return st} /* 0.92: balanco suave de volta (sobe rapido, desce devagar ao parar), sem pulo instantaneo; UI sem dt usa 1/60 */
+/* 0.97: abertura da elitra suave por player (agachar abre, planando abre tudo) */
+const elyOpenSt=new Map();
+function elyOpen(key,target,dt){let v=elyOpenSt.get(key);if(v===undefined){if(elyOpenSt.size>64)elyOpenSt.clear();v=target}
+ const d=dt>0?Math.min(dt,.1):1/60;v+=(target-v)*(1-Math.exp(-d*7));if(Math.abs(target-v)<.002)v=target;elyOpenSt.set(key,v);return v}
 /* ---------- emotes ---------- */
 /* [id, nome (sem emoji), frase do chat]; NENHUM vem liberado: so por codigo redeem/admin na conta */
 const EMOTES=[
@@ -729,8 +733,8 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  const p=(from,part,...rot)=>{gl.uniformMatrix4fv(U.m,false,chain(from,T(part.px,part.py,0),...rot));draw(part.mesh)};
  /* cabeca nasce do tronco (upper): herda inclinacao de andar/agachar, pivo no topo
     do torso (0,24,0) = pescoco conectado, sem flutuar nem ficar pra tras */
- const headMat=ep?chain(upper,T(0,24,0),RX(pitch+ep.headRX),RY(head+ep.headRY),RZ(ep.headRZ))
-                                  :chain(upper,T(0,24,0),RY(head),RX(pitch-Math.max(ga,ca)*Math.PI/4-rise*.07+fall*.10+landP*.22)); /* FlyingAnimation: cabeca levanta -pi/4 com corpo horizontal (0.83: crawl tambem) */
+ const headMat=ep?chain(upper,T(0,24,0),RZ(-ep.torsoRZ),RY(head+ep.headRY),RX(pitch+ep.headRX))
+                                  :chain(upper,T(0,24,0),RZ(-leanZ),RY(head),RX(pitch-Math.max(ga,ca)*Math.PI/4-rise*.07+fall*.10+landP*.22)); /* 0.97: cabelo/cabeca so gira em Y e X, nada de Z: cancela a inclinacao lateral herdada do tronco no pescoco (posicao continua colada); FlyingAnimation cabeca levanta -pi/4 */
  gl.uniformMatrix4fv(U.m,false,headMat);
  if(an.ghost){const wb=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.al,.3);draw(m.head.mesh);gl.uniform1f(U.al,1);if(!wb)gl.disable(gl.BLEND);return}draw(m.head.mesh);p(upper,m.body,RY(hit*.25));
  const zm=an.zom,rrot=ep?[RX(ep.armRRX),RY(ep.armRRY),RZ(ep.armRRZ)]:an.eat?[RY(-.35),RZ(0),RX(-1.55+Math.sin(tm*20)*.1)]:[RY(hit*.4),RZ(-rz+(zm?0:latSw*.7)-ga*Math.PI/4-airA*(.34+fall*.42+landP*.18)),RX(zm?-1.5+ix*.3:sw*(1-hit)-hit*1.7+hold+ix+rise*.55-fall*.48-landP*.75)] /* 0.96: subindo bracos vao pra tras/cima, caindo abrem pra frente equilibrando, pouso joga pra frente */; /* FlyingAnimation: bracos abrem +-pi/4; 0.95: no pulo bracos abrem pra tras/lado igual video */
@@ -746,10 +750,11 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
      asa encostada nas costas, sem o vao da 0.92 (grupo z-2 + cone 0.14/0.12
      afastava a ponta). Planando abre rotZ ate pi/2 e rotX ate 0.34906584
      igual FlyingAnimation, glideA suave ida e volta, raiz presa no torso. */
-  const wx=.06+ga*(.34906584-.06)+fall*.05,wz=.20+ga*(Math.PI/2-.20)+fall*.06; /* 0.96: dobrada em V igual Minecraft (wz .20), duas asas separadas com costura no meio; .025 da 0.93 sobrepunha as asas exatas e virava folha unica de capa (print dele). Caindo abre um tico */
-  const wy=.30*(1-ga); /* 0.96: dobrada em tenda (RY +-0.30): asas anguladas uma contra a outra com costura no meio, nao folha unica coplanar; planando zera */
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,0.35),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,0.05),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
+  const eo=elyOpen(an.capeKey||'preview',Math.max(ga,cr*.9),an.dt); /* 0.97: abre ao agachar (suave), alem de planando */
+  const wx=.06+eo*(.34906584-.06)+fall*.05,wz=.20+eo*(Math.PI/2-.20)+fall*.06; /* 0.96: dobrada em V igual Minecraft (wz .20), duas asas separadas com costura no meio; .025 da 0.93 sobrepunha as asas exatas e virava folha unica de capa (print dele). Caindo abre um tico */
+  const wy=.30*(1-eo); /* 0.96: dobrada em tenda (RY +-0.30): asas anguladas uma contra a outra com costura no meio, nao folha unica coplanar; aberta zera */
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,0.05),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,-0.25),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}} /* 0.97: um tiquinho pra tras (0.3px), continua encostada nas costas */
  if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);const cp=capeAngle(an.capeKey||'preview',amp,an.run,an.dt,mvS,an.turn,Math.max(0,airA*(.45+fall*.85)-rise*.25)+landP*.3);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-1.4),RZ(cp.rz),RX(cp.a),RY(Math.PI+cp.ry)));draw(m.cape)} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado; 0.95: rz/ry = capa fluindo de lado/curva igual video */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
@@ -2917,7 +2922,7 @@ function vcTag(p){const o=p.tag.querySelector('.vci');if(o)o.remove();if(!p.vc)r
    (ferramenta: espada/picareta/machado/pa/enxada/arco/etc), 1a e 3a pessoa,
    editaveis separadamente no editor Viewmodel. Os dois comecam iguais a
    animacao atual (fpSprite/tpSprite antigos semeiam items E tools). */
-const VM_DEF={fpItems:{px:.6,py:-.38,pz:-.7,rx:0,ry:-90,rz:5,s:.95},fpTools:{px:.6,py:-.38,pz:-.7,rx:0,ry:-90,rz:5,s:.95},fpBlock:{px:.56,py:-.52,pz:-.72,rx:0,ry:45,rz:0,s:.4},tpItems:{px:-1,py:-12,pz:4,rx:11.5,ry:-90,rz:0,s:9},tpTools:{px:-1,py:-12,pz:4,rx:11.5,ry:-90,rz:0,s:9},tpBlock:{px:-1,py:-11,pz:2.5,rx:0,ry:40,rz:0,s:4.5}};
+const VM_DEF={fpItems:{px:0.6,py:-0.38,pz:-0.7,rx:0,ry:-90,rz:5,s:0.95},fpTools:{px:0.57,py:-0.25,pz:-0.73,rx:-14,ry:-90,rz:5,s:0.69},fpBlock:{px:0.56,py:-0.52,pz:-0.72,rx:0,ry:45,rz:0,s:0.4},tpItems:{px:0,py:-7.5,pz:3.75,rx:85,ry:-94,rz:6,s:9.95},tpTools:{px:-0.5,py:-8.25,pz:5.25,rx:50,ry:-90,rz:0,s:11.65},tpBlock:{px:-1,py:-11,pz:2.5,rx:0,ry:40,rz:0,s:4.5}}; /* 0.97: padrao novo com a config dele (salvo mc_vm no aparelho continua por cima) */
 const VM=JSON.parse(JSON.stringify(VM_DEF));try{const sv=JSON.parse(localStorage.getItem('mc_vm')||'null');if(sv){if(sv.fpSprite&&!sv.fpItems&&!sv.fpTools){Object.assign(VM.fpItems,sv.fpSprite);Object.assign(VM.fpTools,sv.fpSprite)}if(sv.tpSprite&&!sv.tpItems&&!sv.tpTools){Object.assign(VM.tpItems,sv.tpSprite);Object.assign(VM.tpTools,sv.tpSprite)}for(const k in VM)if(sv[k])Object.assign(VM[k],sv[k])}}catch{}
 const isToolVM=id=>!!(tool(id)||(typeof ID!=='undefined'&&[ID.bow,ID.crossbow,ID.trident,ID.shears,ID.fishing_rod,ID.flint_and_steel].includes(id)));
 const vmKey=(id,tp)=>!isSpr(id)?(tp?'tpBlock':'fpBlock'):(tp?'tp':'fp')+(isToolVM(id)?'Tools':'Items');
@@ -3412,7 +3417,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.96';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.97';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3803,6 +3808,21 @@ function renderFriends(){const l=$('#friendlist');if(!l)return;
 /* 0.89: contagem REAL de online (presenca Firebase em js/online.js); n=null = sem sinal (sem conta/internet), mostra traco, nunca numero inventado */
 function setOnlineCount(n){const e=$('#onlinecount span');if(e)e.textContent='Online '+(typeof n==='number'&&isFinite(n)?Math.max(0,n|0):'—')}
 window.setOnlineCount=setOnlineCount;
+/* 0.97: admin clicando no Online abre quem ta online + todas as contas
+   (avatar/nick/codigo); jogador comum nao abre lista nenhuma */
+function admFace(skin,img){img.src=myAvatar();if(!skin||typeof skin!=='string'||!skin.startsWith('data:image/png'))return;
+ const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=36;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,8,8,8,8,2,2,32,32);g.drawImage(i,40,8,8,8,0,0,36,36);img.src=c.toDataURL('image/png')}catch{}};i.src=skin}
+function renderAdminOnline(list){const box=$('#admonlist');if(!box)return;box.textContent='';
+ const row=a=>{const r=document.createElement('div');r.className='admonrow';
+  const im=document.createElement('img');im.alt='';admFace(a.skin,im);
+  const tx=document.createElement('div');tx.className='tx';const b=document.createElement('b');b.textContent=a.nick||'Jogador';
+  const s=document.createElement('small');s.textContent=(a.code?'Código '+a.code+' · ':'')+(a.online?'Online agora':(a.lastSeen?'Visto '+new Date(a.lastSeen).toLocaleString('pt-BR'):'Nunca entrou'))+(a.capeId?' · capa '+a.capeId:'');
+  tx.append(b,s);const d=document.createElement('i');d.className='admondot '+(a.online?'on':'off');r.append(im,tx,d);return r};
+ const sec=(t,arr)=>{const h=document.createElement('div');h.className='admonsec';h.textContent=t+' ('+arr.length+')';box.appendChild(h);
+  if(!arr.length){const s=document.createElement('small');s.textContent='Ninguém.';box.appendChild(s)}arr.forEach(a=>box.appendChild(row(a)))};
+ sec('Online agora',list.filter(a=>a.online));sec('Todas as contas',list)}
+window.renderAdminOnline=renderAdminOnline;
+{const oc=$('#onlinecount');if(oc)oc.onclick=()=>{if(window.Online&&Online.isAdmin)Online.openAdminOnline()}} /* sem admin: clique nao faz nada */
 function updateProfileCard(){const f=$('#profileface'),n=$('#profilename'),st=$('#profilestate');if(!f||!n)return;
  const av=myAvatar();if(av&&f.src!==av)f.src=av;n.textContent=profile.nick;
  if(st){let wn='';try{wn=world?world.name:''}catch{}st.textContent=wn?('No mundo '+wn):'Nos Menus do Star Block'}}
