@@ -163,7 +163,7 @@ const Online = (() => {
     }, e => console.error(e)));
     unsubs.push(db.collection('users').doc(user.uid).collection('capes').onSnapshot(s => {
       owned = new Set(); s.forEach(d => owned.add(d.id));
-      if (profile.capeId && capesLoaded && !owned.has(profile.capeId)) { profile.cape = null; profile.capeId = null; saveProfile(); relook(); }
+      if (profile.capeId && !String(profile.capeId).startsWith('hot:') && capesLoaded && !owned.has(profile.capeId)) { profile.cape = null; profile.capeId = null; saveProfile(); relook(); }
       renderCapes();
     }, e => console.error(e)));
     unsubs.push(db.collection('users').doc(user.uid).collection('emotes').onSnapshot(s => {
@@ -202,11 +202,14 @@ const Online = (() => {
     g.textContent = '';
     if ($id('nocape')) $id('nocape').classList.toggle('sel', !profile.capeId);
     const st = $id('capestate');
-    if (!configured) { if (st) st.textContent = 'Firebase não configurado: nenhuma capa no jogo. Cole a config em js/firebase-config.js.'; return; }
-    if (!user) { if (st) st.textContent = 'Entre na sua conta para ver suas capas. Nenhuma capa fica fixa no jogo.'; return; }
-    const mine = [...owned].map(id => catalog.get(id)).filter(Boolean); window.__capeCount = mine.length; if (typeof renderLoja === 'function' && document.querySelector('#loja.on')) renderLoja(); /* 0.84: contagem de capas no armario */
-    if (st) st.textContent = mine.length ? 'Suas capas (da sua conta no Firebase):' : 'Você ainda não tem capa. Resgate um código aqui embaixo.';
-    for (const c of mine) {
+    /* 0.91: capas quentes — imagem upada em textures/capes/ no repo aparece
+       aqui ao abrir a Loja/Capas, sem atualizar o APK e sem conta */
+    const hot = (window.HotTex ? HotTex.capes : []).map(c => ({ id: c.id, nome: c.name, textura: c.url, hot: true }));
+    const mine = (configured && user) ? [...owned].map(id => catalog.get(id)).filter(Boolean) : [];
+    const all = [...mine, ...hot.filter(h => !mine.some(m => m.id === h.id))];
+    window.__capeCount = all.length; if (typeof renderLoja === 'function' && document.querySelector('#loja.on')) renderLoja(); /* 0.84: contagem de capas no armario */
+    if (st) st.textContent = all.length ? 'Suas capas:' : (user ? 'Você ainda não tem capa. Resgate um código aqui embaixo.' : 'Entre na sua conta para ver suas capas.');
+    for (const c of all) {
       const b = document.createElement('button');
       b.title = capeName(c);
       if (profile.capeId === c.id) b.className = 'sel'; /* 0.84: card preto borda branca, selecionado verde (CSS) */
