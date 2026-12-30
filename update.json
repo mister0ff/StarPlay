@@ -1,7 +1,7 @@
 {
-  "versionCode": 95,
-  "versionName": "0.95",
+  "versionCode": 96,
+  "versionName": "0.96",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "602f974d377efba797c3964096928eb0e68dd725b973e7ea5bec42fdde1f2ebe",
-  "notes": "Movimentacao igual ao video do Bedrock: tronco vira com atraso atras da cabeca, pende de lado e nas curvas, capa fluindo pro lado e levantando no pulo"
+  "sha256": "ff4fe0a9c1d4c98f407869ac78fa6dc0d634483f34c87ddfee913461eaef6344",
+  "notes": "Pulo vivo igual Bedrock: subida, queda e pouso amortecendo; elitra dobrada em duas asas, com capa usa a textura da capa"
 }
