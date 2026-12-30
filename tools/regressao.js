@@ -8,8 +8,9 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.99',CACHE_ATUAL='20261230099',CACHE_ANTERIOR='20261230098';
+const APPV_ATUAL='2026-12-30-0.100',CACHE_ATUAL='20261230100',CACHE_ANTERIOR='20261230099';
 const checks=[
+ ['0.100 elitra fora da pause e do title, so capa/cosmeticos; elitra so jogo e vestiario',e.includes('pause SO capa/cosmeticos, elitra NAO aparece na pause nem no title')&&e.includes("armor:[0,0,0,0],item:heldId()")&&e.includes('SO vestiario mostra elitra')&&!e.includes('armor:uiArmorUI(),item:heldId()')],
  ['0.99 textura capa/elitra nao some: back exato layout skinview3d (capa 12,1 asa 36,2) preenchido, nao cinza',e.includes('efill(12,1,36,2,10,20,true)')&&e.includes('fill(1,1,12,1,10,16,true)')&&e.includes('op(24,2,10,20)<40')&&!e.includes('efill(13,1,38,2')],
  ['0.98 cabeca nao acompanha body: cancela agachar/lean/twist/Z, reta so Y/X da mira',e.includes('cabeca NAO acompanha o body')&&!e.includes('landP*.22')],
  ['0.99 elitra agachar rotZ 0.72 exato CrouchAnimation skinview3d (cr*.35), planando pi/2',e.includes('Math.max(ga,cr*.35)')&&!e.includes('cr*.5')&&!e.includes('cr*.9')],
@@ -421,7 +422,7 @@ const checks=[
  ['0.56 bloco geravel: parse tipo/biome/dimension/raridade/grupo/minY/maxY',dt.includes('const GENBLOCKS=[]')&&dt.includes("pv(cfg,'grupo','group','quantidade','cluster','veio')")&&dt.includes("pv(cfg,'minY','min_y','altura_min','y_min')")&&dt.includes("['ore','minerio','minério']")&&dt.includes("['tree','arvore','árvore']")],
  ['0.56 filtros geravel: so dimension=toda, so biome=bioma, os dois=bioma na dimensao',wg.includes('function geravelMatch(G,def,biomeId,biomeName)')&&wg.includes('if(dims.length&&!dims.includes')&&wg.includes('if(bios.length&&!bios.includes')],
  ['0.56 geravel ore veio+altura, plants grupo perto, tree tronco',wg.includes("if(G.tipo==='ore')")&&wg.includes("else if(G.tipo==='plants')")&&wg.includes('genCustomTreeAt(def,g,b,ox,oz,wx,wz,{h:info0.h')&&wg.includes('hasGerTree')],
- ['0.57/0.81 armadura/elitra fora do title, elitra fica pausa/vestiario, inventario mostra',e.includes('const uiArmorUI=')&&e.includes('isElytraId(a[1])?a[1]:0')&&e.includes("armor:uiArmorUI(),item:heldId()")&&e.includes("capeKey:'ui-pause'")&&e.includes("armor:uiArmor(),item:heldId()")&&e.includes("armor:screen==='loja'?[0,0,0,0]:uiArmorUI()")&&(e.match(/armor:uiArmorUI\(\)/g)||[]).length===1],
+ ['0.57/0.100 armadura/elitra fora do title e da pause, elitra so vestiario/jogo, inventario mostra',e.includes('const uiArmorUI=')&&e.includes('isElytraId(a[1])?a[1]:0')&&!e.includes("armor:uiArmorUI(),item:heldId()")&&e.includes("capeKey:'ui-pause'")&&e.includes("armor:uiArmor(),item:heldId()")&&e.includes("armor:screen==='loja'?[0,0,0,0]:uiArmorUI()")&&(e.match(/:uiArmorUI\(\)/g)||[]).length===1],
  ['0.58 capacete sobe 2px de volta (skin + geo, desfaz 0.57)',e.includes('head:part(0,0,8,8,8,-4,0,-4,1),hat:part(32,0,8,8,8,-4,0,-4,1)')&&e.includes('head:chain(headMat,T(0,-24,0))')&&!e.includes('T(0,-26,0)')],
  ['0.57 nether teto bedrock y127 + netherrack, template dimension.json',(()=>{const n=JSON.parse(fs.readFileSync('dimensions/nether.json','utf8'));return n.bedrockTop===true&&n.ceilingHeight===127&&wg.includes('y===ceilTop)id=BEDROCK')&&wg.includes('hasCeil&&y>=ceil&&y<ceilTop')&&e.includes('ceilingHeight:127')&&e.includes("'ceilingHeight','ceiling_height','altura_teto'")})()],
  ['0.57 spawn com teto nao nasce em cima da bedrock',e.includes('if(dd.bedrockTop)')&&e.includes('(dd.ceilingHeight||127)-8')&&e.includes('!isSolid(get(x,y+2,z))')],
