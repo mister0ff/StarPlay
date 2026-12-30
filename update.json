@@ -1,7 +1,7 @@
 {
-  "versionCode": 89,
-  "versionName": "0.89",
+  "versionCode": 90,
+  "versionName": "0.90",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "38db3b720b000dbd5d0fb1df73bede2d3e4b9d58d14d8ce30903150e669508e9",
-  "notes": "Icones de bug e Discord na inicial, Online real embaixo do nick e avatar com a layer da skin"
+  "sha256": "f99fabe5d890a856c643750745bdd3a50afdb2b087bb95714d3e08bd4f99542f",
+  "notes": "Viewmodel: Rot X gira o item pra frente e pra tras, Rot Y de lado e Rot Z inclina"
 }
