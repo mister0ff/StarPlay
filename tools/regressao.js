@@ -5,10 +5,15 @@ const geo=fs.readFileSync('js/geometry.js','utf8'),dt=fs.readFileSync('js/data.j
 const wg=fs.readFileSync('js/worldgen.js','utf8');const tn=fs.readFileSync('js/tnt.js','utf8');
 const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
+const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.90',CACHE_ATUAL='20261230090',CACHE_ANTERIOR='20261230089';
+const APPV_ATUAL='2026-12-30-0.91',CACHE_ATUAL='20261230091',CACHE_ANTERIOR='20261230090';
 const checks=[
+ ['0.91 texturas quentes: arvore GitHub com ETag, so novo/alterado, 2 por vez, offline nao trava',hot.includes('api.github.com/repos/mister0ff/StarPlay/git/trees/main?recursive=1')&&hot.includes('If-None-Match')&&hot.includes('r.status === 304')&&hot.includes('i += 2')&&hot.includes('requestIdleCallback')&&hot.includes('cubo.hottex')],
+ ['0.91 checa ao abrir Loja/Capas e ao criar/entrar em mundo, sem lag (schedule idle)',e.includes("HotTex.schedule('loja')")&&e.includes("HotTex.schedule('capas')")&&e.includes("HotTex.schedule('mundo')")],
+ ['0.91 capa upada em textures/capes aparece na Loja sem APK/conta, hot: nao some no Firebase',hot.includes("kindOf(f.path) === 'cape'")&&on.includes('HotTex.capes')&&on.includes("startsWith('hot:')")],
+ ['0.91 base embutida de texturas no hottex (path->sha12) e script no html',hot.includes('/*HOTBASE*/{"textures/')&&ht.includes('js/hottex.js?v='+CACHE_ATUAL)],
  ['0.90 viewmodel Rot X gira pra frente (ordem RZ*RX*RY), Y lado, Z inclina',e.includes('chain(RZ(P.rz*D),RX(P.rx*D),RY(P.ry*D),S(P.s),T(0,-.5,0))')&&!e.includes('chain(RZ(P.rz*D),RY(P.ry*D),RX(P.rx*D)')],
  ['0.89 botoes bug/discord viram icones dele byte a byte (besouro/discord do pause_screen-1), sem nome',ht.includes('textures/ui/starblock/bug_icon.png')&&ht.includes('textures/ui/starblock/discord_icon.png')&&!ht.includes('>Reportar bug</button>')&&!ht.includes('>Discord</button>')&&css.includes('#bugbtn img,#discordbtn img{width:100%;height:100%')&&require('crypto').createHash('md5').update(fs.readFileSync('textures/ui/starblock/bug_icon.png')).digest('hex')==='199f6244ac3d4309536085cec70b3e8a'&&require('crypto').createHash('md5').update(fs.readFileSync('textures/ui/starblock/discord_icon.png')).digest('hex')==='4720cbb6420cfe5cdec8c55cbab261f2'],
  ['0.89 Online <qtd> bolinha verde embaixo do nick, presenca real Firebase lastSeen 120s',ht.includes('id="onlinecount"')&&css.includes('#onlinecount{position:absolute;left:2.8%;top:calc(2.2% + 11.5% + 1.2vmin)')&&css.includes('#onlinecount i{')&&css.includes('border-radius:50%;background:#3c8527')&&on.includes('lastSeen: firebase.firestore.FieldValue.serverTimestamp()')&&on.includes("where('lastSeen', '>', since)")&&on.includes('PRESENCE_WINDOW = 120000')&&on.includes('startPresence()')&&e.includes('function setOnlineCount(n)')],
@@ -680,7 +685,7 @@ const checks=[
   &&ht.includes('data-ward="0"><b>Skin</b>')&&ht.includes('nada pra comprar, é seu armário')
   &&e.includes('function renderLoja()')&&e.includes("wardBack='loja';go('wardrobe');wTab(+b.dataset.ward)")
   &&e.includes("$('#lojaback').onclick=()=>go(world?'pause':'title')")
-  &&on.includes('window.__capeCount = mine.length')],
+  &&on.includes('window.__capeCount = all.length')],
  ['0.84 LOJA/Emotes/Capas/Skin igual referencia: barra preta logo esquerda nome centro, personagem esquerda, grade 3 cards pretos borda branca',
   ht.includes('class="sbbar"')&&ht.includes('id="lojahead">Loja')&&ht.includes('id="wardtitle">Skin')
   &&ht.includes('id="lojastage"')&&ht.includes('lojaempty')
