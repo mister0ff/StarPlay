@@ -2261,7 +2261,7 @@ let pauseVeilTex=null;{const im=new Image();im.onload=()=>{pauseVeilTex=texture(
 function drawPausePlayer(cw,ch){const st=$('#pausestage');if(!st)return;const r=rectApp(st.getBoundingClientRect()),dp=cw/VW(),X=Math.round(r.left*dp),Wd=Math.round(r.width*dp),Ht=Math.round(r.height*dp),Y=Math.round(ch-r.bottom*dp);if(Wd<4||Ht<4)return; /* 0.84: pause igual referencia, mundo atras do veu */
  gl.viewport(0,0,cw,ch);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.ALWAYS);if(pauseVeilTex)drawBg(pauseVeilTex);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT); /* veu sempre por cima do fundo/mundo */
  gl.enable(gl.SCISSOR_TEST);gl.viewport(X,Y,Wd,Ht);gl.scissor(X,Y,Wd,Ht);gl.uniform1f(U.day,1);gl.uniform1f(U.br,.2);gl.uniform1f(U.far,100);gl.uniform3f(U.fog,0,0,0);
- drawPlayer(chain(persp(.7,Wd/Ht,.1,50),T(0,-.95,-3.4)),myLook,[0,0,0],UIP.pause.yaw,UIP.pause.pitch,0,0,1,0,{armor:uiArmorUI(),item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-pause',block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch)}
+ drawPlayer(chain(persp(.7,Wd/Ht,.1,50),T(0,-.95,-3.4)),myLook,[0,0,0],UIP.pause.yaw,UIP.pause.pitch,0,0,1,0,{armor:[0,0,0,0],item:heldId(),item2:off[0]?off[0].id:0,capeKey:'ui-pause' /* 0.100: pause SO capa/cosmeticos, elitra NAO aparece na pause nem no title; elitra so no jogo e vestiario */,block:shieldBlockA()});gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch)}
 function drawShopPlayer(now,cw,ch){const st=$(screen==='loja'?'#lojastage':'#wardstage');if(!st)return;const r=rectApp(st.getBoundingClientRect()),dp=cw/VW(),X=Math.round(r.left*dp),Wd=Math.round(r.width*dp),Ht=Math.round(r.height*dp),Y=Math.round(ch-r.bottom*dp);if(Wd<4||Ht<4)return; /* 0.84: personagem a esquerda igual referencia da loja */
  const ui=UIP[screen];if(!ui.drag&&Math.abs(ui.vel)>.02){ui.yaw+=ui.vel/60;ui.vel*=Math.exp(-2.2/60)}
  gl.viewport(0,0,cw,ch);drawBg(bgStarTex);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -3440,7 +3440,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.99';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.100';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3979,7 +3979,7 @@ const UIP0=()=>({yaw:.5,pitch:0,vel:0,zoom:1,drag:false});
 const UIP={title:UIP0(),wardrobe:UIP0(),inv:UIP0(),pause:UIP0(),loja:UIP0()}; /* 0.84: loja tambem tem seu player */
 const uiReset=id=>{if(UIP[id])UIP[id]=UIP0()};
 const uiArmor=()=>arm.map(x=>x?x.id:0);
-const uiArmorUI=()=>{const a=uiArmor();return [0,isElytraId(a[1])?a[1]:0,0,0]}; /* 0.57: title/pausa/vestiario sem armadura (elitra/capa ficam); inventario e mundo mostram */
+const uiArmorUI=()=>{const a=uiArmor();return [0,isElytraId(a[1])?a[1]:0,0,0]}; /* 0.100: SO vestiario mostra elitra; title/pause/loja sem armadura nem elitra (capa/cosmeticos ficam); inventario e mundo mostram tudo */
 /* skins predefinidas (pasta skins/): [arquivo, nome]; card = imagem plana (snapshot
    2D) do boneco 3D vestindo a skin, gerado 1x no canvas GL principal e cacheado */
 const SKINS=[['trending-01-Dark1nfinity','Dark1nfinity'],['trending-02-skin','Trending 2'],['trending-03-skin','Trending 3'],['trending-04-XhereX','XhereX'],['trending-05-pvow','pvow'],['trending-06-Javontex','Javontex'],['trending-07-skin','Trending 7'],['trending-08-Aphelidiales','Aphelidiales'],['trending-09-crybnby','crybnby'],['trending-10-Lastress','Lastress'],['pvp-01-Straight','Straight'],['pvp-02-KinovaKNV','KinovaKNV'],['pvp-03-RiceFarmer11','RiceFarmer11'],['pvp-04-pvp','PvP 4'],['pvp-05-skracker','skracker'],['pvp-06-MewgueL','MewgueL'],['pvp-07-pvp','PvP 7'],['pvp-08-tihenzy','tihenzy'],['pvp-09-pvp','PvP 9'],['pvp-10-pvp','PvP 10'],['moe-01-Raydiance101','Raydiance101'],['moe-02-moe','Moe 2'],['moe-03-geia','geia'],['moe-04-xbb','xbb'],['moe-05-luvcie','luvcie'],['moe-06-SyncSc','SyncSc'],['moe-07-moe','Moe 7'],['moe-08-Mazielx','Mazielx'],['moe-09-nvura','nvura'],['moe-10-Lastress','Lastress Moe']];
