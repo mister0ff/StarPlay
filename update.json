@@ -1,7 +1,7 @@
 {
-  "versionCode": 100,
-  "versionName": "0.100",
+  "versionCode": 101,
+  "versionName": "1.0",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "bd9708e20ec93e2052eeeacaab00c912be8c6e66956015442762499c9ad6e7f3",
-  "notes": "Elitra nao aparece na pause nem no title, so capa/cosmeticos; elitra so no jogo e vestiario"
+  "sha256": "f93562fc9ae69f8944d86c6299b880b8b8ca3d1c3c614ce6fe1e2f02f99ae133",
+  "notes": "Elitra tamanho normal: dobrada colada nas costas pontas pra baixo, planando V pra cima, textura da capa nela"
 }
