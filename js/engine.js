@@ -465,8 +465,8 @@ function animStep(e,vx,vz,yaw,dt,cap,fly,air){const sy=Math.sin(yaw),cy=Math.cos
 /* capa: angulo guardado por player, sobe rapido e desce devagar ao parar (sem fisica nova) */
 const capeAng=new Map();
 const capeStep=(cur,target,dt)=>cur+(target-cur)*(1-Math.exp(-dt*(target>cur?8:2.8)));
-function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.035+a*.38+(run||0)*a*.45; /* 0.93: parado quase encostada nas costas (2 graus; os 10.8 da 0.92 deixavam a ponta 3px fora do torso, ele reclamou), andando/correndo sobe seguindo o movimento */
- let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.035};capeAng.set(key,st)}
+function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.115+a*.38+(run||0)*a*.45; /* 0.94: topo colado nas costas (pivo -1.4) caindo com inclinacao natural ~6.6 graus igual Minecraft, nao reta (2 graus da 0.93 ele rejeitou) nem flutuando (10.8 da 0.92); ponta ~1.8px fora, andando/correndo sobe */
+ let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.115};capeAng.set(key,st)}
  st.a=capeStep(st.a,target,dt>0?Math.min(dt,.1):1/60);return st.a} /* 0.92: balanco suave de volta (sobe rapido, desce devagar ao parar), sem pulo instantaneo; UI sem dt usa 1/60 */
 
 /* ---------- emotes ---------- */
@@ -3358,7 +3358,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.93';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.94';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
