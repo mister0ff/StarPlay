@@ -1,7 +1,7 @@
 {
-  "versionCode": 92,
-  "versionName": "0.92",
+  "versionCode": 93,
+  "versionName": "0.93",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "22135902084f2d9480a4824886b2a0437ce5c3b04117fa581cb0d2d30bee2db3",
+  "sha256": "7ef5f492efcf814ea344d21d073ae4392865d230a4038707c23521e6f45f20c4",
   "notes": "Capa e elitra coladas no corpo igual skinview3d/Minecraft, balanco e abertura suaves sem instantaneo"
 }
