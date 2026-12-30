@@ -1548,7 +1548,12 @@ function useFirework(){if(!world||screen||me.spec||heldId()!==ID.firework_rocket
  else rocketFx.push({pos:[me.pos[0],me.pos[1]+1.2,me.pos[2]],vel:[(Math.random()-.5)*1.5,13,(Math.random()-.5)*1.5],t:0}); /* visual, sem dano */
  if(!gsnd('firework')){sfx('soft',.9);blip(320)}
  mcA('itemUse',{itemId:ID.firework_rocket,itemCount:1});if(surv())useOne();return true}
-function physics(dt){if(me.ride){ridePhysics(dt);return} /* 0.66: montado, quem anda e o mob */shieldTick(dt);if(surv()&&me.fly)me.fly=false;
+function physics(dt){ /* 0.116: trava anti-NaN — posicao/velocidade/joy tortos voltam pro ultimo ponto bom, mundo nunca some */
+ if(!Number.isFinite(joy.x))joy.x=0;if(!Number.isFinite(joy.y))joy.y=0;
+ if(!me.pos.every(Number.isFinite)||!me.vel.every(Number.isFinite)){me.pos=(me._good&&me._good.every(Number.isFinite))?me._good.slice():findSpawn();me.vel=[0,0,0];me.glideSp=null}
+ else me._good=me.pos.slice();
+ if(!Number.isFinite(me.yaw))me.yaw=me.yawT=0;if(!Number.isFinite(me.pitch))me.pitch=me.pitchT=0;
+ if(me.ride){ridePhysics(dt);return} /* 0.66: montado, quem anda e o mob */shieldTick(dt);if(surv()&&me.fly)me.fly=false;
  if(me.glide&&(me.fly||me.spec||me.hp<=0||!elytraOn()||inWater(.4)))stopGlide();
  let f=(held.forward?1:0)-(held.back?1:0)-joy.y, s=(held.right?1:0)-(held.left?1:0)+joy.x;const len0=Math.hypot(f,s);if(len0>1){f/=len0;s/=len0}
  const lav=isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]+.4),Math.floor(me.pos[2]))),wat=inWater(.4)||lav,swim=wat&&!lav&&!me.fly&&held.sprint&&f>0&&inWater(.9),speed=me.fly?(held.sprint?FLY_RUN:FLY_SPEED):swim?4.6:lav?1.3:wat?2.6:held.sneak?1.295:held.sprint?5.0:3.9; /* andar 3.9, correr 5.0, agachar 1.295; lado/tras metade; voar 5.395, voar correndo 10.79 (50% mais lento) */
@@ -3470,7 +3475,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.115';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.116';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4214,7 +4219,7 @@ $('#editdone').onclick=()=>{endEdit();go('settings')};
 let shotNext=false;
 const FDESC={F1:'Esconder/mostrar HUD',F2:'Print da tela',F3:'Menu Dev',F4:'Espectador',F5:'Perspectiva',F6:'Voice Chat',F7:'Emotes'};
 function fAction(f){if(!world)return;
- if(f==='F1')document.body.classList.toggle('nohud');
+ if(f==='F1'){document.body.classList.toggle('nohud');joy.x=joy.y=0;const kb=$('#knob');if(kb)kb.style.transform=''} /* 0.116: esconder HUD zera o joystick na hora */
  else if(f==='F2')shotNext=true;
  else if(f==='F3'){cfg.dev=!cfg.dev;saveCfg();toast('Menu Dev '+(cfg.dev?'ligado':'desligado'))}
  else if(f==='F4'){if(me.spec)setSpec(false);else if(!surv())setSpec(true);else toast('Espectador só no criativo')}
@@ -4224,7 +4229,7 @@ function fAction(f){if(!world)return;
 function refreshAssist(){for(const [id,side,down] of [['assist1','aSide','aDown'],['assist2','bSide','bDown']]){const el=$(`[data-b=${id}]`);if(!el)continue;
  if(!el._subs){el._subs={};for(const d of ['side','down']){const sp=document.createElement('span');sp.className='asub';sp.dataset.d=d;sp.style.cssText=d==='down'?'left:0;top:48px':(id==='assist1'?'left:48px;top:0':'right:48px;top:0');el.appendChild(sp);el._subs[d]=sp}}
  el._subs.side.textContent=cfg.assistCfg[side];el._subs.down.textContent=cfg.assistCfg[down]}}
-function assistPress(e,el,id){e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('open');const [sx,sy]=evXY(e);let dir=null;
+function assistPress(e,el,id){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{} /* 0.116: capture falho nao quebra o botao */el.classList.add('open');const [sx,sy]=evXY(e);let dir=null;
  const sideSign=id==='assist1'?1:-1;
  const mv=ev=>{const [x,y]=evXY(ev),dx=(x-sx)*sideSign,dy=y-sy;dir=dy>26&&dy>dx?'down':dx>26?'side':null;
   for(const d of ['side','down'])el._subs[d].classList.toggle('sel',dir===d)};
@@ -4267,10 +4272,10 @@ function press(b,on,touch){const sn=$('[data-b=sneak]');
 function action(a){if(!world)return;if(me.spec&&['inventory','drop','offhand','offuse'].includes(a))return;if(a==='offhand')return swapHand();if(a==='offuse')return offUse();if(a==='fly'){if(surv())return;me.fly=!me.fly;held.sneak=false;$('[data-b=sneak]').classList.remove('lock');applyCfg()}else if(a==='camera')me.cam=(me.cam+1)%3;else if(a==='inventory'){csize=2;go('inv')}else if(a==='chat'){go('chat');setTimeout(()=>$('#chatin').focus(),50)}else if(a==='pause')go('pause');else if(a==='voice'){if(Voice.on)go('voice')}else if(a==='drop')dropOne()}
 function dropOne(){if(screen||!world||me.spec)return;const q=inv[sel];if(!q)return;throwItem(q.id,1,xOf(q));if(surv())useOne();else{q.n--;if(q.n<=0)inv[sel]=null;renderHotbar()}}
 for(const el of $$('.tb')){const id=el.dataset.b;let off=[0,0];
- const knob=e=>{const r=rectApp(el.getBoundingClientRect()),[px,py]=evXY(e);let x=(px-r.left)/r.width*2-1,y=(py-r.top)/r.height*2-1;const l=Math.hypot(x,y);
+ const knob=e=>{const r=rectApp(el.getBoundingClientRect());if(!(r.width>0&&r.height>0)){joy.x=joy.y=0;return} /* 0.116: F1 esconde o joystick (display:none) com o dedo nele: rect 0 dividia por zero, joy virava NaN, posicao NaN e o mundo sumia */const[px,py]=evXY(e);let x=(px-r.left)/r.width*2-1,y=(py-r.top)/r.height*2-1;if(!Number.isFinite(x)||!Number.isFinite(y)){joy.x=joy.y=0;return}const l=Math.hypot(x,y);
   if(cfg.move==='setas'){x=Math.abs(x)>.33?Math.sign(x):0;y=Math.abs(y)>.33?Math.sign(y):0}else if(l>1){x/=l;y/=l}
   joy.x=x;joy.y=y;held.sprint=press.run||(cfg.autorun?l>.92:(l>1.5&&y<-.7));$('#knob').style.transform=`translate(${x*36}px,${y*36}px)`};
- el.addEventListener('pointerdown',e=>{if(editing&&isTop(id)){e.preventDefault();return}if(id==='assist1'||id==='assist2'){if(!editing)assistPress(e,el,id);return}e.preventDefault();el.setPointerCapture(e.pointerId);el.pid=e.pointerId;[el.lx,el.ly]=evXY(e);
+ el.addEventListener('pointerdown',e=>{if(editing&&isTop(id)){e.preventDefault();return}if(id==='assist1'||id==='assist2'){if(!editing)assistPress(e,el,id);return}e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{}el.pid=e.pointerId; /* 0.116 */[el.lx,el.ly]=evXY(e);
   if(editing){const r=rectApp(el.getBoundingClientRect()),[px,py]=evXY(e);off=[r.left+r.width/2-px,r.top+r.height/2-py];el.start=[px,py];picked=id;showPicked();return}
   el.classList.add('held');if(id==='joy'){const r=rectApp(el.getBoundingClientRect()),[px,py]=evXY(e),mid=Math.abs((px-r.left)/r.width-.5)<.17&&Math.abs((py-r.top)/r.height-.5)<.17;
    if(cfg.move==='setas'&&mid&&!me.fly){press('sneak',true,true)}knob(e)}else{press(id,true,true)}});
@@ -4283,8 +4288,9 @@ for(const el of $$('.tb')){const id=el.dataset.b;let off=[0,0];
 /* look acumula no ALVO; a camera persegue com exponencial por dt no frame (suave em
    qualquer FPS, sem salto duplo de evento). Mira/rede usam o alvo via me.yawT quando importa;
    me.yaw/pitch sao o que se ve, atraso ~1 frame. */
-function look(dx,dy,k){if(me.yawT===undefined){me.yawT=me.yaw;me.pitchT=me.pitch}
- me.yawT-=dx*k*cfg.sens;me.pitchT=Math.max(-1.55,Math.min(1.55,me.pitchT+dy*k*cfg.sens*(cfg.invert?-1:1)))}
+function look(dx,dy,k){if(!Number.isFinite(dx)||!Number.isFinite(dy))return; /* 0.116: evento torto nunca envenena a camera */
+ if(me.yawT===undefined||!Number.isFinite(me.yawT)){me.yawT=Number.isFinite(me.yaw)?me.yaw:0;me.pitchT=Number.isFinite(me.pitch)?me.pitch:0}
+ me.yawT=wrap(me.yawT-dx*k*cfg.sens);me.pitchT=Math.max(-1.55,Math.min(1.55,me.pitchT+dy*k*cfg.sens*(cfg.invert?-1:1)))} /* 0.116: yaw sempre em -pi..pi (antes acumulava -11170 graus) */
 function camStep(dt){if(me.yawT===undefined){me.yawT=me.yaw;me.pitchT=me.pitch;return}
  const dy=wrap(me.yawT-me.yaw);if(Math.abs(dy)>1.4||Math.abs(me.pitchT-me.pitch)>1.2){me.yaw=me.yawT;me.pitch=me.pitchT;return} /* teleporte/respawn: snap */
  const k=1-Math.exp(-dt*42);me.yaw+=dy*k;me.pitch+=(me.pitchT-me.pitch)*k}
@@ -4471,6 +4477,29 @@ function drawPreviews(vp){
   gl.drawArrays(gl.LINES,off,n);off+=n}
  gl.uniform1f(U.al,1);gl.uniform3f(U.tint,1,1,1);
  gl.depthMask(true);gl.disable(gl.BLEND)}
+/* 0.116: Menu Dev (F3) mostra a hitbox de TODA entidade, igual Minecraft:
+   branco = player, vermelho = mob, amarelo = drop/orbe, ciano = projetil,
+   laranja = TNT acesa/bloco caindo. Linha de olho no player/mob. */
+function drawHitboxes(vp){const boxes=[];
+ const add=(pos,hw,h,c,eyeH)=>{if(pos&&pos.every(Number.isFinite))boxes.push([pos,hw,h,c,eyeH])};
+ add(me.pos,.3,playerH(),[1,1,1],(me.eyeH??1.62));
+ for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;const q=local(p.pos);add(q,.3,(p.flags&162)?.6:1.8,[1,1,1],(p.flags&162)?.4:1.62);
+  for(const m of p.mobs||[]){const K=MOBS[m.type]||{h:1};add(local(m.pos),mw(K)/2,mh(m,K),[1,.2,.2],mh(m,K)*.85)}}
+ for(const m of mobs){if(m.hp<=0||m.die||entFrozen(m.pos))continue;const K=MOBS[m.type]||{h:1};add(m.pos,mwM(m,K)/2,mh(m,K),[1,.2,.2],mh(m,K)*.85)}
+ for(const d of drops)add(d.pos,.125,.25,[1,.85,0]);
+ for(const o of orbs)add(o.pos,.1,.2,[1,.85,0]);
+ for(const pr of projs)add(pr.pos,.125,.25,[0,.9,1]);
+ for(const f of fall)add([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)],.49,.98,[1,.55,0]);
+ if(typeof TNTS!=='undefined')for(const t of TNTS)add([t.pos[0],t.pos[1]-.49,t.pos[2]],.49,.98,[1,.55,0]);
+ if(!boxes.length)return 0;
+ gl.disable(gl.BLEND);gl.depthMask(true);gl.uniform3f(U.ov,1,1,1);gl.uniform1f(U.al,1);gl.uniform4f(U.gv,0,0,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,whiteTex);gl.lineWidth(1);
+ gl.bindBuffer(gl.ARRAY_BUFFER,lineM.buf);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);
+ for(const[pos,hw,h,c,eyeH]of boxes){gl.uniform3f(U.tint,c[0],c[1],c[2]);
+  gl.uniformMatrix4fv(U.m,false,chain(vp,T(pos[0]-hw,pos[1],pos[2]-hw),new Float32Array([hw*2,0,0,0,0,h,0,0,0,0,hw*2,0,0,0,0,1])));
+  gl.drawArrays(gl.LINES,0,24);
+  if(eyeH){gl.uniformMatrix4fv(U.m,false,chain(vp,T(pos[0]-hw,pos[1]+eyeH,pos[2]-hw),new Float32Array([hw*2,0,0,0,0,.001,0,0,0,0,hw*2,0,0,0,0,1])));gl.drawArrays(gl.LINES,0,24)}}
+ gl.uniform3f(U.tint,1,1,1);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);return boxes.length}
 let infoText='',stepN=0;const PERF={},LAGLOG=[];let PERF_PREV={};function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
@@ -4589,7 +4618,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const m of mobs)if(!entFrozen(m.pos))drawMob(vp,m);mobNameTags(vp);drawProjs(vp,now); /* 0.66: nome sobre a cabeca */for(const d of drops)if(!entFrozen(d.pos))drawDrop(vp,d,now);for(const o of orbs)if(!entFrozen(o.pos))drawOrb(vp,o,now);for(const f of fall)if(!entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))drawFall(vp,f); /* 0.65: congelado nao desenha */drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
  if(me.cam){const vpP=camDist<1.05?chain(persp(fovNow()*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
   drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,turn:me.turnRate||0,air:me.airA||0,rise:me.rise||0,fall:me.fall||0,land:me.landP||0,dt,capeKey:'me',emote:myEmoteAn(),sit:sitAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,crawl:me.crawlA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
- drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);drawPreviews(vp); /* 0.86 preview contorno */
+ drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);drawPreviews(vp); /* 0.86 preview contorno */ if(cfg.dev)drawHitboxes(vp); /* 0.116 hitbox de entidade no Menu Dev */
  if(cfg.cloudMode!=='nao'&&!under&&dimDef().sky.sun)drawClouds(chain(persp(fovNow()*Math.PI/180,cw/ch,.05,600),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])));
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let i=vis.length-1;i>=0;i--){gl.uniformMatrix4fv(U.m,false,vis[i][2]);draw(vis[i][1].w)}gl.depthMask(true);drawRemoteCracks();drawCrack();gl.disable(gl.BLEND);
@@ -4608,7 +4637,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  PERF['Render CPU']=(PERF['Render CPU']||0)+performance.now()-_r0;
  let info;
  if(cfg.dev){if(now-(frame._it||0)>200){frame._it=now;const gp=global_(me.pos),hit=raycast(eye(),dirOf(me.yaw,me.pitch)),dirs=['Sul','Oeste','Norte','Leste'],fc=dirs[((Math.round(me.yaw/(Math.PI/2))%4)+4)%4],bm=biomeAtCol(Math.floor(me.pos[0]),Math.floor(me.pos[2]));
-  frame._dev=[`Star Block (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${dimName(dimOf())})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[1],me.vel[2]).toFixed(2)} m/s  horizontal ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)}  vertical ${me.vel[1].toFixed(2)}${me.glide?'  (elitra'+(me.boostT>0?' + foguete':'')+')':''}`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
+  frame._dev=[`Star Block (Menu Dev)  FPS: ${Math.round(fps)}`,`XYZ: ${dispPos(gp).map(v=>v.toFixed(3)).join(' / ')}  (${dimName(dimOf())})`,`Bloco: ${dispPos(gp).map(Math.floor).join(' ')}  Chunk: ${Math.floor(gp[0]/16)} ${Math.floor(gp[2]/16)}`,`Olhando: ${fc}  yaw ${(me.yaw*180/Math.PI).toFixed(1)} pitch ${(me.pitch*180/Math.PI).toFixed(1)}`,`Velocidade: ${Math.hypot(me.vel[0],me.vel[1],me.vel[2]).toFixed(2)} m/s  horizontal ${Math.hypot(me.vel[0],me.vel[2]).toFixed(2)}  vertical ${me.vel[1].toFixed(2)}${me.glide?'  (elitra'+(me.boostT>0?' + foguete':'')+')':''}`,`Modo: ${me.spec?'Espectador':surv()?'Sobrevivência':'Criativo'}${me.fly?' (voando)':''}  Dia ${world.days||0}`,hit?`Bloco olhado: ${nameOf(hit.id)||hit.id} (id ${hit.id}) em ${dispPos(global_(hit.hit)).join(' ')}`:'Bloco olhado: nenhum',hit?`Luz: ${Math.max(skyAt(...hit.prev),blkAt(...hit.prev))} (${skyAt(...hit.prev)} céu, ${blkAt(...hit.prev)} bloco)`:'',bm?`Bioma: ${bm.name||bm.n||''}  Geracao: ${world.genV||1}  Colormap: ${CFG_SRC.colormap}`:'',(()=>{try{if(world.genV>=2&&world.gen&&world.gen.params&&!inNether()){const p=world.gen.params(Math.floor(gp[0]),Math.floor(gp[2]));return `Continentalness: ${p[0].toFixed(2)}  Erosion: ${p[1].toFixed(2)}  Weirdness: ${p[2].toFixed(2)}  Temp: ${p[3].toFixed(2)}  Umidade: ${p[4].toFixed(2)}`}}catch{}return ''})(),`Chunks: ${chunks.size}  Jogadores: ${Net.players.size+1}`,`Hitboxes: ligadas (branco player, vermelho mob, amarelo drop, ciano projetil, laranja TNT/caindo) — mobs ${mobs.length} drops ${drops.length}`,'-- Sombras --',`Custo: ${(PERF_PREV.Sombras||0).toFixed(1)}ms  Luz pendente: ${(LBS?LBS.length:0)+(LJ?1:0)} regiao(oes)`,`AO: ${cfg.aoR>=99?'tudo':cfg.aoR<=0?'desligado':(cfg.aoR*2+1)+'x'+(cfg.aoR*2+1)}  config: ${CFG_SRC.shadows}`,'-- Chunks --',`Custo: ${(PERF_PREV.Chunks||0).toFixed(1)}ms  Desenhados: ${frame._visN||0}/${chunks.size}`,`Fila: ${dirty.size} sujos, ${urgent.size} urgentes, ${MP.inflight.size} nas threads, ${MP.q.length} pra GPU`,`Threads: ${MP.ws.length}  Resolucao dinamica: ${Math.round((CH.resolucaoDinamica.degraus[frame._drs||0]||1)*100)}%  config: ${CFG_SRC.chunks}`,'-- Lag --',...LAGLOG].filter(Boolean).join('\n')}info=frame._dev||''}
  else if(now-(frame._it2||0)>240||infoText===''){frame._it2=now;info=[[wo('coords')?`Posição: ${dispPos(global_(me.pos)).map(Math.floor).join(', ')}${inNether()?' (Nether)':''}`:'',wo('days')?`Dias jogados: ${world.days||0}`:''].filter(Boolean).join('\n'),cfg.fps?`FPS ${Math.round(fps)}`:'',world.server?`${world.name}${world.host?' (hospedeiro)':''}\nJogadores: ${Net.players.size+1}/${ROOM_MAX}`:Net.players.size?`Jogadores: ${Net.players.size+1}`:''] .filter(Boolean).join('\n')}else info=infoText;
  if(shotNext){shotNext=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='star-block.png';a.click();toast('Print salvo (F2)')}catch{toast('Não consegui tirar o print')}}
  if(info!==infoText)$('#info').textContent=infoText=info}

@@ -204,8 +204,7 @@ const Online = (() => {
       const img = new Image();
       if (/^https?:/.test(path)) img.crossOrigin = 'anonymous';
       img.onload = () => {
-        if (img.width !== 64 || img.height !== 32) return rej(new Error('A textura da capa precisa ser 64x32 (veio ' + img.width + 'x' + img.height + ')'));
-        try { const c = document.createElement('canvas'); c.width = 64; c.height = 32; c.getContext('2d').drawImage(img, 0, 0); res(c.toDataURL('image/png')); }
+        try { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 64, 32); res(c.toDataURL('image/png')); } /* 0.110: capa HD/fora de 64x32 normaliza e equipa, nao recusa */
         catch (e) { rej(new Error('Não consegui ler a textura (CORS). Use caminho textures/... ou URL com CORS liberado.')); }
       };
       img.onerror = () => rej(new Error('Textura não encontrada: ' + path));
@@ -228,7 +227,21 @@ const Online = (() => {
        aqui ao abrir a Loja/Capas, sem atualizar o APK e sem conta */
     const hot = (window.HotTex ? HotTex.capes : []).map(c => ({ id: c.id, nome: c.name, textura: c.url, hot: true }));
     const mine = (configured && user) ? [...owned].map(id => catalog.get(id)).filter(Boolean) : [];
-    const all = [...mine, ...hot.filter(h => !mine.some(m => m.id === h.id))];
+    /* 0.116: deduplica capa repetida — a mesma capa vinha do Firebase
+       (Capa de Natal/Primordial/Neve) E da pasta textures/capes/ quente
+       (Natal Cape/Primordial Cape/Snow Cape), ids diferentes. Chave =
+       arquivo da textura sem _cape + nome sem capa/cape/de. Fica a da
+       conta (id/equipada preservados), mas com a textura quente que
+       carrega de verdade quando o arquivo e o mesmo. */
+    const stem = c => { const t = String(capeTex(c) || '').split('?')[0].split('/').pop() || ''; return t.replace(/\.png$/i, '').toLowerCase().replace(/[_-]?cape$/, ''); };
+    const nkey = c => String(capeName(c) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(capa|cape|de|do|da)\b/g, '').replace(/[^a-z0-9]/g, '');
+    const all = [], seenStem = new Set(), seenName = new Set();
+    for (const c of [...mine, ...hot]) {
+      const st = stem(c), nk = nkey(c);
+      const dup = all.find(a => (st && stem(a) === st) || (nk && nkey(a) === nk));
+      if (dup) { if (c.hot && st && stem(dup) === st) dup.textura = c.textura; continue; }
+      all.push({ ...c });
+    }
     window.__capeCount = all.length; if (typeof renderLoja === 'function' && document.querySelector('#loja.on')) renderLoja(); /* 0.84: contagem de capas no armario */
     if (st) st.textContent = all.length ? 'Suas capas:' : (user ? 'Você ainda não tem capa. Resgate um código aqui embaixo.' : 'Entre na sua conta para ver suas capas.');
     for (const c of all) {
