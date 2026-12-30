@@ -8,8 +8,17 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.116',CACHE_ATUAL='20261230116',CACHE_ANTERIOR='20261230115';
+const APPV_ATUAL='2026-12-30-0.118',CACHE_ATUAL='20261230118',CACHE_ANTERIOR='20261230117';
 const checks=[
+ ['0.118 meia-noite bem escura de verdade (dayCurve .04, so silhueta/tocha) gradual; piso/brilho do shader caem com a noite, ceu quase preto, nuvem sem piso claro',
+  e.includes('const dayCurve=t=>.04+.96*Math.pow((Math.sin(t*Math.PI*2+.5)+1)/2,1.5)')&&e.includes('dayNow=inNether()?.55:inEnd()?.5')&&e.includes(':dayCurve(t);')&&!e.includes('MOONMIN')
+  &&e.includes('br*(1.-c)*.6*(.15+.85*day)+lightCfg.z*(.1+.9*day)')&&e.includes('.72*Math.pow(dayNow,1.6)')&&e.includes('gl.uniform1f(U.day,Math.max(.04,dayNow))')],
+ ['0.117 atalho de comando nao abre teclado (blur, sem focus) e barra tambem',
+  e.includes("b.onmousedown=e=>e.preventDefault();b.onclick=()=>{f();$('#chatin').blur()}")&&e.includes("renderCmds();i.blur()}")],
+ ['0.117 Sentar fora dos botoes de emotes, animacao fica pro agachar olhando pra baixo',
+  !e.slice(e.indexOf('const EMOTES=['),e.indexOf('const emoteIdx')).includes("'sentar'")&&e.includes("emotePose('sentar',t)")],
+ ['0.117 fica agachado mesmo abrindo menu (go preserva sneak+lock, sentar nao levanta por menu)',
+  e.includes('const _snk=held.sneak')&&e.includes("classList.toggle('lock',!!_snk)")&&e.includes('abrir menu nao levanta')],
  ['0.116 F1 nao gera NaN: knob com rect 0 (joystick escondido) zera joy, F1 zera joy, physics recupera posicao boa, look ignora NaN e yaw wrap -pi..pi',
   e.includes('if(!(r.width>0&&r.height>0)){joy.x=joy.y=0;return}')&&e.includes("joy.x=joy.y=0;const kb=$('#knob')")
   &&e.includes('trava anti-NaN')&&e.includes('me._good.slice()')&&e.includes('me.yawT=wrap(me.yawT-dx*k*cfg.sens)')
@@ -190,7 +199,7 @@ const checks=[
  ['perf2: orcamento global de streaming por frame',e.includes('STREAM_DL=performance.now()')&&e.includes('Math.max(1,STREAM_DL-t0)')],
  ['camera: alvo + perseguicao exponencial por dt',e.includes('function camStep(dt)')&&e.includes('1-Math.exp(-dt*42)')&&e.includes('getCoalescedEvents')],
  ['camera: bob sem pop e sy sem snap',e.includes('me.bobG')&&e.includes('(1-Math.cos(2*me.phase))')&&!e.includes('Math.abs(Math.sin(me.phase))')],
- ['sombra2: face/piso sem preto em pleno dia',e.includes('{d:[1,0,0],s:.78,')&&e.includes('+lightCfg.z)*sh')&&e.includes('piso:.1')&&!e.includes('?.86:1')],
+ ['sombra2: face/piso sem preto em pleno dia (piso cheio com day=1, cai a noite 0.118)',e.includes('{d:[1,0,0],s:.78,')&&e.includes('+lightCfg.z*(.1+.9*day))*sh')&&e.includes('piso:.1')&&!e.includes('?.86:1')],
  ['ao perto: padrao 3x3 + opcoes na config',e.includes('aoR:1')&&e.includes("pick('Sombras nos cantos (perto de você)','aoR',[[0,'Desligado'],[1,'3×3'],[2,'5×5'],[3,'7×7'],[99,'Tudo']])")],
  ['ao perto: migracao toggle antigo + validacao',e.includes('_cfgRaw.ao===false)cfg.aoR=0')&&e.includes('![0,1,2,3,99].includes(cfg.aoR)')],
  ['ao perto: codificado no mesh engine+mesher, sem remesh na config',e.includes('8+(COPQ[id]?4:0)+(AOFI[i]*8')&&fs.readFileSync('js/mesher.js','utf8').includes('8+(COPQ[id]?4:0)+(AOFI[i]*8')&&!e.includes('aoBuilt')&&!e.includes('!cfg.ao')],
