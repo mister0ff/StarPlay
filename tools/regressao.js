@@ -7,8 +7,13 @@ const uijs=fs.readFileSync('js/ui.js','utf8');
 const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.86',CACHE_ATUAL='20261230086',CACHE_ANTERIOR='20261229085';
+const APPV_ATUAL='2026-12-30-0.87',CACHE_ATUAL='20261230087',CACHE_ANTERIOR='20261230086';
 const checks=[
+ ['0.87 botoes Reportar bug e Discord na inicial perto das conquistas, mesmo tamanho',ht.includes('id="bugbtn"')&&ht.includes('id="discordbtn"')&&css.includes('#bugbtn,#discordbtn{position:absolute;right:2.2%;width:8vmin;height:8vmin')&&css.includes('#achbtn{top:15.5%;right:2.2%;width:8vmin;height:8vmin')],
+ ['0.87 tela reportar: texto+imagem galeria preview+enviar webhook multipart nick/versao',ht.includes('id="bugreport"')&&ht.includes('id="bugtext"')&&ht.includes('accept="image/*"')&&ht.includes('id="bugprev"')&&e.includes("go('bugreport')")&&e.includes('discord.com/api/webhooks/')&&e.includes('payload_json')&&e.includes("fd.append('file',bugImg")&&e.includes('Nick: '+String.fromCharCode(39)+'+profile.nick')&&e.includes('Report enviado')],
+ ['0.87 botao discord abre convite',e.includes("window.open('https://discord.gg/6pcqGVBtHn','_blank')")],
+ ['0.87 animacao seca: sem suavizar amp/mvF/mvS, pulo pernas paradas',e.includes('e.mvF=f;e.mvS=s;')&&e.includes('e.amp=ampT;')&&e.includes('if(!air)e.phase=')&&!e.includes('componentes frente/lado suavizadas')],
+ ['0.87 sem balanco parado nem inclinacao tronco, agachar/correr secos',e.includes('const rz=0,ix=0')&&e.includes('RX(.5*cr),T(0,-12,0)')&&e.includes('me.cc=me.crouch;')&&e.includes('me.fk=held.sprint')],
  ['0.73 modo teste ?teste=1 abre mundo novo sem menu/login/Net',tst.includes("get('teste')==='1'")&&mn.includes('__testeStart')&&mn.includes("if(!window.__testeMode)Net.start()")&&ht.includes('__testeQueue')&&ht.includes('js/teste.js')],
  ['0.73 contrato postMessage pronto/config/aplicado+resumo',tst.includes('minicraft-teste-pronto')&&tst.includes('minicraft-teste-config')&&tst.includes('minicraft-teste-aplicado')&&tst.includes('minicraft-teste-config')&&tst.includes("localStorage.getItem('minicraft-teste-config')")],
  ['0.73 vazio de verdade: filtro base, pack entra, arvore/estrutura base fora',dt.includes('TST.canon.blocks')&&dt.includes('TI=[];SI=[]')&&dt.includes('PK.push(TST.pack)')&&dt.includes('__testeCatalog')],
@@ -89,7 +94,7 @@ const checks=[
  ['voo: 50% mais lento (5.395/10.79, vertical idem)',e.includes('FLY_SPEED=5.395,FLY_RUN=10.79')&&e.includes('held.sprint?FLY_RUN:FLY_SPEED')&&!e.includes('21.58')],
  ['agachar duplo: SO desliga voo, nunca liga',e.includes('dbl&&me.fly&&!surv()){me.fly=false;held.sneak=false')&&e.includes('press.snSuppress=true')&&e.includes("press('sneak',true)")&&e.includes("press('sneak',false)")],
  ['animacao: amp/fase proporcionais a velocidade',e.includes('ampForSpeed=sp=>Math.min(.95')&&e.includes('animStep(me,me.vel[0],me.vel[2],me.body,dt')&&e.includes('animStep(p,(p.pos[0]-ox)')&&e.includes('e.phase=(e.phase||0)+dt*Math.min(sp,5.2)*1.9')],
- ['animacao: andar de lado com componente lateral+lean',e.includes('latSw=Math.sin(phase)*amp*Math.abs(latF)')&&e.includes('RZ(latF*.14)')&&e.includes('legR=ep?[RX(ep.legRRX),RZ(ep.legRRZ)]:[RX(-sw),RZ(-latSw)]')&&e.includes('mvF:me.mvF,mvS:me.mvS')&&e.includes('mvF:p.mvF,mvS:p.mvS')],
+ ['animacao: andar de lado com componente lateral, SEM lean (0.87 tirou suave)',e.includes('latSw=Math.sin(phase)*amp*Math.abs(latF)')&&!e.includes('RZ(latF*.14)')&&e.includes('legR=ep?[RX(ep.legRRX),RZ(ep.legRRZ)]:[RX(-sw),RZ(-latSw)]')&&e.includes('mvF:me.mvF,mvS:me.mvS')&&e.includes('mvF:p.mvF,mvS:p.mvS')],
  ['conquistas: botao trofeu svg so na tela inicial',ht.includes('id="achbtn"')&&ht.indexOf('id="achbtn"')>ht.indexOf('id="title"')&&ht.indexOf('id="achbtn"')<ht.indexOf('id="achievements"')&&e.includes("$('#achbtn').onclick")],
  ['conquistas: tela titulo+abas+painel %/pontos',ht.includes('<b>CONQUISTAS</b>')&&ht.includes('data-achtab="all"')&&ht.includes('data-achtab="locked"')&&ht.includes('data-achtab="done"')&&ht.includes('id="achpct"')&&ht.includes('id="achpoints"')&&e.includes('function renderAch()')],
  ['conquistas: 10 ids incl. as 5 pedidas',e.includes("['so-lenhador','Só Lenhador'")&&e.includes("['ferramentas','Ferramentas'")&&e.includes("['idade-da-pedra','Idade da Pedra'")&&e.includes("['cacador','Caçador'")&&e.includes("['cacador-de-monstros','Caçador de Monstros'")&&e.includes("['construtor','Construtor','Coloque 50 blocos',20")],
