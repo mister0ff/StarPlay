@@ -13,6 +13,44 @@ const Online = (() => {
   const configured = !!(cfg.apiKey && !String(cfg.apiKey).includes('COLE_AQUI') && cfg.projectId && !String(cfg.projectId).includes('COLE_AQUI'));
   let auth = null, db = null, user = null, mode = 'login', authBack = 'title';
   let catalog = new Map(), owned = new Set(), capesLoaded = false, unsubs = [], ownedEmotes = new Set();
+  /* 0.89: presenca real pro "Online <qtd>" da inicial: heartbeat em
+     users/{uid}.lastSeen (campo novo, regras atuais ja permitem: dono
+     atualiza o proprio doc e logado le users). Conta quem bateu nos
+     ultimos 120s, ao vivo por onSnapshot + relogio local pra expirar.
+     So conta jogador LOGADO na versao com heartbeat; sem conta mostra
+     traco, nunca numero inventado. */
+  let presenceTimer = null, presenceUnsub = null, presenceSeen = new Map(), onlineCount = null;
+  const PRESENCE_WINDOW = 120000;
+  const presenceCount = (seenList, now) => seenList.filter(t => typeof t === 'number' && now - t < PRESENCE_WINDOW && t - now < PRESENCE_WINDOW).length;
+  function recountPresence() {
+    onlineCount = user ? presenceCount([...presenceSeen.values()], Date.now()) : null;
+    if (window.setOnlineCount) setOnlineCount(onlineCount);
+  }
+  function heartbeat() {
+    if (!user || !db || document.hidden) return;
+    db.collection('users').doc(user.uid).set({ nick: profile.nick, code: profile.code, capeId: profile.capeId || null, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(e => console.error(e));
+  }
+  function stopPresence() {
+    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    if (presenceUnsub) { try { presenceUnsub(); } catch {} presenceUnsub = null; }
+    presenceSeen = new Map(); onlineCount = null;
+    if (window.setOnlineCount) setOnlineCount(null);
+  }
+  function startPresence() {
+    stopPresence();
+    if (!user || !db) return;
+    heartbeat();
+    const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 10 * 60000);
+    presenceUnsub = db.collection('users').where('lastSeen', '>', since).onSnapshot(snap => {
+      presenceSeen = new Map();
+      snap.forEach(d => { const t = d.data().lastSeen; presenceSeen.set(d.id, t && t.toMillis ? t.toMillis() : null); });
+      /* o proprio heartbeat pode nao ter voltado ainda: conta a si mesmo */
+      if (user && !presenceSeen.has(user.uid)) presenceSeen.set(user.uid, Date.now());
+      recountPresence();
+    }, e => { console.error(e); if (window.setOnlineCount) setOnlineCount(null); });
+    presenceTimer = setInterval(() => { heartbeat(); recountPresence(); }, 30000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { heartbeat(); recountPresence(); } });
   const $id = id => document.getElementById(id);
   const validNick = n => /^[A-Za-z0-9]{3,10}$/.test(n || '');
   const capeName = c => c.nome || c.name || c.id;
@@ -34,6 +72,7 @@ const Online = (() => {
   /* ---------- SDK (só baixa se tiver config) ---------- */
   function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   async function initFirebase() {
+    setTimeout(() => { if (onlineCount === null && window.setOnlineCount) setOnlineCount(null); }, 15000); /* sem sinal em 15s: traco, nao fica "..." pra sempre */
     if (!configured) { setAuthState('Firebase não configurado ainda: cole sua config em js/firebase-config.js (veja FIREBASE-SETUP.md). O jogo funciona offline enquanto isso.'); refreshAccountUI(); renderCapes(); return; }
     try {
       const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
@@ -42,8 +81,8 @@ const Online = (() => {
       await loadScript(base + 'firebase-firestore-compat.js');
       if (!firebase.apps.length) firebase.initializeApp(cfg);
       auth = firebase.auth(); db = firebase.firestore();
-      auth.onAuthStateChanged(async u => { user = u; profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); if (!u && typeof setOwnedEmotes === 'function') setOwnedEmotes([], null); if (u) { await loadAccount(); startListeners(); } refreshAccountUI(); renderCapes(); if (typeof renderWardEmotes === 'function') renderWardEmotes(); renderRequests([], []); });
-    } catch (e) { console.error(e); setAuthState('Não consegui carregar o Firebase. Confira a internet e a config.'); }
+      auth.onAuthStateChanged(async u => { user = u; profile.uid = u ? u.uid : null; saveProfile(); stopListeners(); stopPresence(); if (!u && typeof setOwnedEmotes === 'function') setOwnedEmotes([], null); if (u) { await loadAccount(); startListeners(); startPresence(); } refreshAccountUI(); renderCapes(); if (typeof renderWardEmotes === 'function') renderWardEmotes(); renderRequests([], []); });
+    } catch (e) { console.error(e); setAuthState('Não consegui carregar o Firebase. Confira a internet e a config.'); if (window.setOnlineCount) setOnlineCount(null); }
   }
 
   /* ---------- conta ---------- */
@@ -356,6 +395,6 @@ const Online = (() => {
   renderFriends = function () { profile.friends.forEach(f => { f.name = cleanNick(f.name) || 'Amigo'; }); _renderFriends(); };
 
   refreshAccountUI(); renderRequests(); renderCapes(); initFirebase(); writeAppFolder();
-  return { syncProfile, redeem, get user() { return user; }, get configured() { return configured; } };
+  return { syncProfile, redeem, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get user() { return user; }, get configured() { return configured; } };
 })();
 window.Online = Online;

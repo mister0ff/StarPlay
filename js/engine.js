@@ -430,7 +430,7 @@ function drawArmorParts(an,m,upper,legs,rrot,lrot,headMat){
 const defSkinCanvas=defaultSkin();
 function makeLook(){return {tex:texture(defSkinCanvas),cape:null,slim:false}}
 const validPng=s=>typeof s==='string'&&s.startsWith('data:image/png;base64,')&&s.length<150000;
-let myAv=null;const faceURL=src=>{try{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,8,8,8,8,0,0,16,16);g.drawImage(src,40,8,8,8,0,0,16,16);return c.toDataURL('image/png')}catch{return ''}};
+let myAv=null;const faceURL=src=>{try{const c=document.createElement('canvas');c.width=c.height=36;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,8,8,8,8,2,2,32,32);g.drawImage(src,40,8,8,8,0,0,36,36);return c.toDataURL('image/png')}catch{return ''}}; /* 0.89: avatar pega a LAYER (camada externa 40,8) um pouco maior que o rosto, igual a cabeca no jogo (inflate) */
 const myAvatar=()=>myAv||(myAv=faceURL(myLook.src||defSkinCanvas));
 async function setLook(look,skin,cape,slim){look.slim=!!slim;
  let src=defSkinCanvas;if(validPng(skin))try{const i=await loadImg(skin);if(i.width===64&&(i.height===64||i.height===32))src=normalizeSkin(i)}catch{}
@@ -3350,7 +3350,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.87';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.89';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3381,7 +3381,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
  codeOf:c=>c.peer.slice(PREFIX.length),
  nameOf(code){const f=profile.friends.find(f=>f.code===code);return f?f.name:code},
  async oneShot(code,msg,onReply){if(!await this.start())return;const c=this.peer.connect(PREFIX+code,{reliable:true});c.on('open',()=>c.send(msg));c.on('data',d=>{onReply&&onReply(d);c.close()});setTimeout(()=>c.close(),8000)},
- pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=cleanNick(d.name)||f.name}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,4000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}});
+ pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=cleanNick(d.name)||f.name}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,12000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}});
    setTimeout(()=>{if(this.status[f.code]==='...'){this.status[f.code]='offline';renderFriends()}},6000)}renderFriends()},
  incoming(c){const code=this.codeOf(c);
   c.on('data',d=>{if(!d||typeof d!=='object')return;
@@ -3738,6 +3738,9 @@ function renderFriends(){const l=$('#friendlist');if(!l)return;
  sec('Online','on',on,true);sec('Offline','off',off,false);
  if(!profile.friends.length){const d=document.createElement('div');d.className='socempty';d.textContent='Nenhum amigo ainda. Toque na engrenagem e troque os códigos.';l.appendChild(d)}
  updateSocialCount();updateProfileCard()}
+/* 0.89: contagem REAL de online (presenca Firebase em js/online.js); n=null = sem sinal (sem conta/internet), mostra traco, nunca numero inventado */
+function setOnlineCount(n){const e=$('#onlinecount span');if(e)e.textContent='Online '+(typeof n==='number'&&isFinite(n)?Math.max(0,n|0):'—')}
+window.setOnlineCount=setOnlineCount;
 function updateProfileCard(){const f=$('#profileface'),n=$('#profilename'),st=$('#profilestate');if(!f||!n)return;
  const av=myAvatar();if(av&&f.src!==av)f.src=av;n.textContent=profile.nick;
  if(st){let wn='';try{wn=world?world.name:''}catch{}st.textContent=wn?('No mundo '+wn):'Nos Menus do Star Block'}}
