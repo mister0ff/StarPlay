@@ -290,7 +290,7 @@ function model(slim){const k=slim?'s':'w';if(modelCache[k])return modelCache[k];
    winding invertido (espelhar com escala viraria o cull). Dobrada, as
    duas asas se sobrepoem nas costas (grupos em x=+-5); a 0.48 punha as
    asas pra fora do corpo e viravam placas gigantes abertas parado. */
-const elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32); /* 0.92: centro (-5,-10,-1) exato do skinview3d; antes a caixa nascia 1px pra fora, 1 pra baixo e 1 pra tras (asa fora do corpo) */
+const elytraWingGeo=skinBox(22,0,10,20,2,-5,-20,-1,0,64,32); /* 1.0: asa tamanho REAL 10x20x2 sem inflate (12x22x4 virava vestido/gigante no aparelho), centrada no pivo, pontas pra baixo coladas nas costas igual referencia dele */
 const mirrorXGeo=geo=>{const o=[];for(let i=0;i<geo.length;i+=24){const v=[geo.slice(i,i+8),geo.slice(i+8,i+16),geo.slice(i+16,i+24)];for(const q of [v[0],v[2],v[1]]){q[0]=-q[0];o.push(...q)}}return o};
 const elytraWingL=mesh(elytraWingGeo),elytraWingR=mesh(mirrorXGeo(elytraWingGeo));
 let elytraTex=null,elytraTexTry=false;
@@ -443,7 +443,7 @@ async function setLook(look,skin,cape,slim){look.slim=!!slim;
    if(i.width===64)src=normalizeSkin(i);else{const c=document.createElement('canvas');c.width=64;c.height=i.height===i.width?64:32;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,64,c.height);src=normalizeSkin(c)}} }catch{}
  texture(src,look.tex);look.src=src;if(look===myLook){myAv=null;if(typeof updateProfileCard==='function')updateProfileCard()}
  let ci=null;if(validPng(cape))try{const i=await loadImg(cape);
-  if(i.width>=64&&i.height*2===i.width){if(i.width===64)ci=i;else{const c=document.createElement('canvas');c.width=64;c.height=32;c.getContext('2d').drawImage(i,0,0,64,32);ci=c}}}catch{}
+  if(i.width>=22&&i.height>=17){if(i.width===64&&i.height===32)ci=i;else{const c=document.createElement('canvas');c.width=64;c.height=32;const g2=c.getContext('2d');g2.imageSmoothingEnabled=false;g2.drawImage(i,0,0,64,32);ci=c}}}catch{} /* 1.0: capa HD ou fora de 64x32 normaliza, nao some (textura da capa dele na elitra) */
  look.cape=null;look.capeElytra=null;
  if(ci){try{
   /* 0.98 CAUSA da capa/elitra cinza sem textura: a composicao antiga pintava
@@ -774,10 +774,10 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
      (CrouchAnimation dele) rotZ ate 0.72; planando (FlyingAnimation)
      rotX 0.34906584 rotZ pi/2. Nada de angulo nosso: era o wz .885
      agachado + grupo z-0.55 que cruzava a asa gigante no print dele. */
-  const eo=elyOpen(an.capeKey||'preview',Math.max(ga,cr*.35),an.dt); /* cr*.35 => rotZ 0.72 exato do CrouchAnimation */
-  const wx=.2617994+ga*(.34906584-.2617994),wz=.2617994+eo*(Math.PI/2-.2617994),wy=.01;
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,-2),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
-  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,-2),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
+  const eo=elyOpen(an.capeKey||'preview',Math.max(ga,cr*.35),an.dt); /* 1.0 dobrada: asas juntas caindo nas costas igual capa de escamas, pontas pra baixo pra dentro (wz negativo), coladas no corpo; agachar abre um pouco; planando V pra cima atras, tamanho normal (referencias dele) */
+  const wx=.12+eo*.23,wz=-.10+eo*1.32,wy=.01;
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(.5,24,-3.1),RX(wx),RY(wy),RZ(wz)));draw(elytraWingL);
+  gl.uniformMatrix4fv(U.m,false,chain(upper,T(-.5,24,-3.1),RX(wx),RY(-wy),RZ(-wz)));draw(elytraWingR)}}
  if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);const cp=capeAngle(an.capeKey||'preview',amp,an.run,an.dt,mvS,an.turn,0,phase);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),RX(cp.a),RY(Math.PI)));draw(m.cape) /* 0.99: pivo/rotacao do CapeObject skinview3d */} /* 0.93 capa MAIS nas costas: pivo (0,24,-1.4), face de fora a 0.15px da layer do torso (-2.25), caixa 10x16x1, rotY pi, sem vao parado; 0.95: rz/ry = capa fluindo de lado/curva igual video */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
@@ -3440,7 +3440,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.100';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-1.0';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3880,7 +3880,7 @@ $('#soctabpeople').onclick=()=>socTab(false);$('#soctabmanage').onclick=()=>socT
 $('#friendsearch').addEventListener('input',()=>renderFriends());
 $('#friends').addEventListener('click',e=>{if(e.target.id==='friends')go(back);if(!e.target.closest('.socrow'))$$('.socmenu').forEach(m=>m.remove())});
 $('#profilecard').onclick=()=>go('friends');updateProfileCard();
-{const gv=$('#gamever');if(gv){let v='';try{v=window.MinicraftNative&&MinicraftNative.appVersion?MinicraftNative.appVersion():''}catch{}if(!v)v=(APPV.match(/0\.\d+/)||[''])[0];gv.textContent=v?'v '+v:''}} /* 0.30: versao real no canto esquerdo embaixo */
+{const gv=$('#gamever');if(gv){let v='';try{v=window.MinicraftNative&&MinicraftNative.appVersion?MinicraftNative.appVersion():''}catch{}if(!v)v=(APPV.match(/-([\d.]+)$/)||['',''])[1];gv.textContent=v?'v '+v:''}} /* 0.30: versao real no canto esquerdo embaixo */
 {const SPLASHES=['Star Block!','Boa Sorte!','Bem-vindo!','Bem-vindo de volta!','Cuidado com o creeper!','Diamante logo ali!','Não cave pra baixo!','Boa mineração!','Chama os amigos!','Protege tua área!','BedWars em breve!','SkyWars em breve!','Faz teu plugin!','Importa um pack!','Sobrevive à noite!','Boa construção!'];
  let si=Math.floor(Math.random()*SPLASHES.length);const sp=$('#splash');
  const mostraSplash=()=>{sp.textContent=SPLASHES[si];
@@ -3956,7 +3956,7 @@ $('#bugfile').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.
  bugImg=f;pv.src=URL.createObjectURL(f);pv.style.display='block';st.textContent='Imagem pronta pra enviar.'});
 $('#bugsend').onclick=async()=>{const st=$('#bugstatus'),btn=$('#bugsend'),txt=$('#bugtext').value.trim();
  if(!txt&&!bugImg){st.textContent='Escreve o bug ou escolhe uma imagem primeiro.';return}
- const ver=(APPV.match(/0\.\d+/)||[''])[0];
+ const ver=(APPV.match(/-([\d.]+)$/)||['',''])[1];
  const content=('**Report de bug — Star Block v'+ver+'**\nNick: '+profile.nick+(txt?'\n\n'+txt:'')).slice(0,1900);
  const fd=new FormData();fd.append('payload_json',JSON.stringify({content,username:'Star Block — Reportar bug'}));
  if(bugImg)fd.append('file',bugImg,bugImg.name||'bug.png');
