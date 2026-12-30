@@ -2860,7 +2860,8 @@ const VCS={talking:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z" fil
 function vcTag(p){const o=p.tag.querySelector('.vci');if(o)o.remove();if(!p.vc)return;const k=p.vc===3?'talking':p.vc===2?'muted':null;if(!k)return;const i=document.createElement('i');i.className='vci';i.innerHTML=VCS[k];const im=new Image();im.onload=()=>{i.innerHTML='';i.appendChild(im)};im.src=texSrc('textures/gui/voice/icon_'+k);p.tag.appendChild(i)}
 const VM_DEF={fpSprite:{px:.6,py:-.38,pz:-.7,rx:0,ry:-90,rz:5,s:.95},fpBlock:{px:.56,py:-.52,pz:-.72,rx:0,ry:45,rz:0,s:.4},tpSprite:{px:-1,py:-12,pz:4,rx:11.5,ry:-90,rz:0,s:9},tpBlock:{px:-1,py:-11,pz:2.5,rx:0,ry:40,rz:0,s:4.5}};
 const VM=JSON.parse(JSON.stringify(VM_DEF));try{const sv=JSON.parse(localStorage.getItem('mc_vm')||'null');if(sv)for(const k in VM)if(sv[k])Object.assign(VM[k],sv[k])}catch{}
-const vmMat=(P,D)=>chain(RZ(P.rz*D),RY(P.ry*D),RX(P.rx*D),S(P.s),T(0,-.5,0));
+/* 0.90: ordem RZ*RX*RY — Rot X gira pra frente/tras (pitch no espaco da mao), Rot Y de lado, Rot Z inclina; antes RY*RX fazia Rot X virar inclinacao lateral com item em pe (ry=-90) */
+const vmMat=(P,D)=>chain(RZ(P.rz*D),RX(P.rx*D),RY(P.ry*D),S(P.s),T(0,-.5,0));
 function drawHand(hproj,cw,ch,hit,bob,l){const id=heldId();if(!id)return;if(isShieldId(id))return drawShieldFP(hproj,l,1);const it=itemMesh(id),pe=eatP(),w=eatS?Math.sin(eatS.t*22)*.025*pe:0;gl.uniform3f(U.ov,1,l[0],l[1]);gl.bindTexture(gl.TEXTURE_2D,it.tex||atlasTex);
  const D=Math.PI/180,p=me.swingT<SWING?me.swingT/SWING:0,sp=Math.sqrt(p),g=Math.sin(sp*Math.PI),spr=isSpr(id);
  const P=VM[spr?'fpSprite':'fpBlock'],itx=vmMat(P,D);
@@ -3350,7 +3351,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.89';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.90';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
