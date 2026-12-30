@@ -1,7 +1,7 @@
 {
-  "versionCode": 116,
-  "versionName": "0.116",
+  "versionCode": 118,
+  "versionName": "0.118",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "378e3f485e14e57b23c50c2f4d1b20e646cbb11f4078c5f60461b2a7ed4949d2",
-  "notes": "Star Block 0.116: F1 nao gera mais NaN/mundo invisivel, capas sem repetida, Menu Dev mostra hitbox de toda entidade"
+  "sha256": "a6e1290b64714200e119d283378015096998690648a2d18bcc1ae275a59419d9",
+  "notes": "Star Block 0.118: meia-noite bem escura de verdade, so silhueta/tocha, escurecendo gradual"
 }
