@@ -1,7 +1,7 @@
 {
-  "versionCode": 109,
-  "versionName": "0.109",
+  "versionCode": 115,
+  "versionName": "0.115",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "dac33aef1e2bfc92d1a246188353460ef37aa7d7b19de5bab6e5308c8368f05a",
-  "notes": "Star Block 0.109: elitra caixa real 10x20x2 sem inflate, textura 1:1 nas faces UV 22,0 igual Blockbench"
+  "sha256": "84ba8dfb762931c7a7f8cc04d120ce8ee3643b22d915db48262b3087eb815e1d",
+  "notes": "Star Block 0.115: elitra EXATA skinview3d (ElytraObject rodado de verdade, caixa 12x22x4, asas x=+-5, manto largo cobrindo as costas sem vao)"
 }
