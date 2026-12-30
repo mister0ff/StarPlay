@@ -1,7 +1,7 @@
 {
-  "versionCode": 88,
-  "versionName": "0.88",
+  "versionCode": 89,
+  "versionName": "0.89",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "c34a9e9fc928b390f2d34da254ce90466c1e29722fa7504e781bb0f5c06a2bcd",
-  "notes": "APK codificado: jogo criptografado dentro do app (abrir o APK nao mostra o projeto), com trava de assinatura; repo e site continuam limpos"
+  "sha256": "38db3b720b000dbd5d0fb1df73bede2d3e4b9d58d14d8ce30903150e669508e9",
+  "notes": "Icones de bug e Discord na inicial, Online real embaixo do nick e avatar com a layer da skin"
 }
