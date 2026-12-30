@@ -1773,7 +1773,10 @@ function saplingTick(){if(!world||!world.host)return; /* muda cresce sozinha com
   if(!inb(x,y,z))continue;const slug=slugOf(get(x,y,z));
   if(SAPLING_TREE[slug]&&slug!=='brown_mushroom'&&slug!=='red_mushroom'&&Math.random()<.05)growSaplingAt(x,y,z)}}
 
-function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||SPAWN_MOB[i]||HEAL[i]||i===ID.firework_rocket||i===ID.bone_meal||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id))return withOff(()=>doPlace(ray,auto))}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;const tl=tool(hi);if(tl&&tl.k===2&&ray&&STRIP[h0]){swing();edit(...ray.hit,STRIP[h0]);snd(h0,'interact',.9);return}if(tl&&(tl.k===3||tl.k===4)&&ray&&toolUseBlock(tl.k,ray)){swing();return}if(hi&&hi===ID.flint_and_steel&&ray){swing();if(useFlint(ray)){const hs=inv[sel];if(surv()&&hs&&DURA[hs.id])wearStack(inv,sel,1)}return}if(hi&&hi===ID.firework_rocket){swing();useFirework();return}if(hi&&hi===ID.bone_meal&&ray){swing();if(useBoneMeal(ray)&&surv())useOne();return}if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(!auto&&mobInteractAim())return; /* 0.66: clique direito no mob antes de comer/colocar bloco */
+function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!auto){const ok=i=>i&&(FOOD[i]!=null||SPAWN_MOB[i]||HEAL[i]||i===ID.firework_rocket||i===ID.bone_meal||!isItem(i)),hi=heldId();if(!ok(hi)&&ok(off[0].id)){ /* item da mao principal (ex. marcador) recebe itemUse ANTES da troca pra offhand, senao o script nunca ve o clique quando a offhand tem bloco/comida */
+   if(hi&&isItem(hi)){swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));
+    if(mcB('itemUse',{itemStack:mcHeld(),blockCell:ray?ray.hit:undefined,blockId:ray?ray.id:undefined}))return}
+   return withOff(()=>doPlace(ray,auto))}}if(!auto)swing();ray=ray||raycast(eye(),dirOf(me.yaw,me.pitch));if(auto){const hi=heldId(),h0=ray&&ray.id;const tl=tool(hi);if(tl&&tl.k===2&&ray&&STRIP[h0]){swing();edit(...ray.hit,STRIP[h0]);snd(h0,'interact',.9);return}if(tl&&(tl.k===3||tl.k===4)&&ray&&toolUseBlock(tl.k,ray)){swing();return}if(hi&&hi===ID.flint_and_steel&&ray){swing();if(useFlint(ray)){const hs=inv[sel];if(surv()&&hs&&DURA[hs.id])wearStack(inv,sel,1)}return}if(hi&&hi===ID.firework_rocket){swing();useFirework();return}if(hi&&hi===ID.bone_meal&&ray){swing();if(useBoneMeal(ray)&&surv())useOne();return}if(!hi||isItem(hi)||!ray||CCRAFT[h0]||isChest(h0)||CCHEST[h0]||isFurn(h0)||isDoor(h0)||isTrap(h0)||isBtn(h0)||CMDB[h0]!==undefined||STRB[h0])return;swing()}if(!auto&&mobInteractAim())return; /* 0.66: clique direito no mob antes de comer/colocar bloco */
  if(!auto){const hi=heldId(); /* 0.79: itemUse cancelavel (comida, cura, ovo, pederneira, farinha, foguete, item) */
   if(hi&&(isItem(hi)||FOOD[hi]!=null||HEAL[hi]||SPAWN_MOB[hi]||hi===ID.flint_and_steel||hi===ID.bone_meal||hi===ID.firework_rocket)
    &&mcB('itemUse',{itemStack:mcHeld(),blockCell:ray?ray.hit:undefined,blockId:ray?ray.id:undefined}))return}
@@ -3345,7 +3348,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-29-0.85';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.86';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4271,6 +4274,38 @@ function drawOutline(vp){if(screen)return;const r=mine.c?{hit:mine.c,id:get(...m
  for(const bb of bx){const w=bb[3]-bb[0]+.01,h=bb[4]-bb[1]+.01,dd=bb[5]-bb[2]+.01;
   gl.uniformMatrix4fv(U.m,false,chain(vp,T(x+bb[0]-.005,y+bb[1]-.005,z+bb[2]-.005),new Float32Array([w,0,0,0,0,h,0,0,0,0,dd,0,0,0,0,1])));
   gl.drawArrays(gl.LINES,0,24)}if(inNether())gl.uniform3f(U.tint,1.06,.78,.72)}
+/* 0.86: preview contorno do script (WorldBuilder): caixa/forma wireframe
+   branca transparente; segmentos globais viram locais (rebase ox/oz).
+   Buffer reutilizado, so remonta quando os segmentos mudam. */
+let pvBuf=null,pvKey='';
+function drawPreviews(vp){
+ if(typeof MCUI==='undefined'||!MCUI.previews)return;
+ const list=MCUI.previews().filter(p=>!p.dim||p.dim===world.dim);
+ if(!list.length){pvKey='';return}
+ const key=list.map(p=>p.id+':'+p.segs.length+':'+
+  (p.segs[0]?p.segs[0].flat().join(','):'')+':'+
+  (p.segs[p.segs.length-1]?p.segs[p.segs.length-1].flat().join(','):'')).join('|');
+ if(key!==pvKey){pvKey=key;
+  const ox=world.ox||0,oz=world.oz||0,o=[];
+  for(const p of list)for(const [a,b] of p.segs)
+   for(const v of [a,b])o.push(v[0]-ox,v[1],v[2]-oz,0,0,0,0,13.5);
+  pvBuf=mesh(o,pvBuf)}
+ if(!pvBuf||!pvBuf.n)return;
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ gl.depthMask(false);gl.uniform3f(U.ov,1,1,1);gl.uniform4f(U.gv,0,0,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,whiteTex);gl.lineWidth(1);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pvBuf.buf);
+ gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,32,0);
+ gl.vertexAttribPointer(A.t,2,gl.FLOAT,false,32,12);
+ gl.vertexAttribPointer(A.l,3,gl.FLOAT,false,32,20);
+ gl.uniformMatrix4fv(U.m,false,vp);
+ let off=0;
+ for(const p of list){const n=p.segs.length*2;if(!n)continue;
+  const c=p.cor||[1,1,1];
+  gl.uniform3f(U.tint,c[0],c[1],c[2]);gl.uniform1f(U.al,p.alpha??.9);
+  gl.drawArrays(gl.LINES,off,n);off+=n}
+ gl.uniform1f(U.al,1);gl.uniform3f(U.tint,1,1,1);
+ gl.depthMask(true);gl.disable(gl.BLEND)}
 let infoText='',stepN=0;const PERF={},LAGLOG=[];let PERF_PREV={};function timed(n,fn){const t0=performance.now();const r=fn();PERF[n]=(PERF[n]||0)+performance.now()-t0;return r}
 
 /* ---------- laço principal ---------- */
@@ -4389,7 +4424,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const m of mobs)if(!entFrozen(m.pos))drawMob(vp,m);mobNameTags(vp);drawProjs(vp,now); /* 0.66: nome sobre a cabeca */for(const d of drops)if(!entFrozen(d.pos))drawDrop(vp,d,now);for(const o of orbs)if(!entFrozen(o.pos))drawOrb(vp,o,now);for(const f of fall)if(!entFrozen([f.gx-(world.ox||0),f.y,f.gz-(world.oz||0)]))drawFall(vp,f); /* 0.65: congelado nao desenha */drawDynBlocks(vp); /* 0.35: bloco geo com textura cheia/animacao */
  if(me.cam){const vpP=camDist<1.05?chain(persp(fovNow()*Math.PI/180,cw/ch,Math.min(.55,Math.max(.05,1.05-camDist)),220),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])):vp;
   drawPlayer(vpP,myLook,me.pos, /* boneco sempre desenhado; colado, o near corta so a parte grudada na camera (sem overdraw, sem sumir longe) */me.body,me.pitch,me.phase,me.amp,...lightFor(me.pos),{head:wrap(me.yaw-me.body),hit:swingAmount(me),crouch:me.cc??me.crouch,item:heldId(),item2:off[0]?off[0].id:0,hitO:swingAmount({swingT:me.swingO}),eat:!!eatS,swim:me.swimA,ghost:!!me.spec,run:me.fk||0,mvF:me.mvF,mvS:me.mvS,dt,capeKey:'me',emote:myEmoteAn(),armor:arm.map(x=>x?x.id:0),block:shieldBlockA(),glideA:me.glideA||0,crawl:me.crawlA||0,glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,me.pitch))});}
- drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);
+ drawParts(vp,yaw,pitch);drawPrecip(dt,vp,yaw);curVP=vp;drawOutline(vp);drawPreviews(vp); /* 0.86 preview contorno */
  if(cfg.cloudMode!=='nao'&&!under&&dimDef().sky.sun)drawClouds(chain(persp(fovNow()*Math.PI/180,cw/ch,.05,600),RZ(roll),RX(pitch),RY(Math.PI-yaw),T(-cam[0],-cam[1],-cam[2])));
  gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under?16:far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let i=vis.length-1;i>=0;i--){gl.uniformMatrix4fv(U.m,false,vis[i][2]);draw(vis[i][1].w)}gl.depthMask(true);drawRemoteCracks();drawCrack();gl.disable(gl.BLEND);

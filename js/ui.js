@@ -54,6 +54,111 @@ const MCUI=(()=>{
   const e=$id('mctitle');if(!e)return;
   e.innerHTML='<div class="mct-t">'+esc(text)+'</div>'+(sub?'<div class="mct-s">'+esc(sub)+'</div>':'');
   e.style.display='block';clearTimeout(titleT);titleT=setTimeout(()=>e.style.display='none',3600)}
+ /* 0.86: actionbar de verdade (igual /title actionbar) + barra de progresso
+    ■■■■■■■■■□□ 80% pro script controlar. Reusa o Cmd.title do commands.js
+    quando ele ja carregou; senao desenha no #mcactionbar. */
+ let actT=null;
+ function showActionBar(text,ms){
+  const t=String(text??'');
+  if(typeof Cmd!=='undefined'&&Cmd.title){Cmd.title('actionbar',t);return t}
+  const e=$id('mcactionbar');if(!e)return t;
+  e.textContent=t.replace(/§[0-9a-fk-or]/gi,'');e.style.display=t?'block':'none';
+  clearTimeout(actT);actT=setTimeout(()=>e.style.display='none',ms||2800);return t}
+ function barraProgressoTexto(pct,texto){
+  const p=Math.max(0,Math.min(100,Math.round(+pct||0)));
+  const cheio=Math.round(p/10);
+  return (texto?String(texto)+' ':'')+'■'.repeat(cheio)+'□'.repeat(10-cheio)+' '+p+'%'}
+ function showProgressBar(pct,texto){
+  return showActionBar(barraProgressoTexto(pct,texto),pct>=100?2800:60000)}
+ /* 0.86: preview contorno wireframe no mundo (tipo WorldBuilder): script
+    mostra caixa/forma branca transparente, atualiza esticando e some ao
+    confirmar/cancelar. Segmentos em coordenada GLOBAL; o motor desenha. */
+ const previews=new Map();let previewSeq=0;
+ const PV_MAX=6000; /* segmentos, anti-trava */
+ function pvSegsBox(de,ate){
+  const x0=Math.min(de.x,ate.x),y0=Math.min(de.y,ate.y),z0=Math.min(de.z,ate.z);
+  const x1=Math.max(de.x,ate.x)+1,y1=Math.max(de.y,ate.y)+1,z1=Math.max(de.z,ate.z)+1;
+  const c=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],
+           [x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+  const ar=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const segs=ar.map(([a,b])=>[c[a],c[b]]);
+  /* grade nas faces (igual caixa de selecao do WorldBuilder), passo 1 */
+  const gx=Math.min(24,Math.floor(x1-x0)),gy=Math.min(24,Math.floor(y1-y0)),gz=Math.min(24,Math.floor(z1-z0));
+  for(let i=1;i<gx;i++){const x=x0+i*(x1-x0)/gx;
+   segs.push([[x,y0,z0],[x,y0,z1]],[[x,y1,z0],[x,y1,z1]],[[x,y0,z0],[x,y1,z0]],[[x,y0,z1],[x,y1,z1]])}
+  for(let i=1;i<gy;i++){const y=y0+i*(y1-y0)/gy;
+   segs.push([[x0,y,z0],[x1,y,z0]],[[x0,y,z1],[x1,y,z1]],[[x0,y,z0],[x0,y,z1]],[[x1,y,z0],[x1,y,z1]])}
+  for(let i=1;i<gz;i++){const z=z0+i*(z1-z0)/gz;
+   segs.push([[x0,y0,z],[x1,y0,z]],[[x0,y1,z],[x1,y1,z]],[[x0,y0,z],[x0,y1,z]],[[x1,y0,z],[x1,y1,z]])}
+  return segs}
+ function pvCircle(cx,cy,cz,rx,rz,segs,n){
+  n=n||28;let prev=null;
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;
+   const p=[cx+Math.cos(a)*rx,cy,cz+Math.sin(a)*rz];
+   if(prev)segs.push([prev,p]);prev=p}}
+ function pvSegsForma(forma,origem,raios){
+  const o=origem||{x:0,y:0,z:0};
+  const r=Array.isArray(raios)?raios:[raios,raios,raios];
+  const rx=Math.max(.5,Math.min(32,+r[0]||3)),ry=Math.max(.5,Math.min(32,+r[1]||rx)),
+        rz=Math.max(.5,Math.min(32,+r[2]||rx));
+  const f=String(forma||'').toLowerCase(),segs=[];
+  if(f==='esfera'||f==='sphere'||f==='elipsoide'){
+   const cy=o.y+ry;
+   for(let i=0;i<=6;i++){const t=i/6*Math.PI,rr=Math.sin(t);
+    pvCircle(o.x+.5,cy-Math.cos(t)*ry,o.z+.5,rx*rr,rz*rr,segs)}
+   for(let i=0;i<6;i++){const a=i/6*Math.PI;let prev=null;
+    for(let j=0;j<=28;j++){const t=j/28*Math.PI*2;
+     const p=[o.x+.5+Math.cos(a)*Math.sin(t)*rx,cy+Math.cos(t)*ry,
+              o.z+.5+Math.sin(a)*Math.sin(t)*rz];
+     if(prev)segs.push([prev,p]);prev=p}}}
+  else if(f==='cilindro'||f==='cylinder'){
+   for(const yy of[o.y,o.y+ry*2])pvCircle(o.x+.5,yy,o.z+.5,rx,rz,segs);
+   pvCircle(o.x+.5,o.y+ry,o.z+.5,rx,rz,segs);
+   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,x=o.x+.5+Math.cos(a)*rx,z=o.z+.5+Math.sin(a)*rz;
+    segs.push([[x,o.y,z],[x,o.y+ry*2,z]])}}
+  else if(f==='cone'){
+   const apex=[o.x+.5,o.y+ry*2,o.z+.5];
+   for(let i=0;i<=4;i++){const t=i/4;pvCircle(o.x+.5,o.y+t*ry*2,o.z+.5,rx*(1-t),rz*(1-t),segs)}
+   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
+    segs.push([[o.x+.5+Math.cos(a)*rx,o.y,o.z+.5+Math.sin(a)*rz],apex])}}
+  else if(f==='triangulo'||f==='triângulo'||f==='piramide'||f==='pirâmide'||f==='pyramid'){
+   const apex=[o.x+.5,o.y+ry*2,o.z+.5];
+   const base=[[o.x-rx,o.y,o.z-rz],[o.x+rx+1,o.y,o.z-rz],[o.x+rx+1,o.y,o.z+rz+1],[o.x-rx,o.y,o.z+rz+1]];
+   for(let i=0;i<4;i++){segs.push([base[i],base[(i+1)%4]],[base[i],apex])}
+   for(let i=1;i<4;i++){const t=i/4,y=o.y+t*ry*2,s=1-t;
+    const q=base.map(b=>[apex[0]+(b[0]-apex[0])*s,y,apex[2]+(b[2]-apex[2])*s]);
+    for(let j=0;j<4;j++)segs.push([q[j],q[(j+1)%4]])}}
+  else if(f==='parede'||f==='wall')
+   return pvSegsBox({x:o.x-rx,y:o.y,z:o.z},{x:o.x+rx,y:o.y+ry*2-1,z:o.z});
+  else /* cubo/caixa */
+   return pvSegsBox({x:o.x-rx,y:o.y,z:o.z-rz},{x:o.x+rx,y:o.y+ry*2-1,z:o.z+rz});
+  return segs}
+ function pvSegs(opts){
+  opts=opts||{};
+  if(Array.isArray(opts.segmentos)||Array.isArray(opts.segments))
+   return (opts.segmentos||opts.segments).slice(0,PV_MAX);
+  if(opts.forma||opts.shape)
+   return pvSegsForma(opts.forma||opts.shape,
+    opts.origem||opts.origin||opts.centro||opts.center,
+    opts.raios||opts.radii||opts.tamanho||opts.size||opts.raio||opts.radius);
+  const de=opts.de||opts.from||opts.pos1||{x:0,y:0,z:0};
+  const ate=opts.ate||opts.to||opts['até']||opts.pos2||de;
+  return pvSegsBox(de,ate)}
+ function mostrarPreview(opts){
+  const id='pv'+(++previewSeq);
+  const pv={id,segs:pvSegs(opts),cor:(opts&&(opts.cor||opts.color))||[1,1,1],
+   alpha:opts&&opts.alpha!=null?Math.max(.05,Math.min(1,+opts.alpha)):.9,
+   dim:(opts&&opts.dimensao)||(typeof world!=='undefined'&&world&&world.dim)||'overworld'};
+  previews.set(id,pv);
+  const handle={id,
+   atualizar(novos){pv.segs=pvSegs(novos||opts);
+    if(novos&&(novos.cor||novos.color))pv.cor=novos.cor||novos.color;return handle},
+   update(novos){return handle.atualizar(novos)},
+   remover(){previews.delete(id)},remove(){previews.delete(id)},
+   esconder(){previews.delete(id)}};
+  pv.handle=handle;return handle}
+ function limparPreviews(){previews.clear()}
+ const previewList=()=>[...previews.values()];
 
  /* ---------- overlay (forms e telas de pack) ---------- */
  function ensureOverlay(){
@@ -335,6 +440,10 @@ const MCUI=(()=>{
    this.slug=slug;this.typeId='minecraft:'+slug;
    this.amount=Math.max(1,Math.min(9999,amount|0||1))}
   clone(){return new ItemStack(this.typeId,this.amount)}
+  /* bloco de verdade (colocavel no mundo) x item (ferramenta, comida...) */
+  get isBlock(){const id=idOfSlug(this.slug);
+   return !!id&&!(typeof isItem==='function'&&isItem(id))}
+  get ehBloco(){return this.isBlock}
   get nameTag(){return this._nameTag||''} set nameTag(v){this._nameTag=String(v??'')}}
  const mkStack=(id,n)=>id?new ItemStack('minecraft:'+slugOfId(id),n||1):undefined;
  const stackFromItem=it=>{
@@ -343,8 +452,8 @@ const MCUI=(()=>{
   if(it&&typeof it==='object'&&it.typeId)return new ItemStack(it.typeId,it.amount||1);
   return null};
  function mkBlock(cell,id){
-  const slug=id===undefined?(typeof get==='function'?slugOfId(get(cell[0],cell[1],cell[2])):'air')
-   :(id?slugOfId(id):'air');
+  const slug=(id===undefined?(typeof get==='function'?slugOfId(get(cell[0],cell[1],cell[2])):'air')
+   :(id?slugOfId(id):'air'))||'air'; /* 0.86: ar e 'air', nunca slug vazio (undo) */
   const location=toGlobal(cell[0]|0,cell[1]|0,cell[2]|0); /* coordenada do mundo */
   const perm={type:{id:slug},typeId:'minecraft:'+slug};
   return {typeId:'minecraft:'+slug,slug,location,permutation:perm,
@@ -539,9 +648,49 @@ const MCUI=(()=>{
     emit('playerRespawn',{player:this});emit('playerSpawn',{player:this});
     return true}
    return false}
+  /* agachado + item da offhand (marcador construtor / minigame) */
+  get isSneaking(){
+   if(this._kind==='local')return typeof held!=='undefined'&&!!held.sneak;
+   if(this._kind==='sim')return !!(this._sim&&this._sim.sneak);
+   const p=typeof Net!=='undefined'&&Net.players.get(this._key);
+   return !!(p&&p.sneak)}
+  get agachado(){return this.isSneaking}
+  get offhandItem(){
+   if(this._kind==='local')
+    return typeof off!=='undefined'&&off[0]?mkStack(off[0].id,off[0].n):undefined;
+   if(this._kind==='sim'){const s=this._sim;
+    return s&&s.off?mkStack(s.off.id,s.off.n):undefined}
+   const p=typeof Net!=='undefined'&&Net.players.get(this._key);
+   return p&&p.item2?mkStack(p.item2,1):undefined}
+  get itemOffhand(){return this.offhandItem}
+  get heldItem(){
+   if(this._kind==='local')return heldStack();
+   if(this._kind==='sim'){const s=this._sim;
+    return s&&s.held?mkStack(s.held.id,s.held.n):undefined}
+   const p=typeof Net!=='undefined'&&Net.players.get(this._key);
+   return p&&p.item?mkStack(p.item,1):undefined}
+  get itemNaMao(){return this.heldItem}
+  /* 0.86: mira/rotacao pro preview esticar com a posicao e a mira */
+  getRotation(){
+   if(this._kind==='local')
+    return{x:-me.pitch*180/Math.PI,y:me.yaw*180/Math.PI};
+   return{x:0,y:0}}
+  get rotacao(){return this.getRotation()}
+  getBlockFromViewDirection(maxDist){
+   if(this._kind!=='local'||typeof raycast!=='function')return undefined;
+   const r=raycast(eye(),dirOf(me.yaw,me.pitch),
+    Math.max(1,Math.min(64,+maxDist||32)));
+   if(!r)return undefined;
+   return{block:mkBlock(r.hit,r.id),
+    faceLocation:toGlobal(r.prev[0],r.prev[1],r.prev[2])}}
+  blocoNaMira(maxDist){return this.getBlockFromViewDirection(maxDist)}
+  mostrarActionBar(t){return showActionBar(t)}
+  actionbar(t){return showActionBar(t)}
+  barraProgresso(pct,texto){return showProgressBar(pct,texto)}
+  mostrarPreview(opts){return mostrarPreview(opts)}
   get onScreenDisplay(){return{
    setTitle:(t,o)=>showTitle(String(t??''),o&&o.subtitle?String(o.subtitle):''),
-   setActionBar:t=>showTitle('',String(t??'')),
+   setActionBar:t=>showActionBar(String(t??'')),
    updateSubtitle:t=>showTitle('',String(t??''))}}}
  function cachedPlayer(kind,key,name){
   const ck=kind+':'+key;
@@ -919,6 +1068,12 @@ const MCUI=(()=>{
    aoEnviarChat:(cb,opts)=>sub(opts&&opts.antes?'before':'after',
     'chatSend')(cb,opts),
    protegerArea,
+   /* 0.86: preview contorno + actionbar/progresso */
+   mostrarPreview,showPreview:mostrarPreview,
+   limparPreviews,clearPreviews:limparPreviews,
+   actionbar:t=>showActionBar(t),mostrarActionBar:t=>showActionBar(t),
+   barraProgresso:(pct,texto)=>showProgressBar(pct,texto),
+   progressBar:(pct,texto)=>showProgressBar(pct,texto),
    registrarComando:registrar,
    mensagem:t=>{try{chat(String(t??''))}catch{}},
    titulo:(t,sub2)=>showTitle(String(t??''),sub2?String(sub2):''),
@@ -964,7 +1119,7 @@ const MCUI=(()=>{
   for(const sc of scripts)for(const id of sc.timers){
    clearTimeout(id);clearInterval(id)}
   scripts.length=0;customCommands.clear();simPlayers.clear();
-  handledBlocks.clear();packScreens.clear();
+  handledBlocks.clear();packScreens.clear();limparPreviews();
   resetRealUI();
   gameUI={hud:[],chat:[],title:[]};renderGameUI()}
  const stopWorkers=stopScripts; /* nome antigo, mesmo comportamento */
@@ -1235,6 +1390,8 @@ const MCUI=(()=>{
  return {defs:()=>defs,components:()=>components,titleFor,showForm,openScreen,close:()=>closeOverlay(true),
   registerPacks,stopWorkers,stopScripts,blockUse,uiOpened,emit,showError,showTitle,
   before:fireBefore,after:emit,customCommand:runCustomCommand,
+  previews:previewList,mostrarPreview,limparPreviews,
+  showActionBar,showProgressBar,barraProgressoTexto,
   playerLocal:localPlayer,playerRemote:remotePlayer,playerByName,
   blockObj:mkBlock,entityObj:m=>new Entity(m),heldStack,
   stackObj:(id,n)=>mkStack(id,n),worldEntered,
