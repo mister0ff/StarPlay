@@ -8,8 +8,19 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.115',CACHE_ATUAL='20261230115',CACHE_ANTERIOR='20261230114';
+const APPV_ATUAL='2026-12-30-0.116',CACHE_ATUAL='20261230116',CACHE_ANTERIOR='20261230115';
 const checks=[
+ ['0.116 F1 nao gera NaN: knob com rect 0 (joystick escondido) zera joy, F1 zera joy, physics recupera posicao boa, look ignora NaN e yaw wrap -pi..pi',
+  e.includes('if(!(r.width>0&&r.height>0)){joy.x=joy.y=0;return}')&&e.includes("joy.x=joy.y=0;const kb=$('#knob')")
+  &&e.includes('trava anti-NaN')&&e.includes('me._good.slice()')&&e.includes('me.yawT=wrap(me.yawT-dx*k*cfg.sens)')
+  &&e.includes('if(!Number.isFinite(dx)||!Number.isFinite(dy))return')],
+ ['0.116 capas deduplicadas Firebase x quente (Natal/Primordial/Neve nao repetem)',
+  on.includes('0.116: deduplica capa repetida')&&on.includes('const stem = c =>')&&on.includes('const nkey = c =>')
+  &&on.includes('if (c.hot && st && stem(dup) === st) dup.textura = c.textura')],
+ ['0.116 Menu Dev hitbox de toda entidade (player/mob/drop/orbe/projetil/TNT/caindo)',
+  e.includes('function drawHitboxes(vp)')&&e.includes('if(cfg.dev)drawHitboxes(vp)')
+  &&e.includes('for(const m of mobs)')&&e.includes('for(const d of drops)add(d.pos')
+  &&e.includes('for(const pr of projs)')&&e.includes('Hitboxes: ligadas')],
  ['0.112 sentar = MESMA animacao do espaco Emotes (KEYS 5.55s verbatim, mao direita planta 2.85, esquerda 4.05, bunda 5.25); agachar olhando 100% pra baixo 3s dispara, soltar/mover levanta ao contrario; rede flag 256',e.includes('me.pitch>=1.5')&&e.includes('sitHold>=3')&&e.includes('const SIT_DOWN=5.55')&&e.includes('[2.85,-0.70, -7.30, -3.20')&&e.includes('[5.55, 0,   -10.80, -4.00')&&e.includes("emotePose('sentar',t)")&&e.includes('sitActive()?256:0')&&e.includes('sit:sitAn()')&&e.includes('p.flags&256')],
  ['0.112 elitra SO a skin dela (elytra.png do zip), sem capa/desenho de capa por cima',e.includes('const et=getElytraTex()')&&!e.includes('plain(36,2,10,20)')&&e.includes('capa so na capa; elitra so a skin dela')],
  ['0.115 elitra EXATA skinview3d 3.4.2 rodado: BoxGeometry(12,22,4) UV(22,0,10,20,2) mesh(-5,-10,-1) grupo x=5 rot(.2617994,.01,.2617994), direita espelhada x=-5 rotY/rotZ negados, sem flipV',e.includes('elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32)')&&e.includes('T(5,24,-2),RX(wx),RY(wy),RZ(wz)')&&e.includes('T(-5,24,-2),RX(wx),RY(-wy),RZ(-wz)')&&e.includes('wz=.2617994+Math.max(cro*(.72-.2617994)')&&!e.includes('const flipVGeo=')],
