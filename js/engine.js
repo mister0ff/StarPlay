@@ -290,7 +290,7 @@ function model(slim){const k=slim?'s':'w';if(modelCache[k])return modelCache[k];
    winding invertido (espelhar com escala viraria o cull). Dobrada, as
    duas asas se sobrepoem nas costas (grupos em x=+-5); a 0.48 punha as
    asas pra fora do corpo e viravam placas gigantes abertas parado. */
-const elytraWingGeo=skinBox(22,0,10,20,2,-11,-21,-3,1,64,32);
+const elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32); /* 0.92: centro (-5,-10,-1) exato do skinview3d; antes a caixa nascia 1px pra fora, 1 pra baixo e 1 pra tras (asa fora do corpo) */
 const mirrorXGeo=geo=>{const o=[];for(let i=0;i<geo.length;i+=24){const v=[geo.slice(i,i+8),geo.slice(i+8,i+16),geo.slice(i+16,i+24)];for(const q of [v[0],v[2],v[1]]){q[0]=-q[0];o.push(...q)}}return o};
 const elytraWingL=mesh(elytraWingGeo),elytraWingR=mesh(mirrorXGeo(elytraWingGeo));
 let elytraTex=null,elytraTexTry=false;
@@ -465,9 +465,9 @@ function animStep(e,vx,vz,yaw,dt,cap,fly,air){const sy=Math.sin(yaw),cy=Math.cos
 /* capa: angulo guardado por player, sobe rapido e desce devagar ao parar (sem fisica nova) */
 const capeAng=new Map();
 const capeStep=(cur,target,dt)=>cur+(target-cur)*(1-Math.exp(-dt*(target>cur?8:2.8)));
-function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.3+a*.38+(run||0)*a*.5;
- let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:target};capeAng.set(key,st)}
- st.a=target;return st.a} /* 0.87: capa sem suavizacao */
+function capeAngle(key,amp,run,dt){const a=Math.min(amp,.8),target=.1885+a*.45+(run||0)*a*.55; /* 0.92: parado = 10.8 graus do skinview3d (CapeDefaultAngle), andando/correndo sobe seguindo o movimento */
+ let st=capeAng.get(key);if(!st){if(capeAng.size>64)capeAng.clear();st={a:.1885};capeAng.set(key,st)}
+ st.a=capeStep(st.a,target,dt>0?Math.min(dt,.1):1/60);return st.a} /* 0.92: balanco suave de volta (sobe rapido, desce devagar ao parar), sem pulo instantaneo; UI sem dt usa 1/60 */
 
 /* ---------- emotes ---------- */
 /* [id, nome (sem emoji), frase do chat]; NENHUM vem liberado: so por codigo redeem/admin na conta */
@@ -689,13 +689,15 @@ function drawPlayer(vp,look,pos,yaw,pitch,phase,amp,sk,bk,an={}){const m=model(l
  an._legR=legR;an._legL=legL;drawArmorParts(an,m,upper,legs,rrot,lrot,headMat);
  const ely=an.armor&&isElytraId(an.armor[1]);
  if(ely){const et=getElytraTex();if(et){gl.bindTexture(gl.TEXTURE_2D,et);
-  /* skinview3d: grupo em (+-5,24,-2), dobrada rotX/rotZ=0.2617994 (15 graus,
-     asas sobrepostas nas costas); FlyingAnimation abre rotZ ate pi/2 e
-     rotX ate 0.34906584, interpolado pelo glideA (suave ida e volta) */
-  const wx=.2617994+ga*(.34906584-.2617994),wz=.2617994+ga*(Math.PI/2-.2617994);
+  /* 0.92: grupo em (+-5,24,-2) igual skinview3d, mas dobrada com rotX/rotZ
+     menores (0.14/0.12): os 15 graus dos dois eixos abriam um cone pra fora
+     do corpo (ponta em x+-11.4, z-10.8, quase no pe). Dobrada agora abraça
+     as costas; planando abre rotZ ate pi/2 e rotX ate 0.34906584 igual
+     FlyingAnimation, interpolado pelo glideA suave ida e volta. */
+  const wx=.14+ga*(.34906584-.14),wz=.12+ga*(Math.PI/2-.12);
   gl.uniformMatrix4fv(U.m,false,chain(upper,T(5,24,-2),RX(wx),RY(.01),RZ(wz)));draw(elytraWingL);
   gl.uniformMatrix4fv(U.m,false,chain(upper,T(-5,24,-2),RX(wx),RY(-.01),RZ(-wz)));draw(elytraWingR)}}
- if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2.3),RX(capeAngle(an.capeKey||'preview',amp,an.run,an.dt)),RY(Math.PI)));draw(m.cape)} /* capa de antes: base .3 parado, correndo sobe mais, descida suave ao parar */
+ if(look.cape&&!ely){gl.bindTexture(gl.TEXTURE_2D,look.cape);gl.uniformMatrix4fv(U.m,false,chain(upper,T(0,24,-2),RX(capeAngle(an.capeKey||'preview',amp,an.run,an.dt)),RY(Math.PI)));draw(m.cape)} /* 0.92 capa skinview3d: pivo (0,24,-2) colado nas costas, caixa 10x16x1, rotY pi */
  const drawHeld=(id,armPart,rot,side)=>{if(!id)return;
   if(isShieldId(id)){const st=getShieldTex();if(st){gl.bindTexture(gl.TEXTURE_2D,st);
    const b=side<0?blk:0; /* defendendo, placa na frente do tronco; parado, ao lado do braco */
@@ -1502,7 +1504,7 @@ function physics(dt){if(me.ride){ridePhysics(dt);return} /* 0.66: montado, quem 
  if(me.pos[1]<-10)me.pos=findSpawn();
  if(me.glide){me.peak=me.pos[1];if(me.ground)stopGlide()}else if(me.fly||wat||me.ground){if(me.ground&&!wasGround&&me.peak-me.pos[1]>3.2)hurt(Math.floor(me.peak-me.pos[1]-3),'fall');if(me.ground&&!wasGround&&me.peak-me.pos[1]>1.2&&ID.farmland){const bx=Math.floor(me.pos[0]),by=Math.floor(me.pos[1]-.5),bz=Math.floor(me.pos[2]),fb=get(bx,by,bz);if(fb===ID.farmland||fb===ID.farmland_wet)edit(bx,by,bz,ID.dirt)}me.peak=me.pos[1]}else me.peak=Math.max(me.peak??me.pos[1],me.pos[1]);
  const real=me._pp?Math.hypot(me.pos[0]-me._pp[0],me.pos[2]-me._pp[1])/Math.max(dt,1e-3):0;me._pp=[me.pos[0],me.pos[2]];me.rs=(me.rs||0)+(Math.min(real,12)-(me.rs||0))*Math.min(1,dt*12);
- me.glideA=(me.glideA||0)+((me.glide?1:0)-(me.glideA||0))*Math.min(1,dt*7);
+ me.glideA=(me.glideA||0)+((me.glide?1:0)-(me.glideA||0))*(1-Math.exp(-dt*5)); /* 0.92: asa abre/fecha suave igual Minecraft, sem instantaneo */
  animStep(me,me.vel[0],me.vel[2],me.body,dt,me.glide?0:me.rs<.15?0:me.rs,me.fly||me.glide,!me.ground&&!me.fly&&!me.glide&&!wat)} /* 0.87: pulo = pernas paradas */
 const dirOf=(yaw,pitch)=>[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
 const eye=()=>[me.pos[0],(me.sy??me.pos[1])+(me.eyeH??(1.62-.27*(me.cc===undefined?me.crouch:me.cc))),me.pos[2]];
@@ -3351,7 +3353,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.91';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.92';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4446,7 +4448,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  for(const p of Net.players.values()){if(p.dead||((p.flags&4)&&!me.spec)||(p.dim||'overworld')!==world.dim){if(p._tv){p.tag.style.display='none';p._tv=false}continue}const at=local(p.pos),dist=Math.hypot(at[0]-me.pos[0],at[2]-me.pos[2]);if(dist>48){if(p._tv){p.tag.style.display='none';p._tv=false}continue}
   if(p.ht>0){p.ht-=dt;gl.uniform3f(U.tint,1.5,.5,.5)}
   if((p.flags&1)&&p.item&&(p.ect=(p.ect||0)-dt)<=0){p.ect=.26;try{const t=FACE_TILES(p.item,4);if(t!==undefined){const yw=p.yaw||0,fx=Math.sin(yw),fz=Math.cos(yw);for(let i=0;i<3;i++)addPart([at[0]+fx*.4+(Math.random()-.5)*.2,at[1]+1.35,at[2]+fz*.4+(Math.random()-.5)*.2],[fx+(Math.random()-.5),Math.random()*1.3,fz+(Math.random()-.5)],.35+Math.random()*.25,tileUV(t,true),.045,14);blip(160+Math.random()*80)}}catch{}}
-  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,block:(p.bla=(p.bla||0)+(((p.flags&64)?1:0)-(p.bla||0))*Math.min(1,dt*10)),glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*Math.min(1,dt*7)),crawl:(p.cra=(p.cra||0)+(((p.flags&128)?1:0)-(p.cra||0))*Math.min(1,dt*10)),glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,p.pitch||0))});gl.uniform3f(U.tint,1,1,1);
+  drawPlayer(vp,p.look,at,p.body??p.yaw,p.pitch,p.phase,p.amp,...lightFor(at),{head:wrap(p.yaw-(p.body??p.yaw)),hit:swingAmount(p),crouch:p.crouch,item:p.item,item2:p.item2,hitO:swingAmount({swingT:p.swingO}),ghost:!!(p.flags&4),run:p.rk||0,mvF:p.mvF,mvS:p.mvS,dt,capeKey:'r'+p.info.id,eat:p.flags&1,swim:(p.swa=(p.swa||0)+((p.flags&2?1:0)-(p.swa||0))*.15),emote:{key:'r'+p.info.id,id:p.emote&&EMOTES[p.emote-1]?EMOTES[p.emote-1][0]:null,t:p.emote?(performance.now()-(p.emoteT0||performance.now()))/1000:0},armor:p.armor||null,block:(p.bla=(p.bla||0)+(((p.flags&64)?1:0)-(p.bla||0))*Math.min(1,dt*10)),glideA:(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*(1-Math.exp(-dt*5))),crawl:(p.cra=(p.cra||0)+(((p.flags&128)?1:0)-(p.cra||0))*Math.min(1,dt*10)),glidePitch:Math.PI/2+Math.max(-1.57,Math.min(1.57,p.pitch||0))});gl.uniform3f(U.tint,1,1,1);
   const q=[at[0],at[1]+((p.flags&162)?1:2.15),at[2],1] /* 0.83: nick acompanha o corpo deitado */,c=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
   if(p._vc!==p.vc){p._vc=p.vc;vcTag(p)}{const vis=c[3]>0,tx=Math.round((c[0]/c[3]+1)*VW()/2),ty=Math.round((1-c[1]/c[3])*VH()/2);if(vis!==p._tv){p._tv=vis;p.tag.style.display=vis?'':'none'}if(vis&&(tx!==p._tx||ty!==p._ty)){p._tx=tx;p._ty=ty;p.tag.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-100%)'}}}
  for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[]){const k=Math.min(1,dt*10),mv=Math.hypot(m.goal[0]-m.pos[0],m.goal[2]-m.pos[2]);for(let i=0;i<3;i++)m.pos[i]+=(m.goal[i]-m.pos[i])*k;if(mv>.03)m.ph+=dt*6;m.ht-=dt;
