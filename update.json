@@ -1,7 +1,7 @@
 {
-  "versionCode": 115,
-  "versionName": "0.115",
+  "versionCode": 116,
+  "versionName": "0.116",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "84ba8dfb762931c7a7f8cc04d120ce8ee3643b22d915db48262b3087eb815e1d",
-  "notes": "Star Block 0.115: elitra EXATA skinview3d (ElytraObject rodado de verdade, caixa 12x22x4, asas x=+-5, manto largo cobrindo as costas sem vao)"
+  "sha256": "378e3f485e14e57b23c50c2f4d1b20e646cbb11f4078c5f60461b2a7ed4949d2",
+  "notes": "Star Block 0.116: F1 nao gera mais NaN/mundo invisivel, capas sem repetida, Menu Dev mostra hitbox de toda entidade"
 }
