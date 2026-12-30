@@ -8,8 +8,12 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.91',CACHE_ATUAL='20261230091',CACHE_ANTERIOR='20261230090';
+const APPV_ATUAL='2026-12-30-0.92',CACHE_ATUAL='20261230092',CACHE_ANTERIOR='20261230091';
 const checks=[
+ ['0.92 capa presa nas costas skinview3d: pivo (0,24,-2), caixa 10x16x1, rotY pi, sem flutuar',e.includes('chain(upper,T(0,24,-2),RX(capeAngle')&&e.includes('cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))')&&!e.includes('T(0,24,-2.3)')],
+ ['0.92 capa balanco suave sem instantaneo: capeStep sobe rapido desce devagar, UI sem dt 1/60',e.includes('st.a=capeStep(st.a,target,dt>0?Math.min(dt,.1):1/60)')&&!e.includes('st.a=target;return st.a')],
+ ['0.92 elitra caixa centrada (-5,-10,-1) skinview3d, dobrada colada sem cone pra fora',e.includes('elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32)')&&e.includes('const wx=.14+ga*(.34906584-.14),wz=.12+ga*(Math.PI/2-.12)')&&!e.includes('const wx=.2617994')],
+ ['0.92 elitra abre/fecha suave exponencial local+remoto, sem instantaneo',e.includes('me.glideA=(me.glideA||0)+((me.glide?1:0)-(me.glideA||0))*(1-Math.exp(-dt*5))')&&e.includes('(p.gla=(p.gla||0)+(((p.flags&32)?1:0)-(p.gla||0))*(1-Math.exp(-dt*5)))')],
  ['0.91 texturas quentes: arvore GitHub com ETag, so novo/alterado, 2 por vez, offline nao trava',hot.includes('api.github.com/repos/mister0ff/StarPlay/git/trees/main?recursive=1')&&hot.includes('If-None-Match')&&hot.includes('r.status === 304')&&hot.includes('i += 2')&&hot.includes('requestIdleCallback')&&hot.includes('cubo.hottex')],
  ['0.91 checa ao abrir Loja/Capas e ao criar/entrar em mundo, sem lag (schedule idle)',e.includes("HotTex.schedule('loja')")&&e.includes("HotTex.schedule('capas')")&&e.includes("HotTex.schedule('mundo')")],
  ['0.91 capa upada em textures/capes aparece na Loja sem APK/conta, hot: nao some no Firebase',hot.includes("kindOf(f.path) === 'cape'")&&on.includes('HotTex.capes')&&on.includes("startsWith('hot:')")],
@@ -95,8 +99,8 @@ const checks=[
  ['gravar: sem replay (removido)',!rc.includes('minicraft-replay')&&!ht.includes('replaybar')&&!e.includes('world.replay')],
  ['gravar: fps estavel resolucao travada',rc.includes('window.REC_SIZE=[w,h]')&&e.includes('if(window.REC_SIZE){frame._drs=0')&&e.includes('window.REC_SIZE?window.REC_SIZE[0]')],
  ['gravar: desligado sem timer',!rc.includes('setInterval(sample')&&rc.includes('mr.start(2000)')],
- ['capa: de antes, plano unico sem fisica',e.includes('cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))')&&e.includes('T(0,24,-2.3)')&&!e.includes('capeVel')&&!e.includes('capePose')&&!e.includes('capeState')&&!e.includes('capeStrip')],
- ['capa: parado nao reta nas costas (base .3)',e.includes('target=.3+a*.38+(run||0)*a*.5')&&!e.includes('RX(.12+amp*.6)')],
+ ['capa: de antes, plano unico sem fisica',e.includes('cape:mesh(skinBox(0,0,10,16,1,-5,-16,0,0,64,32))')&&e.includes('T(0,24,-2)')&&!e.includes('T(0,24,-2.3)')&&!e.includes('capeVel')&&!e.includes('capePose')&&!e.includes('capeState')&&!e.includes('capeStrip')],
+ ['capa: parado 10.8 graus skinview3d (base .1885), andando sobe',e.includes('target=.1885+a*.45+(run||0)*a*.55')&&!e.includes('target=.3+a*.38')],
  ['capa: correndo sobe mais (local fk + remoto bit 8)',e.includes('run:me.fk||0')&&e.includes('run:p.rk||0')&&e.includes('p.flags&8')&&e.includes('>4.5?8:0')],
  ['capa: descida suave ao parar (sobe rapido, desce devagar)',e.includes('capeStep=(cur,target,dt)=>cur+(target-cur)*(1-Math.exp(-dt*(target>cur?8:2.8)))')&&e.includes("capeKey:'me'")&&e.includes("capeKey:'r'+p.info.id")],
  ['movimento: lado/tras metade, frente cheia, voo sem metade',e.includes('moveScale=(f,s,fly)=>fly?[f,s]:[f<0?f*.5:f,s*.5]')&&e.includes('[f,s]=moveScale(f,s,me.fly)')],
@@ -350,7 +354,7 @@ const checks=[
  ['0.46 minerios: deepslate so variante, nether so quartzo+pepita',(()=>{const w=fs.readFileSync('js/worldgen.js','utf8'),B=JSON.parse(b);return w.includes('I.deepslate_diamond_ore')&&!w.includes('return I.diamond_ore')&&w.includes('I.nether_gold_ore')&&!w.includes('else if(I.gold_ore')&&B.some(x=>x.id==='nether_gold_ore'&&x.drops[0].item==='gold_nugget')})()],
  ['0.46 colocar a frente so se mira nao alcanca',cmd.includes('colocar a frente SO se nao der pra colocar onde a mira esta')&&!cmd.includes('ray.hit[1]>=fy')],
  ['0.48 elitra: item peitoral 432 + quebrada oculta + icones do zip',(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const m={};for(const o of I)m[o.id]=o;return m.elytra.durability===432&&m.elytra.armor.slot==='chestplate'&&m.elytra.category==='Equipment'&&m.broken_elytra.hidden===true&&fs.existsSync('textures/items/elytra.png')&&fs.existsSync('textures/items/broken_elytra.png')&&fs.existsSync('textures/models/armor/elytra.png')})()],
- ['0.49 elitra skinview3d: caixa 12x22x4 UV 10x20x2 dobrada sobreposta + capa some',e.includes('elytraWingGeo=skinBox(22,0,10,20,2,-11,-21,-3,1,64,32)')&&e.includes('mirrorXGeo(elytraWingGeo)')&&e.includes('T(5,24,-2),RX(wx),RY(.01),RZ(wz)')&&e.includes('.2617994+ga*(Math.PI/2-.2617994)')&&e.includes('if(look.cape&&!ely)')&&e.includes('!isElytraId(ids[1])')],
+ ['0.49 elitra skinview3d: caixa 12x22x4 UV 10x20x2 dobrada sobreposta + capa some',e.includes('elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32)')&&e.includes('mirrorXGeo(elytraWingGeo)')&&e.includes('T(5,24,-2),RX(wx),RY(.01),RZ(wz)')&&e.includes('.12+ga*(Math.PI/2-.12)')&&e.includes('if(look.cape&&!ely)')&&e.includes('!isElytraId(ids[1])')],
  ['0.48 planar: pular no ar abre, sem elitra/quebrada nao, pouso fecha sem dano',e.includes('function tryStartGlide()')&&e.includes('if(tryStartGlide())press.last=0')&&e.includes('arm[1].id===ID.elytra&&(arm[1].d|0)<432')&&e.includes('if(me.glide){me.peak=me.pos[1];if(me.ground)stopGlide()}')],
  ['0.64 planar momento: equilibrio por angulo, desgaste 1/s',e.includes('const eq=d[1]>=0?Math.max(7.2,16-17.6*d[1]):16+62.4*Math.pow(-d[1],1.5)')&&e.includes('me.glideWearT>=1')&&e.includes('wearStack(arm,1,1)')],
  ['0.48 quebrada vira broken_elytra + reparo membrana na grade',e.includes('arr[i]={id:ID.broken_elytra,n:1,e:s.e}')&&(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const el=I.find(x=>x.id==='elytra');return el.recipe[0].ingredients.join()==='broken_elytra,phantom_membrane'})()],
