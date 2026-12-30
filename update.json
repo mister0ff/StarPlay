@@ -1,7 +1,7 @@
 {
-  "versionCode": 94,
-  "versionName": "0.94",
+  "versionCode": 95,
+  "versionName": "0.95",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "35145044b87c4c7f9e350f41a5a19e643a9f933ba9899798e17802c9ea0a3f55",
-  "notes": "Capa e elitra coladas no corpo igual skinview3d/Minecraft, balanco e abertura suaves sem instantaneo"
+  "sha256": "602f974d377efba797c3964096928eb0e68dd725b973e7ea5bec42fdde1f2ebe",
+  "notes": "Movimentacao igual ao video do Bedrock: tronco vira com atraso atras da cabeca, pende de lado e nas curvas, capa fluindo pro lado e levantando no pulo"
 }
