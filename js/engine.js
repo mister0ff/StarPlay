@@ -198,7 +198,7 @@ function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.comp
 function mkProg(cutout){const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 t;attribute vec3 l;uniform mat4 m;uniform vec3 ov;uniform float day,br,vs;uniform vec3 tp[128];uniform vec2 aoRad,coff,camXZ;uniform vec4 aoBlk,aoLeaf,faceSh;uniform vec3 lightCfg;varying vec2 vt;varying vec3 col;varying float d,opq;
 void main(){gl_Position=m*vec4(p,1.);vt=t;d=gl_Position.w;vt.y*=vs;float s=ov.x>.5?ov.y:floor(l.x/256.+.001)/255.;float b=ov.x>.5?ov.z:mod(l.x,256.)/255.;
-float sl=pow(s,lightCfg.x)*day;float bl=pow(b,lightCfg.y);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/8.+.001);float lz0=l.z-af*8.;float oq=floor(lz0/4.+.001);opq=oq;float sh=lz0-oq*4.;float ti1=mod(l.y,128.);float ti2=mod(floor(l.y/128.+.001),128.);float mx=floor(l.y/16384.+.001)/31.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?faceSh.x:fi<1.5?faceSh.y:fi<2.5?faceSh.z:faceSh.w;float ao=lf>.5?(oo<.5?aoLeaf.x:oo<1.5?aoLeaf.y:oo<2.5?aoLeaf.z:aoLeaf.w):(oo<.5?aoBlk.x:oo<1.5?aoBlk.y:oo<2.5?aoBlk.z:aoBlk.w);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6+lightCfg.z)*sh;if(ti1>.5)col*=mix(tp[int(ti1)],tp[int(ti2)],mx);}`));
+float sl=pow(s,lightCfg.x)*day;float bl=pow(b,lightCfg.y);vec3 c=max(vec3(sl),vec3(1.15,.92,.66)*bl);float af=floor(l.z/8.+.001);float lz0=l.z-af*8.;float oq=floor(lz0/4.+.001);opq=oq;float sh=lz0-oq*4.;float ti1=mod(l.y,128.);float ti2=mod(floor(l.y/128.+.001),128.);float mx=floor(l.y/16384.+.001)/31.;if(af>.5){float cd=floor(sh*16.+.5);float oo=mod(cd,4.);float lf=floor(mod(cd,8.)/4.);float fi=floor(cd/8.);float fs=fi<.5?faceSh.x:fi<1.5?faceSh.y:fi<2.5?faceSh.z:faceSh.w;float ao=lf>.5?(oo<.5?aoLeaf.x:oo<1.5?aoLeaf.y:oo<2.5?aoLeaf.z:aoLeaf.w):(oo<.5?aoBlk.x:oo<1.5?aoBlk.y:oo<2.5?aoBlk.z:aoBlk.w);float dd=max(abs(p.x+coff.x-camXZ.x),abs(p.z+coff.y-camXZ.y));float f=aoRad.y<=0.?0.:1.-smoothstep(aoRad.x,aoRad.y,dd);sh=fs*mix(1.,ao,f);}col=min(vec3(1.),c+br*(1.-c)*.6*(.15+.85*day)+lightCfg.z*(.1+.9*day))*sh; /* 0.118 piso/brilho caem junto com a noite */if(ti1>.5)col*=mix(tp[int(ti1)],tp[int(ti2)],mx);}`));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vt;varying vec3 col;varying float d,opq;uniform sampler2D s,gt;uniform vec3 fog,tint;uniform float far,al,gk,fogA;uniform vec4 gv;
 void main(){vec4 c=texture2D(s,vt);${cutout?'if(opq<.5&&c.a<.1)discard;':''}float f=clamp((d-far*.65)/(far*.35),0.,1.);vec3 o=mix(c.rgb*col*tint,fog,f);if(gv.x>.5){vec2 gu=vt*gv.yz+vec2(gv.w,gv.w*.4);o+=texture2D(gt,gu).rgb*gk*c.a*(1.-f);}gl_FragColor=vec4(o,(opq>.5?1.:c.a*(1.-f*fogA))*al);}`));
 gl.linkProgram(prog);
@@ -513,7 +513,7 @@ function elyOpen(key,target,dt){let v=elyOpenSt.get(key);if(v===undefined){if(el
 const EMOTES=[
  ['dancar','Dançar','Está dançando!'],['acenar','Acenar','Está dando tchau!'],['pular','Pular','Está pulando!'],['girar','Girar','Está girando!'],
  ['aplaudir','Aplaudir','Está aplaudindo!'],['coracao','Coração','Está fazendo coração!'],['soco','Soco','Está dando socos!'],['chute','Chute','Está dando chutes!'],
- ['correr','Correr','Está correndo!'],['agachar','Agachar','Está agachando!'],['sentar','Sentar','Está sentado!'],['deitar','Deitar','Está deitado!'],
+ ['correr','Correr','Está correndo!'],['agachar','Agachar','Está agachando!'],['deitar','Deitar','Está deitado!'], /* 0.117: Sentar fora dos botoes de emotes (fica so agachar olhando pra baixo) */
  ['flexao','Flexão','Está fazendo flexão!'],['rir','Rir','Está rindo!'],['chorar','Chorar','Está chorando!'],['zumbi','Zumbi','Está imitando um zumbi!'],
  ['robo','Robô','Está dançando como um robô!'],['dab','Dab','Está fazendo dab!'],['headspin','Headspin','Está girando de cabeça pra baixo!'],['vitoria','Vitória','Está comemorando a vitória!'],
  ['abraco','Abraço','Está dando um abraço!'],['magica','Mágica','Está fazendo mágica!'],['bateria','Bateria','Está tocando bateria!'],['guitarra','Guitarra','Está tocando guitarra!'],
@@ -751,7 +751,7 @@ const sitActive=()=>sitDir!==0;
 const sitAn=()=>sitDir?{t:sitProg+sitIdle}:null;
 function sitTick(dt){const move=held.forward||held.back||held.left||held.right||Math.hypot(joy.x,joy.y)>.35;
  if(sitDir>0){ /* descendo ou sentado: soltar agachar/mover/pular levanta */
-  if(!held.sneak||move||held.jump||!me.ground||me.fly||me.glide||screen){sitDir=-1;sitIdle=0}
+  if(!held.sneak||move||held.jump||!me.ground||me.fly||me.glide){sitDir=-1;sitIdle=0} /* 0.117: abrir menu nao levanta (agachado persiste) */
   else if(sitProg<SIT_DOWN)sitProg=Math.min(SIT_DOWN,sitProg+dt);
   else sitIdle+=dt}
  else if(sitDir<0){sitProg-=dt*2;if(sitProg<=0){sitProg=0;sitDir=0;sitHold=0}}
@@ -3475,7 +3475,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.116';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.118';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3724,14 +3724,14 @@ const CMDS0=[{key:'gamemode',n:'Modo de jogo',syn:'/gamemode <c|s|spectator>',su
  {key:'time',n:'Hora',syn:'/time set <day|noon|night|midnight|número>',sub:[['Dia','/time set day'],['Meio-dia','/time set noon'],['Noite','/time set night'],['Meia-noite','/time set midnight'],['Ver hora','/time query']]},
  {key:'weather',n:'Clima',syn:'/weather <clear|rain|thunder>',sub:[['Limpo','/weather clear'],['Chuva','/weather rain'],['Tempestade','/weather thunder']]}];
 const cmdList=()=>!world?[]:world.server?(isAdmin()?CMDS0:[]):cheatsOn()?CMDS0:[];
-function cmdBtn(t,f,sel){const b=document.createElement('button');b.textContent=t;if(sel)b.className='sel';b.onclick=f;return b}
+function cmdBtn(t,f,sel){const b=document.createElement('button');b.textContent=t;if(sel)b.className='sel';b.onmousedown=e=>e.preventDefault();b.onclick=()=>{f();$('#chatin').blur()};return b} /* 0.117: atalho de comando nao abre teclado do celular (sem foco no input) */
 function renderCmds(){const v=$('#chatin').value,L=$('#cmdlist'),syn=$('#csyn');L.textContent='';
  if(!v.startsWith('/')){L.style.display='none';syn.textContent='';return}L.style.display='';
  const CMDL=cmdList(),q=v.slice(1).split(/\s/)[0].toLowerCase(),m=CMDL.find(c=>c.key===q);
  if(cmdSub<0){syn.textContent=m?m.syn:(CMDL.length?'/<comando>':'Comandos desativados');for(const [i,c] of CMDL.entries()){if(q&&!c.key.startsWith(q))continue;L.appendChild(cmdBtn(c.n+(c.sub?'  ›':''),()=>{if(c.sub){cmdSub=i;renderCmds()}else{$('#chatin').value=c.c;renderCmds()}}))}}
  else{const c=CMDL[cmdSub];syn.textContent=c.syn;L.appendChild(cmdBtn('‹ '+c.n,()=>{cmdSub=-1;renderCmds()}));for(const [n,cm] of c.sub)L.appendChild(cmdBtn(n,()=>{$('#chatin').value=cm;renderCmds()},v===cm))}}
 function renderChatScreen(){const f=$('#chatfull');f.textContent='';for(const m of chatHist){const d=document.createElement('div');mcFmt(d,m);f.appendChild(d)}f.scrollTop=1e9;renderCmds()}
-$('#chatin').addEventListener('input',()=>{cmdSub=-1;renderCmds()});$('#cslash').onclick=()=>{const i=$('#chatin');i.value='/';cmdSub=-1;renderCmds();i.focus()};
+$('#chatin').addEventListener('input',()=>{cmdSub=-1;renderCmds()});$('#cslash').onclick=()=>{const i=$('#chatin');i.value='/';cmdSub=-1;renderCmds();i.blur()}; /* 0.117: barra nao abre teclado */
 $('#cmute').onclick=()=>{chatMuted=!chatMuted;$('#cmute').textContent=chatMuted?'Ativar':'Silenciar'};
 function tpTo(g){if(world.inf){me.pos=local(g);rebase(true);placeAt(local(g))}else{me.pos=[Math.max(1,Math.min(W-2,g[0])),Math.max(1,Math.min(H-3,g[1])),Math.max(1,Math.min(D-2,g[2]))];placeAt(me.pos)}me.vel=[0,0,0];me.peak=me.pos[1]}
 function runCmd(t){if(!world)return;
@@ -3895,7 +3895,7 @@ let screen='title',back='title';
 function go(id){if(id==='title'){try{stopEmote();wardEmote=null}catch{}}uiReset(id); /* 0.50: abrir UI reseta SO o player dela, pose padrao */
  if(id==='voice')Voice.render();screenT=performance.now();$('#itemname').style.display='none';if(screen==='inv'&&id!=='inv')flushInv();if((id==='friends'||id==='settings')&&!['friends','settings','controls','auth','assistcfg'].includes(screen))back=screen;if(id==='settings'&&!['friends','settings','controls','assistcfg'].includes(screen)&&world&&!world.server)tab='Mundo';
  screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';syncHudUI();$('#tags').style.display=id?'none':'';
- for(const k in held)held[k]=false;joy.x=joy.y=0;$('[data-b=sneak]').classList.remove('lock');press.run=false;$('.tb[data-b=sprint]').classList.remove('lock');
+ {const _snk=held.sneak;for(const k in held)held[k]=false;held.sneak=_snk;joy.x=joy.y=0;$('[data-b=sneak]').classList.toggle('lock',!!_snk);press.run=false;$('.tb[data-b=sprint]').classList.remove('lock')} /* 0.117: fica agachado mesmo abrindo menu */
  if(id&&document.pointerLockElement)document.exitPointerLock();
  if(id==='title')updateProfileCard();if(id==='worlds'){renderWorlds();tabSel(0)}if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
  if(id==='plugins'&&typeof Minipack!=='undefined')Minipack.refresh().then(renderPlugins);if(id==='pause'){wantThumb=true;saveWorld()}
@@ -4269,7 +4269,7 @@ function press(b,on,touch){const sn=$('[data-b=sneak]');
  else if(b==='offuse'){if(on){if(off[0]&&SHIELD[off[0].id])me.blockHeld=true;else{offUse();clearInterval(press.orep);press.orep=setInterval(()=>{if(!screen&&world)offUse(true)},surv()?300:200)}}else{me.blockHeld=false;clearInterval(press.orep);mine.c=null;mine.off=false}}
  else if(on){if(b==='break'){doBreak();press.rep=startRep(()=>{if(!screen&&world)doBreak()},surv()?300:70,v=>press.rep=v)}else if(b==='place'){doPlace();clearInterval(press.prep);press.prep=setInterval(()=>{if(!screen&&world)doPlace(null,true)},200)}else action(b)}
  if(b==='place'&&!on)clearInterval(press.prep);if(b==='break'&&!on)(clearInterval(press.rep),mine.c=null)}
-function action(a){if(!world)return;if(me.spec&&['inventory','drop','offhand','offuse'].includes(a))return;if(a==='offhand')return swapHand();if(a==='offuse')return offUse();if(a==='fly'){if(surv())return;me.fly=!me.fly;held.sneak=false;$('[data-b=sneak]').classList.remove('lock');applyCfg()}else if(a==='camera')me.cam=(me.cam+1)%3;else if(a==='inventory'){csize=2;go('inv')}else if(a==='chat'){go('chat');setTimeout(()=>$('#chatin').focus(),50)}else if(a==='pause')go('pause');else if(a==='voice'){if(Voice.on)go('voice')}else if(a==='drop')dropOne()}
+function action(a){if(!world)return;if(me.spec&&['inventory','drop','offhand','offuse'].includes(a))return;if(a==='offhand')return swapHand();if(a==='offuse')return offUse();if(a==='fly'){if(surv())return;me.fly=!me.fly;held.sneak=false;$('[data-b=sneak]').classList.remove('lock');applyCfg()}else if(a==='camera')me.cam=(me.cam+1)%3;else if(a==='inventory'){csize=2;go('inv')}else if(a==='chat'){go('chat')} /* 0.117: abrir chat/atalhos nao abre teclado; so tocar no campo abre */else if(a==='pause')go('pause');else if(a==='voice'){if(Voice.on)go('voice')}else if(a==='drop')dropOne()}
 function dropOne(){if(screen||!world||me.spec)return;const q=inv[sel];if(!q)return;throwItem(q.id,1,xOf(q));if(surv())useOne();else{q.n--;if(q.n<=0)inv[sel]=null;renderHotbar()}}
 for(const el of $$('.tb')){const id=el.dataset.b;let off=[0,0];
  const knob=e=>{const r=rectApp(el.getBoundingClientRect());if(!(r.width>0&&r.height>0)){joy.x=joy.y=0;return} /* 0.116: F1 esconde o joystick (display:none) com o dedo nele: rect 0 dividia por zero, joy virava NaN, posicao NaN e o mundo sumia */const[px,py]=evXY(e);let x=(px-r.left)/r.width*2-1,y=(py-r.top)/r.height*2-1;if(!Number.isFinite(x)||!Number.isFinite(y)){joy.x=joy.y=0;return}const l=Math.hypot(x,y);
@@ -4370,7 +4370,8 @@ const sunQ=skyQ(100,13,0,0,1,1),glowQ=skyQ(99,60,0,0,1,1),moonQs=[0,1,2,3,4,5,6,
 let skyInit=false;function skyLoad(){skyInit=true;const ld=(n,k)=>{try{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const m=Math.max(a[i],a[i+1],a[i+2]);a[i+3]=Math.min(a[i+3],Math.min(255,m*4))}g.putImageData(d,0,0);skyTex[k]=texture(c)}catch{skyTex[k]=texture(im)}};im.src=texSrc('textures/environment/'+n)}catch{}};ld('sun','sun');ld('moon_phases','moon')}
 (function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,64);const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
  const t=gl.createTexture();skyTex.glow=texture(c,t)})();
-const MOONMIN=[.38,.28,.2,.15,.09,.15,.2,.28];
+/* 0.118: meia-noite bem escura de verdade (dayNow=.04, so silhueta/tocha), escurecendo gradual e clareando depois; 0.117 com .2 ainda ficava clara */
+const dayCurve=t=>.04+.96*Math.pow((Math.sin(t*Math.PI*2+.5)+1)/2,1.5);
 const starM=(()=>{const o=[],n=noise(77);for(let i=0;i<220;i++){const a=n(i*3.7,1)*40,y=n(i*5.3,9)*2-1,r=Math.sqrt(1-y*y),d=[Math.cos(a)*r,y,Math.sin(a)*r],p=d.map(v=>v*110),s=.3;
   quad(o,[[p[0]-s,p[1]+s,p[2]],[p[0]+s,p[1]+s,p[2]],[p[0]+s,p[1]-s,p[2]],[p[0]-s,p[1]-s,p[2]]],...tileUV(35),1,0,1)}return mesh(o)})();
 /* 0.31 nuvens estilo Minecraft: forma vem de textures/environment/clouds.png
@@ -4398,7 +4399,7 @@ function cloudLoad(){if(cloudImgTried)return;cloudImgTried=true;try{const im=new
  im.src=texSrc('textures/environment/clouds')}catch{}}
 function drawSky(rot,t){if(!skyInit)skyLoad();gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.uniform1f(U.far,1e4);gl.uniform3f(U.ov,1,1,0);gl.uniform1f(U.day,1);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniformMatrix4fv(U.m,false,chain(rot,RZ(t*Math.PI*2+.5)));if(dayNow<.4||inEnd())draw(starM);if(inEnd()||(!dimDef().sky.sun&&!dimDef().sky.moon)){gl.depthMask(true);gl.enable(gl.DEPTH_TEST);return}
- const dk=Math.max(0,1-Math.abs(dayNow-.45)*3.2);
+ const dk=Math.max(0,1-Math.abs(Math.sin(t*Math.PI*2+.5))*3.2); /* 0.117 brilho so no horizonte */
  if(dk>.02&&skyTex.glow){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.uniform3f(U.tint,1.1*dk,.5*dk,.22*dk);gl.bindTexture(gl.TEXTURE_2D,skyTex.glow);draw(glowQ);gl.uniform3f(U.tint,1,1,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
  else{gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
  const raining=world&&world.weather&&dimDef().weather.rain;if(!raining&&dimDef().sky.sun){if(skyTex.sun){gl.bindTexture(gl.TEXTURE_2D,skyTex.sun);draw(sunQ)}else{gl.bindTexture(gl.TEXTURE_2D,atlasTex);draw(sunM)}}
@@ -4408,7 +4409,7 @@ function drawClouds(vp){const mode=cfg.cloudMode||'detalhadas';if(mode==='nao')r
  const drift=performance.now()/1000*1.2,ox=world.ox||0,oz=world.oz||0,px=me.pos[0]+ox+drift,pz=me.pos[2]+oz;
  const fast=mode==='rapidas',cell=fast?8:12,tile=32*cell,wet=world.weather|0;
  gl.uniform1f(U.far,340);gl.uniform3f(U.ov,1,1,0);
- gl.uniform1f(U.day,fast?1:Math.max(.3,dayNow));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ gl.uniform1f(U.day,Math.max(.04,dayNow)); /* 0.118 nuvem escura junto com a noite */gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(fast){gl.disable(gl.CULL_FACE);gl.uniform3f(U.tint,wet?.62:1,wet?.66:1,wet?.72:1);gl.uniform1f(U.al,1)}
  else{gl.enable(gl.CULL_FACE);const night=1-Math.min(1,dayNow*1.6);
@@ -4564,11 +4565,11 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const far=world.inf?Math.min(cfg.dist*CS,34):cfg.dist*CS,ox=world.ox||0,oz=world.oz||0;
  if(MP.q.length&&!builtUrgent)timed('Chunks',()=>MP.apply());loadTick(); /* chunk urgente ja custou o frame: upload espera o proximo (sem pico somado) */
  if(dirty.size&&!lightDirty&&!builtUrgent&&!timed('Chunks',()=>MP.pump())){timed('Chunks',()=>{const t0=performance.now(),budget=screen==='loadscr'?10:Math.max(1,STREAM_DL-t0);for(const [,k,a,b] of dirtySorted()){if(!dirty.has(k))continue;buildChunk(a,b);dirty.delete(k);urgent.delete(k);if(performance.now()-t0>budget)break}})}
- const _r0=performance.now();const t=world.time/600,_def=dimDef();dayNow=inNether()?.55:inEnd()?.5:!_def.sky.sun&&!_def.sky.moon?.55:Math.max(MOONMIN[((world.days||0)%8+8)%8],Math.min(1,.55+Math.sin(t*Math.PI*2+.5)*1.1));if(world.weather&&_def.weather.rain)dayNow*=world.weather===2?.5:.72;
- const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=!_def.sky.sun?0:Math.max(0,1-Math.abs(dayNow-.45)*3.2);
+ const _r0=performance.now();const t=world.time/600,_def=dimDef();dayNow=inNether()?.55:inEnd()?.5:!_def.sky.sun&&!_def.sky.moon?.55:dayCurve(t); /* 0.118 meia-noite (t=402/600) dayNow=.04 = bem escuro, so silhueta/tocha */if(world.weather&&_def.weather.rain)dayNow*=world.weather===2?.5:.72;
+ const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=!_def.sky.sun?0:Math.max(0,1-Math.abs(Math.sin(t*Math.PI*2+.5))*3.2); /* 0.117 por-do-sol so no horizonte, meia-noite sem rosa claro */
  const _bioSky=_def.biomes&&_def.biomes.length?biomeAtCol(Math.max(0,Math.min(W-1,Math.floor(me.pos[0]))),Math.max(0,Math.min(D-1,Math.floor(me.pos[2])))):null; /* 0.54: ceu/fog do bioma atual, 1 consulta cacheada por frame */
  const _skyCol=_drgb((_bioSky&&_bioSky.sky&&_bioSky.sky.color)||_def.sky.color),_fogCol=_drgb((_bioSky&&_bioSky.sky&&_bioSky.sky.fog)||_def.sky.fog);
- const col=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*dayNow+dusk*.02-dusk*.08*(1-dayNow),.98*dayNow+.03-dusk*.2+dusk*dusk*.05]; /* 0.52/0.54: cor do ceu do JSON/bioma */
+ const col=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*Math.pow(dayNow,1.6)+dusk*.02-dusk*.08*(1-dayNow),.98*Math.pow(dayNow,1.35)+.012-dusk*.2+dusk*dusk*.05] /* 0.118 ceu de meia-noite quase preto */; /* 0.52/0.54: cor do ceu do JSON/bioma */
  const fogCol=inLav||under||!_fogCol||dimOf()==='overworld'?col:_fogCol.map(v=>v*(.35+.65*dayNow));
  gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...fogCol);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
