@@ -1,7 +1,7 @@
 {
-  "versionCode": 91,
-  "versionName": "0.91",
+  "versionCode": 92,
+  "versionName": "0.92",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "2dfa3d51aa988e70d86ed26e96516a67752cbcb9522ab88f25be308d19c571a8",
-  "notes": "Texturas quentes: upa imagem em textures/ no repo e ela aparece ao abrir a Loja ou entrar em mundo, sem atualizar o APK"
+  "sha256": "22135902084f2d9480a4824886b2a0437ce5c3b04117fa581cb0d2d30bee2db3",
+  "notes": "Capa e elitra coladas no corpo igual skinview3d/Minecraft, balanco e abertura suaves sem instantaneo"
 }
