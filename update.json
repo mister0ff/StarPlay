@@ -1,1 +1,7 @@
-{"versionCode": 120, "versionName": "0.120", "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk", "sha256": "abed9631a1921699b5511fae0369473cb38b5180526488ae4293d3afb2061a8e", "notes": "Star Block 0.120: fog color de cada bioma (fog_color no JSON, transicao suave), acostamento na costa e margem de rio sem barranco reto"}
+{
+  "versionCode": 121,
+  "versionName": "0.121",
+  "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
+  "sha256": "9eeeabddd32390a4f6b6b28d30397dee50336a26b0ee43ec0400117ffb58d8db",
+  "notes": "Star Block 0.121: acostamento de verdade, areia so na praia, beira de rio grama, river/beach_river biomas com config no JSON, costa em degraus sem parede"
+}
