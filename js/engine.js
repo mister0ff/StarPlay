@@ -190,7 +190,8 @@ if((SHAPEICON.has(id)||GEO[id]!==undefined)&&!isDoor(id)){try{const q=isoBoxIcon
 function icon(id){if(isItem(id))return itemIcon(id);const c0=iconCache[id]||(iconCache[id]=iconRaw(id));const c=document.createElement('canvas');c.width=c0.width;c.height=c0.height;c.getContext('2d').drawImage(c0,0,0);return c}
 
 /* ---------- WebGL ---------- */
-const cv=$('#c'), gl=cv.getContext('webgl',{antialias:false,alpha:false,stencil:false,depth:true,powerPreference:'high-performance',desynchronized:true}); /* alpha:false = compositor nao mistura a tela toda com a pagina (fill-rate no WebView) */
+const _DESKTOP=/Electron|Windows NT|Macintosh|X11.*Linux/.test(navigator.userAgent||''); /* 0.124: no PC/Electron desynchronized rasga/pisca no compositor do Windows (DWM); no celular segue ligado */
+const cv=$('#c'), gl=cv.getContext('webgl',{antialias:false,alpha:false,stencil:false,depth:true,powerPreference:'high-performance',desynchronized:!_DESKTOP}); /* alpha:false = compositor nao mistura a tela toda com a pagina (fill-rate no WebView) */
 if(!gl)document.body.textContent='Seu navegador não tem WebGL.';
 function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s}
 /* dois programas: opaco SEM discard (early-Z/HSR das GPUs tile-based funciona)
@@ -3384,6 +3385,7 @@ function saveWorld(){if(!world||world.teste)return; /* 0.73: mundo de teste nunc
  if(!world.host){if(world.guestCode)store.set('guest'+world.guestCode,{pos:global_(me.pos).map(v=>+v.toFixed(2)),dim:world.dim,dimPos:world.dimPos,yaw:me.yaw,pitch:me.pitch,inv,arm,off,hp:me.hp,food:me.food,xp:me.xp});return}
  const dimsSave={...(world._rawDims||{})};for(const d of DIMS)if(d!==world.dim&&world.dims[d].ready)dimsSave[d]=dimSave(world.dims[d]); /* 0.52: dimensao de plugin ausente nao some do save */
  if(!store.set('world'+world.slot,{v:2,gen:world.genV||1,seed:world.seed|0,dim:world.dim,dimPos:world.dimPos,dims:dimsSave,flat:world.flat|0,wid:world.wid,name:world.name,time:world.time,days:world.days,weather:world.weather|0,wxT:world.wxT,date:Date.now(),pos:me.pos,yaw:me.yaw,pitch:me.pitch,ws:world.ws,fly:me.fly,survival:!!world.survival,o:world.o,mods:world.mods||[],inv,arm,off,dr:serDrops(drops,world.ox||0,world.oz||0),ents:serEnts(world.dims[world.dim]),chests:world.chests||{},furn:world.furn||{},cmd:world.cmd||{},str:world.str||{},lib:world.lib||{},hp:me.hp,food:me.food,xp:me.xp,script:world.scriptData||null,difficulty:world.difficulty||'normal',...(world.inf?{inf:1,ox:world.ox,oz:world.oz,edits:flatMap(world.edits),flow:flatMap(world.flow)}:{blocks:pack(world.blocks)})}))toast('Não consegui salvar o mundo (sem espaço)')}
+window.presenceWorldInfo=()=>{try{return world&&world.host&&world.open&&!world.server?{name:String(world.name||'Mundo').slice(0,30),mode:world.survival?'Sobrevivência':'Criativo',open:true}:null}catch{return null}}; /* 0.124: mundo atual publicado na presenca (aba Mundos do amigo) */
 function enterWorld(w,gpos){if(window.HotTex&&!w.teste)HotTex.schedule('mundo'); /* 0.91: textura nova ao criar/entrar, sem lag */me.ride=null;world=w;ensureDims(w);applyDim(w.dim);chunks.forEach(freeChunk);dirtyClear();sandQ.clear();waterQ.clear();netBatch=[];parts.length=0;
  let p=gpos;if(w.inf){const g=gpos&&gpos.every(Number.isFinite)?gpos:(w.dim==='nether'?[0.5,64,0.5]:w.dim==='end'||dimDef(w.dim).voidIslands?[0.5,72,0.5]:w.dim==='overworld'?spawnGlobal():[0.5,dimDef(w.dim).generation.baseHeight+(dimDef(w.dim).template==='overworld'?YOFF:0)+8,0.5]);const _ox=w.ox||0,_oz=w.oz||0;w.ox=Math.floor(g[0]/16)*16-32;w.oz=Math.floor(g[2]/16)*16-32;shiftEnts(w.ox-_ox,w.oz-_oz); /* 0.65: entidade guardada fica no chunk dela */w.dims[w.dim].ox=w.ox;w.dims[w.dim].oz=w.oz;w.mY=0;fillWindow();w.dims[w.dim].ready=true;p=[g[0]-w.ox,g[1],g[2]-w.oz]}
  else if(!w.dims[w.dim].ready){w.dims[w.dim].blocks=generateDimension(dimDef(w.dim),mkGen(dimSeed(w.seed|0,w.dim),w.genV||1),!!w.flat);w.blocks=w.dims[w.dim].blocks;w.dims[w.dim].ready=true}
@@ -3391,6 +3393,7 @@ function enterWorld(w,gpos){if(window.HotTex&&!w.teste)HotTex.schedule('mundo');
  if(collides(me.pos)||isLava(get(Math.floor(me.pos[0]),Math.floor(me.pos[1]),Math.floor(me.pos[2]))))me.pos=safeSpotAt(me.pos)||findSpawn();
  if(w.migrated)setTimeout(()=>toast('Mundo atualizado: profundidade nova até y=-64 e dimensão Nether (/dimension nether @s)'),600);
  if(Number.isFinite(w.yaw)){me.yaw=w.yaw;me.pitch=Math.max(-1.5,Math.min(1.5,+w.pitch||0))}me.body=me.yaw;me.turning=false;me.crouch=0;me.vel=[0,0,0];me.fly=!!w.fly;me.cam=0;me.hy=me.yaw;wantThumb=!w.server&&!w.teste;initSurv(w);renderHotbar();achEnter(w);me._deadEv=false;if(typeof MCUI!=='undefined'){MCUI.worldEntered();MCUI.emit('playerSpawn',{})}; /* 0.67: evento do script */const after=!w.teste&&touchOn()&&!cfg.chosen?'controls':null; /* 0.73: teste abre direto no mundo, sem tela de controle */
+ try{window.Online&&Online.publishPresence&&Online.publishPresence()}catch{} /* 0.124: entrou no mundo, presenca publica na hora */
  const pl=pendingLoad;pendingLoad=null; /* 0.82: relogio comecou no clique, sem delay */
  if(dirty.size>6||pl){LD={t0:pl?pl.t0:performance.now(),minMs:pl?pl.minMs:250,maxMs:pl?pl.maxMs:15000,n0:Math.max(1,nearDirty()),p:0,after};const T=['Dica: segure o botão para quebrar blocos','Dica: sprint dentro da água faz você nadar','Dica: o oxigênio acaba depois de 15 segundos debaixo d\'água','Dica: orbs de XP vêm de minérios e mobs','Dica: amigos veem mobs, itens e orbs do mundo do dono'];$('#ltitle').textContent='Gerando o mundo';$('#ltip').textContent=T[Math.random()*T.length|0];$('#lfill').style.width='0%';$('#lpct').textContent='0%';go('loadscr')}else go(after)}
 let LD=null,pendingLoad=null;
@@ -3456,6 +3459,19 @@ function renderWorlds(){const l=$('#worldlist');l.textContent='';let free=-1,cou
   c.querySelector('.meta div div').textContent=w.name;c.querySelector('.wmode').textContent=w.survival?'Sobreviv\u00eancia':'Criativo';
   c.querySelector('small').textContent='Mundo de '+profile.nick+(w.date?' \u00b7 '+new Date(w.date).toLocaleDateString('pt-BR'):'');
   c.onclick=()=>openWorld(s);c.querySelector('.edit').onclick=e=>{e.stopPropagation();editWorld(s)};l.appendChild(c)}
+ /* 0.124: mundo do amigo jogando agora vira card igual aos locais, selo
+    Multiplayer amarelo; clicar entra (join existente). Fonte: presenca
+    Firebase (Online.friendWorlds) + pong do Peer, sem repetir amigo. */
+ const fw=new Map();
+ try{if(window.Online&&Online.friendWorlds)for(const x of Online.friendWorlds())fw.set(x.code,x)}catch{}
+ for(const f of profile.friends){const st=Net.status[f.code]||'';if(st.startsWith('no mundo ')&&!fw.has(f.code))fw.set(f.code,{code:f.code,nick:f.name,name:st.slice(9),mode:f.worldMode||''})}
+ for(const x of fw.values()){if(x.code===profile.code)continue;count++;
+  const c=document.createElement('div');c.className='world friendworld';c.title='Entrar no mundo de '+x.nick;
+  c.innerHTML='<div class="thumb"><span class="badge multi">Multiplayer</span><span class="wmode"></span></div><div class="meta"><div><div></div><small></small></div><button class="edit" title="Entrar">Entrar</button></div>';
+  c.querySelector('.meta div div').textContent=x.name||'Mundo';
+  c.querySelector('.wmode').textContent=x.mode||'';
+  c.querySelector('small').textContent='Mundo de '+x.nick+' \u00b7 toque para entrar';
+  c.onclick=()=>Net.join(x.code);l.appendChild(c)}
  if(!count)l.innerHTML='<div class="socempty">Nenhum mundo ainda. Toque em Criar novo mundo.</div>';
  const tw=$('#wtabw');if(tw)tw.textContent='\u25a6 Mundos ('+count+')';
  const b=$('#newworld');b.disabled=free<0;b.textContent=free<0?`Limite de ${MAXW} mundos atingido`:'Criar novo mundo';
@@ -3472,7 +3488,7 @@ $$('#wetabs [data-wetab]').forEach(b=>b.onclick=()=>weTab(+b.dataset.wetab));
 let wantThumb=false;
 function takeThumb(){const t=document.createElement('canvas');t.width=256;t.height=144;const h=Math.min(cv.height,cv.width*9/16),w=h*16/9;
  t.getContext('2d').drawImage(cv,(cv.width-w)/2,(cv.height-h)/2,w,h,0,0,256,144);store.set('thumb'+world.slot,t.toDataURL('image/jpeg',.6))}
-function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;stopGlide();portalTrans=null;portalCd=0;saveWorld();mcA('playerLeave',{});parts.length=0;rocketFx.length=0;projs.length=0;bossHide();Net.leave();world=null;$('#tags').textContent='';$('#chatlog').textContent=''};
+function quitWorld(comLoading){const sair=()=>{me.ride=null;setTimeout(()=>{try{window.Online&&Online.publishPresence&&Online.publishPresence()}catch{}},50); /* 0.124: saiu do mundo, presenca limpa na hora */mobTagPool.length=0;stopGlide();portalTrans=null;portalCd=0;saveWorld();mcA('playerLeave',{});parts.length=0;rocketFx.length=0;projs.length=0;bossHide();Net.leave();world=null;$('#tags').textContent='';$('#chatlog').textContent=''};
  if(!comLoading){sair();go('title');return}
  /* 0.85: Salvar e sair mostra loading de 1,5s (salva de verdade logo
     apos a tela pintar, a barra acompanha o tempo) */
@@ -3483,7 +3499,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-31-0.123';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-31-0.124';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3497,7 +3513,14 @@ const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',
  return {...meS,dim,dimPos,dims,chests:cur.chests,name:'StarCat MC',server:n,inf:true,seed:SERVER_SEED,genV:data.gen>=2?2:1,blocks:cur.blocks,edits:cur.edits,flow:cur.flow,ox:0,oz:0,time:0,days:0,host,open:true,survival:true}};
 const cleanSlots=a=>Array.from({length:27},(_,i)=>{const x=Array.isArray(a)&&a[i];return x&&ALL.includes(x.id)&&x.n>0?cleanStack(x):null});
 const cleanChests=o=>Object.fromEntries(Object.entries(o||{}).slice(0,500).map(([k,a])=>[k,cleanSlots(a)]));
-const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:new Map(),host:null,players:new Map(),invited:new Set(),status:{},loading:null,
+const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:new Map(),host:null,players:new Map(),invited:new Set(),status:{},statusOk:{},statusFail:{},loading:null,
+ /* 0.124 Social sem oscilar: online confirmado segura 90s; offline so
+    depois de 2 falhas seguidas fora da graca. Status igual nao re-renderiza. */
+ setStatus(code,st,confirmed){const cur=this.status[code];const eraOn=cur==='online'||String(cur||'').startsWith('no mundo');
+  if(st==='online'||String(st).startsWith('no mundo')){this.statusOk[code]=Date.now();this.statusFail[code]=0}
+  else if(st==='offline'&&eraOn&&!confirmed){this.statusFail[code]=(this.statusFail[code]||0)+1;
+   if(Date.now()-(this.statusOk[code]||0)<90000||this.statusFail[code]<2)return false}
+  if(cur===st)return false;this.status[code]=st;return true},
  setState(s){this.state=s;$('#netstate').textContent={off:'Offline',on:'● Online — convites chegam enquanto o jogo estiver aberto',wait:'Conectando...',err:'Sem conexão. Verifique a internet.',dup:'Este código já está aberto em outra aba.'}[s]},
  lib(){if(window.Peer)return Promise.resolve();return this.loading=this.loading||new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=res;s.onerror=()=>{this.loading=null;s.remove();rej()};document.head.appendChild(s)})},
  async start(){/* se o código da conta (Firebase) chegou depois do Peer abrir com o código local antigo, reabre com o código certo — senão convite/ping pro código exibido cai no vazio e o amigo parece offline */
@@ -3507,21 +3530,23 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
   if(this.peer&&!this.peer.destroyed)return this.ready;
   const p=this.peer=new Peer(PREFIX+profile.code);this.peerCode=profile.code;
   this.ready=new Promise(res=>{p.on('open',()=>{this.setState('on');res(true);this.pingFriends()});
-   p.on('error',e=>{if(e.type==='peer-unavailable'){const c=String(e.message).split(PREFIX)[1];if(c&&c.startsWith('starcat-')){this.noPeer&&this.noPeer();return}if(c)this.status[c.slice(0,6)]='offline';renderFriends();if(this.joining&&c&&c.startsWith(this.joining)){toast('Amigo está offline');this.leave()}return}
+   p.on('error',e=>{if(e.type==='peer-unavailable'){const c=String(e.message).split(PREFIX)[1];if(c&&c.startsWith('starcat-')){this.noPeer&&this.noPeer();return}if(c&&this.setStatus(c.slice(0,6),'offline'))renderFriends(); /* 0.124: peer-unavailable isolado nao derruba quem estava online */if(this.joining&&c&&c.startsWith(this.joining)){toast('Amigo está offline');this.leave()}return}
      this.setState(e.type==='unavailable-id'?'dup':'err');res(false);if(!p.open){p.destroy()}});
    p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{if(!p.destroyed&&p.disconnected)p.reconnect()},3000)})});
   p.on('connection',c=>this.incoming(c));return this.ready},
  codeOf:c=>c.peer.slice(PREFIX.length),
  nameOf(code){const f=profile.friends.find(f=>f.code===code);return f?f.name:code},
  async oneShot(code,msg,onReply){if(!await this.start())return;const c=this.peer.connect(PREFIX+code,{reliable:true});c.on('open',()=>c.send(msg));c.on('data',d=>{onReply&&onReply(d);c.close()});setTimeout(()=>c.close(),8000)},
- pingFriends(){for(const f of profile.friends){this.status[f.code]='...';this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'){this.status[f.code]=d.world?'no mundo '+String(d.world).slice(0,20):'online';if(d.name){f.name=cleanNick(d.name)||f.name}if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,12000}$/.test(d.av))f.av=d.av;saveProfile();renderFriends()}});
-   setTimeout(()=>{if(this.status[f.code]==='...'){this.status[f.code]='offline';renderFriends()}},6000)}renderFriends()},
+ pingFriends(){for(const f of profile.friends){const gen=(f._pingGen=(f._pingGen||0)+1);let respondeu=false;
+   if(!this.status[f.code])this.status[f.code]='...'; /* 0.124: nunca poe '...' por cima de online (era o piscar online/offline) */
+   this.oneShot(f.code,{t:'ping'},d=>{if(d&&d.t==='pong'&&gen===f._pingGen){respondeu=true;const st=d.world?'no mundo '+String(d.world).slice(0,20):'online';const mudou=this.setStatus(f.code,st,true);if(d.mode)f.worldMode=String(d.mode).slice(0,20);if(d.name)f.name=cleanNick(d.name)||f.name;if(typeof d.av==='string'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]{1,12000}$/.test(d.av))f.av=d.av;saveProfile();if(mudou){renderFriends();if(screen==='worlds')renderWorlds()}}});
+   setTimeout(()=>{if(!respondeu&&gen===f._pingGen&&this.setStatus(f.code,'offline')){renderFriends();if(screen==='worlds')renderWorlds()}},7000)}renderFriends()},
  incoming(c){const code=this.codeOf(c);
   c.on('data',d=>{if(!d||typeof d!=='object')return;
    if(this.conns.get(code)===c)return this.fromGuest(code,d);
    if(d.t==='modsneed'&&c._modwait)return NetMods.send(c,d.u,world&&world.mods||[]);
    if(d.t==='modsok'&&c._modwait){const f=c._modwait;c._modwait=null;return f()}
-   if(d.t==='ping')c.send({t:'pong',name:profile.nick,av:myAvatar(),world:world&&world.host&&world.open&&!world.server?world.name:null});
+   if(d.t==='ping')c.send({t:'pong',name:profile.nick,av:myAvatar(),world:world&&world.host&&world.open&&!world.server?world.name:null,mode:world&&world.host&&world.open&&!world.server?(world.survival?'Sobrevivência':'Criativo'):null}); /* 0.124: modo pro card Multiplayer */
    else if(d.t==='invite'){const n=cleanNick(d.name)||code;c.send({t:'ok'});Notif.invite(n,code);ask(`${n} convidou você para o mundo dele`,()=>this.join(code),null,'inv'+code)}
    else if(d.t==='join'){if(!world||!world.host||!world.open||world.server){c.send({t:'deny',why:'O dono não está com o mundo aberto'});return}
     const accept=()=>this.accept(code,c,d);if(this.invited.has(code)||profile.friends.some(f=>f.code===code))accept();
@@ -3666,7 +3691,7 @@ myMobsOf:p=>p.rows||[],
   c.on('open',()=>c.send(helloMsg()));
   c.on('data',d=>{if(this.host===c&&d)this.fromHost(d)});
   c.on('close',()=>{if(this.host!==c)return;this.host=null;if(world&&!world.host){toast('O hospedeiro fechou o mundo');quitWorld()}});
-  setTimeout(()=>{if(this.host===c&&this.joining&&!(typeof NetMods!=='undefined'&&NetMods.busy)){toast('O amigo não respondeu');this.leave()}},20000)},
+  setTimeout(()=>{if(this.host===c&&this.joining&&!(typeof NetMods!=='undefined'&&NetMods.busy)){toast('O amigo não respondeu ainda. Se ele estiver offline, peça pra abrir o jogo e tente de novo pelo card em Mundos.');this.leave()}},20000)}, /* 0.124: sem 'nao respondeu' seco */
  fromHost(d){this.lastHost=performance.now();
   if(d.t==='deny'){toast(String(d.why));this.leave()}
   else if(d.t==='mods'){if(typeof NetMods!=='undefined'&&this.host)NetMods.offer(this.host,d);else{toast('Este mundo usa plugins');this.leave()}}
@@ -3708,9 +3733,11 @@ myMobsOf:p=>p.rows||[],
  leave(){this.joining=null;this.inCode=null;if(typeof NetMods!=='undefined')NetMods.cancel();this.srv++;this.noPeer=null;const h=this.host;this.host=null;if(h)h.close();const cs=[...this.conns.values()];this.conns.clear();cs.forEach(c=>c.close());if(this.room){this.room.destroy();this.room=null}this.clearPlayers();this.invited.clear()},
  async invite(code){if(!world||!world.host||world.server){toast('Abra um mundo seu para convidar');return}world.open=true;this.invited.add(code);let ok=false;
   toast('Enviando convite...');
-  const tenta=()=>this.oneShot(code,{t:'invite',name:profile.nick},()=>{if(!ok){ok=true;toast('Convite entregue')}});
+  const tenta=()=>this.oneShot(code,{t:'invite',name:profile.nick,world:world.name},()=>{if(!ok){ok=true;toast('Convite entregue')}});
   await tenta();setTimeout(()=>{if(!ok)tenta()},3500);
-  setTimeout(()=>{if(!ok)toast('Amigo offline: peça para ele abrir o jogo e deixar na tela')},9000)}};
+  setTimeout(async()=>{if(ok)return; /* 0.124: offline nao perde o convite: fica pendente e ele recebe ao entrar */
+   try{if(window.Online&&Online.queueInvite&&await Online.queueInvite(code,world.name)){toast('Amigo offline: convite ficou pendente, ele recebe quando entrar');return}}catch(e){console.error(e)}
+   toast('Amigo offline. Entre na conta (Social) pra deixar o convite pendente pra ele.')},9000)}};
 /* com o painel Social aberto, atualiza online/offline sozinho */
 setInterval(()=>{if(screen==='friends'&&Net.peer&&!Net.peer.destroyed)Net.pingFriends()},20000);
 
@@ -3843,7 +3870,7 @@ function socRow(f,online){const st=Net.status[f.code]||'offline';
  const c=document.createElement('div');c.className='socrow'+(online?'':' offline');
  c.innerHTML='<div class="socavwrap"><img class="socav" alt="">'+(online?'<i class="socdot"></i>':'')+'</div><div class="soctx"><b></b><small></small></div><button class="socdots" title="Opções" aria-label="Opções do amigo">⋮</button>';
  c.querySelector('b').textContent=f.name;
- c.querySelector('small').textContent=online?(st.startsWith('no mundo')?('No '+st):'Online'):(st==='...'?'Conectando...':'Offline');
+ c.querySelector('small').textContent=online?(st.startsWith('no mundo')?('No mundo '+st.slice(9)):'Online'):(st==='...'?'Conectando...':'Offline');
  const im=c.querySelector('img');im.onerror=()=>{im.onerror=null;im.src=faceURL(defSkinCanvas)};im.src=f.av||faceURL(defSkinCanvas);
  const dots=c.querySelector('.socdots');
  dots.onclick=e=>{e.stopPropagation();const old=c.querySelector('.socmenu');$$('.socmenu').forEach(m=>m.remove());if(old)return;
@@ -3855,9 +3882,11 @@ function socRow(f,online){const st=Net.status[f.code]||'offline';
   mk('Excluir amigo',()=>{profile.friends=profile.friends.filter(a=>a!==f);saveProfile();renderFriends()},'red');
   c.appendChild(m)};
  return c}
+window.__presenceFriends=list=>{let mudou=false;for(const x of list||[]){const f=profile.friends.find(a=>a.code===x.code);if(!f)continue;const st=x.world&&x.world.name?'no mundo '+String(x.world.name).slice(0,20):'online';if(Net.status[x.code]!==st){Net.setStatus(x.code,st,true);mudou=true}if(x.world&&x.world.mode)f.worldMode=x.world.mode}if(mudou){renderFriends();if(screen==='worlds')renderWorlds()}}; /* 0.124: presenca confirma online, nunca derruba sozinha */
 function updateSocialCount(){const n=profile.friends.filter(f=>{const st=Net.status[f.code]||'';return st==='online'||st.startsWith('no mundo')}).length;
  const b=$('#wsocial');if(b)b.textContent=n?'Social ('+n+')':'Social'}
-function renderFriends(){const l=$('#friendlist');if(!l)return;
+let _socSig='';function renderFriends(){const l=$('#friendlist');if(!l)return;
+ {const sig=JSON.stringify([profile.nick,world?world.name:'',($('#friendsearch')||{}).value||'',profile.friends.map(f=>[f.code,f.name,Net.status[f.code]||'',f.av?1:0])]);if(sig===_socSig&&l.children.length&&!document.querySelector('.socmenu')){updateSocialCount();return}_socSig=sig} /* 0.124: igual nao re-renderiza (sem piscar) */
  const me=$('#socme');if(me){me.textContent='';const c=document.createElement('div');c.className='socrow';
   c.innerHTML='<div class="socavwrap"><img class="socav" alt=""><i class="socdot"></i></div><div class="soctx"><b></b><small></small></div>';
   c.querySelector('img').src=myAvatar()||faceURL(defSkinCanvas);
@@ -3910,7 +3939,7 @@ function go(id){if(id==='title'){try{stopEmote();wardEmote=null}catch{}}uiReset(
  screen=id;if(editing)endEdit();$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').style.display=world&&!id?'block':'none';syncHudUI();$('#tags').style.display=id?'none':'';
  {const _snk=held.sneak;for(const k in held)held[k]=false;held.sneak=_snk;joy.x=joy.y=0;$('[data-b=sneak]').classList.toggle('lock',!!_snk);press.run=false;$('.tb[data-b=sprint]').classList.remove('lock')} /* 0.117: fica agachado mesmo abrindo menu */
  if(id&&document.pointerLockElement)document.exitPointerLock();
- if(id==='title')updateProfileCard();if(id==='worlds'){renderWorlds();tabSel(0)}if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
+ if(id==='title')updateProfileCard();if(id==='worlds'){renderWorlds();tabSel(0);Net.start().then(ok=>ok&&Net.pingFriends())} /* 0.124: aba Mundos busca mundo dos amigos ao abrir */if(id==='friends'){renderFriends();Net.start().then(ok=>ok&&Net.pingFriends())}if(id==='settings')renderSettings();
  if(id==='plugins'&&typeof Minipack!=='undefined')Minipack.refresh().then(renderPlugins);if(id==='pause'){wantThumb=true;saveWorld()}
  if(id==='emotes')renderEmotePanel();if(id==='record'&&window.Recorder)Recorder.render();if(id==='chat'){cmdSub=-1;renderChatScreen()}if(id==='inv')renderInv();if(id==='wardrobe')updateWardrobe();if(id==='loja'){renderLoja();if(window.HotTex)HotTex.schedule('loja')} /* 0.84: LOJA armario; 0.91: checa textura nova ao abrir */if(id==='controls')renderControls();if(id==='assistcfg')renderAssist();applyCfg()}
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$$('[data-close]').forEach(b=>b.onclick=()=>go(null));
@@ -4170,7 +4199,7 @@ function renderSettings(){const tabs=$('#tabs'),l=$('#setlist');tabs.textContent
  const pick=(label,k,opts)=>{const c=el('div','card');el('div','',label,c);const g=el('div','seg','',c);for(const [v,t] of opts){const b=el('button',cfg[k]===v?'sel':'',t,g);b.onclick=()=>{cfg[k]=v;[...g.children].forEach(x=>x.classList.toggle('sel',x===b));changed()}}};
  if(tab==='Mundo'){renderWset(l);return}
  if(tab==='Multi'){if(world.host&&!world.server){const c=el('div','card opt');el('div','','Mundo aberto para amigos',c);const b=el('button','sw','',c);b.classList.toggle('on',!!world.open);b.onclick=()=>{world.open=!world.open;if(!world.open)Net.leave();saveWorld();b.classList.toggle('on',!!world.open)}}{const c=el('div','card opt');el('div','','Voice Chat (microfone)',c);const b=el('button','sw','',c);b.classList.toggle('on',Voice.on);b.onclick=async()=>{b.disabled=true;if(Voice.on)Voice.stop();else await Voice.start();b.disabled=false;b.classList.toggle('on',Voice.on)};const vb=el('button','','Abrir Voice Chat');vb.onclick=()=>go('voice')}const f=el('button','','Amigos / convidar');f.onclick=()=>go('friends');return}
- if(tab==='Vídeo'){range('Campo de visão','fov',55,100,1);range('Distância (chunks)','dist',2,6,1);range('Brilho','bright',0,1,.1);toggle('Mostrar FPS','fps');toggle('Menu Dev (F3)','dev');pick('Sombras nos cantos (perto de você)','aoR',[[0,'Desligado'],[1,'3×3'],[2,'5×5'],[3,'7×7'],[99,'Tudo']]);toggle('EagleGL (otimizador)','eagle');toggle('Tela cheia automática','full');{const vb=el('button','','Painel Viewmodel (temporário)');vb.onclick=()=>{go(null);VMPanel.open()}}pick('Nuvens','cloudMode',[['detalhadas','Detalhadas'],['rapidas','Rápidas'],['nao','Não']]);toggle('Partículas','particles');toggle('Glint (brilho encantado)','gon');range('Velocidade do Glint','gsp',0,3,.1);range('Força do Glint','gstr',0,1,.05);toggle('Balanço da câmera','bob');toggle('Animação de câmera dinâmica','dyncam');range('Resolução (menor = mais FPS)','res',.5,2,.1);toggle('Skins dos outros no servidor','skins');range('Tamanho da barra de itens','hud',.7,1.4,.1);range('Volume','vol',0,1,.1)}
+ if(tab==='Vídeo'){range('Campo de visão','fov',55,100,1);range('Distância (chunks)','dist',2,6,1);range('Brilho','bright',0,1,.1);toggle('Mostrar FPS','fps');toggle('Menu Dev (F3)','dev');pick('Sombras nos cantos (perto de você)','aoR',[[0,'Desligado'],[1,'3×3'],[2,'5×5'],[3,'7×7'],[99,'Tudo']]);toggle('EagleGL (otimizador)','eagle');toggle('Tela cheia automática','full');{const vb=el('button','','Painel Viewmodel (temporário)');vb.onclick=()=>{if(!world){toast('Abra um mundo pra ajustar o viewmodel');return}go(null);VMPanel.open('settings')}} /* 0.124: sem mundo nao fecha tudo pra background vazio */pick('Nuvens','cloudMode',[['detalhadas','Detalhadas'],['rapidas','Rápidas'],['nao','Não']]);toggle('Partículas','particles');toggle('Glint (brilho encantado)','gon');range('Velocidade do Glint','gsp',0,3,.1);range('Força do Glint','gstr',0,1,.05);toggle('Balanço da câmera','bob');toggle('Animação de câmera dinâmica','dyncam');range('Resolução (menor = mais FPS)','res',.5,2,.1);toggle('Skins dos outros no servidor','skins');range('Tamanho da barra de itens','hud',.7,1.4,.1);range('Volume','vol',0,1,.1)}
  if(tab==='Som'){range('Música do jogo','music',0,100,1);range('Entidades','entVol',0,100,1)}
  if(tab==='Controles'){range('Sensibilidade','sens',.2,3,.1);toggle('Inverter olhar','invert');toggle('Pulo automático','autojump')}
  if(tab==='Mobile'){pick('Botões na tela','touch',[['auto','Auto'],['sim','Sim'],['nao','Não']]);const cc=el('button','',`Escolher controle: ${cfg.move==='setas'?'Setas':'Joystick'} + ${cfg.tmode==='mira'?'Mira':'Toque'}`);cc.onclick=()=>{controlsBack='settings';go('controls')};toggle('Canhoto','lefty');range('Opacidade dos botões','bopac',.2,1,.1);toggle('Botões Assistentes','assist');toggle('Correr Automático','autorun');{const ab=el('button','','Configurar Botões Assistentes (F1 a F7)');ab.onclick=()=>go('assistcfg')}
@@ -4548,7 +4577,7 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  if(window.REC_SIZE){frame._drs=0;frame._lowT=frame._hiT=0}
  else if(now>frame._cool){
   if(frame._ft>CH.resolucaoDinamica.frameLentoMs&&frame._drs<DRS.length-1){frame._lowT+=dt;frame._hiT=0;if(frame._lowT>CH.resolucaoDinamica.segundosPraDescer){frame._drs++;frame._lowT=0;frame._cool=now+CH.resolucaoDinamica.esperaAposDescerSeg*1000}}
-  else if(frame._ft<CH.resolucaoDinamica.frameBomMs&&frame._drs>0){frame._hiT+=dt;frame._lowT=0;if(frame._hiT>CH.resolucaoDinamica.segundosPraSubir){frame._drs--;frame._hiT=0;frame._cool=now+CH.resolucaoDinamica.esperaAposSubirSeg*1000}}
+  else if(frame._ft<CH.resolucaoDinamica.frameBomMs&&frame._drs>0){frame._hiT+=dt;frame._lowT=0;if(frame._hiT>CH.resolucaoDinamica.segundosPraSubir*(_DESKTOP?4:1)){frame._drs--;frame._hiT=0;frame._cool=now+CH.resolucaoDinamica.esperaAposSubirSeg*(_DESKTOP?6:1)*1000}} /* 0.124 PC: resolucao dinamica nao fica trocando o canvas (cada troca = frame piscando) */
   else{frame._lowT=Math.max(0,frame._lowT-dt);frame._hiT=Math.max(0,frame._hiT-dt)}}
  let dpr=window.REC_DPR||Math.min(devicePixelRatio||1,2)*cfg.res*DRS[frame._drs];
  const pxCap=CH.resolucaoDinamica.tetoPixels,px=VW()*VH()*dpr*dpr;if(!window.REC_SIZE&&px>pxCap)dpr*=Math.sqrt(pxCap/px);
@@ -4733,7 +4762,10 @@ setInterval(()=>Voice.tick(),1000);
 
 /* ---------- Painel Viewmodel (temporário): ajusta o item na mão e gera o JSON ---------- */
 const VMPanel={el:null,key(){const id=heldId();return vmKey(id,!!me.cam)},
- open(){if(this.el){this.el.style.display='block';this.render();syncHudUI();return}const d=document.createElement('div');d.id='vmp';document.body.appendChild(d);this.el=d;this.render();syncHudUI();setInterval(()=>{if(this.el.style.display!=='none'&&this.k!==this.key())this.render()},400)},
+ open(from){this.from=from||this.from||null;if(!world){toast('Abra um mundo pra ajustar o viewmodel');if(screen===null)go('title');return} /* 0.124: nunca fica so background */
+  if(this.el){this.el.style.display='block';this.render();syncHudUI();return}const d=document.createElement('div');d.id='vmp';document.body.appendChild(d);this.el=d;this.render();syncHudUI();setInterval(()=>{if(this.el.style.display!=='none'&&this.k!==this.key())this.render()},400)},
+ close(){this.el.style.display='none';syncHudUI(); /* 0.124: fechar volta pra tela/jogo visivel, nao some tudo */
+  if(world){if(screen!==null)go(null);$('#hud').style.display='block';syncHudUI()}else go(this.from||'title')},
  render(){const k=this.k=this.key(),P=VM[k],d=this.el;d.innerHTML='';const row=(t,cls)=>{const e=document.createElement('div');e.className=cls||'';e.textContent=t;d.appendChild(e);return e};
   row('Viewmodel — '+({fpItems:'1ª pessoa / items',fpTools:'1ª pessoa / tools',fpBlock:'1ª pessoa / bloco',tpItems:'3ª pessoa / items',tpTools:'3ª pessoa / tools',tpBlock:'3ª pessoa / bloco'})[k],'vh');row('Ferramenta usa "tools", item comum usa "items". Troque o item na mão ou a câmera (V) para editar os outros perfis.','vs');
   const fp=k[0]==='f',lim=fp?[1.5,1.5,1.5]:[24,24,24];
@@ -4744,7 +4776,7 @@ const VMPanel={el:null,key(){const id=heldId();return vmKey(id,!!me.cam)},
   bt('Copiar JSON',()=>{const j=JSON.stringify(VM,(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v);ta.value=j;ta.style.display='block';ta.select();try{navigator.clipboard.writeText(j).then(()=>toast('JSON copiado'))}catch{toast('Selecione e copie o texto')}});
   bt('Ver em 3ª pessoa (V)',()=>{me.cam=me.cam?0:1;applyCfg&&applyCfg();this.render()});
   bt('Resetar este perfil',()=>{Object.assign(VM[k],VM_DEF[k]);this.save();this.render()});
-  bt('Fechar painel',()=>{this.el.style.display='none';syncHudUI()});
+  bt('Fechar painel',()=>this.close());
   const ta=document.createElement('textarea');ta.readOnly=true;ta.style.display='none';d.appendChild(ta)},
  save(){try{localStorage.setItem('mc_vm',JSON.stringify(VM))}catch{}}};
 

@@ -19,7 +19,11 @@ const Online = (() => {
      ultimos 120s, ao vivo por onSnapshot + relogio local pra expirar.
      So conta jogador LOGADO na versao com heartbeat; sem conta mostra
      traco, nunca numero inventado. */
-  let presenceTimer = null, presenceUnsub = null, presenceSeen = new Map(), onlineCount = null, isAdmin = false; /* 0.97: admins/{uid} */
+  let presenceTimer = null, presenceUnsub = null, presenceSeen = new Map(), presenceUsers = new Map(), onlineCount = null, isAdmin = false; /* 0.97: admins/{uid} */
+  /* 0.124: nick escolhido ao criar conta nao vira Jogador */
+  const pendingNick = () => { try { const n = localStorage.getItem('cubo.pendingNick') || ''; return validNick(n) && n !== 'Jogador' ? n : ''; } catch { return ''; } };
+  const setPendingNick = n => { try { n ? localStorage.setItem('cubo.pendingNick', n) : localStorage.removeItem('cubo.pendingNick'); } catch {} };
+  const realNick = n => validNick(n) && n !== 'Jogador' ? n : '';
   const PRESENCE_WINDOW = 120000;
   const presenceCount = (seenList, now) => seenList.filter(t => typeof t === 'number' && now - t < PRESENCE_WINDOW && t - now < PRESENCE_WINDOW).length;
   function recountPresence() {
@@ -28,12 +32,28 @@ const Online = (() => {
   }
   function heartbeat() {
     if (!user || !db || document.hidden) return;
-    db.collection('users').doc(user.uid).set({ nick: profile.nick, code: profile.code, capeId: profile.capeId || null, skin: profile.skin || null, slim: !!profile.slim, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }) /* 0.97: skin pra avatar na lista do admin */.catch(e => console.error(e));
+    /* 0.124: publica mundo atual (aba Mundos do amigo) e nunca grava
+       'Jogador' por cima do nick escolhido da conta */
+    const w = window.presenceWorldInfo ? window.presenceWorldInfo() : null;
+    const doc = { code: profile.code, capeId: profile.capeId || null, skin: profile.skin || null, slim: !!profile.slim, world: w || null, lastSeen: firebase.firestore.FieldValue.serverTimestamp() };
+    const nk = realNick(profile.nick) || pendingNick(); if (nk) doc.nick = nk;
+    db.collection('users').doc(user.uid).set(doc, { merge: true }).catch(e => console.error(e));
+  }
+  const publishPresence = () => heartbeat();
+  /* 0.124: amigos online jogando num mundo aberto (card Multiplayer) */
+  function friendWorlds() {
+    const now = Date.now(), out = [];
+    for (const u of presenceUsers.values()) {
+      if (!u.code || !u.world || !u.world.name || !u.lastSeen || now - u.lastSeen > 150000) continue;
+      const f = profile.friends.find(a => a.code === u.code); if (!f) continue;
+      out.push({ code: u.code, nick: realNick(u.nick) || f.name, name: String(u.world.name).slice(0, 30), mode: u.world.mode || '' });
+    }
+    return out;
   }
   function stopPresence() {
     if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
     if (presenceUnsub) { try { presenceUnsub(); } catch {} presenceUnsub = null; }
-    presenceSeen = new Map(); onlineCount = null;
+    presenceSeen = new Map(); presenceUsers = new Map(); onlineCount = null;
     if (window.setOnlineCount) setOnlineCount(null);
   }
   function startPresence() {
@@ -42,8 +62,11 @@ const Online = (() => {
     heartbeat();
     const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 10 * 60000);
     presenceUnsub = db.collection('users').where('lastSeen', '>', since).onSnapshot(snap => {
-      presenceSeen = new Map();
-      snap.forEach(d => { const t = d.data().lastSeen; presenceSeen.set(d.id, t && t.toMillis ? t.toMillis() : null); });
+      presenceSeen = new Map(); presenceUsers = new Map();
+      snap.forEach(d => { const a = d.data() || {}, t = a.lastSeen; const ms = t && t.toMillis ? t.toMillis() : null;
+        presenceSeen.set(d.id, ms);
+        presenceUsers.set(d.id, { uid: d.id, code: a.code || '', nick: a.nick || '', world: a.world || null, lastSeen: ms }); });
+      if (window.__presenceFriends) __presenceFriends([...presenceUsers.values()].filter(u => u.lastSeen && Date.now() - u.lastSeen < 150000));
       /* o proprio heartbeat pode nao ter voltado ainda: conta a si mesmo */
       if (user && !presenceSeen.has(user.uid)) presenceSeen.set(user.uid, Date.now());
       recountPresence();
@@ -91,7 +114,16 @@ const Online = (() => {
       const ref = db.collection('users').doc(user.uid), snap = await ref.get();
       if (snap.exists) {
         const d = snap.data(), oldCode = profile.code;
-        if (validNick(d.nick)) profile.nick = d.nick;
+        const pend = pendingNick(), local = realNick(profile.nick);
+        if (pend && d.nick !== pend) {
+          /* 0.124: acabou de criar a conta: o nick escolhido manda, mesmo
+             se o doc nasceu 'Jogador' na corrida do onAuthStateChanged */
+          profile.nick = pend;
+          try { await ref.set({ nick: pend }, { merge: true }); } catch (e) { console.error(e); }
+          setPendingNick('');
+        } else if (realNick(d.nick)) { profile.nick = d.nick; if (pend === d.nick) setPendingNick(''); }
+        else if (local) { profile.nick = local; try { await ref.set({ nick: local }, { merge: true }); } catch (e) { console.error(e); } }
+        /* doc 'Jogador' + local 'Jogador': fica Jogador (conta sem nick) */
         if (/^[A-Z0-9]{6}$/.test(d.code || '')) profile.code = d.code;
         if (d.capeId !== undefined) profile.capeId = d.capeId || null;
         saveProfile();
@@ -99,7 +131,7 @@ const Online = (() => {
         if (profile.code !== oldCode && typeof Net !== 'undefined') Net.start().then(ok => ok && Net.pingFriends());
       } else {
         /* conta criada fora do jogo (ex.: pelo admin): cria o perfil com o nick atual */
-        let nick = validNick(profile.nick) ? profile.nick : 'Jogador';
+        let nick = pendingNick() || realNick(profile.nick) || 'Jogador'; /* 0.124: nick escolhido antes do doc existir */
         for (let i = 0; i < 20; i++) {
           const cand = i ? (nick.slice(0, 8) + i) : nick;
           const taken = await db.collection('usernames').doc(cand.toLowerCase()).get();
@@ -109,15 +141,16 @@ const Online = (() => {
           tx.set(db.collection('usernames').doc(nick.toLowerCase()), { uid: user.uid, nick });
           tx.set(ref, { nick, code: profile.code, capeId: profile.capeId || null, email: user.email || '', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
         });
-        profile.nick = nick; saveProfile();
+        profile.nick = nick; saveProfile(); if (pendingNick() === nick) setPendingNick('');
       }
+      refreshAccountUI(); if (typeof renderFriends === 'function') renderFriends();
       setAuthState('Logado como ' + profile.nick + '.');
     } catch (e) { console.error(e); setAuthState('Logado, mas não consegui ler seu perfil: ' + (e.message || e)); }
   }
   async function syncProfile() {
     refreshAccountUI();
     if (!user || !db) return;
-    try { await db.collection('users').doc(user.uid).set({ nick: profile.nick, code: profile.code, capeId: profile.capeId || null, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); } catch (e) { console.error(e); }
+    try { const doc = { code: profile.code, capeId: profile.capeId || null, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }; const nk = realNick(profile.nick) || pendingNick(); if (nk) doc.nick = nk; /* 0.124 */ await db.collection('users').doc(user.uid).set(doc, { merge: true }); } catch (e) { console.error(e); }
   }
   async function submitAuth() {
     if (!configured) return toast('Cole a config do Firebase em js/firebase-config.js primeiro');
@@ -132,6 +165,7 @@ const Online = (() => {
         if (!validNick(nick)) { toast('Nick: só letras e números, de 3 a 10, sem emoji'); return; }
         const taken = await db.collection('usernames').doc(nick.toLowerCase()).get();
         if (taken.exists) { toast('Esse nick já existe'); return; }
+        setPendingNick(nick); profile.nick = nick; saveProfile(); refreshAccountUI(); /* 0.124: antes do createUser, senao loadAccount/heartbeat viam Jogador */
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         try {
           await db.runTransaction(async tx => {
@@ -141,7 +175,7 @@ const Online = (() => {
             tx.set(db.collection('users').doc(cred.user.uid), { nick, code: profile.code, capeId: null, email, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
           });
         } catch (e) { await cred.user.delete().catch(() => {}); throw e; }
-        profile.nick = nick; saveProfile(); toast('Conta criada! Bem-vindo, ' + nick);
+        profile.nick = nick; saveProfile(); refreshAccountUI(); heartbeat(); toast('Conta criada! Bem-vindo, ' + nick); /* 0.124: mantem o nick escolhido */
       } else {
         await auth.signInWithEmailAndPassword(email, pass);
         toast('Bem-vindo de volta!');
@@ -193,6 +227,20 @@ const Online = (() => {
       if (typeof setOwnedEmotes === 'function') setOwnedEmotes([...ownedEmotes], user.uid);
     }, e => console.error(e)));
     unsubs.push(db.collection('friendRequests').where('toUid', '==', user.uid).onSnapshot(s => { window._reqIn = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderRequests(); }, e => console.error(e)));
+    /* 0.124: convites pendentes — recebe ao entrar, mesmo convidado offline */
+    unsubs.push(db.collection('invites').where('toUid', '==', user.uid).onSnapshot(s => {
+      for (const d of s.docs) { const r = d.data() || {}; if (r.status !== 'pending') continue;
+        const at = r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0;
+        if (at && Date.now() - at > 7 * 86400000) { d.ref.update({ status: 'expired' }).catch(() => {}); continue; }
+        if (typeof ask === 'function') ask((cleanNick(r.fromNick) || 'Amigo') + ' convidou você para o mundo dele' + (r.world ? ' (' + String(r.world).slice(0, 30) + ')' : ''),
+          () => { d.ref.update({ status: 'accepted' }).catch(() => {}); if (typeof Net !== 'undefined') Net.start().then(ok => ok && Net.join(r.fromCode)); },
+          () => d.ref.update({ status: 'declined' }).catch(() => {}), 'invpend' + d.id, 60000);
+      }
+    }, e => console.error(e)));
+    unsubs.push(db.collection('invites').where('fromUid', '==', user.uid).onSnapshot(s => {
+      window._invOut = s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      for (const r of window._invOut) if (r.status === 'accepted' && !r._avisado) { r._avisado = 1; toast((cleanNick(r.toNick) || 'Amigo') + ' aceitou seu convite!'); }
+    }, e => console.error(e)));
     unsubs.push(db.collection('friendRequests').where('fromUid', '==', user.uid).onSnapshot(s => {
       window._reqOut = s.docs.map(d => Object.assign({ id: d.id }, d.data()));
       for (const r of window._reqOut) if (r.status === 'accepted' && r.toCode) { const ex = profile.friends.find(f => f.code === r.toCode); if (!ex) profile.friends.push({ code: r.toCode, name: cleanNick(r.toNick) || 'Amigo' }); else if (cleanNick(r.toNick)) ex.name = cleanNick(r.toNick); saveProfile(); }
@@ -365,6 +413,22 @@ const Online = (() => {
     toast('Adicionado localmente. Entre na conta para mandar solicitação de verdade.');
   }
 
+  /* 0.124: deixa convite pendente pro amigo offline (ele recebe ao entrar).
+     Precisa os dois com conta; sem conta retorna false e o jogo avisa. */
+  async function queueInvite(code, worldName) {
+    if (!user || !db) return false;
+    const q = await db.collection('users').where('code', '==', code).limit(1).get();
+    if (q.empty) return false;
+    const to = q.docs[0];
+    await db.collection('invites').doc(user.uid + '_' + to.id).set({
+      fromUid: user.uid, fromNick: realNick(profile.nick) || profile.nick, fromCode: profile.code,
+      toUid: to.id, toNick: to.data().nick || '', toCode: code,
+      world: String(worldName || '').slice(0, 30), status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    return true;
+  }
+
   /* ---------- backup / pasta do app (APK) ---------- */
   function backupData() {
     const data = {};
@@ -433,6 +497,6 @@ const Online = (() => {
   renderFriends = function () { profile.friends.forEach(f => { f.name = cleanNick(f.name) || 'Amigo'; }); _renderFriends(); };
 
   refreshAccountUI(); renderRequests(); renderCapes(); initFirebase(); writeAppFolder();
-  return { syncProfile, redeem, openAdminOnline, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get isAdmin() { return isAdmin; }, get user() { return user; }, get configured() { return configured; } };
+  return { syncProfile, redeem, openAdminOnline, publishPresence, friendWorlds, queueInvite, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get isAdmin() { return isAdmin; }, get user() { return user; }, get configured() { return configured; } };
 })();
 window.Online = Online;
