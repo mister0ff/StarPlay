@@ -8,8 +8,24 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.123',CACHE_ATUAL='20261231123',CACHE_ANTERIOR='20261231122';
+const APPV_ATUAL='2026-12-31-0.124',CACHE_ATUAL='20261231124',CACHE_ANTERIOR='20261231123';
 const checks=[
+ ['0.124 Social sem oscilar: ping nao poe ... por cima de online, offline so apos graca 90s/2 falhas, igual nao re-renderiza',
+  e.includes('setStatus(code,st,confirmed)')&&e.includes("nunca poe '...' por cima de online")
+  &&e.includes('Date.now()-(this.statusOk[code]||0)<90000')&&e.includes('igual nao re-renderiza')
+  &&e.includes('_socSig')],
+ ['0.124 aba Mundos: card do amigo selo Multiplayer amarelo, clicar entra, presenca publica mundo+modo',
+  e.includes('badge multi">Multiplayer')&&e.includes('presenceWorldInfo')&&css.includes('.badge.multi{background:rgba(250,204,21')
+  &&on.includes('world: w || null')&&on.includes('function friendWorlds()')&&e.includes('c.onclick=()=>Net.join(x.code)')],
+ ['0.124 convite offline pendente (invites Firestore, recebe ao entrar, quem convida ve pendente) e sem nao-respondeu seco',
+  on.includes("collection('invites')")&&on.includes('async function queueInvite')&&e.includes('convite ficou pendente')
+  &&ru.includes('match /invites/{id}')&&!e.includes("toast('O amigo não respondeu')")],
+ ['0.124 nick escolhido nao vira Jogador (pendingNick antes do createUser, heartbeat/sync nao gravam Jogador)',
+  on.includes('cubo.pendingNick')&&on.includes('setPendingNick(nick); profile.nick = nick')
+  &&on.includes("const nk = realNick(profile.nick) || pendingNick(); if (nk) doc.nick = nk")],
+ ['0.124 PC sem piscar (desynchronized fora no desktop, DRS nao oscila) e viewmodel nao some tudo',
+  e.includes('desynchronized:!_DESKTOP')&&e.includes('resolucao dinamica nao fica trocando o canvas')
+  &&e.includes('Abra um mundo pra ajustar o viewmodel')&&e.includes("bt('Fechar painel',()=>this.close())")],
  ['0.123 mangue/alamo/azaleia/carvalho escuro/cerejeira/palido fora (hidden no blocks.json p/ save antigo nao quebrar, sem receita/grupo/bioma/arvore) e tabua com tronco descascado igual normal',
   (()=>{const B=JSON.parse(b),rem=B.filter(x=>/mangrove|poplar|azalea|dark_oak|cherry|pale_oak|pale_moss|pale_hanging|creaking/.test(x.id));
    const pl=B.filter(x=>/_planks$/.test(x.id)&&!/mangrove|poplar|dark_oak|cherry|pale_oak/.test(x.id));
