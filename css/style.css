@@ -508,6 +508,7 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 #worlds .world:hover{outline:2px solid #fff}
 #worlds .thumb{border-bottom:0}
 #worlds .thumb .badge{left:0;top:0;bottom:auto;background:rgba(120,180,230,.92);color:#10222e;font-weight:700}
+#worlds .thumb .badge.multi{background:rgba(250,204,21,.95);color:#2a2100} /* 0.124: mundo do amigo = Multiplayer amarelo (local segue azul) */
 #worlds .thumb .wmode{position:absolute;left:0;bottom:0;background:rgba(20,20,22,.78);color:#fff;padding:2px 8px;font-size:12px}
 #worlds .meta{background:#2b2b2c;color:#fff;padding:8px}
 #worlds .meta small{color:#c6c6c6}
