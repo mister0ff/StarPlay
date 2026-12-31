@@ -1,1 +1,7 @@
-{"versionCode": 122, "versionName": "0.122", "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk", "sha256": "214ee5815ac50f9d0a92942e244f502eda7528e688956da2d3593fc8d52a55df", "notes": "Star Block 0.122: fundo do rio sem grama (terra/areia/cascalho), areia de praia em manchas sem listra, botoes Loja/Skin/Capas/Emotes fixos no canto direito sem X"}
+{
+  "versionCode": 123,
+  "versionName": "0.123",
+  "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
+  "sha256": "488a7ee5380cb54fdfb52cbdc3234ad5cfbc98febbc1cc959acc0955f4e34889",
+  "notes": "Star Block 0.123: sem mangue, alamo, azaleia, carvalho escuro, cerejeira e carvalho palido; tabua com tronco descascado igual normal"
+}
