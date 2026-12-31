@@ -8,8 +8,17 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.122',CACHE_ATUAL='20261231122',CACHE_ANTERIOR='20261231121';
+const APPV_ATUAL='2026-12-31-0.123',CACHE_ATUAL='20261231123',CACHE_ANTERIOR='20261231122';
 const checks=[
+ ['0.123 mangue/alamo/azaleia/carvalho escuro/cerejeira/palido fora (hidden no blocks.json p/ save antigo nao quebrar, sem receita/grupo/bioma/arvore) e tabua com tronco descascado igual normal',
+  (()=>{const B=JSON.parse(b),rem=B.filter(x=>/mangrove|poplar|azalea|dark_oak|cherry|pale_oak|pale_moss|pale_hanging|creaking/.test(x.id));
+   const pl=B.filter(x=>/_planks$/.test(x.id)&&!/mangrove|poplar|dark_oak|cherry|pale_oak/.test(x.id));
+   return rem.length>=37&&rem.every(x=>x.hidden&&!x.recipe)
+    &&pl.every(x=>(x.recipe||[]).some(r=>JSON.stringify(r).includes('stripped_')))
+    &&!fs.readFileSync('biomes/index.json','utf8').includes('poplar')
+    &&!fs.readFileSync('tree/index.json','utf8').match(/mangrove|poplar|azalea|dark_oak|cherry|pale_oak/)
+    &&!fs.readFileSync('items_catalogue/items_group.json','utf8').match(/mangrove|poplar|azalea|dark_oak|cherry|pale_oak/)
+    &&!wg.match(/B\('(poplar_forest|dark_forest|cherry_grove)'\)/)})()],
  ['0.122 header Loja/Skin/Capas/Emotes fixo no canto direito igual Loja (vestiario sem X empurrando nav pro meio)',
   !ht.includes('id="wardx"')&&!e.includes("$('#wardx')")&&css.includes('.sbnav{margin-left:auto')],
  ['0.122 fundo do rio sem grama (terra/areia/cascalho em manchas, fundo_blocos no river.json) e areia de praia em aglomerados (patchNoise escala larga, limiar no beach_river.json, sem listra areia-grama)',
@@ -418,7 +427,7 @@ const checks=[
  ['0.43 texturas embutidas completas (sem podar)',require('fs').readdirSync('textures',{recursive:true}).filter(f=>/\.(png|tga|txt)$/.test(String(f))).length>=1397],
  ['0.44 laje dupla generica base+pack (SLABFULLS)',e.includes('const SLABFULLS={}')&&e.includes('baseOf(h)===id')&&dt.includes('SLABFULLS[x.n]=ID[norm(f)]')&&dt.includes('for(const k in SLABFULLS)delete SLABFULLS[k]')],
  ['0.45 grupo criativo abre na grade + vira -',e.includes('const openGrps=new Set()')&&e.includes('grpbadge')&&css.includes('.grpbadge{')&&e.includes('inGrp')],
- ['0.45 items_catalogue/items_group.json padrao (planks/deepslate/logs/leaves)',fs.existsSync('items_catalogue/items_group.json')&&(()=>{const g=JSON.parse(fs.readFileSync('items_catalogue/items_group.json','utf8'));const by=Object.fromEntries(g.map(x=>[x.id,x]));return by['blocks.planks'].icon==='oak_planks'&&by['blocks.planks'].name==='Tábuas'&&by['blocks.deepslate'].items.length===37&&by['blocks.logs'].items.length===20&&by['blocks.leaves'].items.length===13&&g.length>=18})()],
+ ['0.45 items_catalogue/items_group.json padrao (planks/deepslate/logs/leaves)',fs.existsSync('items_catalogue/items_group.json')&&(()=>{const g=JSON.parse(fs.readFileSync('items_catalogue/items_group.json','utf8'));const by=Object.fromEntries(g.map(x=>[x.id,x]));return by['blocks.planks'].icon==='oak_planks'&&by['blocks.planks'].name==='Tábuas'&&by['blocks.deepslate'].items.length===37&&by['blocks.logs'].items.length===10&&by['blocks.leaves'].items.length===6 /* 0.123 mangue/alamo/azaleia/carvalho escuro/cerejeira/palido fora */&&g.length>=18})()],
  ['0.45 loader le items_catalogue + grupo de plugin + alias antigo',dt.includes("getJSON('items_catalogue/items_group.json'")&&dt.includes('pk.groups')&&mp.includes("items_catalogue/items_group.json")&&dt.includes("stone:'blocks.stone'")],
  ['0.45 busca acha item e nome do grupo',e.includes('GROUPOF[id]||[]).some(g=>g.name')],
  ['0.45 deepslate oficial no base (37 blocos, texturas, som, geometria parede)',(()=>{const b=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8'));const d=b.filter(x=>x.id.includes('deepslate'));return d.length===37&&d.every(x=>(x.item_groups||[]).includes('blocks.deepslate'))&&fs.existsSync('textures/blocks/deepslate/deepslate.png')&&fs.existsSync('geometry/blocks/deepslate_wall.json')&&fs.existsSync('sounds/blocks/deepslate.ogg')})()],
@@ -492,7 +501,7 @@ const checks=[
  ['0.58 portal so quebra no criativo (doBreak/mine/breakSurv/host)',e.includes('surv()&&isPortal(ray.id)')&&e.includes('isPortal(id)){mine.c=null;mine.p=0')&&e.includes('function breakSurv0(c,id){if(isPortal(id))return')&&e.includes('world.survival&&id===AIR&&isPortal(cur)')],
  ['0.58 moldura quebrada apaga portal conectado (host+convidado, sem drop)',e.includes('function portalFrameBroken')&&e.includes('function portalEraseConnected')&&e.includes('portalFrameBroken(x,y,z,old,setBlock)')&&e.includes('portalFrameBroken(x,y,z,old,dimSet)')&&e.includes('!isPortal(id)&&!DBLTOP[id]')],
  ['0.58 loading referencia: caixa clara, interno escuro, verde segmentado, progresso real',css.includes('#lbox2 .lbar{position:relative')&&css.includes('repeating-linear-gradient(90deg,#5fd64a')&&e.includes('function nearDirty()')&&e.includes('LD.p=Math.max(LD.p||0,p)')],
- ['0.59 arvores: variantes + mangue/azaleia/palido/cogumelos no tree/index',(()=>{const ix=JSON.parse(fs.readFileSync('tree/index.json','utf8'));return ix.length===26&&['balloon_oak_tree','swamp_oak_tree','spruce_tree','lollipop_pine_tree','mega_pine_tree','tall_birch_tree','jungle_bush','acacia_single_tree','dark_oak_tree','huge_brown_mushroom','huge_red_mushroom','azalea_tree','mangrove_tree','pale_oak_tree'].every(s=>ix.includes(s+'.json'))&&!ix.includes('big_oak_tree.json')})()],
+ ['0.59 arvores: variantes + mangue/azaleia/palido/cogumelos no tree/index',(()=>{const ix=JSON.parse(fs.readFileSync('tree/index.json','utf8'));return ix.length===20&& /* 0.123 mangue/alamo/azaleia/carvalho escuro/cerejeira/palido fora */['balloon_oak_tree','swamp_oak_tree','spruce_tree','lollipop_pine_tree','mega_pine_tree','tall_birch_tree','jungle_bush','acacia_single_tree','huge_brown_mushroom','huge_red_mushroom'].every(s=>ix.includes(s+'.json'))&&!ix.includes('big_oak_tree.json')})()],
  ['0.59 decoracao arvore: vinhas/pendurado/florida/coracao/raizes no parse+worldgen',dt.includes('T.vines=dec(')&&dt.includes('T.hanging=dec(')&&dt.includes('T.extraLeaves=dec(')&&wg.includes('hang(T.vines,17);hang(T.hanging,41)')&&wg.includes('T.heart.block')&&wg.includes('T.muddyRoots')&&wg.includes('ID.mud')],
  ['0.59 blocos novos: vinha/mangue/azaleia/palido/mudas/barro + drops de muda',b.includes('"id": "vine"')&&b.includes('"id": "mangrove_propagule"')&&b.includes('"id": "creaking_heart"')&&b.includes('"id": "oak_sapling"')&&b.includes('"id": "pale_oak_sapling"')&&b.includes('"item": "jungle_sapling"')&&b.includes('"id": "mud"')],
  ['0.59 vinha: coloca lateral, apoio, escala igual escada, plana na parede',e.includes('id===ID.vine&&!(n[1]===0')&&e.includes('escalar vinha igual escada')&&e.includes('vinha plana na parede/folha')&&fs.readFileSync('js/mesher.js','utf8').includes('VINE&&id===VINE')],
