@@ -110,13 +110,20 @@ function mkGen2(seed){
    const ridge=1-Math.abs(2*fbm(nS,wx-97,wz+61,34)-1); /* crista/encosta */
    h+=savM*(r+ridge*ridge*7+(nS(wx/11+3.1,wz/11-8.4)-0.5)*3.6);
   }
-  /* terra firme nao fica debaixo d'agua: sem piso, bioma terrestre nascia
-     com altura 54-62 na costa (floresta submersa, sem arvore). Rio escava depois. */
-  if(C>=-0.11)h=Math.max(h,65);else if(C>=-0.19)h=Math.max(h,61);
+  /* 0.120 ACOSTAMENTO: perto da costa a altura e limitada por uma rampa
+     que sobe com a continentalness (64 na beira da agua, liberando pra
+     dentro), entao a terra desce em degraus ate a agua em vez de barranco
+     reto de terra cortada (print dele). Piso 64 = faixa de areia (shore
+     h<=sea+1); bioma terrestre nao nasce submerso. Rio escava depois. */
+  if(C<0.06)h=Math.min(h,64+smooth(clamp((C+0.11)/0.10,0,1))*12);
+  if(C>=-0.11)h=Math.max(h,64);else if(C>=-0.19)h=Math.max(h,61);
   let river=false;
-  if(C>-0.28&&h<79&&E>-0.62){
+  if(C>-0.28){ /* 0.120 acostamento do rio sem teto de altura/erosion: teto virava barranco na borda; escavar continua so fora do pico */
    const v=rn(wx/R0.scale+rw(wx/(R0.scale*.5),wz/(R0.scale*.5))*.35,wz/R0.scale),d=Math.abs(v-.5),wid=R0.width*.62;
-   if(d<wid){let t=1-d/wid;t=smooth(Math.min(1,t*1.55));const bed=GEN2_SEA-Math.max(3,R0.depth+1);
+   /* 0.120 acostamento do rio: margem sobe em rampa a partir da agua
+      (teto 64 na beira, liberando longe do rio), sem barranco reto */
+   if(d<wid*4.5&&h>GEN2_SEA+1)h=Math.min(h,GEN2_SEA+1+Math.max(0,d/wid-.7)*4);
+   if(E>-0.62&&d<wid){let t=1-d/wid;t=smooth(Math.min(1,t*1.55));const bed=GEN2_SEA-Math.max(3,R0.depth+1);
     if(h>bed)h=h*(1-t)+bed*t;if(t>.3)river=true}}
   h=clamp(Math.floor(h),24,94);
   return {h,b:biomeFor(C,E,Wd,T,Hu,h),river,cl:[C,E,Wd,T,Hu]}};
@@ -211,7 +218,10 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
   b[idx(x,ft+YOFFW,z)]=B.top;return}
  genDeepCol(g,b,x,z,wx,wz,flat,grid);
  if(flat){const B=DEFBIOME,ft=gen2?GEN2_SEA:18;for(let y=0;y<=ft;y++)b[idx(x,y+YOFFW,z)]=y<ft-3?B.stone:y<ft?B.filler:B.top;return}
- const c=colAt(wx,wz),h=c.h,B=c.b,shore=h<=seaY+1||c.river;
+ const c=colAt(wx,wz),h=c.h,B=c.b;
+ /* 0.120 acostamento: coluna 2 acima da agua encostada em coluna de agua
+    tambem e margem (areia), nao grama no topo do barranco */
+ const shore=h<=seaY+1||c.river||(h===seaY+2&&(colAt(wx+1,wz).h<=seaY||colAt(wx-1,wz).h<=seaY||colAt(wx,wz+1).h<=seaY||colAt(wx,wz-1).h<=seaY));
  let top=shore&&B.shore?B.shore:B.top;const fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
  if(gen2&&h>=88&&typeof ID!=='undefined'&&ID.snow&&B.id==='mountains')top=ID.snow; /* pico nevado */
  /* encosta íngreme da savana expõe terra e pedra, igual à referência:

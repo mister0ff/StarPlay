@@ -614,7 +614,7 @@ async function loadData0(mods,forced,teste){
   window.__testeGround={id:groundId,slug:groundSlug,
    void:!groundId||!isSolid(groundId)}}
  const top0=TST?groundId:pick('grass','dirt'),fill0=TST?groundId:pick('dirt','grass'),stone0=TST?groundId:pick('stone','cobblestone','dirt');
- DEFBIOME={id:'plains',name:'Planície',weight:1,base:13,variation:22,scale:1,radius:1,top:top0,filler:fill0,stone:stone0,shore:TST?null:(ID.sand||null),fillerDepth:3,ores:[],plants:!TST&&ID.short_grass?[{ids:[ID.short_grass],c:.14}]:[]};
+ DEFBIOME={id:'plains',name:'Planície',weight:1,base:13,variation:22,scale:1,radius:1,top:top0,filler:fill0,stone:stone0,shore:TST?null:(ID.sand||null),fillerDepth:3,fogC:hexRGB('#87bfe8',null),ores:[],plants:!TST&&ID.short_grass?[{ids:[ID.short_grass],c:.14}]:[]};
  /* ---- biomas, rios, cavernas ---- */
  const blk=x=>ID[norm(x)]||0;
  for(const o of BI||[]){const type=norm(o.type||'biome'),id=norm(o.id);if(!id)continue;
@@ -632,6 +632,7 @@ async function loadData0(mods,forced,teste){
   for(const p of arr(o.plants)){const ids=arr(pv(p,'blocks','ids','block','id')).map(blk).filter(Boolean),c=num(pv(p,'chance','c'),.01);if(ids.length)B.plants.push({ids,c})}
   const own=arr(o.trees).map(t=>({tree:norm(pv(t,'tree','id')),c:pv(t,'chance','rarity','raridade','weight','peso')}));B.__trees=own;
   B.grassC=hexRGB(o.grass_color??o.cor_grama,DEF_GRASS);B.leavesC=hexRGB(o.leaves_color??o.foliage_color??o.cor_folhas,DEF_LEAVES);
+  B.fogC=hexRGB(o.fog_color??o.fog??o.cor_nevoa??o['cor_névoa']??(o.sky&&(o.sky.fog??o.sky.nevoa)),null); /* 0.120: fog color do bioma (biomes/*.json fog_color) */
   BIOMES.push(B)}
  /* ---- árvores ---- */
  const prob=v=>{v=num(v,.01);return v>1?1/v:Math.max(0,v)},rng=(v,d)=>{if(Array.isArray(v))return [num(v[0],d),num(v[1],num(v[0],d))];const x=num(v,d);return [x,x]};

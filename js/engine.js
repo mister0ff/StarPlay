@@ -1085,6 +1085,14 @@ const _cmCache=new Map(),_cmColCache=new Map(),_tgCache=new Map();let _cmVer=0;
 function biomeColSafe(x,z){if(world&&world.flat&&world.dim==='overworld')return{id:'plains',name:'Planície'};if(x>=0&&x<W&&z>=0&&z<D)return biomeAtCol(x,z);
  try{if(!world||!world.gen)return null;const ax=(world.ox||0)+x,az=(world.oz||0)+z,k=world.gen.seed+'|'+(world.genV||1)+'|'+ax+','+az;
   let b=_cmColCache.get(k);if(b===undefined){b=world.gen.col(ax,az).b;if(_cmColCache.size>8192)_cmColCache.clear();_cmColCache.set(k,b)}return b}catch{return null}}
+/* 0.120 fog color de cada bioma (biomes/*.json fog_color): mistura suave
+   amostrando os biomas num raio de 12 blocos ao redor (peso gaussiano), entao
+   atravessar a fronteira funde a cor em vez de trocar de uma vez. */
+function biomeFogAt(x,z){let r=0,g=0,b=0,ws=0;
+ for(const dz of[-12,-6,0,6,12])for(const dx of[-12,-6,0,6,12]){
+  const bm=biomeColSafe(Math.floor(x)+dx,Math.floor(z)+dz),c=bm&&(bm.fogC||(typeof DEFBIOME!=='undefined'&&DEFBIOME&&DEFBIOME.fogC));
+  if(!c)continue;const w=Math.exp(-(dx*dx+dz*dz)/72);r+=c[0]*w;g+=c[1]*w;b+=c[2]*w;ws+=w}
+ return ws?[r/ws,g/ws,b/ws]:null}
 function biomeTint(b,kind){const id=b&&b.id;let c=_cmCache.get(id);
  if(!c){const m=(id&&CM.biomas[id])||CM.biomas.plains;const g=hexRGB(m[0],DEF_GRASS),dr=hexRGB(m[2]||m[0],DEF_GRASS);
   c=[g.map((v,i)=>v/GRASS_REF[i]),hexRGB(m[1],DEF_LEAVES),dr.map((v,i)=>v/DRY_REF[i]),plantTint(g)];_cmCache.set(id,c)}
@@ -3475,7 +3483,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.119';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-31-0.120';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4578,8 +4586,17 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const _wFog=_bliz?16:_storm?34:_pr===2?64:_pr===1?80:0; /* 0.119 alcance da nevoa: nevasca fecha em ~16, tempestade ~34 */
  const col0=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*Math.pow(dayNow,1.6)+dusk*.02-dusk*.08*(1-dayNow),.98*Math.pow(dayNow,1.35)+.012-dusk*.2+dusk*dusk*.05] /* 0.118 ceu de meia-noite quase preto */; /* 0.52/0.54: cor do ceu do JSON/bioma */
  const _wCol=_bliz?[.55,.59,.68]:_storm?[.38,.42,.48]:null; /* 0.119 ceu/nevoa cinza-azulada da tempestade, palida na nevasca (referencia) */
- const col=_wCol&&!inLav&&!under?col0.map((v,i)=>v*.25+_wCol[i]*(.35+.65*dayNow)*.75):col0;
- const fogCol=inLav||under||!_fogCol||dimOf()==='overworld'?col:_fogCol.map(v=>v*(.35+.65*dayNow));
+ /* 0.120: fog do bioma no overworld (fog_color do JSON), fundindo suave
+    entre biomas e no tempo; tempestade continua cinza, noite escurece junto */
+ const _bioFog=dimOf()==='overworld'&&!inLav&&!under?biomeFogAt(me.pos[0],me.pos[2]):null;
+ if(_bioFog){const k=frame._fogSm?1-Math.exp(-dt*1.8):1;
+  frame._fogSm=frame._fogSm?frame._fogSm.map((v,i)=>v+(_bioFog[i]-v)*k):_bioFog.slice()}
+ const _fogDay=frame._fogSm?frame._fogSm.map(v=>v*(.06+.94*dayNow)):null;
+ const col=_wCol&&!inLav&&!under?col0.map((v,i)=>v*.25+_wCol[i]*(.35+.65*dayNow)*.75)
+  :_fogDay?col0.map((v,i)=>v*.6+_fogDay[i]*.4):col0;
+ const fogCol=inLav||under?col:_storm||_bliz?col
+  :dimOf()==='overworld'&&_fogDay?col.map((v,i)=>v*.3+_fogDay[i]*.7)
+  :!_fogCol?col:_fogCol.map(v=>v*(.35+.65*dayNow));
  gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...fogCol);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
  {const wk=portalWarpK();if(wk>0){const nw=performance.now();roll+=Math.sin(nw/180)*.18*wk;pitch+=Math.sin(nw/230)*.05*wk;yaw+=Math.sin(nw/260)*.04*wk}} /* 0.52: camera tonta/distorsao no portal */
