@@ -8,18 +8,35 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.120',CACHE_ATUAL='20261231120',CACHE_ANTERIOR='20261230119';
+const APPV_ATUAL='2026-12-31-0.121',CACHE_ATUAL='20261231121',CACHE_ANTERIOR='20261231120';
 const checks=[
+ ['0.121 areia SO na praia (nearOceanCol raio 3, beira de rio fica grama, praia longe do mar volta grama, arvore nao nasce na areia) e costa em degraus sem parede (piso 64->65 terra adentro, fundo raso em rampa, rio some gradual com erosion sem corte E=-0.62, perfil cos do canal)',
+  wg.includes('function nearOceanCol(colAt,wx,wz,seaY,r)')&&wg.includes('n.h<=seaY&&!n.river&&!n.rchan')
+  &&wg.includes("B.id==='river'||!nearOceanCol(colAt,wx,wz,seaY,_ml)")&&wg.includes('beachRiverCfg().margem_largura')
+  &&wg.includes("B.id==='beach_river')&&h>=seaY+1&&!nearOceanCol(colAt,wx,wz,seaY,_ml)")
+  &&wg.includes('c.h===seaY+1&&nearOceanCol(colAt,wx,wz,seaY,2)?(c.b.shore||-1):c.b.top')
+  &&wg.includes('64+smooth(clamp((C+0.11)/0.10,0,1))*(BC.piso_terra??1)')
+  &&wg.includes('else if(C>=-0.30)h=Math.max(h,63-(-0.11-C)*(BC.fundo_raso_inclinacao??48))')
+  &&wg.includes('const ef=smooth(clamp((E-(AC.erosion_inicio??-0.78))/(AC.erosion_faixa??.30),0,1))')&&!wg.includes('E>-0.62&&d<wid')
+  &&wg.includes('const prof=.5+.5*Math.cos(Math.PI*d/wid)')],
+ ['0.121 river/beach_river sao biomas com acostamento no JSON (river margem grama, beach_river margem areia, motor le config sem hardcode)',
+  fs.readFileSync('biomes/index.json','utf8').includes('beach_river.json')
+  &&fs.readFileSync('biomes/river.json','utf8').includes('"acostamento"')
+  &&fs.readFileSync('biomes/river.json','utf8').includes('"margem": "grass"')
+  &&fs.readFileSync('biomes/beach_river.json','utf8').includes('"margem": "sand"')
+  &&fs.readFileSync('biomes/beach_river.json','utf8').includes('"fundo_raso_inclinacao"')
+  &&dt.includes('acost:o.acostamento||o.shoulder||null')&&dt.includes('B.acost=o.acostamento')
+  &&wg.includes('const BC=(byId.beach_river&&byId.beach_river.acost)||{},AC=R0.acost||{}')
+  &&wg.includes('byId.beach_river)?byId.beach_river:(byId.river||b)')],
  ['0.120 fog color de cada bioma: fog_color em todos biomes/*.json, data parseia fogC, motor mistura suave raio 12 + tempo, tempestade cinza e noite escurece',
   ['plains','forest','swamp','desert','snowy','jungle','badlands','cherry_grove','ocean','deep_ocean','beach','taiga','savanna','dark_forest','birch_forest','autumn_forest','poplar_forest','montains'].every(n=>fs.readFileSync('biomes/'+n+'.json','utf8').includes('"fog_color"'))
   &&dt.includes('B.fogC=hexRGB(o.fog_color')&&e.includes('function biomeFogAt(x,z)')
   &&e.includes('Math.exp(-(dx*dx+dz*dz)/72)')&&e.includes('frame._fogSm')
   &&e.includes('_storm||_bliz?col')&&e.includes('v*(.06+.94*dayNow)')],
- ['0.120 acostamento na costa: rampa de altura pela continentalness (64 na beira), piso 64 faixa de areia, margem areia 2 acima da agua encostada em agua, sem barranco reto',
-  wg.includes('ACOSTAMENTO')&&wg.includes('h=Math.min(h,64+smooth(clamp((C+0.11)/0.10,0,1))*12)')
-  &&wg.includes('if(C>=-0.11)h=Math.max(h,64)')&&!wg.includes('h=Math.max(h,65)')
+ ['0.120 acostamento na costa (refeito na 0.121): rampa de altura pela continentalness (64 na beira), margem areia 2 acima da agua encostada em agua, sem barranco reto',
+  wg.includes('ACOSTAMENTO')&&wg.includes('64+smooth(clamp((C+0.11)/(BC.rampa_continentalness??.14),0,1))*(BC.teto_altura??10)')
   &&wg.includes('h===seaY+2&&(colAt(wx+1,wz).h<=seaY')
-  &&wg.includes('acostamento do rio')&&wg.includes('GEN2_SEA+1+Math.max(0,d/wid-.7)*4')],
+  &&wg.includes('GEN2_SEA+1+u*u*(AC.rampa_curva??1.2)')],
  ['0.119 chuva/neve 3x (720 gotas/480 flocos), tempestade dobro+nevoa 34, nevasca 960 flocos+nevoa fechada 16 ruim de enxergar',
   e.includes('const PRECIP_N=1440')&&e.includes('n=snow?(storm?960:480):(storm?PRECIP_N:720)')&&e.includes('_wFog=_bliz?16:_storm?34')&&e.includes('_bliz?[.55,.59,.68]')],
  ['0.118 meia-noite bem escura de verdade (dayCurve .04, so silhueta/tocha) gradual; piso/brilho do shader caem com a noite, ceu quase preto, nuvem sem piso claro',
@@ -249,7 +266,7 @@ const checks=[
  ['gen2: mundo novo gen:2, antigo sem gen = gen1',e.includes('gen:2,wid')&&e.includes('genV:s.gen>=2?2:1')&&e.includes('gen:world.genV||1')],
  ['gen2: multiplayer sincroniza gen + APPV novo',e.includes("APPV='"+APPV_ATUAL+"'")&&e.includes('gen:world.genV||1,hostDim')&&e.includes('genV:d.gen>=2?2:1')],
  ['gen2: arvores floresta espacamento minimo 4',fs.readFileSync('js/worldgen.js','utf8').includes('TREE_SPACING')&&fs.readFileSync('js/worldgen.js','utf8').includes('forest:4')],
- ['gen2: deep_ocean no index, gen1 filtra',fs.readFileSync('biomes/index.json','utf8').includes('deep_ocean.json')&&fs.readFileSync('js/worldgen.js','utf8').includes("filter(b=>b.id!=='deep_ocean')")],
+ ['gen2: deep_ocean no index, gen1 filtra',fs.readFileSync('biomes/index.json','utf8').includes('deep_ocean.json')&&fs.readFileSync('js/worldgen.js','utf8').includes("filter(b=>b.id!=='deep_ocean'&&!b.special)")],
  ['colormap: transicao suave media vizinhos + paleta anti-preto',e.includes('function tintGrid')&&e.includes('degradacao suave entre biomas')&&e.includes('paleta cheia: cor mais proxima, nunca preto')&&e.includes('function sanitizeColormap')],
  ['colormap: wiki pantano/badlands/cerejeira + fixos pinheiro/betula',e.includes("swamp:['#424523','#6a7039','#424523']")&&e.includes("badlands:['#595030','#9e814d','#654f2b']")&&b.includes('"#619961"')&&b.includes('"#80a755"')],
  ['cabeca: nasce do tronco, limite 60 graus, sem pescoco manual',e.includes(':chain(upper,T(0,24,0),RY(-twist),RX(-(.5*cr+leanX)),RZ(-leanZ),RY(head),RX(pitch-Math.max(ga,ca)*Math.PI/4))')&&!e.includes('const neck=')&&e.includes('HEAD_LIM=1.05')&&e.includes('head=Math.max(-HEAD_LIM')],
