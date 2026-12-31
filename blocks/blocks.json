@@ -425,6 +425,15 @@
      "L": "oak_log"
     },
     "count": 4
+   },
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "stripped_oak_log"
+    },
+    "count": 4
    }
   ],
   "tags": [
@@ -3213,6 +3222,15 @@
      "L": "spruce_log"
     },
     "count": 4
+   },
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "stripped_spruce_log"
+    },
+    "count": 4
    }
   ],
   "tags": [
@@ -3373,6 +3391,15 @@
      "L": "birch_log"
     },
     "count": 4
+   },
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "stripped_birch_log"
+    },
+    "count": 4
    }
   ],
   "tags": [
@@ -3531,6 +3558,15 @@
     ],
     "key": {
      "L": "jungle_log"
+    },
+    "count": 4
+   },
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "stripped_jungle_log"
     },
     "count": 4
    }
@@ -3696,6 +3732,15 @@
      "L": "acacia_log"
     },
     "count": 4
+   },
+   {
+    "pattern": [
+     "L"
+    ],
+    "key": {
+     "L": "stripped_acacia_log"
+    },
+    "count": 4
    }
   ],
   "tags": [
@@ -3794,7 +3839,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "stripped_dark_oak_log",
@@ -3828,7 +3874,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "dark_oak_planks",
@@ -3850,17 +3897,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "L"
-    ],
-    "key": {
-     "L": "dark_oak_log"
-    },
-    "count": 4
-   }
-  ],
   "tags": [
    "Planks"
   ],
@@ -3873,7 +3909,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "dark_oak_leaves",
@@ -3884,10 +3921,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "dark_oak_sapling",
-    "chance": 0.025
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -3919,7 +3952,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "cherry_log",
@@ -3957,7 +3991,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "stripped_cherry_log",
@@ -3991,7 +4026,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "cherry_planks",
@@ -4013,17 +4049,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "L"
-    ],
-    "key": {
-     "L": "cherry_log"
-    },
-    "count": 4
-   }
-  ],
   "tags": [
    "Planks"
   ],
@@ -4036,7 +4061,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "cherry_leaves",
@@ -4047,10 +4073,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "cherry_sapling",
-    "chance": 0.05
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -4078,7 +4100,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "poplar_log",
@@ -4116,7 +4139,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "stripped_poplar_log",
@@ -4150,7 +4174,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "poplar_planks",
@@ -4172,17 +4197,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "L"
-    ],
-    "key": {
-     "L": "poplar_log"
-    },
-    "count": 4
-   }
-  ],
   "tags": [
    "Planks"
   ],
@@ -4195,7 +4209,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "poplar_leaves",
@@ -4206,10 +4221,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "poplar_sapling",
-    "chance": 0.05
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -4241,7 +4252,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "autumn_leaves",
@@ -6850,7 +6862,8 @@
    16,
    16
   ],
-  "strip_to": "stripped_mangrove_log"
+  "strip_to": "stripped_mangrove_log",
+  "hidden": true
  },
  {
   "id": "stripped_mangrove_log",
@@ -6886,7 +6899,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "mangrove_planks",
@@ -6908,17 +6922,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "L"
-    ],
-    "key": {
-     "L": "mangrove_log"
-    },
-    "count": 4
-   }
-  ],
   "tags": [
    "Planks"
   ],
@@ -6931,7 +6934,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "mangrove_slab",
@@ -6953,17 +6957,7 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "PPP"
-    ],
-    "key": {
-     "P": "mangrove_planks"
-    },
-    "count": 6
-   }
-  ]
+  "hidden": true
  },
  {
   "id": "mangrove_stairs",
@@ -6984,30 +6978,7 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "P  ",
-     "PP ",
-     "PPP"
-    ],
-    "key": {
-     "P": "mangrove_planks"
-    },
-    "count": 4
-   },
-   {
-    "pattern": [
-     "  P",
-     " PP",
-     "PPP"
-    ],
-    "key": {
-     "P": "mangrove_planks"
-    },
-    "count": 4
-   }
-  ]
+  "hidden": true
  },
  {
   "id": "mangrove_leaves",
@@ -7018,10 +6989,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "mangrove_propagule",
-    "chance": 0.05
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -7053,7 +7020,8 @@
   "tint": {
    "all": "leaves",
    "base": "#3fae4a"
-  }
+  },
+  "hidden": true
  },
  {
   "id": "mangrove_roots",
@@ -7084,7 +7052,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "muddy_mangrove_roots",
@@ -7113,7 +7082,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "mangrove_propagule",
@@ -7150,7 +7120,8 @@
    "rooted_dirt",
    "mud",
    "mycelium"
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "azalea_leaves",
@@ -7161,10 +7132,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "azalea",
-    "chance": 0.05
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -7192,7 +7159,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "flowering_azalea_leaves",
@@ -7203,10 +7171,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "azalea",
-    "chance": 0.1
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -7234,7 +7198,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "azalea",
@@ -7271,7 +7236,8 @@
    "rooted_dirt",
    "mud",
    "mycelium"
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "pale_oak_log",
@@ -7308,7 +7274,8 @@
    16,
    16
   ],
-  "strip_to": "stripped_pale_oak_log"
+  "strip_to": "stripped_pale_oak_log",
+  "hidden": true
  },
  {
   "id": "stripped_pale_oak_log",
@@ -7344,7 +7311,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "pale_oak_planks",
@@ -7366,17 +7334,6 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "L"
-    ],
-    "key": {
-     "L": "pale_oak_log"
-    },
-    "count": 4
-   }
-  ],
   "tags": [
    "Planks"
   ],
@@ -7389,7 +7346,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "pale_oak_slab",
@@ -7411,17 +7369,7 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "PPP"
-    ],
-    "key": {
-     "P": "pale_oak_planks"
-    },
-    "count": 6
-   }
-  ]
+  "hidden": true
  },
  {
   "id": "pale_oak_stairs",
@@ -7442,30 +7390,7 @@
    "interact": "sounds/blocks/wood_interact.ogg"
   },
   "sound": "wood",
-  "recipe": [
-   {
-    "pattern": [
-     "P  ",
-     "PP ",
-     "PPP"
-    ],
-    "key": {
-     "P": "pale_oak_planks"
-    },
-    "count": 4
-   },
-   {
-    "pattern": [
-     "  P",
-     " PP",
-     "PPP"
-    ],
-    "key": {
-     "P": "pale_oak_planks"
-    },
-    "count": 4
-   }
-  ]
+  "hidden": true
  },
  {
   "id": "pale_oak_leaves",
@@ -7476,10 +7401,6 @@
   "stack": 64,
   "tool": "hoe",
   "drop": [
-   {
-    "item": "pale_oak_sapling",
-    "chance": 0.05
-   },
    {
     "item": "stick",
     "chance": 0.14
@@ -7507,7 +7428,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "pale_moss_block",
@@ -7536,7 +7458,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "pale_hanging_moss",
@@ -7564,7 +7487,8 @@
    0,
    0,
    0
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "creaking_heart",
@@ -7594,7 +7518,8 @@
    16,
    16,
    16
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "oak_sapling",
@@ -7816,7 +7741,8 @@
    "rooted_dirt",
    "mud",
    "mycelium"
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "cherry_sapling",
@@ -7853,7 +7779,8 @@
    "rooted_dirt",
    "mud",
    "mycelium"
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "poplar_sapling",
@@ -7890,7 +7817,8 @@
    "rooted_dirt",
    "mud",
    "mycelium"
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "autumn_sapling",
@@ -7964,7 +7892,8 @@
    "rooted_dirt",
    "mud",
    "mycelium"
-  ]
+  ],
+  "hidden": true
  },
  {
   "id": "tnt",
