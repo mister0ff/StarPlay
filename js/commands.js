@@ -158,7 +158,7 @@ const NBT_ALIAS={grass_block:'grass',grass:'short_grass',snow_block:'snow',deeps
  ice:'glass',packed_ice:'glass',blue_ice:'glass',frosted_ice:'glass',crying_obsidian:'obsidian',ancient_debris:'netherrack',
  gilded_blackstone:'blackstone',polished_blackstone_bricks:'polished_blackstone',cracked_polished_blackstone_bricks:'polished_blackstone',
  chiseled_polished_blackstone:'polished_blackstone',terracotta:'red_sandstone',mud_bricks:'mud',packed_mud:'mud',clay:'stone',
- hanging_roots:'vine',glow_lichen:'vine',moss_block:'pale_moss_block',flowering_azalea:'flowering_azalea_leaves',sea_lantern:'glowstone',
+ hanging_roots:'vine',glow_lichen:'vine',moss_block:'grass',flowering_azalea:'oak_leaves',sea_lantern:'glowstone',
  shroomlight:'glowstone',end_rod:'torch',lightning_rod:'torch',iron_bars:'glass',glass_pane:'glass',tinted_glass:'glass',
  shulker_box:'chest',ender_chest:'chest',trapped_chest:'chest',dispenser:'furnace',dropper:'furnace',hopper:'chest',observer:'stone',
  note_block:'oak_planks',jukebox:'oak_planks',enchanting_table:'obsidian',anvil:'stone',chipped_anvil:'stone',damaged_anvil:'stone',
@@ -167,7 +167,7 @@ const NBT_ALIAS={grass_block:'grass',grass:'short_grass',snow_block:'snow',deeps
  bone_block:'quartz_block',coal_block:'blackstone',sunflower:'dandelion',seagrass:'fern',tall_seagrass:'large_fern',kelp:'vine',
  kelp_plant:'vine',bamboo:'sugar_cane',sweet_berry_bush:'oak_leaves',cave_vines:'vine',cave_vines_plant:'vine',twisting_vines:'vine',
  weeping_vines:'vine',warped_fungus:'brown_mushroom',crimson_fungus:'red_mushroom',warped_roots:'fern',crimson_roots:'fern',
- nether_sprouts:'fern',spore_blossom:'flowering_azalea_leaves',big_dripleaf:'oak_leaves',small_dripleaf:'fern',lily_pad:'fern'};
+ nether_sprouts:'fern',spore_blossom:'oak_leaves',big_dripleaf:'oak_leaves',small_dripleaf:'fern',lily_pad:'fern'};
 const NBT_FACEK={south:0,east:1,north:2,west:3}; /* k do jogo: 0:+z 1:+x 2:-z 3:-x */
 function mcToMini(rawName,props){const has=s=>!!s&&ID[s]!==undefined,pick=(...cs)=>{for(const c of cs)if(has(c))return c;return null};
  let n=String(rawName||'').toLowerCase().replace(/^minecraft:/,'');const P=props||{};

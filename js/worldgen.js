@@ -75,9 +75,9 @@ function mkGen2(seed){
   if(T<0.15)return Hu>0.45?B('taiga'):B('snowy');
   if(T<0.30)return Hu>0.62?B('taiga'):Hu>0.48?(Wd>0.05?B('autumn_forest'):B('forest')):B('plains');
   if(T<0.62){
-   if(Hu>0.80)return T>0.52?B('swamp'):B('dark_forest');
-   if(Hu>0.60)return Wd>0.35?B('dark_forest'):Wd>0.12?B('birch_forest'):B('forest');
-   if(Hu>0.36)return Wd>0.35?B('cherry_grove'):Wd>0.05?B('birch_forest'):Wd<-0.45?B('autumn_forest'):Wd<-0.18?B('poplar_forest'):B('forest');
+   if(Hu>0.80)return T>0.52?B('swamp'):B('forest'); /* 0.123 carvalho escuro/cerejeira/palido fora */
+   if(Hu>0.60)return Wd>0.35?B('forest'):Wd>0.12?B('birch_forest'):B('forest');
+   if(Hu>0.36)return Wd>0.35?B('forest'):Wd>0.05?B('birch_forest'):Wd<-0.45?B('autumn_forest'):B('forest') /* 0.123 alamo removido: vira floresta */;
    if(Hu>0.26)return E>0.0?B('plains'):B('forest');
    return B('plains')}
   if(T<0.80){
@@ -320,7 +320,7 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
 /* espaçamento mínimo entre troncos na geração 2: floresta separada, sem copa
    virando teto fechado. Prioridade pelo hash: só cresce quem é o menor do raio,
    então vale igual em qualquer janela (sem costura). Gen1 não muda. */
-const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cherry_grove:4,taiga:3,snowy:3,plains:6,savanna:9,dark_forest:3,jungle:3,swamp:3}; /* taiga densa de pinheiro (referencia); floresta continua separada minimo 4 */ /* savana aberta: acacia isolada, copa (raio 3) nunca encosta */
+const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,taiga:3,snowy:3,plains:6,savanna:9,jungle:3,swamp:3}; /* taiga densa de pinheiro (referencia); floresta continua separada minimo 4 */ /* savana aberta: acacia isolada, copa (raio 3) nunca encosta */
 function treeAt(g,b,ox,oz,wx,wz,colAt){
  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)return;
  const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)return;

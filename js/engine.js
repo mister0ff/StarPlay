@@ -61,7 +61,7 @@ const PLANT_REF=[140*.6157/255,140/255,140*.2/255]; /* textura cinza da planta (
    A transicao entre os dois jeitos e suave pelo quanto o bioma e amarelado. */
 function plantTint(g){const t=Math.max(0,Math.min(1,((g[0]-g[1])*255+8)/13));
  return g.map((v,i)=>(v/GRASS_REF[i])*(1-t)+(v/PLANT_REF[i])*t)}
-const CM_DEF={raio:8,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#547440','#a4e86e','#547440'],dark_forest:['#324c1f','#59ae30','#324c1f'],jungle:['#377d25','#30bb0b','#377d25'],savanna:['#767135','#aea42a','#654f2b'],desert:['#767135','#c9bd4a','#654f2b'],badlands:['#595030','#9e814d','#654f2b'],taiga:['#537151','#619961','#537151'],snowy:['#4f705e','#7fc49e','#4f705e'],swamp:['#424523','#6a7039','#424523'],cherry_grove:['#71883c','#b6db61','#71883c'],autumn_forest:['#7d753a','#e07b24','#7d753a'],poplar_forest:['#4b7738','#77ab2f','#4b7738'],mountains:['#567155','#6fbf5a','#567155'],beach:['#5a7537','#9dff00','#5a7537'],ocean:['#587346','#6fce6a','#587346'],deep_ocean:['#587346','#5fbf6a','#587346'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
+const CM_DEF={raio:8,biomas:{plains:['#307700','#9dff00','#307700'],forest:['#307700','#9dff00','#307700'],birch_forest:['#547440','#a4e86e','#547440'],jungle:['#377d25','#30bb0b','#377d25'],savanna:['#767135','#aea42a','#654f2b'],desert:['#767135','#c9bd4a','#654f2b'],badlands:['#595030','#9e814d','#654f2b'],taiga:['#537151','#619961','#537151'],snowy:['#4f705e','#7fc49e','#4f705e'],swamp:['#424523','#6a7039','#424523'],autumn_forest:['#7d753a','#e07b24','#7d753a'],mountains:['#567155','#6fbf5a','#567155'],beach:['#5a7537','#9dff00','#5a7537'],ocean:['#587346','#6fce6a','#587346'],deep_ocean:['#587346','#5fbf6a','#587346'],river:['#307700','#9dff00','#307700'],caves:['#307700','#9dff00','#307700']}};
 function sanitizeColormap(j){const d=structuredClone(CM_DEF);if(!j||typeof j!=='object')return d;
  const ok=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():null;
  d.raio=Math.round(_clamp(j.transicao&&j.transicao.raio,0,8,d.raio));
@@ -1409,7 +1409,7 @@ const SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
    amostrado com teto: conjunto de fogos conhecidos (cap 64/tick) + amostras
    aleatorias perto do jogador pra lava inflamar e fogo de save acordar. */
 const fireSet=new Map(); /* chave dim,x,y,z (global) -> idade em ticks */
-const WOODP=/^(oak|spruce|birch|jungle|acacia|dark_oak|cherry|poplar|mangrove|pale_oak)_/;
+const WOODP=/^(oak|spruce|birch|jungle|acacia)_/;
 let _slugOf=null;
 function slugOf(id){const b=baseOf(id);if(_slugOf&&_slugOf[b]!==undefined)return _slugOf[b];_slugOf={};for(const k in ID)_slugOf[ID[k]]=k;return _slugOf[b]||''} /* 0.79: cache montado no meio do reload de dados nao prende slug vazio */
 function flammable(id){if(!id||isFire(id)||isPortal(id))return 0;const s=slugOf(id);
@@ -1855,9 +1855,9 @@ function ensureReturnPortal(def){ /* depois do switchDim: nasce DENTRO do portal
    carvalho escuro/palido plantando 4 mudas), farinha cresce muda/cogumelo
    na hora e floresce a grama ao redor, igual Minecraft. */
 const SAPLING_TREE={oak_sapling:'oak_tree',spruce_sapling:'spruce_tree',birch_sapling:'birch_tree',
- jungle_sapling:'jungle_tree',acacia_sapling:'acacia_tree',dark_oak_sapling:'dark_oak_tree',
- cherry_sapling:'cherry_tree',poplar_sapling:'poplar_tree',autumn_sapling:'autumn_tree',
- pale_oak_sapling:'pale_oak_tree',azalea:'azalea_tree',mangrove_propagule:'mangrove_tree',
+ jungle_sapling:'jungle_tree',acacia_sapling:'acacia_tree',
+ autumn_sapling:'autumn_tree',
+ /* 0.123 mangue/alamo/azaleia/carvalho escuro/cerejeira/palido removidos */
  brown_mushroom:'huge_brown_mushroom',red_mushroom:'huge_red_mushroom'};
 const SAPLING_MEGA={spruce_sapling:'mega_spruce_tree',jungle_sapling:'mega_jungle_tree'};
 function greenFx(x,y,z,n=14){for(let i=0;i<n;i++)addPart([x+Math.random(),y+Math.random()*1.2,z+Math.random()],
@@ -3483,7 +3483,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-31-0.122';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-31-0.123';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
