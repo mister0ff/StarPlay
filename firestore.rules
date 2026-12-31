@@ -94,6 +94,20 @@ service cloud.firestore {
       }
     }
 
+    // invites/{fromUid_toUid} (0.124): convite mesmo offline, fica pendente
+    // e o amigo recebe ao entrar; quem convida ve que ficou pendente.
+    match /invites/{id} {
+      allow read: if signedIn() && (resource.data.fromUid == request.auth.uid
+                                   || resource.data.toUid == request.auth.uid || isAdmin());
+      allow create, update: if signedIn() && request.resource.data.fromUid == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && validNick(request.resource.data.fromNick);
+      allow update: if signedIn() && resource.data.toUid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    && request.resource.data.status in ['accepted', 'declined', 'expired'];
+      allow delete: if isAdmin() || (signedIn() && resource.data.fromUid == request.auth.uid);
+    }
+
     // friendRequests/{fromUid_toUid}
     match /friendRequests/{id} {
       allow read: if signedIn() && (resource.data.fromUid == request.auth.uid

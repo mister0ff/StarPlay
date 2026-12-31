@@ -1,7 +1,7 @@
 {
-  "versionCode": 123,
-  "versionName": "0.123",
+  "versionCode": 124,
+  "versionName": "0.124",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "488a7ee5380cb54fdfb52cbdc3234ad5cfbc98febbc1cc959acc0955f4e34889",
-  "notes": "Star Block 0.123: sem mangue, alamo, azaleia, carvalho escuro, cerejeira e carvalho palido; tabua com tronco descascado igual normal"
+  "sha256": "3974e9e049720c07212be0014352167b0ffd7877ad8b9dc1871173070041b359",
+  "notes": "Star Block 0.124: Social sem oscilar, mundo do amigo na aba Mundos (Multiplayer), convite offline pendente, nick da conta nao vira Jogador, PC sem piscar e viewmodel sem sumir a tela"
 }
