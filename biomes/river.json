@@ -7,5 +7,6 @@
  "only": [],
  "exclude": [],
  "grass_color": "#a8d95e",
+ "fog_color": "#87bfe8",
  "leaves_color": "#8fce4a"
 }

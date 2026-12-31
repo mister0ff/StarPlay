@@ -6,6 +6,7 @@
  "temperature": 0.45,
  "humidity": 0.6,
  "grass_color": "#97d46b",
+ "fog_color": "#8fc3d8",
  "leaves_color": "#78c44a",
  "height": {
   "base": 10,

@@ -70,5 +70,6 @@
   }
  ],
  "grass_color": "#a8d95e",
+ "fog_color": "#a5d8e8",
  "leaves_color": "#8fce4a"
 }

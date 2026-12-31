@@ -61,5 +61,6 @@
  ],
  "plants": [],
  "grass_color": "#9fd4b8",
+ "fog_color": "#dfe9f2",
  "leaves_color": "#7fc49e"
 }

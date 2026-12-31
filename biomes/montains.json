@@ -59,5 +59,6 @@
    "threshold": 0.95
   }
  ],
- "plants": []
+ "plants": [],
+ "fog_color": "#a8c4dc"
 }
