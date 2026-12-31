@@ -8,8 +8,18 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.119',CACHE_ATUAL='20261230119',CACHE_ANTERIOR='20261230118';
+const APPV_ATUAL='2026-12-31-0.120',CACHE_ATUAL='20261231120',CACHE_ANTERIOR='20261230119';
 const checks=[
+ ['0.120 fog color de cada bioma: fog_color em todos biomes/*.json, data parseia fogC, motor mistura suave raio 12 + tempo, tempestade cinza e noite escurece',
+  ['plains','forest','swamp','desert','snowy','jungle','badlands','cherry_grove','ocean','deep_ocean','beach','taiga','savanna','dark_forest','birch_forest','autumn_forest','poplar_forest','montains'].every(n=>fs.readFileSync('biomes/'+n+'.json','utf8').includes('"fog_color"'))
+  &&dt.includes('B.fogC=hexRGB(o.fog_color')&&e.includes('function biomeFogAt(x,z)')
+  &&e.includes('Math.exp(-(dx*dx+dz*dz)/72)')&&e.includes('frame._fogSm')
+  &&e.includes('_storm||_bliz?col')&&e.includes('v*(.06+.94*dayNow)')],
+ ['0.120 acostamento na costa: rampa de altura pela continentalness (64 na beira), piso 64 faixa de areia, margem areia 2 acima da agua encostada em agua, sem barranco reto',
+  wg.includes('ACOSTAMENTO')&&wg.includes('h=Math.min(h,64+smooth(clamp((C+0.11)/0.10,0,1))*12)')
+  &&wg.includes('if(C>=-0.11)h=Math.max(h,64)')&&!wg.includes('h=Math.max(h,65)')
+  &&wg.includes('h===seaY+2&&(colAt(wx+1,wz).h<=seaY')
+  &&wg.includes('acostamento do rio')&&wg.includes('GEN2_SEA+1+Math.max(0,d/wid-.7)*4')],
  ['0.119 chuva/neve 3x (720 gotas/480 flocos), tempestade dobro+nevoa 34, nevasca 960 flocos+nevoa fechada 16 ruim de enxergar',
   e.includes('const PRECIP_N=1440')&&e.includes('n=snow?(storm?960:480):(storm?PRECIP_N:720)')&&e.includes('_wFog=_bliz?16:_storm?34')&&e.includes('_bliz?[.55,.59,.68]')],
  ['0.118 meia-noite bem escura de verdade (dayCurve .04, so silhueta/tocha) gradual; piso/brilho do shader caem com a noite, ceu quase preto, nuvem sem piso claro',
