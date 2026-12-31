@@ -3475,7 +3475,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-30-0.118';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-30-0.119';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3772,8 +3772,12 @@ function weatherTick(dt){if(!world||!world.host)return;
 /* 0.32: chuva/neve 3D NO MUNDO (sem overlay na tela). Gotas sao riscos
    verticais billboard ao redor do jogador, caindo do ceu ate o chao da
    coluna; so onde precipita, sem gota sob teto/caverna (sky baixo na coluna
-   desliga a gota), teto de 240 gotas pre-alocadas, sem alocacao por frame. */
-const PRECIP_N=240,PRECIP_R=18,precipDrops=Array.from({length:PRECIP_N},()=>({x:0,y:-999,z:0,gy:0,sp:1,ph:Math.random()*6.28,on:false}));
+   desliga a gota), pre-alocadas, sem alocacao por frame.
+   0.119: chuva e neve 3x mais fortes (240->720 gotas, 160->480 flocos);
+   tempestade = o dobro da chuva (1440) com nevoa; nevasca (tempestade em
+   bioma frio) = o dobro da neve (960 flocos) com nevoa fechada, ruim de
+   enxergar igual referencia dele, flocos visiveis. */
+const PRECIP_N=1440,PRECIP_R=18,precipDrops=Array.from({length:PRECIP_N},()=>({x:0,y:-999,z:0,gy:0,sp:1,ph:Math.random()*6.28,on:false}));
 let rainSndT=0,flash=0,nextFlash=6,precipMesh=null;const precipArr=[];
 function precipGround(x,z){const top=Math.min(H-2,Math.floor(me.pos[1])+22);
  for(let y=top;y>1;y--){const id=get(Math.floor(x),y,Math.floor(z));
@@ -3785,25 +3789,26 @@ function precipRespawn(d,pr,anyY){d.x=me.pos[0]+(Math.random()*2-1)*PRECIP_R;
  d.gy=precipGround(d.x,d.z);
  if(skyAt(Math.floor(d.x),Math.min(H-1,Math.floor(d.gy)),Math.floor(d.z))<8){d.on=false;d.y=-999;return} /* sob teto/caverna */
  d.sp=.85+Math.random()*.4;
- d.y=d.gy+(anyY?Math.random()*16:13+Math.random()*5)}
+ d.y=d.gy+(pr===2?(anyY?Math.random()*8:6+Math.random()*4):(anyY?Math.random()*14:10+Math.random()*4))} /* 0.119 neve nasce perto do olho, nao some la em cima */
 function drawPrecip(dt,vp,yaw){const wv=world&&(dimDef().weather.rain||dimDef().weather.snow)?world.weather|0:0;
  const pr=wv?precipAt(me.pos[0],me.pos[2],me.pos[1]):0;
  if(!pr){for(const d of precipDrops)d.on=false;return}
- const snow=pr===2,n=snow?160:PRECIP_N,fall=snow?2.6:23;
+ const snow=pr===2,storm=wv===2,n=snow?(storm?960:480):(storm?PRECIP_N:720),fall=snow?(storm?4.2:2.6):23; /* 0.119 3x; tempestade/nevasca o dobro */
  const rx=-Math.cos(yaw),rz=Math.sin(yaw),now=performance.now()/1000;
+ for(let i=n;i<PRECIP_N;i++)precipDrops[i].on=false; /* 0.119 fora da contagem desliga */
  precipArr.length=0;const [u0,v0,u1,v1]=tileUV(30);
  for(let i=0;i<n;i++){const d=precipDrops[i];
   if(!d.on||Math.abs(d.x-me.pos[0])>PRECIP_R+2||Math.abs(d.z-me.pos[2])>PRECIP_R+2)precipRespawn(d,pr,!d.on);
   if(!d.on)continue;
-  d.y-=fall*d.sp*dt;if(snow)d.x+=Math.sin(now*2+d.ph)*dt*.7;
+  d.y-=fall*d.sp*dt;if(snow){d.x+=Math.sin(now*2+d.ph)*dt*(storm?2.6:.7);if(storm)d.z+=Math.cos(now*1.7+d.ph)*dt*1.8} /* 0.119 nevasca: floco voando de lado */
   if(d.y<=d.gy+.05){precipRespawn(d,pr,false);if(!d.on)continue}
-  const w=snow?.09:.028,h=snow?.09:.85;
+  const w=snow?.05:.028,h=snow?.1:.85; /* 0.119 floco pontinho, nao retangulo */
   quad(precipArr,[[d.x-rx*w,d.y+h,d.z-rz*w],[d.x+rx*w,d.y+h,d.z+rz*w],[d.x+rx*w,d.y,d.z+rz*w],[d.x-rx*w,d.y,d.z-rz*w]],u0,v0,u1,v1,1,0,1)}
  if(!precipArr.length)return;
  precipMesh=mesh(new Float32Array(precipArr),precipMesh);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  gl.uniform3f(U.ov,1,1,0);gl.uniform3f(U.tint,...(snow?[1,1,1]:[.62,.74,1]));
- gl.uniform1f(U.al,snow?.9:.5);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ gl.uniform1f(U.al,snow?.95:(storm?.62:.5));gl.uniform1f(U.far,200); /* 0.119 floco/gota nao some na nevoa */gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniformMatrix4fv(U.m,false,vp);draw(precipMesh);
  gl.uniform1f(U.al,1);gl.uniform3f(U.tint,1,1,1);gl.depthMask(true);gl.disable(gl.BLEND);
  if(!snow){rainSndT-=dt;if(rainSndT<=0){rainSndT=.14+Math.random()*.2;sfx('sand',.12)}} /* gotas batendo, perto */
@@ -4569,7 +4574,11 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  const under=isWater(get(...eye().map(Math.floor))),inLav=isLava(get(...eye().map(Math.floor))),dusk=!_def.sky.sun?0:Math.max(0,1-Math.abs(Math.sin(t*Math.PI*2+.5))*3.2); /* 0.117 por-do-sol so no horizonte, meia-noite sem rosa claro */
  const _bioSky=_def.biomes&&_def.biomes.length?biomeAtCol(Math.max(0,Math.min(W-1,Math.floor(me.pos[0]))),Math.max(0,Math.min(D-1,Math.floor(me.pos[2])))):null; /* 0.54: ceu/fog do bioma atual, 1 consulta cacheada por frame */
  const _skyCol=_drgb((_bioSky&&_bioSky.sky&&_bioSky.sky.color)||_def.sky.color),_fogCol=_drgb((_bioSky&&_bioSky.sky&&_bioSky.sky.fog)||_def.sky.fog);
- const col=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*Math.pow(dayNow,1.6)+dusk*.02-dusk*.08*(1-dayNow),.98*Math.pow(dayNow,1.35)+.012-dusk*.2+dusk*dusk*.05] /* 0.118 ceu de meia-noite quase preto */; /* 0.52/0.54: cor do ceu do JSON/bioma */
+ const _pr=world.weather?precipAt(me.pos[0],me.pos[2],me.pos[1]):0,_storm=world.weather===2&&_pr>0,_bliz=_storm&&_pr===2; /* 0.119 tempestade/nevasca */
+ const _wFog=_bliz?16:_storm?34:_pr===2?64:_pr===1?80:0; /* 0.119 alcance da nevoa: nevasca fecha em ~16, tempestade ~34 */
+ const col0=inLav?[.85,.32,.04]:under?[.05,.15*dayNow+.05,.4*dayNow+.08]:_skyCol&&dimOf()!=='overworld'?_skyCol.map(v=>v*(.35+.65*dayNow)):inNether()?[.16,.045,.035]:inEnd()?[.035,.025,.06]:[.52*dayNow*dayNow+dusk*.42,.72*Math.pow(dayNow,1.6)+dusk*.02-dusk*.08*(1-dayNow),.98*Math.pow(dayNow,1.35)+.012-dusk*.2+dusk*dusk*.05] /* 0.118 ceu de meia-noite quase preto */; /* 0.52/0.54: cor do ceu do JSON/bioma */
+ const _wCol=_bliz?[.55,.59,.68]:_storm?[.38,.42,.48]:null; /* 0.119 ceu/nevoa cinza-azulada da tempestade, palida na nevasca (referencia) */
+ const col=_wCol&&!inLav&&!under?col0.map((v,i)=>v*.25+_wCol[i]*(.35+.65*dayNow)*.75):col0;
  const fogCol=inLav||under||!_fogCol||dimOf()==='overworld'?col:_fogCol.map(v=>v*(.35+.65*dayNow));
  gl.colorMask(true,true,true,true);gl.clearColor(...col,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);gl.uniform3f(U.fog,...fogCol);gl.uniform1f(U.br,cfg.bright);if(inNether())gl.uniform3f(U.tint,1.06,.78,.72);else gl.uniform3f(U.tint,1,1,1);
  let cam=eye(),yaw=me.yaw,pitch=me.pitch,roll=dead?.5:me.invT>.2?(me.invT-.2)*.5:0;
@@ -4590,16 +4599,16 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  me.fk=held.sprint&&Math.hypot(me.vel[0],me.vel[2])>4.5?1:0; /* 0.87: correr seco */
  const proj=persp(fovNow()*Math.PI/180,cw/ch,.05,220),rot=chain(proj,RZ(roll),RX(pitch),RY(Math.PI-yaw)),vp=chain(rot,T(-cam[0],-cam[1],-cam[2]));
  if(!under&&dimDef().template!=='nether')drawSky(rot,t);
- gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+ gl.uniform1f(U.day,dayNow);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):_wFog?Math.min(far,_wFog):far) /* 0.119 nevoa */;gl.uniform3f(U.ov,0,0,0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  const fwx=Math.sin(yaw),fwz=Math.cos(yaw),vis=[];
  for(const c of chunks.values()){const x=c.gx*CS-ox,z=c.gz*CS-oz,dx=x+8-cam[0],dz=z+8-cam[2],dd=dx*dx+dz*dz;if(dd>(far+12)*(far+12)||(Math.abs(pitch)<.9&&dx*fwx+dz*fwz<-13))continue;if(!inFrustum(vp,x,z))continue;vis.push([dd,c,chain(vp,T(x,0,z)),x,z])}
  vis.sort((a,b)=>a[0]-b[0]);frame._visN=vis.length; /* frente pra tras: early-Z descarta o que esta atras */
  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
- useOpq(true);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
+ useOpq(true);gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):_wFog?Math.min(far,_wFog):far) /* 0.119 nevoa */;
  gl.uniform3f(U.fog,...fogCol);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.o)}
  useOpq(false);gl.disable(gl.CULL_FACE); /* cutout dupla-face: folha/vidro fechados de qualquer angulo (face interna so existe num sentido) */
- gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):far);
+ gl.uniform3fv(U.tp,TPAL);gl.uniform1f(U.day,dayNow);gl.uniform1f(U.br,cfg.bright);gl.uniform1f(U.far,under||inLav?14:inNether()?Math.min(far,52):_wFog?Math.min(far,_wFog):far) /* 0.119 nevoa */;
  gl.uniform3f(U.fog,...fogCol);gl.uniform3f(U.ov,0,0,0);gl.uniform3f(U.tint,...(inNether()?[1.06,.78,.72]:[1,1,1]));gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.c)}
  gl.uniform2f(U.aoRad,...aoRadFor(cfg.aoR));gl.uniform2f(U.camXZ,me.pos[0],me.pos[2]);for(const [,c,m,x,z] of vis){gl.uniformMatrix4fv(U.m,false,m);gl.uniform2f(U.coff,x,z);draw(c.x)}
