@@ -1,12 +1,50 @@
 {
- "type": "river",
- "id": "river",
- "scale": 170,
- "width": 0.03,
+ "acostamento": {
+  "altura_margem": 3,
+  "canal_fator": 0.62,
+  "erosion_faixa": 0.3,
+  "erosion_inicio": -0.78,
+  "margem": "grass",
+  "margem_fator": 1.8,
+  "perfil": "cos",
+  "rampa_curva": 1.2,
+  "rampa_largura": 6
+ },
  "depth": 4,
- "only": [],
  "exclude": [],
- "grass_color": "#a8d95e",
  "fog_color": "#87bfe8",
- "leaves_color": "#8fce4a"
+ "grass_color": "#a8d95e",
+ "humidity": 0.7,
+ "id": "river",
+ "leaves_color": "#8fce4a",
+ "name": "Rio",
+ "only": [],
+ "plants": [
+  {
+   "blocks": [
+    "short_grass"
+   ],
+   "chance": 0.18
+  },
+  {
+   "blocks": [
+    "dandelion",
+    "poppy"
+   ],
+   "chance": 0.02
+  }
+ ],
+ "scale": 170,
+ "special": true,
+ "surface": {
+  "filler": "dirt",
+  "filler_depth": 3,
+  "shore": "grass",
+  "stone": "stone",
+  "top": "grass"
+ },
+ "temperature": 0.5,
+ "type": "river",
+ "weight": 0.01,
+ "width": 0.03
 }

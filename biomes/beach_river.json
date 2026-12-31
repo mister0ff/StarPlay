@@ -1,0 +1,43 @@
+{
+ "acostamento": {
+  "altura_margem": 3,
+  "continentalness_max": -0.1,
+  "fundo_raso_inclinacao": 48,
+  "margem": "sand",
+  "margem_fator": 1.8,
+  "margem_largura": 3,
+  "piso_terra": 1,
+  "rampa_continentalness": 0.14,
+  "teto_altura": 10
+ },
+ "fog_color": "#a5d8e8",
+ "grass_color": "#a8d95e",
+ "height": {
+  "base": 8,
+  "scale": 1,
+  "variation": 2
+ },
+ "humidity": 0.6,
+ "id": "beach_river",
+ "leaves_color": "#8fce4a",
+ "name": "Praia de rio",
+ "plants": [
+  {
+   "blocks": [
+    "short_grass"
+   ],
+   "chance": 0.05
+  }
+ ],
+ "special": true,
+ "surface": {
+  "filler": "sand",
+  "filler_depth": 3,
+  "shore": "sand",
+  "stone": "stone",
+  "top": "sand"
+ },
+ "temperature": 0.7,
+ "type": "biome",
+ "weight": 0.01
+}
