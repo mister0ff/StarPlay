@@ -235,6 +235,10 @@ function genDeepCol(g,b,x,z,wx,wz,flat,grid){const DSL=(typeof ID!=='undefined'&
 function nearWaterCol(colAt,wx,wz,seaY,r){for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){
  if(!dx&&!dz)continue;if(colAt(wx+dx,wz+dz).h<=seaY)return true}return false}
 let _brCfg=null;function beachRiverCfg(){if(_brCfg)return _brCfg;const b=BIOMES.find(x=>x.id==='beach_river');_brCfg=(b&&b.acost)||{};return _brCfg}
+let _rvCfg=null;function riverCfg(){if(_rvCfg)return _rvCfg;const b=BIOMES.find(x=>x.id==='river');_rvCfg=(b&&b.acost)||{};return _rvCfg}
+/* 0.122 mancha suave (ruido de escala larga, 2 oitavas): areia de praia em
+   aglomerados e fundo de rio em manchas, sem listra seguindo a altura */
+function patchNoise(g,wx,wz,scale,ox,oz){const n=g.nh;if(!n)return .5;return n(wx/scale+ox,wz/scale+oz)*.65+n(wx/(scale*.42)+ox*2.7,wz/(scale*.42)+oz*2.7)*.35}
 function nearOceanCol(colAt,wx,wz,seaY,r){for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){
  if(!dx&&!dz)continue;const n=colAt(wx+dx,wz+dz);if(n.h<=seaY&&!n.river&&!n.rchan&&(!n.cl||n.cl[0]<=-0.08))return true /* mar de verdade: continentalness baixa; beirinha de rio nao e praia */}return false}
 function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,wx=ox+x,wz=oz+z,gen2=g.genV>=2,seaY=g.seaY||17;
@@ -257,6 +261,20 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
  if(shore&&h>=seaY+1&&(B.id==='river'||!nearOceanCol(colAt,wx,wz,seaY,_ml)))shore=false; /* beira de rio = grama; areia so na praia */
  let top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler;const fd=B.fillerDepth;
  if((B.id==='beach'||B.id==='beach_river')&&h>=seaY+1&&!nearOceanCol(colAt,wx,wz,seaY,_ml)){top=(typeof ID!=='undefined'&&ID.grass)||top;fill=(typeof ID!=='undefined'&&ID.dirt)||fill}
+ /* 0.122 areia de praia em MANCHAS (print dele: listra areia-grama-areia
+    seguindo a curva de altura): aglomerado de areia onde o ruido suave
+    passa do limiar do beach_river.json, fora dele grama/terra. Deserto e
+    badlands nao entram (areia deles e o bioma). */
+ const _bc=beachRiverCfg();
+ if(typeof ID!=='undefined'&&ID.sand&&top===ID.sand&&B.id!=='desert'&&B.id!=='badlands'
+    &&patchNoise(g,wx,wz,_bc.areia_manchas_escala||26,41.3,-17.9)<(_bc.areia_manchas_limiar??.52)){
+  if(h<seaY){top=ID.dirt||top;fill=ID.dirt||fill}else{top=ID.grass||top;fill=ID.dirt||fill}}
+ /* 0.122 fundo do rio SEM grama (print dele: leito verde debaixo da agua):
+    terra/areia/cascalho em manchas, lista vem do river.json (fundo_blocos) */
+ if(h<seaY&&(c.river||c.rchan||B.id==='river'||B.id==='beach_river')&&typeof ID!=='undefined'){
+  const fb=(riverCfg().fundo_blocos||['dirt','sand','gravel']).map(n=>ID[n]).filter(Boolean);
+  if(fb.length){const pn=patchNoise(g,wx,wz,riverCfg().fundo_escala||14,-63.1,29.7),lim=riverCfg().fundo_limiares||[.47,.53];
+   top=pn<lim[0]?fb[0]:pn>lim[1]?(fb[2]||fb[0]):(fb[1]||fb[0]);fill=ID.dirt||fill}}
  if(gen2&&h>=88&&typeof ID!=='undefined'&&ID.snow&&B.id==='mountains')top=ID.snow; /* pico nevado */
  /* encosta íngreme da savana expõe terra e pedra, igual à referência:
     desnível >=3 pro vizinho = terra, >=5 = pedra (só savana gen2, custo

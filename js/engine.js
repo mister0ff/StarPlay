@@ -3483,7 +3483,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;mobTagPool.length=0;
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-31-0.121';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-31-0.122';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -4127,7 +4127,7 @@ for(const [sel,ui] of [['#titlestage','title'],['#wardstage','wardrobe'],['#paus
  const end=e=>{if(e.pointerId!==pid)return;pid=null;UIP[ui].drag=false};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  el.addEventListener('wheel',e=>{if(ui==='wardrobe')UIP.wardrobe.zoom=Math.max(.6,Math.min(2,UIP.wardrobe.zoom-e.deltaY*.001))},{passive:true})}
-$$('[data-sbcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.sbcat;if(c==='loja'){go('loja');return}if(screen!=='wardrobe')wardBack='loja';go('wardrobe');wTab(+c)}); /* 0.84: categorias no header, ate na Loja */$('#wardback').onclick=$('#wardx').onclick=()=>{const d=wardBack||(world?'pause':'title');wardBack=null;go(d)}; /* 0.84: vestiario volta pra LOJA quando veio dela */
+$$('[data-sbcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.sbcat;if(c==='loja'){go('loja');return}if(screen!=='wardrobe')wardBack='loja';go('wardrobe');wTab(+c)}); /* 0.84: categorias no header, ate na Loja */$('#wardback').onclick=()=>{const d=wardBack||(world?'pause':'title');wardBack=null;go(d)}; /* 0.84: vestiario volta pra LOJA quando veio dela */
 $('#nocape').onclick=()=>{profile.cape=null;profile.capeId=null;relook();renderCapes();if(window.Online)Online.syncProfile()};$('#noskin').onclick=()=>{profile.skin=null;profile.skinId=null;profile.slim=false;relook()};$('#slim').onclick=()=>{profile.slim=!profile.slim;relook()};
 
 /* ícones em pixel 12x12 */
