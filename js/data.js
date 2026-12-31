@@ -111,7 +111,7 @@ function resetData(){
  for(const f of [CROSS,CTORCH,CTRANS,CGLASS,CCHEST,CLIGHT,CLEAVES,COPQ,CALLF,CFALL,CUNBREAK,CCRAFT,CNOSPAWN,CTALL,VALID,LOGBASE])f.fill(0);
  for(const k in BLOCKUI)delete BLOCKUI[k];
  for(const k in TINTB)delete TINTB[k];for(const k in STRUCTS)delete STRUCTS[k];for(const k in CMDB)delete CMDB[k];for(const k in STRB)delete STRB[k];TAGNAMES.length=0;TAGCELL.length=0;TAGSETS.clear();
- for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS,GENBLOCKS])a.length=0;buildEnch();
+ for(const a of [RECIPES,RB,PLACEABLE,ALL,BIOMES,RIVERS,CAVES,starters,GROUPS,GENBLOCKS])a.length=0;buildEnch();try{_brCfg=null}catch{} /* 0.121 config beach_river relê no reload */
  ID_SLOT.clear();SNDS.clear();texKeys.clear();sndBuf.clear();for(const k of [...imgReq])if(!k.startsWith('v|'))imgReq.delete(k);
  for(const u of FILEMAP.values())try{URL.revokeObjectURL(u)}catch{}FILEMAP.clear();
  SLABFULL=0;for(const k in SLABFULLS)delete SLABFULLS[k];BEDROCK=0;nextTile=56;TREE_MAXCHANCE=0;resetTiles()}
@@ -618,7 +618,11 @@ async function loadData0(mods,forced,teste){
  /* ---- biomas, rios, cavernas ---- */
  const blk=x=>ID[norm(x)]||0;
  for(const o of BI||[]){const type=norm(o.type||'biome'),id=norm(o.id);if(!id)continue;
-  if(type==='river'||type==='rio'){const set=l=>l&&arr(l).length?new Set(arr(l).map(norm)):null;RIVERS.push({id,scale:Math.max(20,num(o.scale,170)),width:Math.max(.002,num(o.width,.03)),depth:Math.max(1,num(o.depth,4)),only:set(o.only),exclude:set(o.exclude)});continue}
+  /* 0.121 rio e BIOMA (river.json/beach_river.json): acostamento vem do
+     JSON (margem/rampa/perfil/erosion), motor so le. Rio registra o
+     canal em RIVERS e tambem entra em BIOMES (beira grama, fog, plantas). */
+  if(type==='river'||type==='rio'){const set=l=>l&&arr(l).length?new Set(arr(l).map(norm)):null;
+   RIVERS.push({id,scale:Math.max(20,num(o.scale,170)),width:Math.max(.002,num(o.width,.03)),depth:Math.max(1,num(o.depth,4)),only:set(o.only),exclude:set(o.exclude),acost:o.acostamento||o.shoulder||null})}
   if(type==='cave'||type==='caver'||type==='caverna'){CAVES.push({id,minY:num(pv(o,'min_y','minY'),2),maxY:num(pv(o,'max_y','maxY'),30),gap:num(o.gap,3),scale:Math.max(2,num(o.scale,14)),yscale:Math.max(2,num(pv(o,'yscale','y_scale'),9)),width:Math.max(.005,num(o.width,.06))});continue}
   const sf=o.surface||{},hg=o.height||{};
   const B={id,name:o.name||id,weight:Math.max(.01,num(pv(o,'weight','peso'),1)),base:num(pv(hg,'base')??o.base,DEFBIOME.base),variation:num(pv(hg,'variation','variacao')??o.variation,DEFBIOME.variation),scale:Math.max(.2,num(pv(hg,'scale','escala')??o.scale,1)),
@@ -631,6 +635,7 @@ async function loadData0(mods,forced,teste){
   for(const r of arr(o.ores)){const b=blk(pv(r,'block','id'));if(b)B.ores.push({id:b,min:num(pv(r,'min_y','min'),1),max:num(pv(r,'max_y','max'),40),scale:num(r.scale,.7),threshold:num(r.threshold,.82)})}
   for(const p of arr(o.plants)){const ids=arr(pv(p,'blocks','ids','block','id')).map(blk).filter(Boolean),c=num(pv(p,'chance','c'),.01);if(ids.length)B.plants.push({ids,c})}
   const own=arr(o.trees).map(t=>({tree:norm(pv(t,'tree','id')),c:pv(t,'chance','rarity','raridade','weight','peso')}));B.__trees=own;
+  B.special=!!(o.special||o.especial);B.acost=o.acostamento||o.shoulder||null; /* 0.121 config de acostamento do JSON */
   B.grassC=hexRGB(o.grass_color??o.cor_grama,DEF_GRASS);B.leavesC=hexRGB(o.leaves_color??o.foliage_color??o.cor_folhas,DEF_LEAVES);
   B.fogC=hexRGB(o.fog_color??o.fog??o.cor_nevoa??o['cor_névoa']??(o.sky&&(o.sky.fog??o.sky.nevoa)),null); /* 0.120: fog color do bioma (biomes/*.json fog_color) */
   BIOMES.push(B)}

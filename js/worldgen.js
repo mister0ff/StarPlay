@@ -110,29 +110,48 @@ function mkGen2(seed){
    const ridge=1-Math.abs(2*fbm(nS,wx-97,wz+61,34)-1); /* crista/encosta */
    h+=savM*(r+ridge*ridge*7+(nS(wx/11+3.1,wz/11-8.4)-0.5)*3.6);
   }
-  /* 0.120 ACOSTAMENTO: perto da costa a altura e limitada por uma rampa
-     que sobe com a continentalness (64 na beira da agua, liberando pra
-     dentro), entao a terra desce em degraus ate a agua em vez de barranco
-     reto de terra cortada (print dele). Piso 64 = faixa de areia (shore
-     h<=sea+1); bioma terrestre nao nasce submerso. Rio escava depois. */
-  if(C<0.06)h=Math.min(h,64+smooth(clamp((C+0.11)/0.10,0,1))*12);
-  if(C>=-0.11)h=Math.max(h,64);else if(C>=-0.19)h=Math.max(h,61);
-  let river=false;
-  if(C>-0.28){ /* 0.120 acostamento do rio sem teto de altura/erosion: teto virava barranco na borda; escavar continua so fora do pico */
-   const v=rn(wx/R0.scale+rw(wx/(R0.scale*.5),wz/(R0.scale*.5))*.35,wz/R0.scale),d=Math.abs(v-.5),wid=R0.width*.62;
-   /* 0.120 acostamento do rio: margem sobe em rampa a partir da agua
-      (teto 64 na beira, liberando longe do rio), sem barranco reto */
-   if(d<wid*4.5&&h>GEN2_SEA+1)h=Math.min(h,GEN2_SEA+1+Math.max(0,d/wid-.7)*4);
-   if(E>-0.62&&d<wid){let t=1-d/wid;t=smooth(Math.min(1,t*1.55));const bed=GEN2_SEA-Math.max(3,R0.depth+1);
-    if(h>bed)h=h*(1-t)+bed*t;if(t>.3)river=true}}
+  /* 0.121 ACOSTAMENTO de verdade (prints dele: floresta toda areia e
+     parede reta de areia na agua). Causas da 0.120: piso 64 em toda a
+     terra firme = planicie plana de areia (shore h<=sea+1) longe da
+     agua, com arvore em cima; e o rio cortava seco no E=-0.62, virando
+     parede de 6 blocos. Agora: piso sobe pra 65 terra adentro (64 so na
+     faixa da costa), fundo raso desce em rampa pra dentro do mar, teto
+     da costa libera sem degrau, margem do rio sobe em curva suave e o
+     rio some gradual com a erosion em vez de cortar. Areia de margem
+     so perto da agua de verdade (genCol). Rio escava depois. */
+  /* config do acostamento vem dos JSON: beach_river.json manda na costa,
+     river.json manda no rio (fallback = valores de sempre) */
+  const BC=(byId.beach_river&&byId.beach_river.acost)||{},AC=R0.acost||{};
+  if(C<0.20)h=Math.min(h,64+smooth(clamp((C+0.11)/(BC.rampa_continentalness??.14),0,1))*(BC.teto_altura??10)+Math.max(0,C-0.03)*60);
+  if(C>=-0.11)h=Math.max(h,64+smooth(clamp((C+0.11)/0.10,0,1))*(BC.piso_terra??1));
+  else if(C>=-0.30)h=Math.max(h,63-(-0.11-C)*(BC.fundo_raso_inclinacao??48));
+  let river=false,rchan=false,bank=false; /* rchan = faixa do rio; bank = margem (bioma river/beach_river) */
+  if(C>-0.28){
+   const v=rn(wx/R0.scale+rw(wx/(R0.scale*.5),wz/(R0.scale*.5))*.35,wz/R0.scale),d=Math.abs(v-.5),wid=R0.width*(AC.canal_fator??.62);
+   /* margem do rio em curva: 64 na beira, subindo devagar perto e
+      liberando longe (sem degrau onde o teto acaba) */
+   if(d<wid*(AC.rampa_largura??6)&&h>GEN2_SEA+1){const u=Math.max(0,d/wid-1);h=Math.min(h,GEN2_SEA+1+u*u*(AC.rampa_curva??1.2))}
+   bank=d<wid*(AC.margem_fator??1.8);
+   if(d<wid){rchan=true;const prof=.5+.5*Math.cos(Math.PI*d/wid); /* perfil do canal: encosta suave na beira */
+    const ef=smooth(clamp((E-(AC.erosion_inicio??-0.78))/(AC.erosion_faixa??.30),0,1)); /* rio some gradual na montanha, sem parede no corte */
+    const t=prof*ef,bed=GEN2_SEA-Math.max(3,R0.depth+1);
+    if(h>bed)h=h*(1-t)+bed*t;if(t>.35&&h<=GEN2_SEA)river=true}}
   h=clamp(Math.floor(h),24,94);
-  return {h,b:biomeFor(C,E,Wd,T,Hu,h),river,cl:[C,E,Wd,T,Hu]}};
+  let b=biomeFor(C,E,Wd,T,Hu,h);
+  /* rio e bioma: canal e margem viram river (beira grama); perto da
+     costa viram beach_river (margem areia de praia). Deserto continua
+     deserto (topo areia dele), praia vira beach_river na foz. */
+  if(river)b=(C<=(BC.continentalness_max??-0.02)&&byId.beach_river)?byId.beach_river:(byId.river||b);
+  else if(bank&&h>=GEN2_SEA&&h<=GEN2_SEA+(AC.altura_margem??3)&&b.top!==(typeof ID!=='undefined'&&ID.sand))
+   b=(C<=(BC.continentalness_max??-0.02)&&byId.beach_river)?byId.beach_river:(byId.river||b);
+  else if(bank&&h>GEN2_SEA&&C<=(BC.continentalness_max??-0.02)&&byId.beach_river)b=byId.beach_river;
+  return {h,b,river,rchan,cl:[C,E,Wd,T,Hu]}};
  return {col,climate,params,hash,hash2:(x,z)=>hash2(seed^0x9e3,x,z),list,cn,oreNoise,seed,nh,dn,ln,genV:2,seaY:GEN2_SEA}}
 
 
 function mkGen(seed,genV){
  if(genV>=2)return mkGen2(seed|0);
- const list=(BIOMES.length?BIOMES:[DEFBIOME]).filter(b=>b.id!=='deep_ocean'),nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
+ const list=(BIOMES.length?BIOMES:[DEFBIOME]).filter(b=>b.id!=='deep_ocean'&&!b.special) /* river/beach_river so gen2, nao sorteia na gen1 */,nh=noise(seed),hash=(x,z)=>hash2(seed,x,z);
  const tot=list.reduce((a,b)=>a+b.weight,0)||1,totR=list.reduce((a,b)=>a+b.weight*b.radius*b.radius,0)||1,maxR=Math.max(...list.map(b=>b.radius)),RG=maxR>1.4?2:1,pts=new Map(),rn=RIVERS.map((r,i)=>noise(seed^(0x7a11+i*977))),rw=RIVERS.map((r,i)=>noise(seed^(0x3b0d+i*613)));
  const cn=CAVES.map((c,i)=>[noise3(seed^(0xca7e+i*31)),noise3(seed^(0xca7f+i*57))]),oreN={},dn=[noise3(seed^0xd330),noise3(seed^0xd340),noise3(seed^0xd350)],ln=noise(seed^0x1a7a);
  const oreNoise=id=>oreN[id]||(oreN[id]=noise(seed^(9999+id*7919)));
@@ -208,6 +227,16 @@ function genDeepCol(g,b,x,z,wx,wz,flat,grid){const DSL=(typeof ID!=='undefined'&
    else cv=cave||cavern;
    if(cv){if(y<=7&&LAVAID)b[idx(x,y,z)]=LAVAID;continue}}
   const o=deepOreId(g,wx,dy,wz);b[idx(x,y,z)]=o||DSL}}
+/* 0.121: agua de verdade por perto (coluna com fundo no nivel do mar ou
+   abaixo)? Areia de margem so ai; longe da agua o topo volta a ser o do
+   bioma (grama na floresta), mesmo na altura 64. E areia e coisa de
+   PRAIA: beira de rio (agua com flag river) fica grama, so a costa do
+   mar (agua sem flag river) ganha areia. */
+function nearWaterCol(colAt,wx,wz,seaY,r){for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){
+ if(!dx&&!dz)continue;if(colAt(wx+dx,wz+dz).h<=seaY)return true}return false}
+let _brCfg=null;function beachRiverCfg(){if(_brCfg)return _brCfg;const b=BIOMES.find(x=>x.id==='beach_river');_brCfg=(b&&b.acost)||{};return _brCfg}
+function nearOceanCol(colAt,wx,wz,seaY,r){for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){
+ if(!dx&&!dz)continue;const n=colAt(wx+dx,wz+dz);if(n.h<=seaY&&!n.river&&!n.rchan&&(!n.cl||n.cl[0]<=-0.08))return true /* mar de verdade: continentalness baixa; beirinha de rio nao e praia */}return false}
 function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined'&&ID.deepslate)||0,wx=ox+x,wz=oz+z,gen2=g.genV>=2,seaY=g.seaY||17;
  if(flat===2){/* 0.31: plano 5 camadas (bedrock y59, terra 60-62, grama 63; spawn y64),
     infinito e colormap so planicie. Mundo plano antigo: superficie na mesma
@@ -219,10 +248,15 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
  genDeepCol(g,b,x,z,wx,wz,flat,grid);
  if(flat){const B=DEFBIOME,ft=gen2?GEN2_SEA:18;for(let y=0;y<=ft;y++)b[idx(x,y+YOFFW,z)]=y<ft-3?B.stone:y<ft?B.filler:B.top;return}
  const c=colAt(wx,wz),h=c.h,B=c.b;
- /* 0.120 acostamento: coluna 2 acima da agua encostada em coluna de agua
-    tambem e margem (areia), nao grama no topo do barranco */
- const shore=h<=seaY+1||c.river||(h===seaY+2&&(colAt(wx+1,wz).h<=seaY||colAt(wx-1,wz).h<=seaY||colAt(wx,wz+1).h<=seaY||colAt(wx,wz-1).h<=seaY));
- let top=shore&&B.shore?B.shore:B.top;const fill=shore&&B.shore?B.shore:B.filler,fd=B.fillerDepth;
+ /* 0.121 areia SO na margem: coluna na altura da margem mas longe da
+    agua (planicie 64 terra adentro) nao e praia, e grama do bioma.
+    Praia (biome beach) longe da agua tambem volta grama. Deserto nao
+    entra: areia dele e o topo do bioma, nao margem. */
+ let shore=h<=seaY+1||c.river||(h===seaY+2&&(colAt(wx+1,wz).h<=seaY||colAt(wx-1,wz).h<=seaY||colAt(wx,wz+1).h<=seaY||colAt(wx,wz-1).h<=seaY));
+ const _ml=beachRiverCfg().margem_largura||3; /* largura da margem de areia vem do beach_river.json */
+ if(shore&&h>=seaY+1&&(B.id==='river'||!nearOceanCol(colAt,wx,wz,seaY,_ml)))shore=false; /* beira de rio = grama; areia so na praia */
+ let top=shore&&B.shore?B.shore:B.top,fill=shore&&B.shore?B.shore:B.filler;const fd=B.fillerDepth;
+ if((B.id==='beach'||B.id==='beach_river')&&h>=seaY+1&&!nearOceanCol(colAt,wx,wz,seaY,_ml)){top=(typeof ID!=='undefined'&&ID.grass)||top;fill=(typeof ID!=='undefined'&&ID.dirt)||fill}
  if(gen2&&h>=88&&typeof ID!=='undefined'&&ID.snow&&B.id==='mountains')top=ID.snow; /* pico nevado */
  /* encosta íngreme da savana expõe terra e pedra, igual à referência:
     desnível >=3 pro vizinho = terra, >=5 = pedra (só savana gen2, custo
@@ -272,7 +306,7 @@ const TREE_SPACING={forest:4,birch_forest:4,autumn_forest:4,poplar_forest:4,cher
 function treeAt(g,b,ox,oz,wx,wz,colAt){
  const r=g.hash(wx*7+3,wz*11+5);if(r>=TREE_MAXCHANCE)return;
  const c=colAt(wx,wz),L=TREES_BY_BIOME[c.b.id];if(!L)return;
- const seaY=g.seaY||17,top=c.h<=seaY||c.river?-1:c.b.top; /* margem acima da agua tambem tem arvore */let acc=0;
+ const seaY=g.seaY||17,top=c.h<=seaY||c.river?-1:(c.h===seaY+1&&nearOceanCol(colAt,wx,wz,seaY,2)?(c.b.shore||-1):c.b.top); /* 0.121 arvore nao nasce na areia da praia; na grama da beira do rio nasce */let acc=0;
  for(const e of L){acc+=e.chance;if(r<acc){
   if(g.genV>=2||c.b.id==='savanna'){const sp=TREE_SPACING[c.b.id]||3; /* savana aberta tambem na gen1 */
    /* vizinho so suprime se ele mesmo cresceria uma arvore no bioma DELE:
