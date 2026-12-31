@@ -4,6 +4,16 @@
   "canal_fator": 0.62,
   "erosion_faixa": 0.3,
   "erosion_inicio": -0.78,
+  "fundo_blocos": [
+   "dirt",
+   "sand",
+   "gravel"
+  ],
+  "fundo_escala": 14,
+  "fundo_limiares": [
+   0.47,
+   0.53
+  ],
   "margem": "grass",
   "margem_fator": 1.8,
   "perfil": "cos",

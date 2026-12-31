@@ -1,6 +1,8 @@
 {
  "acostamento": {
   "altura_margem": 3,
+  "areia_manchas_escala": 26,
+  "areia_manchas_limiar": 0.52,
   "continentalness_max": -0.1,
   "fundo_raso_inclinacao": 48,
   "margem": "sand",
