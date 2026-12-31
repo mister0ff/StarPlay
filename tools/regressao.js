@@ -8,8 +8,10 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-30-0.118',CACHE_ATUAL='20261230118',CACHE_ANTERIOR='20261230117';
+const APPV_ATUAL='2026-12-30-0.119',CACHE_ATUAL='20261230119',CACHE_ANTERIOR='20261230118';
 const checks=[
+ ['0.119 chuva/neve 3x (720 gotas/480 flocos), tempestade dobro+nevoa 34, nevasca 960 flocos+nevoa fechada 16 ruim de enxergar',
+  e.includes('const PRECIP_N=1440')&&e.includes('n=snow?(storm?960:480):(storm?PRECIP_N:720)')&&e.includes('_wFog=_bliz?16:_storm?34')&&e.includes('_bliz?[.55,.59,.68]')],
  ['0.118 meia-noite bem escura de verdade (dayCurve .04, so silhueta/tocha) gradual; piso/brilho do shader caem com a noite, ceu quase preto, nuvem sem piso claro',
   e.includes('const dayCurve=t=>.04+.96*Math.pow((Math.sin(t*Math.PI*2+.5)+1)/2,1.5)')&&e.includes('dayNow=inNether()?.55:inEnd()?.5')&&e.includes(':dayCurve(t);')&&!e.includes('MOONMIN')
   &&e.includes('br*(1.-c)*.6*(.15+.85*day)+lightCfg.z*(.1+.9*day)')&&e.includes('.72*Math.pow(dayNow,1.6)')&&e.includes('gl.uniform1f(U.day,Math.max(.04,dayNow))')],
@@ -316,7 +318,7 @@ const checks=[
  ['0.31 fogo: espalha/apaga/dano/drop/carne assada',e.includes('function fireTick')&&e.includes('function flammable')&&e.includes("hurt(2,'fire')")&&e.includes("ID['cooked_'+slugOf(id0)]")&&fs.existsSync('textures/blocks/fire.png')],
  ['0.31 pederneira+silex: receita/drop cascalho/durabilidade',(()=>{const B=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8')),I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const bm={},im={};for(const o of B)bm[o.id]=o;for(const o of I)im[o.id]=o;return bm.fire.numeric_id===283&&bm.nether_portal.numeric_id===284&&bm.nether_portal_z.numeric_id===285&&im.flint.numeric_id===325&&im.flint_and_steel.durability===64&&bm.gravel.drop[0].item==='flint'&&e.includes('function useFlint')})()],
  ['0.31 portal: moldura/acende/teleporta/retorno',e.includes('function tryLightPortal')&&e.includes('function portalTick')&&e.includes('function ensureReturnPortal')&&e.includes('opts.target')&&fs.existsSync('geometry/blocks/nether_portal_x.json')&&fs.existsSync('textures/blocks/nether_portal.png')],
- ['0.32 chuva 3D no mundo sem overlay',e.includes('function drawPrecip')&&e.includes('PRECIP_N=240')&&!e.includes('drawRain')&&!ht.includes('id="rain"')&&e.includes('drawPrecip(dt,vp,yaw)')],
+ ['0.32 chuva 3D no mundo sem overlay',e.includes('function drawPrecip')&&e.includes('PRECIP_N=1440')&&!e.includes('drawRain')&&!ht.includes('id="rain"')&&e.includes('drawPrecip(dt,vp,yaw)')],
  ['0.32 fogo conectado: apoio/pederneira/host/flutuante apaga',e.includes('function fireConnected')&&e.includes('if(isFire(id))return fireConnected(x,y,z)')&&e.includes('!fireConnected(...c)')&&e.includes('flutuando: apaga na hora')],
  ['0.32 modelo fogo lateral/embaixo engine+mesher',e.includes('function fireModel')&&e.includes('cross(true)')&&fs.readFileSync('js/mesher.js','utf8').includes('FLM[get(x+a,y,z+b)]')],
  ['0.32 mob/player 5s pegando fogo com particulas',e.includes('me.burnT=5')&&e.includes('m.burn=Math.max(m.burn||0,5)')&&e.includes('burnFxT')&&e.includes('me.burnT>0?16:0')&&e.includes('m.burn>0?1:0')],
