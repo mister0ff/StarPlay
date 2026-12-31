@@ -8,8 +8,17 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.121',CACHE_ATUAL='20261231121',CACHE_ANTERIOR='20261231120';
+const APPV_ATUAL='2026-12-31-0.122',CACHE_ATUAL='20261231122',CACHE_ANTERIOR='20261231121';
 const checks=[
+ ['0.122 header Loja/Skin/Capas/Emotes fixo no canto direito igual Loja (vestiario sem X empurrando nav pro meio)',
+  !ht.includes('id="wardx"')&&!e.includes("$('#wardx')")&&css.includes('.sbnav{margin-left:auto')],
+ ['0.122 fundo do rio sem grama (terra/areia/cascalho em manchas, fundo_blocos no river.json) e areia de praia em aglomerados (patchNoise escala larga, limiar no beach_river.json, sem listra areia-grama)',
+  wg.includes('function patchNoise(g,wx,wz,scale,ox,oz)')&&wg.includes('areia_manchas_limiar')
+  &&wg.includes("B.id!=='desert'&&B.id!=='badlands'")
+  &&wg.includes('h<seaY&&(c.river||c.rchan')&&wg.includes('fundo_blocos')
+  &&fs.readFileSync('biomes/river.json','utf8').includes('"fundo_blocos"')
+  &&fs.readFileSync('biomes/beach_river.json','utf8').includes('"areia_manchas_limiar"')
+  &&dt.includes('_rvCfg=null')],
  ['0.121 areia SO na praia (nearOceanCol raio 3, beira de rio fica grama, praia longe do mar volta grama, arvore nao nasce na areia) e costa em degraus sem parede (piso 64->65 terra adentro, fundo raso em rampa, rio some gradual com erosion sem corte E=-0.62, perfil cos do canal)',
   wg.includes('function nearOceanCol(colAt,wx,wz,seaY,r)')&&wg.includes('n.h<=seaY&&!n.river&&!n.rchan')
   &&wg.includes("B.id==='river'||!nearOceanCol(colAt,wx,wz,seaY,_ml)")&&wg.includes('beachRiverCfg().margem_largura')
