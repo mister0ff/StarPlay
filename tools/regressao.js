@@ -8,7 +8,7 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.131',CACHE_ATUAL='20270101131',CACHE_ANTERIOR='20270101130';
+const APPV_ATUAL='2027-01-01-0.132',CACHE_ATUAL='20270101132',CACHE_ANTERIOR='20270101131';
 const checks=[
  ['0.127 Live direto celular sem PC: Twitch IRC anonimo + TikTok EulerStream com chave, campo texto focado sem quadriculado (border-image edit_box)',
   uijs.includes('conectarDireto')&&uijs.includes('irc-ws.chat.twitch.tv')&&uijs.includes('ws.eulerstream.com')
@@ -888,6 +888,11 @@ const checks=[
   &&uijs.includes('wdHudRects')&&uijs.includes('clipPath')
   &&uijs.includes("tela.wrap.style.background='transparent'")
   &&!uijs.includes("tela.ligada?'#000'")],
+ ['0.132 WebDisplay projecao exata: cantos em pixel real (devicePixelRatio), wdPlace no maximo ~30x/s, tela velha sobreposta sai ao ligar, teto de resolucao (FPS), barra dentro visivel',
+  uijs.includes('window.devicePixelRatio||1')
+  &&uijs.includes('agora-(t._placeT||0)>33')
+  &&uijs.includes('Math.min(1280,Math.max(320,larg*256))')
+  &&uijs.includes('tela velha ligada cruzando')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
