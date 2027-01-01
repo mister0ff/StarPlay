@@ -871,6 +871,9 @@ const checks=[
   &&!uijs.includes('webdisplay-layer')&&!uijs.includes('WD133')
   &&!uijs.includes('wdPlace')&&!uijs.includes('createElement(\'iframe\')')
   &&e.includes('MCUI.drawWebDisplays(vp)')&&uijs.includes("typeof screen!=='undefined'&&screen)return 0")],
+ ['0.135 WebDisplay leve: frame mais novo so, upload parcial texSubImage2D, textura teto 640, captura pausa UI/longe/costas (wdActive)',
+  uijs.includes('_framePendente')&&uijs.includes('texSubImage2D')
+  &&uijs.includes('Math.min(640')&&uijs.includes("'wdActive'")],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
