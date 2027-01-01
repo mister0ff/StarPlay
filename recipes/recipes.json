@@ -89,5 +89,270 @@
    "S": "string"
   },
   "count": 1
+ },
+ {
+  "id": "receita_1",
+  "pattern": [
+   "   ",
+   " A "
+  ],
+  "key": {
+   "A": "sugar_cane"
+  },
+  "result": "sugar",
+  "count": 3
+ },
+ {
+  "id": "receita_2",
+  "ingredients": [
+   "sugar_cane"
+  ],
+  "result": "sugar",
+  "count": 3
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X"
+  ],
+  "key": {
+   "X": "iron_nugget"
+  },
+  "count": 1,
+  "result": "chainmail_helmet"
+ },
+ {
+  "pattern": [
+   "X X",
+   "XXX",
+   "XXX"
+  ],
+  "key": {
+   "X": "iron_nugget"
+  },
+  "count": 1,
+  "result": "chainmail_chestplate"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "iron_nugget"
+  },
+  "count": 1,
+  "result": "chainmail_leggings"
+ },
+ {
+  "pattern": [
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "iron_nugget"
+  },
+  "count": 1,
+  "result": "chainmail_boots"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X"
+  ],
+  "key": {
+   "X": "iron_ingot"
+  },
+  "count": 1,
+  "result": "iron_helmet"
+ },
+ {
+  "pattern": [
+   "X X",
+   "XXX",
+   "XXX"
+  ],
+  "key": {
+   "X": "iron_ingot"
+  },
+  "count": 1,
+  "result": "iron_chestplate"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "iron_ingot"
+  },
+  "count": 1,
+  "result": "iron_leggings"
+ },
+ {
+  "pattern": [
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "iron_ingot"
+  },
+  "count": 1,
+  "result": "iron_boots"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X"
+  ],
+  "key": {
+   "X": "gold_ingot"
+  },
+  "count": 1,
+  "result": "golden_helmet"
+ },
+ {
+  "pattern": [
+   "X X",
+   "XXX",
+   "XXX"
+  ],
+  "key": {
+   "X": "gold_ingot"
+  },
+  "count": 1,
+  "result": "golden_chestplate"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "gold_ingot"
+  },
+  "count": 1,
+  "result": "golden_leggings"
+ },
+ {
+  "pattern": [
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "gold_ingot"
+  },
+  "count": 1,
+  "result": "golden_boots"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X"
+  ],
+  "key": {
+   "X": "diamond"
+  },
+  "count": 1,
+  "result": "diamond_helmet"
+ },
+ {
+  "pattern": [
+   "X X",
+   "XXX",
+   "XXX"
+  ],
+  "key": {
+   "X": "diamond"
+  },
+  "count": 1,
+  "result": "diamond_chestplate"
+ },
+ {
+  "pattern": [
+   "XXX",
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "diamond"
+  },
+  "count": 1,
+  "result": "diamond_leggings"
+ },
+ {
+  "pattern": [
+   "X X",
+   "X X"
+  ],
+  "key": {
+   "X": "diamond"
+  },
+  "count": 1,
+  "result": "diamond_boots"
+ },
+ {
+  "ingredients": [
+   "diamond_helmet",
+   "netherite_ingot"
+  ],
+  "count": 1,
+  "result": "netherite_helmet"
+ },
+ {
+  "ingredients": [
+   "diamond_chestplate",
+   "netherite_ingot"
+  ],
+  "count": 1,
+  "result": "netherite_chestplate"
+ },
+ {
+  "ingredients": [
+   "diamond_leggings",
+   "netherite_ingot"
+  ],
+  "count": 1,
+  "result": "netherite_leggings"
+ },
+ {
+  "ingredients": [
+   "diamond_boots",
+   "netherite_ingot"
+  ],
+  "count": 1,
+  "result": "netherite_boots"
+ },
+ {
+  "ingredients": [
+   "iron_ingot"
+  ],
+  "count": 9,
+  "result": "iron_nugget"
+ },
+ {
+  "ingredients": [
+   "ancient_debris",
+   "ancient_debris",
+   "ancient_debris",
+   "ancient_debris",
+   "gold_ingot",
+   "gold_ingot",
+   "gold_ingot",
+   "gold_ingot"
+  ],
+  "count": 1,
+  "result": "netherite_ingot"
+ },
+ {
+  "ingredients": [
+   "diamond_sword",
+   "netherite_ingot"
+  ],
+  "count": 1,
+  "result": "netherite_sword"
  }
 ]
