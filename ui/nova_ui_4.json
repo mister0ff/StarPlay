@@ -1,0 +1,41 @@
+{
+  "namespace": "nova_ui_4",
+  "title": "Nova UI",
+  "size": [
+    178,
+    205
+  ],
+  "container": 1,
+  "elements": [
+    {
+      "type": "slot",
+      "index": 0,
+      "x": 41,
+      "y": 11,
+      "w": 74,
+      "h": 74
+    },
+    {
+      "type": "label",
+      "x": 8,
+      "y": 117,
+      "text": "Inventário"
+    },
+    {
+      "type": "inventory_grid",
+      "collection": "inventory",
+      "columns": 9,
+      "rows": 3,
+      "x": 8,
+      "y": 129
+    },
+    {
+      "type": "inventory_grid",
+      "collection": "hotbar",
+      "columns": 9,
+      "rows": 1,
+      "x": 8,
+      "y": 187
+    }
+  ]
+}
