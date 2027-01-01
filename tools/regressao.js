@@ -8,7 +8,7 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.130',CACHE_ATUAL='20270101130',CACHE_ANTERIOR='20270101129';
+const APPV_ATUAL='2027-01-01-0.131',CACHE_ATUAL='20270101131',CACHE_ANTERIOR='20270101130';
 const checks=[
  ['0.127 Live direto celular sem PC: Twitch IRC anonimo + TikTok EulerStream com chave, campo texto focado sem quadriculado (border-image edit_box)',
   uijs.includes('conectarDireto')&&uijs.includes('irc-ws.chat.twitch.tv')&&uijs.includes('ws.eulerstream.com')
@@ -866,7 +866,7 @@ const checks=[
  ['0.128 WebDisplay: tudo dentro da tela nos blocos (homografia), nada no HUD, navegador escuro igual Chrome com barra URL dentro, Search e atalhos TikTok/WhatsApp/YouTube/Instagram, botao no bloco liga/desliga, toque 100%, busca Bing sem ERR_BLOCKED, bloqueado vira aviso dentro, camada atras do HUD',
   uijs.includes('const webDisplay={')&&uijs.includes('function wdHomografia')
   &&uijs.includes('webdisplay:webDisplay,webDisplay')
-  &&uijs.includes("frame.style.pointerEvents=tela.ligada?'auto':'none'")
+  &&uijs.includes("tela.frame.style.pointerEvents=frameOn?'auto':'none'")
   &&uijs.includes('webdisplay-toolbar')&&uijs.includes('webdisplay-power')
   &&uijs.includes('botao(opts)')&&uijs.includes('alternar(opts)')
   &&uijs.includes('WD_HOME_HTML')&&uijs.includes('placeholder="Search"')
@@ -882,6 +882,12 @@ const checks=[
   &&uijs.includes("'https://www.google.com/search?q='")
   &&uijs.includes("return !WD_PROXY&&WD_BLOQUEADOS.test(wdHost(u))")
   &&uijs.includes("WD_PROXY?'https://www.google.com/'")],
+ ['0.131 WebDisplay nativo: APK tela e WebView principal (cookie/POST/websocket primeira parte, YouTube/WhatsApp/Instagram sem erro), recorte player/HUD, sem preto ao virar camera/perspectiva',
+  uijs.includes('WD_NATIVE')&&uijs.includes('wdNative')&&uijs.includes('wdLoad')
+  &&uijs.includes('wdPlace')&&uijs.includes('window.__wdUrl')
+  &&uijs.includes('wdHudRects')&&uijs.includes('clipPath')
+  &&uijs.includes("tela.wrap.style.background='transparent'")
+  &&!uijs.includes("tela.ligada?'#000'")],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
