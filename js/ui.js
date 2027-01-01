@@ -1091,9 +1091,11 @@ const MCUI=(()=>{
    if(pend)window.__wdFrame(key,pend)};
   const erro=()=>{t._decodificando=false;t._framePendente=null};
   /* decode fora da thread do jogo quando da (FPS do jogo manda) */
-  if(window.createImageBitmap&&window.fetch)
-   fetch('data:image/jpeg;base64,'+b64).then(r=>r.blob())
-    .then(b=>createImageBitmap(b)).then(pronto).catch(erro);
+  if(window.createImageBitmap){ /* 0.136 decode direto, sem fetch */
+   try{const bin=atob(b64),arr=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    createImageBitmap(new Blob([arr],{type:'image/jpeg'}))
+     .then(pronto).catch(erro)}catch{erro()}}
   else{const img=new Image();img.onload=()=>pronto(img);
    img.onerror=erro;img.src='data:image/jpeg;base64,'+b64}};
  /* frame novo: pinta SO a area da pagina (barra fica na textura) */
@@ -1193,9 +1195,9 @@ const MCUI=(()=>{
  function wdIr(tela,u){
   const url=wdNormUrl(u);
   if(!url){wdHome(tela);return}
-  tela.home=false;tela.url=url;tela.frameImg=null;
+  tela.home=false;tela.url=url;tela.frameImg=null;tela.preloaded=null;
   if(tela.ligada&&WD_NATIVE)
-   wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,url);
+   wdNativeCall('wdLoad',tela.key,tela.cssW,tela.cssH,url);
   try{localStorage.setItem('webdisplay:'+tela.key,url)}catch{}
   wdDesenhar(tela)}
  function wdLigar(tela){
@@ -1205,8 +1207,10 @@ const MCUI=(()=>{
     t.de.z<=tela.ate.z&&t.ate.z>=tela.de.z)wdFechar(t.key);
   if(!tela.ligada){tela.ligada=true;
    if(tela.home||!tela.url)wdHome(tela);
+   else if(WD_NATIVE&&tela.preloaded===tela.url)
+    wdNativeCall('wdActive',tela.key,true); /* ja carregada: instantaneo */
    else if(WD_NATIVE)
-    wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,tela.url)}
+    wdNativeCall('wdLoad',tela.key,tela.cssW,tela.cssH,tela.url)}
   wdDesenhar(tela);return true}
  function wdDesligar(tela){
   tela.ligada=false;tela.home=true;tela.frameImg=null;
@@ -1303,23 +1307,13 @@ const MCUI=(()=>{
   const h=b.map((v,i)=>v/A[i][i]);
   return(x,y)=>{const d=h[6]*x+h[7]*y+1;
    return[(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d]}}
- /* 0.135: captura pausa com UI aberta, longe ou de costas
-    (video continua, so para de mandar frame pro jogo) */
+ /* 0.136: SEM pausa ao virar a tela/abrir menu (pedido dele):
+    captura continua enquanto ligada; frame igual nao reenvia
+    (hash no nativo), entao parado nao pesa. */
  if(!window.__wdVisLigado){window.__wdVisLigado=1;
   setInterval(()=>{if(!WD_NATIVE)return;
    for(const t of wdTelas.values()){
-    let vis=false;
-    try{vis=t.ligada&&!t.home&&
-     !(typeof screen!=='undefined'&&screen)&&
-     typeof world!=='undefined'&&world&&t.dim===world.dim;
-     if(vis&&typeof me!=='undefined'&&me&&me.pos){
-      const ex=me.pos[0]+(world.ox||0),ey=me.pos[1]+1.6,
-       ez=me.pos[2]+(world.oz||0);
-      const cx=(t.de.x+t.ate.x+1)/2,cy=(t.de.y+t.ate.y+1)/2,
-       cz=(t.de.z+t.ate.z+1)/2;
-      const dx=cx-ex,dy=cy-ey,dz=cz-ez;
-      vis=dx*dx+dy*dy+dz*dz<48*48&&
-       (dx*t.normal[0]+dz*t.normal[2])<0}}catch{}
+    const vis=!!(t.ligada&&!t.home);
     if(t._vis!==vis){t._vis=vis;
      wdNativeCall('wdActive',t.key,vis)}}},400)}
  let wdToque=null;
@@ -1378,7 +1372,7 @@ const MCUI=(()=>{
     /* 0.135 scroll certo: arrastar pra CIMA rola a pagina pra
        BAIXO (conteudo segue o dedo, igual celular). Scroll e
        nosso (wdScroll), nao o drag do WebView desktop invertido. */
-    const dy=(uv[1]-wdToque.vAnt)*(t.H-t.TB);
+    const dy=(uv[1]-wdToque.vAnt)*t.cssH; /* 0.136 delta CSS */
     if(wdToque.moveu&&Math.abs(dy)>.5){
      wdToque.rolou=true;
      wdNativeCall('wdScroll',t.key,uv[0],
@@ -1420,18 +1414,28 @@ const MCUI=(()=>{
     wdFechar(t.key);
   const bw=mx.x-mn.x+1,bh=mx.y-mn.y+1,bd=mx.z-mn.z+1;
   const larg=normal[2]!==0?bw:bd;
-  const W=Math.min(640,Math.max(320,larg*160)) /* 0.135 leve */,H=Math.round(W*bh/larg);
+  const W=Math.min(640,Math.max(512,larg*160)) /* 0.136 textura legivel */,H=Math.round(W*bh/larg);
   const TB=Math.round(Math.min(84,Math.max(48,H*.15)));
+  /* 0.136 viewport da pagina proporcional a parede: 320 CSS por
+     bloco de largura (2x2=800, 4x3=1280, 6+=1600). Antes a pagina
+     desktop vivia em 640 CSS e os elementos sobrepunham/cortavam. */
+  const cssW=Math.min(1600,Math.max(800,larg*320));
+  const cssH=Math.min(900,Math.max(320,Math.round(cssW*(H-TB)/W)));
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const pageCanvas=document.createElement('canvas');
   pageCanvas.width=W;pageCanvas.height=H-TB;
   const url=wdNormUrl(opts.url||'');
-  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,canvas,
+  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,cssW,cssH,larg,bh,canvas,
    ctx:canvas.getContext('2d'),pageCanvas,
    pageCtx:pageCanvas.getContext('2d'),url,home:!url,ligada:false,
    frameImg:null,tex:null,quad:null,dirty:true};
   wdTelas.set(key,tela);
   wdDesenhar(tela);
+  /* 0.136 preload: com URL a pagina ja carrega escondida (sem
+     capturar), ligar mostra na hora sem esperar carregar. */
+  if(!ligada&&url&&WD_NATIVE){tela.preloaded=url;
+   wdNativeCall('wdLoad',key,tela.cssW,tela.cssH,url);
+   wdNativeCall('wdActive',key,false)}
   if(ligada)wdLigar(tela);
   return tela}
  const webDisplay={
@@ -1925,7 +1929,7 @@ const MCUI=(()=>{
   registerPacks,stopWorkers,stopScripts,blockUse,uiOpened,emit,showError,showTitle,
   before:fireBefore,after:emit,customCommand:runCustomCommand,
   previews:previewList,mostrarPreview,limparPreviews,drawWebDisplays,
-  wdTest:()=>({telas:wdTelas,cantos:wdCantos,uv:wdUvDoToque}),
+  wdTest:()=>({telas:wdTelas,cantos:wdCantos,uv:wdUvDoToque,criar:wdCriar,fechar:wdFechar}),
   showActionBar,showProgressBar,barraProgressoTexto,
   playerLocal:localPlayer,playerRemote:remotePlayer,playerByName,
   blockObj:mkBlock,entityObj:m=>new Entity(m),heldStack,
