@@ -874,6 +874,10 @@ const checks=[
  ['0.135 WebDisplay leve: frame mais novo so, upload parcial texSubImage2D, textura teto 640, captura pausa UI/longe/costas (wdActive)',
   uijs.includes('_framePendente')&&uijs.includes('texSubImage2D')
   &&uijs.includes('Math.min(640')&&uijs.includes("'wdActive'")],
+ ['0.136 WebDisplay viewport proporcional a parede (320 CSS/bloco, 800..1600), sem sobrepor, scroll delta CSS, decode direto',
+  uijs.includes('larg*320')&&uijs.includes('cssW,cssH')
+  &&uijs.includes("wdLoad',tela.key,tela.cssW,tela.cssH")
+  &&uijs.includes('delta CSS')&&uijs.includes('createImageBitmap(new Blob')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
