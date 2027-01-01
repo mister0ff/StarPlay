@@ -1058,7 +1058,7 @@ const MCUI=(()=>{
    if(!silencioso)emit('liveStatus',{status:'desconectado',url:this.url});
    return true},
   get conectado(){return this.status==='conectado'}};
- /* 0.129 WebDisplay: busca Bing (abre em iframe, sem ERR_BLOCKED), site que bloqueia iframe (Play Store etc) vira aviso DENTRO da tela com Abrir fora, camada ATRAS do HUD (z4 < hud z5) com toque funcionando onde nao tem botao. 0.128: tela web de verdade nos blocos (igual mod Java).
+ /* 0.130 WebDisplay: proxy nativo abre qualquer site dentro (Google/YouTube/Instagram); sem proxy (web) busca Bing (abre em iframe, sem ERR_BLOCKED), site que bloqueia iframe (Play Store etc) vira aviso DENTRO da tela com Abrir fora, camada ATRAS do HUD (z4 < hud z5) com toque funcionando onde nao tem botao. 0.128: tela web de verdade nos blocos (igual mod Java).
     TUDO dentro da tela projetada nos blocos, NADA no HUD: a barra de
     URL e os botoes ficam DENTRO do retangulo da tela (andam e viram
     junto com ela) e tem botao de ligar/desligar no canto do bloco.
@@ -1066,12 +1066,21 @@ const MCUI=(()=>{
     pagina abre nos blocos com toque 100% (clicar, arrastar, scroll,
     pinca). Script: webdisplay.abrir/botao/alternar({de,ate,normal,url}). */
  const wdTelas=new Map();let wdLayer=null,wdRaf=0;
- const WD_BUSCA=q=>'https://www.bing.com/search?q='+encodeURIComponent(q)+'&setlang=pt-BR&cc=BR';
+ /* 0.130: no APK (proxy nativo) e no exe (headers limpos no Electron)
+    qualquer site abre DENTRO da tela: Google, YouTube, Instagram,
+    TikTok. No site web nao tem como tirar o bloqueio do navegador,
+    entao la continua busca Bing + aviso nos bloqueados. */
+ const WD_PROXY=(()=>{try{return !!((window.MinicraftNative&&
+   MinicraftNative.webDisplayProxy&&MinicraftNative.webDisplayProxy())
+   ||window.__wdProxy)}catch{return false}})();
+ const WD_BUSCA=q=>WD_PROXY
+  ?'https://www.google.com/search?q='+encodeURIComponent(q)
+  :'https://www.bing.com/search?q='+encodeURIComponent(q)+'&setlang=pt-BR&cc=BR';
  /* sites que mandam X-Frame-Options/frame-ancestors: dentro do iframe
     viram ERR_BLOCKED_BY_RESPONSE, entao nem tenta: aviso dentro da tela */
  const WD_BLOQUEADOS=/(^|\.)(play\.google\.com|accounts\.google\.|mail\.google\.|drive\.google\.|docs\.google\.|facebook\.com|instagram\.com|tiktok\.com|whatsapp\.com|twitter\.com|x\.com|netflix\.com|discord\.com|open\.spotify\.com|twitch\.tv|reddit\.com|amazon\.[a-z.]+|mercadolivre\.com\.br|shopee\.com\.br)$/i;
  function wdHost(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}}
- function wdBloqueado(u){return WD_BLOQUEADOS.test(wdHost(u))}
+ function wdBloqueado(u){return !WD_PROXY&&WD_BLOQUEADOS.test(wdHost(u))}
  function wdAvisoHtml(url){
   const host=wdHost(url)||url;
   return '<!doctype html><html><head><meta charset="utf-8">'
@@ -1134,10 +1143,11 @@ const MCUI=(()=>{
   +'</div></body></html>';
  function wdNormUrl(u){
   u=String(u??'').trim();if(!u)return '';
-  if(/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(u))return ''; /* inicial */
+  if(/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(u))
+   return WD_PROXY?'https://www.google.com/':''; /* Google de verdade */
   const g=u.match(/google\.[a-z.]+\/search\?[^#]*[?&]q=([^&]+)/i);
   if(g)return WD_BUSCA(decodeURIComponent(g[1].replace(/\+/g,' ')));
-  const yt=u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
+  const yt=WD_PROXY?null:u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
   if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1';
   if(/^https?:\/\//i.test(u))return u;
   if(/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(u))return 'https://'+u;
