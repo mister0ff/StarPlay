@@ -1171,7 +1171,7 @@ const MCUI=(()=>{
   wdLayer.style.cssText='position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden';
   document.body.appendChild(wdLayer);return wdLayer}
  function wdHome(tela){
-  tela.home=true;tela.url='';tela.nativeOn=false;
+  tela.home=true;tela.url='';tela.nativeOn=false;tela._placeKey=''; /* 0.133: recoloca ao voltar pra site */
   if(WD_NATIVE)wdNativeCall('wdPlace',tela.key,'','',false);
   if(tela.inp)tela.inp.value='';
   tela.frame.removeAttribute('src');tela.frame.srcdoc=WD_HOME_HTML;
@@ -1181,7 +1181,7 @@ const MCUI=(()=>{
   if(!url){wdHome(tela);return}
   tela.home=false;tela.url=url;
   if(tela.ligada){
-   if(WD_NATIVE){tela.nativeOn=true;
+   if(WD_NATIVE){tela.nativeOn=true;tela._placeKey='';
     wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,url);wdMostrar(tela)}
    else if(wdBloqueado(url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(url)}
    else{tela.frame.removeAttribute('srcdoc');tela.frame.src=url}}
@@ -1216,7 +1216,7 @@ const MCUI=(()=>{
     t.de.z<=tela.ate.z&&t.ate.z>=tela.de.z)wdFechar(t.key);
   if(!tela.ligada){tela.ligada=true;
    if(tela.home||!tela.url)wdHome(tela);
-   else if(WD_NATIVE){tela.nativeOn=true;
+   else if(WD_NATIVE){tela.nativeOn=true;tela._placeKey='';
     wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,tela.url)}
    else if(wdBloqueado(tela.url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(tela.url)}
    else{tela.frame.removeAttribute('srcdoc');tela.frame.src=tela.url}}
@@ -1231,10 +1231,10 @@ const MCUI=(()=>{
  function wdFechar(key){
   const t=wdTelas.get(key);if(!t)return false;
   if(WD_NATIVE)wdNativeCall('wdClose',key);
-  t.wrap.remove();wdTelas.delete(key);return true}
+  t.wrap.remove();if(t.diag)t.diag.remove();wdTelas.delete(key);return true}
  function wdLimpar(){
   for(const t of wdTelas.values()){
-   if(WD_NATIVE)wdNativeCall('wdClose',t.key);t.wrap.remove()}
+   if(WD_NATIVE)wdNativeCall('wdClose',t.key);t.wrap.remove();if(t.diag)t.diag.remove()}
   wdTelas.clear()}
  function wdCantos(t){
   const {de,ate,normal}=t,off=.02;
@@ -1274,6 +1274,8 @@ const MCUI=(()=>{
     getComputedStyle(el).display!=='none')
     wdHudCache.push([r.left,r.top,r.width,r.height])}
   return wdHudCache}
+ function agoraDiag(t){const n=performance.now();
+  if(n-(t._diagT||0)<500)return false;t._diagT=n;return true}
  function wdLoop(){
   wdRaf=requestAnimationFrame(wdLoop);
   if(!wdTelas.size)return;
@@ -1284,7 +1286,7 @@ const MCUI=(()=>{
    const v=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
    return{w:v[3],x:(v[0]/v[3]+1)*innerWidth/2,y:(1-v[1]/v[3])*innerHeight/2}};
   for(const t of wdTelas.values()){
-   const esconde=()=>{t.wrap.style.display='none';
+   const esconde=()=>{t.wrap.style.display='none';if(t.diag)t.diag.style.display='none';
     if(WD_NATIVE&&t._placeKey!=='off'){t._placeKey='off';
      wdNativeCall('wdPlace',t.key,'','',false)}};
    if(!vp||!noJogo||t.dim!==world.dim){esconde();continue}
@@ -1315,6 +1317,11 @@ const MCUI=(()=>{
    const m=wdHomografia(t.W,t.H,pts);
    if(!m){esconde();continue}
    t.wrap.style.display='block';t.wrap.style.transform=m;
+   if(t.diag){t.diag.style.display='block';
+    t.diag.style.transform='translate('+Math.round(pts[3][0]+6)+'px,'+Math.round(pts[3][1]-34)+'px)';
+    if(agoraDiag(t)){const qw=Math.round(Math.max(...pts.map(p=>p[0]))-Math.min(...pts.map(p=>p[0])));
+     const qh=Math.round(Math.max(...pts.map(p=>p[1]))-Math.min(...pts.map(p=>p[1])));
+     t.diag.textContent='WD133 '+(t.nativeOn?'nativo-ret':'iframe')+' '+qw+'x'+qh+' dpr'+(window.devicePixelRatio||1)}}
    /* player na frente da tela (3a pessoa): recorta o player da tela,
       ela nao cobre o boneco */
    const holes=[];
@@ -1339,16 +1346,21 @@ const MCUI=(()=>{
        do jogo), nao CSS px x density chutado no nativo: era isso que
        deformava a tela em trapezio gigante fora dos blocos e cobria a
        barra. Nativo usa os numeros como vem, recorta no quad exato. */
-    const dpr=window.devicePixelRatio||1;
-    const corners=cpts.flat().map(v=>Math.round(v*dpr*10)/10).join(',');
-    const holesStr=holes.map(r=>r.map(v=>Math.round(v*dpr)).join(',')).join(';');
+    /* 0.133: cantos em CSS px + tamanho da janela; o nativo converte
+       pela largura real da raiz. Matriz no canvas do Android nao move
+       a superficie do video e deslocava a pagina (print 0.132: barra
+       no meio, YouTube fora dos blocos, FPS 24). Agora o nativo usa
+       transform da View (translacao+rotacao+escala), que o compositor
+       aplica na pagina E no video/scroll. */
+    const corners=cpts.flat().map(v=>Math.round(v*10)/10).join(',');
+    const holesStr=holes.map(r=>r.map(v=>Math.round(v)).join(',')).join(';');
     const pk=corners+'|'+holesStr;
     /* ponte no maximo ~30x/s e so quando moveu: wdPlace a cada frame
        derrubava o FPS (47 no print dele) */
     const agora=performance.now();
     if(pk!==t._placeKey&&(agora-(t._placeT||0)>33||t._placeKey==='off')){
      t._placeKey=pk;t._placeT=agora;
-     wdNativeCall('wdPlace',t.key,corners,holesStr,true)}}
+     wdNativeCall('wdPlace',t.key,corners,holesStr,true,innerWidth,innerHeight)}}
    else if(holes.length){
     /* fallback iframe: buraco do player via clip-path (coords locais
        aproximadas pela inversa da homografia) */
@@ -1451,10 +1463,15 @@ const MCUI=(()=>{
    +'touch-action:manipulation;cursor:pointer;padding:0';
   power.addEventListener('pointerdown',e=>e.stopPropagation());
   power.onclick=()=>wdLigar(tela);
-  wrap.appendChild(toolbar);wrap.appendChild(frame);wrap.appendChild(power);
+  const diag=document.createElement('div');diag.className='webdisplay-diag';
+  diag.style.cssText='position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:none;'
+   +'background:rgba(0,0,0,.75);color:#3ddc5a;font:700 '+Math.max(18,Math.round(fs*.62))
+   +'px monospace;padding:4px 8px;border-radius:6px';
+  diag.textContent='WD133';
+  wrap.appendChild(toolbar);wrap.appendChild(frame);wrap.appendChild(power);document.body.appendChild(diag);
   wdLayerEl().appendChild(wrap);
   let url=wdNormUrl(opts.url||'');
-  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,wrap,toolbar,frame,power,inp,
+  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,wrap,toolbar,frame,power,inp,diag,
    url,home:!url,ligada:false};
   inp.value=url;
   wdTelas.set(key,tela);
