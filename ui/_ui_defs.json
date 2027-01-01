@@ -1,0 +1,7 @@
+{
+  "ui_defs": [
+    "ui/nova_ui_4.json",
+    "ui/custom_chest_ui.json",
+    "ui/data_driven_container_screen.json"
+  ]
+}

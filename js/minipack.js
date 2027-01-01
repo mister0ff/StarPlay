@@ -61,11 +61,12 @@ const Minipack={
   this.recs=await new Promise(r=>{try{const q=d.transaction('p').objectStore('p').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])}catch{r([])}});
   this.recs.sort((a,b)=>a.date-b.date)},
  has(u){return this.recs.some(r=>r.uuid===u)},
+ ownRecs(){return this.recs.filter(r=>r.source!=='friend')}, /* 0.138: so os seus */
  async put(rec){const d=await this.open();if(!d)throw new Error('Sem armazenamento (IndexedDB) neste navegador');
   await new Promise((res,rej)=>{const t=d.transaction('p','readwrite'),tm=setTimeout(()=>rej(new Error('Demorou demais pra salvar o plugin')),20000);t.objectStore('p').put(rec);t.oncomplete=()=>{clearTimeout(tm);res()};t.onerror=()=>{clearTimeout(tm);rej(new Error('Sem espaço para salvar o plugin'))};t.onabort=t.onerror})}, /* 0.125: salvar plugin sem timeout travava a entrada no mundo do amigo */
  async del(u){const d=await this.open();if(!d)return;await new Promise(res=>{const t=d.transaction('p','readwrite');t.objectStore('p').delete(u);t.oncomplete=res;t.onerror=res});await this.refresh()},
  /* instala um arquivo .minipack */
- async install(file){
+ async install(file,opts){
   if(!/\.minipack$/i.test(file.name))throw new Error('O arquivo precisa ser .minipack');
   if(file.size>60e6)throw new Error('Plugin grande demais (máx. 60 MB)');
   const z=await Zip.read(file);let prefix=null;
@@ -78,7 +79,12 @@ const Minipack={
   let icon=null;const ib=await z.get(prefix+'pack_icon.png');
   if(ib&&ib.length<2e6)icon=await new Promise(r=>{const im=new Image(),u=URL.createObjectURL(new Blob([ib],{type:'image/png'}));im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0,64,64);URL.revokeObjectURL(u);r(c.toDataURL('image/png'))};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u});
   const h=man.header,old=this.recs.find(r=>r.uuid===h.uuid);
-  await this.put({uuid:h.uuid,name:h.name.trim().slice(0,40),description:String(h.description||'').slice(0,300),version:h.version,icon,date:old?old.date:Date.now(),deps:(man.dependencies||[]).map(d=>d.uuid).filter(u=>typeof u==='string'&&UUID.test(u)),zip:file.slice(0,file.size,'application/zip')});
+  /* 0.138: plugin baixado do mundo do amigo fica marcado 'friend' e NAO
+     aparece na aba Plugins (seus) nem no seletor dos mundos dele; so serve
+     pra entrar naquele mundo. Importar na mao vira 'own'. Se ja era seu,
+     baixar do amigo nao esconde. */
+  const source=(old&&old.source==='own')?'own':((opts&&opts.source==='friend')?'friend':'own');
+  await this.put({uuid:h.uuid,name:h.name.trim().slice(0,40),description:String(h.description||'').slice(0,300),version:h.version,icon,source,date:old?old.date:Date.now(),deps:(man.dependencies||[]).map(d=>d.uuid).filter(u=>typeof u==='string'&&UUID.test(u)),zip:file.slice(0,file.size,'application/zip')});
   await this.refresh();return {name:h.name.trim(),updated:!!old,uuid:h.uuid}},
  /* lê os JSON/texturas/sons dos plugins ativos (dependências primeiro) */
  async loadPacks(list){const out=[],seen=new Set(),by=Object.fromEntries(this.recs.map(r=>[r.uuid,r]));
@@ -113,19 +119,12 @@ let curMods='';
 function useMods(list,forced,force){return Minipack.ready.then(()=>{list=(Array.isArray(list)?list:[]).filter(u=>typeof u==='string'&&Minipack.has(u));const key=list.join(',')+(forced?'|'+JSON.stringify(forced):'')+(force?'|f'+Date.now():'');
  dataReady=dataReady.catch(()=>{}).then(async()=>{if(key===curMods)return;curMods=key;try{await loadData(list,forced)}catch(e){console.error(e);toast('Erro ao carregar os dados: '+(e&&e.message||e))}});return dataReady})}
 
-/* 0.38: importar = ativar. Antes o pack so instalava e cada mundo precisava
-   ligar a chave em Editar Mundo > Plugins, entao "mod nao adicionou nada".
-   Agora importar ativa em todos os mundos salvos, nos mundos novos e, se um
-   mundo local estiver aberto, recarrega os dados na hora. */
+/* 0.138: importar NAO ativa sozinho e a aba Plugins nao tem ativar/
+   desativar (so Apagar). Ativar e so no mundo que ele escolhe: criar ou
+   editar mundo > Plugins (modPicker). Plugin de amigo (source 'friend')
+   nao aparece na aba nem no seletor. */
 function packWorldCount(u){let n=0;try{for(let i=0;i<5;i++){const w=store.get('world'+i);if(w&&Array.isArray(w.mods)&&w.mods.includes(u))n++}}catch{}return n}
-async function activatePack(u){
- try{const auto=store.get('autoMods',[]);if(Array.isArray(auto)&&!auto.includes(u))store.set('autoMods',[...auto,u])}catch{}
- let worlds=0;try{for(let i=0;i<5;i++){const w=store.get('world'+i);if(!w)continue;w.mods=Array.isArray(w.mods)?w.mods:[];if(!w.mods.includes(u)){w.mods.push(u);if(store.set('world'+i,w))worlds++}}}catch{}
- if(typeof world!=='undefined'&&world&&!world.server){world.mods=Array.isArray(world.mods)?world.mods:[];if(!world.mods.includes(u))world.mods.push(u);
-  try{saveWorld()}catch{} await useMods(world.mods,null,true);
-  try{renderHotbar();if(typeof screen!=='undefined'&&screen==='inv')renderInv()}catch{}}
- return worlds}
-async function deactivatePack(u){
+async function removePackFromWorlds(u){
  try{const auto=store.get('autoMods',[]);if(Array.isArray(auto))store.set('autoMods',auto.filter(x=>x!==u))}catch{}
  try{for(let i=0;i<5;i++){const w=store.get('world'+i);if(w&&Array.isArray(w.mods)&&w.mods.includes(u)){w.mods=w.mods.filter(x=>x!==u);store.set('world'+i,w)}}}catch{}
  if(typeof world!=='undefined'&&world&&!world.server&&Array.isArray(world.mods)&&world.mods.includes(u)){world.mods=world.mods.filter(x=>x!==u);try{saveWorld()}catch{}await useMods(world.mods,null,true);try{renderHotbar()}catch{}}}
@@ -133,24 +132,26 @@ async function deactivatePack(u){
 /* ---------- telas ---------- */
 const verStr=v=>Array.isArray(v)?v.join('.'):'';
 function renderPlugins(){const l=$('#pllist');if(!l)return;l.textContent='';
- if(!Minipack.recs.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin instalado. Toque em "+ Enviar .minipack".</small>';l.appendChild(c)}
- for(const r of Minipack.recs){const c=document.createElement('div');c.className='pack';
-  c.innerHTML='<img alt=""><div class="pm"><b></b><small class="pv"></small><div class="pd"></div><small class="ps"></small></div><button class="act"></button><button class="red">Apagar</button>';
+ const own=Minipack.ownRecs();
+ if(!own.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin seu instalado. Toque em "+ Enviar .minipack".</small>';l.appendChild(c)}
+ for(const r of own){const c=document.createElement('div');c.className='pack';
+  c.innerHTML='<img alt=""><div class="pm"><b></b><small class="pv"></small><div class="pd"></div><small class="ps"></small></div><button class="red">Apagar</button>';
   const im=c.querySelector('img');im.src=r.icon||PACK_ICON;c.querySelector('b').textContent=r.name;c.querySelector('.pv').textContent=' v'+verStr(r.version);c.querySelector('.pd').textContent=r.description;
-  const nw=packWorldCount(r.uuid),act=c.querySelector('.act');c.querySelector('.ps').textContent=nw?('Ativo em '+nw+' mundo(s) — itens no inventario criativo'):'Desativado — toque em Ativar';act.textContent=nw?'Desativar':'Ativar';act.onclick=async()=>{act.disabled=true;if(nw){await deactivatePack(r.uuid);toast('Plugin desativado: '+r.name)}else{await activatePack(r.uuid);toast('Plugin ativado: '+r.name)}renderPlugins()};
-  const del=c.querySelector('.red');del.onclick=async()=>{if(del.dataset.sure){await Minipack.del(r.uuid);renderPlugins()}else{del.dataset.sure=1;del.textContent='Confirmar?'}};l.appendChild(c)}}
+  c.querySelector('.ps').textContent='Para usar: escolha no mundo (criar/editar mundo > Plugins)';
+  const del=c.querySelector('.red');del.onclick=async()=>{if(del.dataset.sure){await removePackFromWorlds(r.uuid);await Minipack.del(r.uuid);renderPlugins()}else{del.dataset.sure=1;del.textContent='Confirmar?'}};l.appendChild(c)}}
 const PACK_ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#555"/><path d="M3 5l5-3 5 3v6l-5 3-5-3z" fill="#8c8" stroke="#222"/></svg>');
 if($('#plup'))$('#plup').onclick=()=>$('#plfile').click();
 if($('#plfile'))$('#plfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
- for(const f of fs){try{const r=await Minipack.install(f);await activatePack(r.uuid);toast((r.updated?'Plugin atualizado e ativado: ':'Plugin instalado e ativado: ')+r.name)}catch(er){toast(er.message||'Falha ao instalar o plugin')}}renderPlugins()};
+ for(const f of fs){try{const r=await Minipack.install(f);toast((r.updated?'Plugin atualizado: ':'Plugin instalado: ')+r.name+' — escolha no mundo para usar')}catch(er){toast(er.message||'Falha ao instalar o plugin')}}renderPlugins()};
 /* lista de plugins com chaves liga/desliga; devolve função que lê a seleção */
 function modPicker(box,sel){box.textContent='';const set=new Set(sel||[]);
- if(!Minipack.recs.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin instalado (Título → + Plugins).</small>';box.appendChild(c)}
- const order=[...set].filter(u=>Minipack.has(u));
- for(const r of Minipack.recs){const c=document.createElement('div');c.className='card opt';c.innerHTML='<img class="mi" alt=""><div style="flex:1"></div><button class="sw"></button>';
+ const own=Minipack.ownRecs();
+ if(!own.length){const c=document.createElement('div');c.className='card';c.innerHTML='<small>Nenhum plugin seu instalado (Título → + Plugins).</small>';box.appendChild(c)}
+ const order=[...set].filter(u=>own.some(r=>r.uuid===u));
+ for(const r of own){const c=document.createElement('div');c.className='card opt';c.innerHTML='<img class="mi" alt=""><div style="flex:1"></div><button class="sw"></button>';
   c.querySelector('img').src=r.icon||PACK_ICON;c.querySelector('div').textContent=r.name+' v'+verStr(r.version);const b=c.querySelector('.sw');b.classList.toggle('on',set.has(r.uuid));
   b.onclick=()=>{b.classList.toggle('on');if(b.classList.contains('on')){if(!order.includes(r.uuid))order.push(r.uuid)}else{const i=order.indexOf(r.uuid);if(i>=0)order.splice(i,1)}};box.appendChild(c)}
- return ()=>order.filter(u=>Minipack.has(u))}
+ return ()=>order.filter(u=>own.some(r=>r.uuid===u))}
 
 /* ---------- plugins de mundos de amigos: o dono manda, o convidado baixa ---------- */
 const mbS=n=>(Math.ceil(n/104857.6)/10).toFixed(1);
@@ -204,7 +205,7 @@ const NetMods={st:null,busy:false,
   if(p.size>x.size+1024){return this.fail('Plugin maior que o anunciado')}
   this.ui('Carregando...','Baixando ['+mbS(st.got)+' Mb / '+mbS(st.total)+' Mb]',st.got/st.total*100,false);
   if(p.c===p.n){p.done=true;if(st.missing.every(m=>st.parts[m.uuid]&&st.parts[m.uuid].done)){
-    try{for(const m of st.missing){const q=st.parts[m.uuid];await Minipack.install(new File([new Blob(q.a)],'amigo.minipack'));if(!Minipack.has(m.uuid))throw new Error('Plugin inválido')}}catch(e){return this.fail(e.message||'Plugin inválido')}
+    try{for(const m of st.missing){const q=st.parts[m.uuid];await Minipack.install(new File([new Blob(q.a)],'amigo.minipack'),{source:'friend'});if(!Minipack.has(m.uuid))throw new Error('Plugin inválido')}}catch(e){return this.fail(e.message||'Plugin inválido')}
     if(st.cancelled)return;await st.finish()}}},
  fail(msg){const st=this.st;this.clearTimers(st);if(st)st.cancelled=true;this.st=null;this.busy=false;toast('Falha nos plugins: '+msg);Net.leave();go('worlds')},
  cancel(){if(this.st){this.clearTimers(this.st);this.st.cancelled=true}this.st=null;this.busy=false},
@@ -230,7 +231,7 @@ async function importNativePack(){
   await Minipack.ready;
   const r=await Minipack.install(new File([new Blob([buf],{type:'application/zip'})],name));
   try{N.packConsumed()}catch{}
-  await activatePack(r.uuid);toast((r.updated?'Plugin atualizado e ativado: ':'Plugin instalado e ativado: ')+r.name+' — abra o mundo e o inventario criativo');
+  toast((r.updated?'Plugin atualizado: ':'Plugin instalado: ')+r.name+' — escolha no mundo para usar');
   if(typeof world==='undefined'||!world){if(typeof go==='function')go('plugins');renderPlugins()}
   else if(typeof renderPlugins==='function')renderPlugins();
   return true;

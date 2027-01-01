@@ -1,9 +1,9 @@
 {
- "versionCode": 137,
- "versionName": "0.137",
- "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
- "sha256": "eb5042da47daeced5f78fc154c3529253ea994b7cf71b569a4646bf3ecfd5917",
- "notes": "WebDisplay volta a base 0.129 que era quase perfeita, so melhorada: YouTube/Instagram/WhatsApp abrem dentro, video toca, scroll no dedo, sem textura lenta",
- "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.137/Star-Block.exe",
- "exeSha256": "88ec949e874d711f861202fe4031120c58b7aa3025928119b4553e8da368f0de"
+  "versionCode": 138,
+  "versionName": "0.138",
+  "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
+  "sha256": "862839ae3857bfbd3f5810cb49c4f8892be9a050d62c5b362b384a93bfaeff9f",
+  "notes": "Oficial no jogo: acucar, mushroom e armaduras dos minerios embutidos. Plugin de amigo nao vai pra aba Plugins, aba so Apagar, ativar so no mundo escolhido.",
+  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.138/Star-Block.exe",
+  "exeSha256": "ccec59ed0fee92c314c010ee9c568044958b7d554c01e6d2ae41279e89cc3d10"
 }

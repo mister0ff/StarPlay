@@ -4878,6 +4878,10 @@
    0,
    0,
    0
+  ],
+  "icon": "textures/items/sugar_cane_item",
+  "item_groups": [
+   "Flowers"
   ]
  },
  {
@@ -4930,6 +4934,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Mushrooms"
   ]
  },
  {
@@ -4982,6 +4989,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Mushrooms"
   ]
  },
  {
@@ -5016,6 +5026,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Mushrooms"
   ]
  },
  {
@@ -5056,6 +5069,9 @@
    0,
    0,
    0
+  ],
+  "item_groups": [
+   "Mushrooms"
   ]
  },
  {
@@ -5096,6 +5112,9 @@
    0,
    0,
    0
+  ],
+  "item_groups": [
+   "Mushrooms"
   ]
  },
  {
@@ -5137,6 +5156,9 @@
    16,
    15,
    16
+  ],
+  "item_groups": [
+   "Dirt"
   ]
  },
  {
@@ -5180,6 +5202,9 @@
    16,
    15,
    16
+  ],
+  "item_groups": [
+   "Dirt"
   ]
  },
  {
@@ -5224,7 +5249,10 @@
    15,
    16
   ],
-  "hidden": true
+  "hidden": true,
+  "item_groups": [
+   "Dirt"
+  ]
  },
  {
   "id": "podzol",
@@ -5257,6 +5285,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Dirt"
   ]
  },
  {
@@ -5290,6 +5321,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Dirt"
   ]
  },
  {
@@ -5323,6 +5357,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Dirt"
   ]
  },
  {
@@ -5356,6 +5393,9 @@
    16,
    16,
    16
+  ],
+  "item_groups": [
+   "Dirt"
   ]
  },
  {
@@ -7973,5 +8013,39 @@
    16,
    16
   ]
+ },
+ {
+  "id": "bloco_novo_2",
+  "name": "Bloco novo 2",
+  "durability": 1.5,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "tool": "pickaxe",
+  "textures": {
+   "all": "textures/blocks/bloco_novo_2"
+  },
+  "sounds": {
+   "place": "sounds/blocks/stone.ogg",
+   "break": "sounds/blocks/stone.ogg",
+   "step": "sounds/blocks/stone_step.ogg",
+   "hit": "sounds/blocks/stone_hit.ogg",
+   "interact": "sounds/blocks/stone_interact.ogg"
+  },
+  "sound": "stone",
+  "selection_box": [
+   16,
+   16,
+   16
+  ],
+  "collision_box": [
+   16,
+   16,
+   16
+  ],
+  "open_ui": "nova_ui_4",
+  "ui": "nova_ui_4",
+  "open_ui_type": "container",
+  "container_size": 1
  }
 ]
