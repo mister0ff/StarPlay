@@ -2157,7 +2157,7 @@
  {
   "id": "netherite_sword",
   "name": "Espada de Netherite",
-  "stack": 64,
+  "stack": 1,
   "texture": "textures/items/netherite_sword",
   "category": "Equipment",
   "fireproof": true,
@@ -2167,6 +2167,331 @@
   "tier": "netherite",
   "item_groups": [
    "items.swords"
+  ]
+ },
+ {
+  "id": "golden_sword",
+  "name": "Espada de ouro",
+  "stack": 1,
+  "texture": "textures/items/gold_sword",
+  "damage": 4,
+  "category": "Equipment",
+  "tool": "sword",
+  "tier": "gold",
+  "recipe": [
+   {
+    "pattern": [
+     "M",
+     "M",
+     "S"
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 32,
+  "enchants": "Sword"
+ },
+ {
+  "id": "golden_pickaxe",
+  "name": "Picareta de ouro",
+  "stack": 1,
+  "texture": "textures/items/gold_pickaxe",
+  "damage": 2,
+  "category": "Equipment",
+  "tool": "pickaxe",
+  "tier": "gold",
+  "recipe": [
+   {
+    "pattern": [
+     "MMM",
+     " S ",
+     " S "
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 32,
+  "enchants": "Pickaxe"
+ },
+ {
+  "id": "golden_axe",
+  "name": "Machado de ouro",
+  "stack": 1,
+  "texture": "textures/items/gold_axe",
+  "damage": 7,
+  "category": "Equipment",
+  "tool": "axe",
+  "tier": "gold",
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     "MS",
+     " S"
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     "MM",
+     "SM",
+     "S "
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 32,
+  "enchants": "Axe"
+ },
+ {
+  "id": "golden_shovel",
+  "name": "Pá de ouro",
+  "stack": 1,
+  "texture": "textures/items/gold_shovel",
+  "damage": 2,
+  "category": "Equipment",
+  "tool": "shovel",
+  "tier": "gold",
+  "recipe": [
+   {
+    "pattern": [
+     "M",
+     "S",
+     "S"
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 32,
+  "enchants": "Shovel"
+ },
+ {
+  "id": "golden_hoe",
+  "name": "Enxada de ouro",
+  "stack": 1,
+  "texture": "textures/items/gold_hoe",
+  "damage": 1,
+  "category": "Equipment",
+  "tool": "hoe",
+  "tier": "gold",
+  "recipe": [
+   {
+    "pattern": [
+     "MM",
+     " S",
+     " S"
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   },
+   {
+    "pattern": [
+     "MM",
+     "S ",
+     "S "
+    ],
+    "key": {
+     "M": "gold_ingot",
+     "S": "stick"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 32,
+  "enchants": "Hoe"
+ },
+ {
+  "id": "netherite_pickaxe",
+  "name": "Picareta de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_pickaxe",
+  "damage": 6,
+  "category": "Equipment",
+  "tool": "pickaxe",
+  "tier": "netherite",
+  "recipe": [
+   {
+    "pattern": [
+     "DN"
+    ],
+    "key": {
+     "D": "diamond_pickaxe",
+     "N": "netherite_ingot"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 2031,
+  "enchants": "Pickaxe",
+  "fireproof": true
+ },
+ {
+  "id": "netherite_axe",
+  "name": "Machado de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_axe",
+  "damage": 10,
+  "category": "Equipment",
+  "tool": "axe",
+  "tier": "netherite",
+  "recipe": [
+   {
+    "pattern": [
+     "DN"
+    ],
+    "key": {
+     "D": "diamond_axe",
+     "N": "netherite_ingot"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 2031,
+  "enchants": "Axe",
+  "fireproof": true
+ },
+ {
+  "id": "netherite_shovel",
+  "name": "Pá de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_shovel",
+  "damage": 6,
+  "category": "Equipment",
+  "tool": "shovel",
+  "tier": "netherite",
+  "recipe": [
+   {
+    "pattern": [
+     "DN"
+    ],
+    "key": {
+     "D": "diamond_shovel",
+     "N": "netherite_ingot"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 2031,
+  "enchants": "Shovel",
+  "fireproof": true
+ },
+ {
+  "id": "netherite_hoe",
+  "name": "Enxada de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_hoe",
+  "damage": 4,
+  "category": "Equipment",
+  "tool": "hoe",
+  "tier": "netherite",
+  "recipe": [
+   {
+    "pattern": [
+     "DN"
+    ],
+    "key": {
+     "D": "diamond_hoe",
+     "N": "netherite_ingot"
+    },
+    "count": 1
+   }
+  ],
+  "durability": 2031,
+  "enchants": "Hoe",
+  "fireproof": true
+ },
+ {
+  "id": "golden_apple",
+  "name": "Maçã Dourada",
+  "stack": 64,
+  "texture": "textures/items/golden_apple",
+  "category": "Items",
+  "food": 4,
+  "saturation": 9.6,
+  "recipe": [
+   {
+    "pattern": [
+     "GGG",
+     "GAG",
+     "GGG"
+    ],
+    "key": {
+     "G": "gold_ingot",
+     "A": "apple"
+    },
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "wind_charge",
+  "name": "Carga de Vento",
+  "stack": 64,
+  "texture": "textures/items/wind_charge",
+  "category": "Items",
+  "throwable": true,
+  "wind_charge": true
+ },
+ {
+  "id": "heavy_core",
+  "name": "Núcleo Pesado",
+  "stack": 64,
+  "texture": "textures/items/heavy_core",
+  "category": "Items"
+ },
+ {
+  "id": "breeze_rod",
+  "name": "Vara de Vórtice",
+  "stack": 64,
+  "texture": "textures/items/breeze_rod",
+  "category": "Items"
+ },
+ {
+  "id": "mace",
+  "name": "Maça",
+  "stack": 1,
+  "texture": "textures/items/mace",
+  "category": "Equipment",
+  "damage": 6,
+  "attack_speed": 0.6,
+  "durability": 500,
+  "enchants": "mace",
+  "mace": true,
+  "recipe": [
+   {
+    "pattern": [
+     "H",
+     "B"
+    ],
+    "key": {
+     "H": "heavy_core",
+     "B": "breeze_rod"
+    },
+    "count": 1
+   }
   ]
  }
 ]
