@@ -8,7 +8,7 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.127',CACHE_ATUAL='20270101127',CACHE_ANTERIOR='20261231126';
+const APPV_ATUAL='2027-01-01-0.128',CACHE_ATUAL='20270101128',CACHE_ANTERIOR='20270101127';
 const checks=[
  ['0.127 Live direto celular sem PC: Twitch IRC anonimo + TikTok EulerStream com chave, campo texto focado sem quadriculado (border-image edit_box)',
   uijs.includes('conectarDireto')&&uijs.includes('irc-ws.chat.twitch.tv')&&uijs.includes('ws.eulerstream.com')
@@ -863,6 +863,17 @@ const checks=[
   &&uijs.includes('get isBlock()')&&uijs.includes('get ehBloco()')],
  ['script: itemUse do item da mao dispara antes da troca pra offhand (clique nao some com bloco na offhand)',
   e.includes('itemUse ANTES da troca pra offhand')],
+ ['0.128 WebDisplay: tudo dentro da tela nos blocos (homografia), nada no HUD, navegador escuro igual Chrome com barra URL dentro, Search e atalhos TikTok/WhatsApp/YouTube/Instagram, botao no bloco liga/desliga, toque 100%, busca vai pro Google igu',
+  uijs.includes('const webDisplay={')&&uijs.includes('function wdHomografia')
+  &&uijs.includes('webdisplay:webDisplay,webDisplay')
+  &&uijs.includes("frame.style.pointerEvents=tela.ligada?'auto':'none'")
+  &&uijs.includes('webdisplay-toolbar')&&uijs.includes('webdisplay-power')
+  &&uijs.includes('botao(opts)')&&uijs.includes('alternar(opts)')
+  &&uijs.includes('WD_HOME_HTML')&&uijs.includes('placeholder="Search"')
+  &&['TikTok','WhatsApp','YouTube','Instagram'].every(n=>uijs.includes('>'+n+'</a>'))
+  &&!uijs.includes('webdisplay-bar')&&!uijs.includes('Sair do toque')
+  &&uijs.includes("WD_GOOGLE='https://www.google.com/webhp?igu=1'")
+  &&uijs.includes('google.com/search?igu=1&q=')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
