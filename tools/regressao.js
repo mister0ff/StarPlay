@@ -8,8 +8,19 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.125',CACHE_ATUAL='20261231125',CACHE_ANTERIOR='20261231124';
+const APPV_ATUAL='2026-12-31-0.126',CACHE_ATUAL='20261231126',CACHE_ANTERIOR='20261231125';
 const checks=[
+ ['0.126 gamemode com alvo multiplayer: /gamemode s @a vai pra todos (recv gamemode), @p/@s/nick, aventura, @a pega outra dimensao, enchant @a remoto',
+  cmd.includes("this.toRemote(ids,{a:'gamemode',mode})")&&cmd.includes("d.a==='gamemode'")&&cmd.includes('applyMode(mode)')
+  &&cmd.includes('targets(tok)')&&cmd.includes("@a pega jogador em qualquer dimensao")
+  &&cmd.includes("{a:'enchant',ench:k,lv}")&&cmd.includes("'/gamemode s @a'")],
+ ['0.126 Live Interactive: motor conecta na bridge (live.conectar, script isolado sem fetch/WebSocket), evento vira liveEvent/liveStatus, stopScripts desconecta',
+  uijs.includes('const liveBridge=')&&uijs.includes("emit('liveEvent'")&&uijs.includes('live:liveBridge')
+  &&uijs.includes('liveBridge.desconectar(true)')&&uijs.includes("'WebSocket','importScripts'")],
+ ['0.126 World Builder multiplayer: edit de script do convidado em lote bulk (sem corte 20/s nem distancia 10), fora da janela guarda edit, remoto nao vaza actionbar/preview',
+  e.includes("t:'bulk'")&&e.includes('function editBulk')&&e.includes('8192 blocos/s')
+  &&uijs.includes('editBulk(x,y,z,bid)')&&uijs.includes('get isLocal')
+  &&uijs.includes("if(this._kind==='remote')return; /* 0.126")],
  ['0.125 mundo do amigo com plugins nunca eterno no Carregando plugins (Cancelar visivel, modsok reenviado, watchdog download/load/wait, fetch com timeout, dono recusa com aviso e modsok duplicado aceita)',
   mp.includes("$('#mno').style.display=''")&&mp.includes('Plugins prontos. Entrando no mundo')
   &&mp.includes('O amigo não respondeu depois dos plugins')&&mp.includes('O download dos plugins parou')
