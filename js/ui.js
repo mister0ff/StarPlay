@@ -970,6 +970,88 @@ const MCUI=(()=>{
     if(this.status!=='desconectado'){this.status='desconectado';
      emit('liveStatus',{status:'desconectado',url})}};
    return true},
+  /* 0.127: direto do celular, SEM PC/bridge. Twitch = IRC anonimo
+     (chat/comandos; follow/sub nao vem no anonimo). TikTok = WebSocket
+     EulerStream (chave gratuita colada 1x no celular; TikTok exige
+     assinatura, nao da so com @ sem servico). */
+  conectarDireto(plataforma,usuario,chave){
+   plataforma=String(plataforma??'').toLowerCase();
+   usuario=String(usuario??'').trim().replace(/^@/,'').toLowerCase();
+   chave=String(chave??'').trim();
+   if(!usuario)throw new Error('Escreve seu usuario da live primeiro.');
+   this.desconectar(true);this.status='conectando';
+   const url=plataforma.startsWith('twitch')
+    ?'wss://irc-ws.chat.twitch.tv:443'
+    :'wss://ws.eulerstream.com?uniqueId='+encodeURIComponent(usuario)+
+     (chave?'&apiKey='+encodeURIComponent(chave):'');
+   this.url=url;emit('liveStatus',{status:'conectando',url:plataforma+':'+usuario});
+   let ws;try{ws=new WebSocket(url)}catch(e){this.status='erro';
+    emit('liveStatus',{status:'erro',url:plataforma,erro:String(e&&e.message||e)});return false}
+   this.ws=ws;
+   const ev=(tipo,user,texto,extra)=>emit('liveEvent',Object.assign(
+    {tipo,user:String(user||''),texto:String(texto||''),presente:'',
+     quantidade:1,moedas:0},extra||{}));
+   if(plataforma.startsWith('twitch')){
+    ws.onopen=()=>{if(this.ws!==ws)return;
+     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+     ws.send('PASS SCHMOOPIIE');
+     ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*89999)));
+     ws.send('JOIN #'+usuario)};
+    ws.onmessage=m=>{if(this.ws!==ws)return;
+     for(const line of String(m.data).split('\r\n')){
+      if(!line)continue;
+      if(line.startsWith('PING')){try{ws.send('PONG :tmi.twitch.tv')}catch{}continue}
+      if(line.includes(' 366 ')||line.includes(' JOIN #')){
+       if(this.status!=='conectado'){this.status='conectado';
+        emit('liveStatus',{status:'conectado',url:'twitch:'+usuario})}continue}
+      const tags={};let rest=line;
+      if(rest.startsWith('@')){const sp=rest.indexOf(' ');
+       rest.slice(1,sp).split(';').forEach(kv=>{const i=kv.indexOf('=');
+        tags[kv.slice(0,i)]=kv.slice(i+1)});rest=rest.slice(sp+1)}
+      const mm=rest.match(/^:([^! ]+)![^ ]+ (PRIVMSG|USERNOTICE) #[^ ]+(?: :(.*))?$/);
+      if(!mm)continue;
+      const quem=tags['display-name']||mm[1];
+      if(mm[2]==='PRIVMSG')ev('comment',quem,mm[3]||'');
+      else{const id=tags['msg-id']||'';
+       if(/sub|gift|raid/.test(id))ev('gift',quem,mm[3]||'',
+        {presente:id==='raid'?'Raid':'Sub'});}}};
+   }else{
+    if(!chave){this.status='erro';this.ws=null;
+     emit('liveStatus',{status:'erro',url:'tiktok',
+      erro:'TikTok direto precisa da chave gratuita do EulerStream colada 1 vez (sem PC). Twitch vai so com o canal.'});
+     try{ws.close()}catch{}return false}
+    ws.onopen=()=>{if(this.ws!==ws)return;this.status='conectado';
+     emit('liveStatus',{status:'conectado',url:'tiktok:'+usuario})};
+    ws.onmessage=m=>{if(this.ws!==ws)return;let d;
+     try{d=JSON.parse(m.data)}catch{return}
+     const lista=Array.isArray(d)?d:(d.messages||d.events||[d]);
+     for(const it of lista){
+      const tipo=String(it.type||it.event||it.tipo||'');
+      const x=it.data||it.payload||it;
+      const u=x.user||x.sender||{};
+      const quem=u.uniqueId||u.nickname||u.displayName||x.uniqueId||'';
+      if(/chat|comment/i.test(tipo))ev('comment',quem,x.comment||x.text||'');
+      else if(/gift/i.test(tipo))ev('gift',quem,'',
+       {presente:(x.gift&&x.gift.name)||x.giftName||'presente',
+        quantidade:+x.repeatCount||+x.count||1,
+        moedas:+(x.gift&&x.gift.diamondCount)||+x.diamondCount||0});
+      else if(/like/i.test(tipo))ev('like',quem,'',
+       {quantidade:+x.likeCount||+x.count||1});
+      else if(/follow|social/i.test(tipo)){
+       if(/share/i.test(JSON.stringify(x.action||x.displayType||'')))
+        ev('share',quem,'');else ev('follow',quem,'')}
+      else if(/share/i.test(tipo))ev('share',quem,'');
+     }};
+   }
+   ws.onerror=()=>{if(this.ws!==ws)return;this.status='erro';
+    emit('liveStatus',{status:'erro',url:plataforma,
+     erro:plataforma.startsWith('twitch')
+      ?'Nao consegui conectar na Twitch. Canal certo e live aberta?'
+      :'Nao consegui conectar no TikTok. Live aberta e chave certa?'})};
+   ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;
+    if(this.status!=='desconectado'){this.status='desconectado';
+     emit('liveStatus',{status:'desconectado',url:plataforma})}};
+   return true},
   desconectar(silencioso){const ws=this.ws;this.ws=null;
    this.status='desconectado';
    if(ws){try{ws.onclose=null;ws.close()}catch{}}
