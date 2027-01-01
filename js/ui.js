@@ -1073,6 +1073,19 @@ const MCUI=(()=>{
  const WD_PROXY=(()=>{try{return !!((window.MinicraftNative&&
    MinicraftNative.webDisplayProxy&&MinicraftNative.webDisplayProxy())
    ||window.__wdProxy)}catch{return false}})();
+ /* 0.131: no APK a tela e WebView NATIVO principal (primeira parte),
+    nao iframe: cookie SameSite vai no POST/XHR, websocket abre e
+    YouTube/WhatsApp/Instagram param de dar erro. Iframe so fallback
+    web/exe. */
+ const WD_NATIVE=(()=>{try{return !!(window.MinicraftNative&&
+   MinicraftNative.wdNative&&MinicraftNative.wdNative()&&
+   MinicraftNative.wdLoad)}catch{return false}})();
+ const wdNativeCall=(fn,...a)=>{try{MinicraftNative[fn](...a)}catch{}};
+ /* URL real da tela nativa volta pra barra (navegou clicando dentro) */
+ window.__wdUrl=(key,url)=>{const t=wdTelas.get(key);
+  if(!t||!url||url==='about:blank')return;
+  t.url=url;t.home=false;if(t.inp&&document.activeElement!==t.inp)t.inp.value=url;
+  try{localStorage.setItem('webdisplay:'+t.key,url)}catch{}};
  const WD_BUSCA=q=>WD_PROXY
   ?'https://www.google.com/search?q='+encodeURIComponent(q)
   :'https://www.bing.com/search?q='+encodeURIComponent(q)+'&setlang=pt-BR&cc=BR';
@@ -1158,15 +1171,19 @@ const MCUI=(()=>{
   wdLayer.style.cssText='position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden';
   document.body.appendChild(wdLayer);return wdLayer}
  function wdHome(tela){
-  tela.home=true;tela.url='';
+  tela.home=true;tela.url='';tela.nativeOn=false;
+  if(WD_NATIVE)wdNativeCall('wdPlace',tela.key,'','',false);
   if(tela.inp)tela.inp.value='';
-  tela.frame.removeAttribute('src');tela.frame.srcdoc=WD_HOME_HTML}
+  tela.frame.removeAttribute('src');tela.frame.srcdoc=WD_HOME_HTML;
+  if(tela.ligada)wdMostrar(tela)}
  function wdIr(tela,u){
   const url=wdNormUrl(u);
   if(!url){wdHome(tela);return}
   tela.home=false;tela.url=url;
   if(tela.ligada){
-   if(wdBloqueado(url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(url)}
+   if(WD_NATIVE){tela.nativeOn=true;
+    wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,url);wdMostrar(tela)}
+   else if(wdBloqueado(url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(url)}
    else{tela.frame.removeAttribute('srcdoc');tela.frame.src=url}}
   try{localStorage.setItem('webdisplay:'+tela.key,url)}catch{}
   if(tela.inp)tela.inp.value=url}
@@ -1181,26 +1198,37 @@ const MCUI=(()=>{
      else if(d.wd==='home')wdHome(t);
      return}})}
  function wdMostrar(tela){
-  tela.wrap.style.background=tela.ligada?'#000':'transparent';
+  /* 0.131: fundo transparente sempre: virar a camera/perspectiva
+     nunca vira um retangulo preto gigante por cima do jogo */
+  tela.wrap.style.background='transparent';
   tela.toolbar.style.display=tela.ligada?'flex':'none';
-  tela.frame.style.display=tela.ligada?'block':'none';
-  tela.frame.style.pointerEvents=tela.ligada?'auto':'none';
-  tela.power.style.display=tela.ligada?'none':'flex'}
+  const frameOn=tela.ligada&&!tela.nativeOn;
+  tela.frame.style.display=frameOn?'block':'none';
+  tela.frame.style.pointerEvents=frameOn?'auto':'none';
+  tela.power.style.display=tela.ligada?'none':'flex';
+  if(!tela.ligada||!tela.nativeOn)tela.wrap.style.clipPath=''}
  function wdLigar(tela){
   if(!tela.ligada){tela.ligada=true;
    if(tela.home||!tela.url)wdHome(tela);
+   else if(WD_NATIVE){tela.nativeOn=true;
+    wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,tela.url)}
    else if(wdBloqueado(tela.url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(tela.url)}
    else{tela.frame.removeAttribute('srcdoc');tela.frame.src=tela.url}}
   wdMostrar(tela);return true}
  function wdDesligar(tela){
   tela.ligada=false;tela.home=true; /* religar abre o navegador na inicial */
+  tela.nativeOn=false;tela._placeKey='';
+  if(WD_NATIVE){wdNativeCall('wdPlace',tela.key,'','',false);
+   wdNativeCall('wdNav',tela.key,'stop')}
   try{tela.frame.src='about:blank'}catch{}
   wdMostrar(tela);return false}
  function wdFechar(key){
   const t=wdTelas.get(key);if(!t)return false;
+  if(WD_NATIVE)wdNativeCall('wdClose',key);
   t.wrap.remove();wdTelas.delete(key);return true}
  function wdLimpar(){
-  for(const t of wdTelas.values())t.wrap.remove();
+  for(const t of wdTelas.values()){
+   if(WD_NATIVE)wdNativeCall('wdClose',t.key);t.wrap.remove()}
   wdTelas.clear()}
  function wdCantos(t){
   const {de,ate,normal}=t,off=.02;
@@ -1223,28 +1251,116 @@ const MCUI=(()=>{
     for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
   const h=b.map((v,i)=>v/A[i][i]);
   return 'matrix3d('+[h[0],h[3],0,h[6],h[1],h[4],0,h[7],0,0,1,0,h[2],h[5],0,1].join(',')+')'}
+ /* recortes do HUD (so tela nativa, que fica acima do jogo): botoes
+    visiveis viram buraco na tela, igual a camada atras do HUD */
+ let wdHudCache=[],wdHudT=0;
+ function wdHudRects(){
+  const now=performance.now();
+  if(now-wdHudT<200)return wdHudCache;
+  wdHudT=now;wdHudCache=[];
+  const hud=document.querySelector('#hud');
+  if(!hud||getComputedStyle(hud).display==='none')return wdHudCache;
+  for(const el of hud.querySelectorAll('#touch .tb,#hotbar,#stats,#xp,#info')){
+   const r=el.getBoundingClientRect();
+   if(r.width>4&&r.height>4&&r.bottom>0&&r.right>0&&
+    r.top<innerHeight&&r.left<innerWidth&&
+    getComputedStyle(el).visibility!=='hidden'&&
+    getComputedStyle(el).display!=='none')
+    wdHudCache.push([r.left,r.top,r.width,r.height])}
+  return wdHudCache}
  function wdLoop(){
   wdRaf=requestAnimationFrame(wdLoop);
   if(!wdTelas.size)return;
   const vp=(typeof curVP!=='undefined')?curVP:null;
   const noJogo=typeof world!=='undefined'&&world&&
    !(typeof screen!=='undefined'&&screen);
+  const proj=c=>{const q=[c[0]-_ox(),c[1],c[2]-_oz(),1];
+   const v=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
+   return{w:v[3],x:(v[0]/v[3]+1)*innerWidth/2,y:(1-v[1]/v[3])*innerHeight/2}};
   for(const t of wdTelas.values()){
-   if(!vp||!noJogo||t.dim!==world.dim){t.wrap.style.display='none';continue}
+   const esconde=()=>{t.wrap.style.display='none';
+    if(WD_NATIVE&&t._placeKey!=='off'){t._placeKey='off';
+     wdNativeCall('wdPlace',t.key,'','',false)}};
+   if(!vp||!noJogo||t.dim!==world.dim){esconde();continue}
    const cantos=wdCantos(t),pts=[];let ok=true;
    const centro=[(t.de.x+t.ate.x+1)/2,(t.de.y+t.ate.y+1)/2,(t.de.z+t.ate.z+1)/2];
-   const olho=[me.pos[0]+_ox(),me.pos[1]+1.62,me.pos[2]+_oz()];
-   const dot=t.normal[0]*(olho[0]-centro[0])+t.normal[2]*(olho[2]-centro[2]);
-   if(dot<=0)ok=false;
+   /* olho = camera de verdade (3a pessoa/frente inclusa), nao o pe:
+      trocar perspectiva nao pode apagar/pretear a tela */
+   let olho=typeof eye==='function'?eye():[me.pos[0],me.pos[1]+1.62,me.pos[2]];
+   if(me.cam){const yaw=me.cam===2?me.yaw+Math.PI:me.yaw;
+    const pit=me.cam===2?-me.pitch:me.pitch;
+    const d=typeof dirOf==='function'?dirOf(yaw,pit):[0,0,1];
+    const dist=me.camD===undefined?4:me.camD;
+    olho=[olho[0]-d[0]*dist,olho[1]-d[1]*dist,olho[2]-d[2]*dist]}
+   const olhoG=[olho[0]+_ox(),olho[1],olho[2]+_oz()];
+   const dot=t.normal[0]*(olhoG[0]-centro[0])+t.normal[2]*(olhoG[2]-centro[2]);
+   const distC=Math.hypot(olhoG[0]-centro[0],olhoG[1]-centro[1],olhoG[2]-centro[2]);
+   /* de costas ou de raspao: some limpo, nunca retangulo preto */
+   if(dot<=Math.max(.05,distC*.04))ok=false;
    for(const c of cantos){
-    const q=[c[0]-_ox(),c[1],c[2]-_oz(),1];
-    const s=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
-    if(s[3]<=0.01){ok=false;break}
-    pts.push([(s[0]/s[3]+1)*innerWidth/2,(1-s[1]/s[3])*innerHeight/2])}
-   if(!ok){t.wrap.style.display='none';continue}
+    const q=proj(c);
+    if(q.w<=0.25){ok=false;break} /* canto atras/perto demais da camera */
+    pts.push([q.x,q.y])}
+   if(ok){ /* quad explodindo (camera virando) nao cobre a tela toda */
+    let area=0;for(let i=0;i<4;i++){const a=pts[i],b=pts[(i+1)%4];
+     area+=a[0]*b[1]-b[0]*a[1]}
+    if(Math.abs(area)/2>innerWidth*innerHeight*2.4)ok=false}
+   if(!ok){esconde();continue}
    const m=wdHomografia(t.W,t.H,pts);
-   if(!m){t.wrap.style.display='none';continue}
-   t.wrap.style.display='block';t.wrap.style.transform=m}}
+   if(!m){esconde();continue}
+   t.wrap.style.display='block';t.wrap.style.transform=m;
+   /* player na frente da tela (3a pessoa): recorta o player da tela,
+      ela nao cobre o boneco */
+   const holes=[];
+   if(me.cam){
+    const pes=proj([me.pos[0]+_ox(),me.pos[1],me.pos[2]+_oz()]);
+    const cab=proj([me.pos[0]+_ox(),me.pos[1]+1.85,me.pos[2]+_oz()]);
+    const cen=proj(centro);
+    if(pes.w>0.25&&cab.w>0.25&&pes.w<cen.w){
+     const h=Math.abs(pes.y-cab.y),w=h*.52;
+     const x=(pes.x+cab.x)/2-w/2,y=Math.min(pes.y,cab.y);
+     const bx=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1]))];
+     const bx2=[Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];
+     if(x<bx2[0]&&x+w>bx[0]&&y<bx2[1]&&y+h>bx[1])
+      holes.push([x,y,w,h])}}
+   if(t.nativeOn&&WD_NATIVE){
+    for(const r of wdHudRects())holes.push(r);
+    /* conteudo abaixo da barra: interpola a borda de cima */
+    const f=t.TB/t.H;
+    const cpts=[pts[0].map((v,i)=>v+(pts[3][i]-v)*f),
+     pts[1].map((v,i)=>v+(pts[2][i]-v)*f),pts[2],pts[3]];
+    const corners=cpts.flat().map(v=>Math.round(v*10)/10).join(',');
+    const holesStr=holes.map(r=>r.map(v=>Math.round(v)).join(',')).join(';');
+    const pk=corners+'|'+holesStr;
+    if(pk!==t._placeKey){t._placeKey=pk;
+     wdNativeCall('wdPlace',t.key,corners,holesStr,true)}}
+   else if(holes.length){
+    /* fallback iframe: buraco do player via clip-path (coords locais
+       aproximadas pela inversa da homografia) */
+    const inv=wdHomografiaInv(t.W,t.H,pts);
+    if(inv){const lp=holes[0];
+     const corners=[[lp[0],lp[1]],[lp[0]+lp[2],lp[1]],
+      [lp[0]+lp[2],lp[1]+lp[3]],[lp[0],lp[1]+lp[3]]]
+      .map(([x,y])=>inv(x,y));
+     const pct=([x,y])=>(x/t.W*100)+'% '+(y/t.H*100)+'%';
+     t.wrap.style.clipPath='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+
+      corners.map(pct).join(',')+')'}}
+   else t.wrap.style.clipPath=''}}
+ /* inversa da homografia (tela -> coords locais da tela) */
+ function wdHomografiaInv(W,H,pts){
+  const src=pts,dst=[[0,0],[W,0],[W,H],[0,H]],A=[],b=[];
+  for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];
+   A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+   A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  for(let i=0;i<8;i++){let m=i;
+   for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;
+   if(Math.abs(A[m][i])<1e-12)return null;
+   [A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+   for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/A[i][i];
+    for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+  const h=b.map((v,i)=>v/A[i][i]);
+  return(x,y)=>{const d=h[6]*x+h[7]*y+1;
+   return[(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d]}}
  function wdCriar(opts,ligada){
   opts=opts||{};
   const de=opts.de||opts.from||{x:0,y:0,z:0},ate=opts.ate||opts.to||de;
@@ -1294,9 +1410,9 @@ const MCUI=(()=>{
   inp.addEventListener('keydown',e=>{e.stopPropagation();
    if(e.key==='Enter')wdIr(tela,inp.value)});
   inp.addEventListener('keyup',e=>e.stopPropagation());
-  btn('←',()=>{try{tela.frame.contentWindow.history.back()}catch{}});
-  btn('→',()=>{try{tela.frame.contentWindow.history.forward()}catch{}});
-  btn('⟳',()=>{if(tela.home||!tela.url)wdHome(tela);else tela.frame.src=tela.url});
+  btn('←',()=>{if(tela.nativeOn)wdNativeCall('wdNav',tela.key,'back');else try{tela.frame.contentWindow.history.back()}catch{}});
+  btn('→',()=>{if(tela.nativeOn)wdNativeCall('wdNav',tela.key,'forward');else try{tela.frame.contentWindow.history.forward()}catch{}});
+  btn('⟳',()=>{if(tela.home||!tela.url)wdHome(tela);else if(tela.nativeOn)wdNativeCall('wdNav',tela.key,'reload');else tela.frame.src=tela.url});
   btn('⌂',()=>wdHome(tela));
   toolbar.appendChild(inp);
   btn('Ir',()=>wdIr(tela,inp.value));
