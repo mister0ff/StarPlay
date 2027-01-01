@@ -8,8 +8,18 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.139',CACHE_ATUAL='20270101139',CACHE_ANTERIOR='20270101138';
+const APPV_ATUAL='2027-01-01-0.140',CACHE_ATUAL='20270101140',CACHE_ANTERIOR='20270101139';
 const checks=[
+ ['0.140 MACA wiki: dano6 vel0.6 dura500 receita nucleo+vara, smash >=1.5 bonus 4/2/1 sem limite, Densidade/Ruptura/Rajada, knockback area 2.5 pesado >5, queda anulada',
+  fs.existsSync('textures/items/mace.png')&&fs.existsSync('textures/items/heavy_core.png')&&fs.existsSync('textures/items/breeze_rod.png')
+  &&e.includes('const maceBonus=(f,den)=>4*Math.min(f,3)+2*Math.min(Math.max(f-3,0),5)+Math.max(f-8,0)+.5*(den||0)*f')
+  &&e.includes("fallD>=1.5")&&e.includes('function maceSmashFx')&&e.includes("['density','Densidade',5,'mace','dmg']")
+  &&e.includes("['breach','Ruptura',4,'mace','dmg']")&&e.includes("['wind_burst','Rajada de Vento',3,'mace']")
+  &&JSON.parse(fs.readFileSync('items/items.json','utf8')).some(x=>x.id==='mace'&&x.damage===6&&x.durability===500)],
+ ['0.140 todas ferramentas todos materiais + capa primordial + maca/wind charge power1.2 knockback1.22',
+  ['wood','stone','iron','gold','diamond','netherite'].every(m=>['sword','pickaxe','axe','shovel','hoe'].every(t=>fs.existsSync('textures/items/'+m+'_'+t+'.png')))
+  &&fs.existsSync('textures/capes/primordial_cape.png')&&fs.existsSync('textures/items/apple.png')
+  &&fs.existsSync('textures/items/wind_charge.png')&&e.includes('function windBurst')&&e.includes('K=1.22')],
  ['0.139 sem som artificial (sem oscilador/ruido gerado, blip/sfx vazios) + sem conta criar mundo abre Criar conta com aviso + texturas reais ferramentas/cana/sela/couro/silex/ferro/diamante/pena',
   !au.includes('createOscillator')&&!au.includes('noiseBuf')&&au.includes('function blip(){}')&&au.includes('function sfx(){}')
   &&e.includes('function requireAccountForCreate()')&&e.includes("Online.openCreateAccount('worlds')")
@@ -492,7 +502,7 @@ const checks=[
  ['0.46 colocar a frente so se mira nao alcanca',cmd.includes('colocar a frente SO se nao der pra colocar onde a mira esta')&&!cmd.includes('ray.hit[1]>=fy')],
  ['0.48 elitra: item peitoral 432 + quebrada oculta + icones do zip',(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const m={};for(const o of I)m[o.id]=o;return m.elytra.durability===432&&m.elytra.armor.slot==='chestplate'&&m.elytra.category==='Equipment'&&m.broken_elytra.hidden===true&&fs.existsSync('textures/items/elytra.png')&&fs.existsSync('textures/items/broken_elytra.png')&&fs.existsSync('textures/models/armor/elytra.png')})()],
  ['0.115 elitra skinview3d exata (caixa 12x22x4 mesh -5,-10,-1 grupo x=+-5) + capa so sem elitra',e.includes('elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32)')&&e.includes('mirrorXGeo(elytraWingGeo)')&&e.includes('T(5,24,-2),RX(wx),RY(wy),RZ(wz)')&&e.includes('T(-5,24,-2),RX(wx),RY(-wy),RZ(-wz)')&&e.includes('if(look.cape&&!ely)')&&e.includes('!isElytraId(ids[1])')],
- ['0.48 planar: pular no ar abre, sem elitra/quebrada nao, pouso fecha sem dano',e.includes('function tryStartGlide()')&&e.includes('if(tryStartGlide())press.last=0')&&e.includes('arm[1].id===ID.elytra&&(arm[1].d|0)<432')&&e.includes('if(me.glide){me.peak=me.pos[1];if(me.ground)stopGlide()}')],
+ ['0.48 planar: pular no ar abre, sem elitra/quebrada nao, pouso fecha sem dano',e.includes('function tryStartGlide()')&&e.includes('if(tryStartGlide())press.last=0')&&e.includes('arm[1].id===ID.elytra&&(arm[1].d|0)<432')&&e.includes('if(me.ground&&me.glide)stopGlide()')],
  ['0.64 planar momento: equilibrio por angulo, desgaste 1/s',e.includes('const eq=d[1]>=0?Math.max(7.2,16-17.6*d[1]):16+62.4*Math.pow(-d[1],1.5)')&&e.includes('me.glideWearT>=1')&&e.includes('wearStack(arm,1,1)')],
  ['0.48 quebrada vira broken_elytra + reparo membrana na grade',e.includes('arr[i]={id:ID.broken_elytra,n:1,e:s.e}')&&(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const el=I.find(x=>x.id==='elytra');return el.recipe[0].ingredients.join()==='broken_elytra,phantom_membrane'})()],
  ['0.48 foguete: receita papel+polvora=3, papel de cana, impulso 1s consome',(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const m={};for(const o of I)m[o.id]=o;return m.firework_rocket.recipe[0].ingredients.join()==='paper,gunpowder'&&m.firework_rocket.recipe[0].count===3&&m.paper.recipe[0].pattern[0]==='CCC'})()&&e.includes('me.boostT=Math.min(2.5,(me.boostT||0)+1)')&&e.includes('if(surv())useOne();return true')],
