@@ -1078,11 +1078,29 @@ const MCUI=(()=>{
   if(url!==t.url){t.url=url;t.home=false;wdDesenhar(t)}
   try{localStorage.setItem('webdisplay:'+t.key,url)}catch{}};
  /* frame da pagina vindo do nativo (JPEG base64) -> textura do quad */
+ /* 0.135: so decodifica o frame MAIS NOVO (fila de Image atrasava
+    a tela e travava o jogo); frame velho e descartado. */
  window.__wdFrame=(key,b64)=>{const t=wdTelas.get(key);
   if(!t||!t.ligada||t.home)return;
-  const img=new Image();
-  img.onload=()=>{t.frameImg=img;wdDesenhar(t)};
-  img.src='data:image/jpeg;base64,'+b64};
+  if(t._decodificando){t._framePendente=b64;return}
+  t._decodificando=true;
+  const pronto=img=>{t._decodificando=false;
+   if(t.frameImg&&t.frameImg.close)t.frameImg.close();
+   t.frameImg=img;t.frames=(t.frames||0)+1;wdDesenharFrame(t);
+   const pend=t._framePendente;t._framePendente=null;
+   if(pend)window.__wdFrame(key,pend)};
+  const erro=()=>{t._decodificando=false;t._framePendente=null};
+  /* decode fora da thread do jogo quando da (FPS do jogo manda) */
+  if(window.createImageBitmap&&window.fetch)
+   fetch('data:image/jpeg;base64,'+b64).then(r=>r.blob())
+    .then(b=>createImageBitmap(b)).then(pronto).catch(erro);
+  else{const img=new Image();img.onload=()=>pronto(img);
+   img.onerror=erro;img.src='data:image/jpeg;base64,'+b64}};
+ /* frame novo: pinta SO a area da pagina (barra fica na textura) */
+ function wdDesenharFrame(t){
+  if(!t.frameImg||!t.pageCtx){wdDesenhar(t);return}
+  t.pageCtx.drawImage(t.frameImg,0,0,t.W,t.H-t.TB);
+  if(t.dirty!=='full')t.dirty='frame'}
  const WD_BUSCA=q=>'https://www.google.com/search?q='+encodeURIComponent(q);
  function wdNormUrl(u){
   u=String(u??'').trim();if(!u)return '';
@@ -1113,7 +1131,7 @@ const MCUI=(()=>{
    g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();
    g.fillStyle='#3ddc5a';g.font='700 '+Math.round(r*1.15)+'px Arial';
    g.textAlign='center';g.textBaseline='middle';g.fillText('⏻',cx,cy+2);
-   t.dirty=true;return}
+   t.dirty='full';return}
   /* barra dentro da tela, no topo dos blocos */
   g.fillStyle='#202124';g.fillRect(0,0,W,TB);
   g.fillStyle='#e8eaed';g.textAlign='center';g.textBaseline='middle';
@@ -1158,6 +1176,7 @@ const MCUI=(()=>{
    t._tiles=[0,ty,W,th];
   }else if(t.frameImg){
    g.drawImage(t.frameImg,0,TB,W,H-TB);
+   if(t.pageCtx)t.pageCtx.drawImage(t.frameImg,0,0,W,H-TB);
   }else{
    g.fillStyle='#202124';g.fillRect(0,TB,W,H-TB);
    g.fillStyle='#e8eaed';g.textAlign='center';
@@ -1166,7 +1185,7 @@ const MCUI=(()=>{
     W/2,TB+(H-TB)/2);
    g.font=Math.round(Math.min(W,H)*.04)+'px Arial';g.fillStyle='#9aa0a6';
    g.fillText(t.url,W/2,TB+(H-TB)/2+Math.min(W,H)*.09)}
-  t.dirty=true}
+  t.dirty='full'}
  function wdHome(tela){
   tela.home=true;tela.url='';tela.frameImg=null;
   if(WD_NATIVE)wdNativeCall('wdNav',tela.key,'stop');
@@ -1237,7 +1256,12 @@ const MCUI=(()=>{
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     t.dirty=false}
    else if(t.dirty){gl.bindTexture(gl.TEXTURE_2D,t.tex);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t.canvas);
+    /* 0.135: frame sobe so a faixa da pagina, nao a textura toda */
+    if(t.dirty==='frame'&&t.pageCanvas)
+     gl.texSubImage2D(gl.TEXTURE_2D,0,0,t.TB,gl.RGBA,
+      gl.UNSIGNED_BYTE,t.pageCanvas);
+    else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,
+      gl.UNSIGNED_BYTE,t.canvas);
     t.dirty=false}
    gl.bindTexture(gl.TEXTURE_2D,t.tex);
    draw(t.quad)}
@@ -1279,6 +1303,25 @@ const MCUI=(()=>{
   const h=b.map((v,i)=>v/A[i][i]);
   return(x,y)=>{const d=h[6]*x+h[7]*y+1;
    return[(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d]}}
+ /* 0.135: captura pausa com UI aberta, longe ou de costas
+    (video continua, so para de mandar frame pro jogo) */
+ if(!window.__wdVisLigado){window.__wdVisLigado=1;
+  setInterval(()=>{if(!WD_NATIVE)return;
+   for(const t of wdTelas.values()){
+    let vis=false;
+    try{vis=t.ligada&&!t.home&&
+     !(typeof screen!=='undefined'&&screen)&&
+     typeof world!=='undefined'&&world&&t.dim===world.dim;
+     if(vis&&typeof me!=='undefined'&&me&&me.pos){
+      const ex=me.pos[0]+(world.ox||0),ey=me.pos[1]+1.6,
+       ez=me.pos[2]+(world.oz||0);
+      const cx=(t.de.x+t.ate.x+1)/2,cy=(t.de.y+t.ate.y+1)/2,
+       cz=(t.de.z+t.ate.z+1)/2;
+      const dx=cx-ex,dy=cy-ey,dz=cz-ez;
+      vis=dx*dx+dy*dy+dz*dz<48*48&&
+       (dx*t.normal[0]+dz*t.normal[2])<0}}catch{}
+    if(t._vis!==vis){t._vis=vis;
+     wdNativeCall('wdActive',t.key,vis)}}},400)}
  let wdToque=null;
  function wdAcaoToque(t,u,v,down){
   const x=u*t.W,y=v*t.H;
@@ -1321,7 +1364,7 @@ const MCUI=(()=>{
    for(const t of wdTelas.values()){
     const uv=wdUvDoToque(t,e.clientX,e.clientY);
     if(!uv)continue;
-    wdToque={t,id:e.pointerId,u0:uv[0],v0:uv[1],moveu:false};
+    wdToque={t,id:e.pointerId,u0:uv[0],v0:uv[1],vAnt:uv[1],moveu:false,rolou:false};
     e.preventDefault();e.stopPropagation();
     wdAcaoToque(t,uv[0],uv[1],true);
     return}},true);
@@ -1331,16 +1374,27 @@ const MCUI=(()=>{
    e.preventDefault();e.stopPropagation();
    if(!uv)return;
    if(Math.hypot(uv[0]-wdToque.u0,uv[1]-wdToque.v0)>.01)wdToque.moveu=true;
-   if(t.ligada&&!t.home&&uv[1]*t.H>=t.TB&&WD_NATIVE)
-    wdNativeCall('wdTouch',t.key,'move',uv[0],
-     (uv[1]*t.H-t.TB)/(t.H-t.TB))},true);
+   if(t.ligada&&!t.home&&uv[1]*t.H>=t.TB&&WD_NATIVE){
+    /* 0.135 scroll certo: arrastar pra CIMA rola a pagina pra
+       BAIXO (conteudo segue o dedo, igual celular). Scroll e
+       nosso (wdScroll), nao o drag do WebView desktop invertido. */
+    const dy=(uv[1]-wdToque.vAnt)*(t.H-t.TB);
+    if(wdToque.moveu&&Math.abs(dy)>.5){
+     wdToque.rolou=true;
+     wdNativeCall('wdScroll',t.key,uv[0],
+      (uv[1]*t.H-t.TB)/(t.H-t.TB),-dy)}
+    else if(!wdToque.rolou)
+     wdNativeCall('wdTouch',t.key,'move',uv[0],
+      (uv[1]*t.H-t.TB)/(t.H-t.TB))}
+   wdToque.vAnt=uv[1]},true);
   const fim=e=>{
    if(!wdToque||e.pointerId!==wdToque.id)return;
    const t=wdToque.t,uv=wdUvDoToque(t,e.clientX,e.clientY);
-   wdToque=null;
+   const rolou=wdToque.rolou;wdToque=null;
    e.preventDefault();e.stopPropagation();
    if(uv&&t.ligada&&!t.home&&uv[1]*t.H>=t.TB&&WD_NATIVE)
-    wdNativeCall('wdTouch',t.key,'up',uv[0],
+    /* rolou: cancela pra nao clicar no video ao soltar */
+    wdNativeCall('wdTouch',t.key,rolou?'cancel':'up',uv[0],
      (uv[1]*t.H-t.TB)/(t.H-t.TB))};
   addEventListener('pointerup',fim,true);
   addEventListener('pointercancel',fim,true)}
@@ -1366,12 +1420,15 @@ const MCUI=(()=>{
     wdFechar(t.key);
   const bw=mx.x-mn.x+1,bh=mx.y-mn.y+1,bd=mx.z-mn.z+1;
   const larg=normal[2]!==0?bw:bd;
-  const W=Math.min(1024,Math.max(320,larg*256)),H=Math.round(W*bh/larg);
+  const W=Math.min(640,Math.max(320,larg*160)) /* 0.135 leve */,H=Math.round(W*bh/larg);
   const TB=Math.round(Math.min(84,Math.max(48,H*.15)));
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const pageCanvas=document.createElement('canvas');
+  pageCanvas.width=W;pageCanvas.height=H-TB;
   const url=wdNormUrl(opts.url||'');
   tela={key,de:mn,ate:mx,normal,dim,W,H,TB,canvas,
-   ctx:canvas.getContext('2d'),url,home:!url,ligada:false,
+   ctx:canvas.getContext('2d'),pageCanvas,
+   pageCtx:pageCanvas.getContext('2d'),url,home:!url,ligada:false,
    frameImg:null,tex:null,quad:null,dirty:true};
   wdTelas.set(key,tela);
   wdDesenhar(tela);
