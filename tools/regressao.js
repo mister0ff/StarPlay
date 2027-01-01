@@ -863,38 +863,14 @@ const checks=[
   &&uijs.includes('get isBlock()')&&uijs.includes('get ehBloco()')],
  ['script: itemUse do item da mao dispara antes da troca pra offhand (clique nao some com bloco na offhand)',
   e.includes('itemUse ANTES da troca pra offhand')],
- ['0.128 WebDisplay: tudo dentro da tela nos blocos (homografia), nada no HUD, navegador escuro igual Chrome com barra URL dentro, Search e atalhos TikTok/WhatsApp/YouTube/Instagram, botao no bloco liga/desliga, toque 100%, busca Bing sem ERR_BLOCKED, bloqueado vira aviso dentro, camada atras do HUD',
-  uijs.includes('const webDisplay={')&&uijs.includes('function wdHomografia')
+ ['0.134 WebDisplay FIXO NA FACE: textura quad 3D nos blocos (drawWebDisplays depth test), sem overlay DOM/nativo movel, sem selo WD133, barra/inicial/botao na textura, frame nativo __wdFrame, toque wdTouch, atalhos TikTok/WhatsApp/YouTube/Instagram',
+  uijs.includes('function drawWebDisplays(vp)')&&uijs.includes('window.__wdFrame')
+  &&uijs.includes("'wdTouch'")&&uijs.includes('WD_ATALHOS')
   &&uijs.includes('webdisplay:webDisplay,webDisplay')
-  &&uijs.includes("tela.frame.style.pointerEvents=frameOn?'auto':'none'")
-  &&uijs.includes('webdisplay-toolbar')&&uijs.includes('webdisplay-power')
   &&uijs.includes('botao(opts)')&&uijs.includes('alternar(opts)')
-  &&uijs.includes('WD_HOME_HTML')&&uijs.includes('placeholder="Search"')
-  &&['TikTok','WhatsApp','YouTube','Instagram'].every(n=>uijs.includes('>'+n+'</a>'))
-  &&!uijs.includes('webdisplay-bar')&&!uijs.includes('Sair do toque')
-  &&uijs.includes("bing.com/search?q=")&&!uijs.includes('igu=1')
-  &&uijs.includes('WD_BLOQUEADOS')&&uijs.includes('wdAvisoHtml')
-  &&uijs.includes('youtube-nocookie.com/embed/')
-  &&uijs.includes("z-index:4;pointer-events:none")],
- ['0.130 WebDisplay proxy nativo: APK/exe tiram bloqueio de iframe, Google/YouTube/Instagram abrem dentro; web sem proxy mantem Bing+aviso',
-  uijs.includes('WD_PROXY')&&uijs.includes('webDisplayProxy')
-  &&uijs.includes("window.__wdProxy")
-  &&uijs.includes("'https://www.google.com/search?q='")
-  &&uijs.includes("return !WD_PROXY&&WD_BLOQUEADOS.test(wdHost(u))")
-  &&uijs.includes("WD_PROXY?'https://www.google.com/'")],
- ['0.131 WebDisplay nativo: APK tela e WebView principal (cookie/POST/websocket primeira parte, YouTube/WhatsApp/Instagram sem erro), recorte player/HUD, sem preto ao virar camera/perspectiva',
-  uijs.includes('WD_NATIVE')&&uijs.includes('wdNative')&&uijs.includes('wdLoad')
-  &&uijs.includes('wdPlace')&&uijs.includes('window.__wdUrl')
-  &&uijs.includes('wdHudRects')&&uijs.includes('clipPath')
-  &&uijs.includes("tela.wrap.style.background='transparent'")
-  &&!uijs.includes("tela.ligada?'#000'")],
- ['0.133 WebDisplay nativo-ret: cantos CSS px + janela pro transform da View (sem matriz canvas/video deslocado), diagnostico WD133 visivel, recoloca ao voltar da inicial, wdPlace ~30x/s',
-  uijs.includes('nativo-ret')&&uijs.includes('webdisplay-diag')
-  &&uijs.includes('innerWidth,innerHeight')
-  &&uijs.includes("tela._placeKey=''")
-  &&uijs.includes('agora-(t._placeT||0)>33')
-  &&uijs.includes('Math.min(1280,Math.max(320,larg*256))')
-  &&uijs.includes('tela velha ligada cruzando')],
+  &&!uijs.includes('webdisplay-layer')&&!uijs.includes('WD133')
+  &&!uijs.includes('wdPlace')&&!uijs.includes('createElement(\'iframe\')')
+  &&e.includes('MCUI.drawWebDisplays(vp)')&&uijs.includes("typeof screen!=='undefined'&&screen)return 0")],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
