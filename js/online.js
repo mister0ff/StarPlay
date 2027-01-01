@@ -496,7 +496,14 @@ const Online = (() => {
   const _renderFriends = renderFriends;
   renderFriends = function () { profile.friends.forEach(f => { f.name = cleanNick(f.name) || 'Amigo'; }); _renderFriends(); };
 
+  /* 0.139: sem conta tentando criar mundo: tela de conta na aba Criar conta,
+     com aviso visivel; depois de criar/entrar volta pra Mundos. */
+  function openCreateAccount(back) {
+    authBack = back || 'worlds'; setMode('register');
+    setAuthState('Crie uma conta para criar um mundo. Já tem conta? Toque em Entrar.');
+    toast('Crie uma conta para criar um mundo'); go('auth');
+  }
   refreshAccountUI(); renderRequests(); renderCapes(); initFirebase(); writeAppFolder();
-  return { syncProfile, redeem, openAdminOnline, publishPresence, friendWorlds, queueInvite, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get isAdmin() { return isAdmin; }, get user() { return user; }, get configured() { return configured; } };
+  return { syncProfile, openCreateAccount, redeem, openAdminOnline, publishPresence, friendWorlds, queueInvite, _presenceCount: presenceCount, get onlineCount() { return onlineCount; }, get isAdmin() { return isAdmin; }, get user() { return user; }, get configured() { return configured; } };
 })();
 window.Online = Online;

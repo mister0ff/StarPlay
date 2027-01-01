@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- áudio ----------
    Sons vêm dos JSON (blocks: place/break/interact/step/hit, mobs: hit/death/ambient/attack).
-   Sem arquivo (ou arquivo que não carregou) o bloco usa um som sintético de fallback. */
+   0.139: sem arquivo de som real = silencio. Nenhum som artificial/gerado. */
 let audio,masterGain;const actx=()=>audio=audio||new AudioContext();
 /* tudo passa pelo master: a gravacao de video pega o audio interno daqui */
 function audioDest(a){if(!masterGain){masterGain=a.createGain();masterGain.connect(a.destination)}return masterGain}
@@ -9,12 +9,12 @@ function recAudioDest(){const a=actx();return{ctx:a,node:audioDest(a)}}
 /* navegador só libera som depois de um toque: destrava no primeiro gesto (e de novo se suspender) */
 function audioUnlock(){try{const a=actx();if(a.state==='suspended')a.resume()}catch{}}
 for(const ev of ['pointerdown','touchend','click','keydown'])addEventListener(ev,audioUnlock,true);
-function blip(freq){if(!cfg.vol)return;try{const a=actx(),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(cfg.vol*.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.08);o.connect(g).connect(audioDest(a));o.start();o.stop(a.currentTime+.09)}catch{}}
-let noiseBuf;
-function sfx(kind,vol=1){if(!cfg.vol)return;try{const a=actx();
- if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*.16|0,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
- const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),[type,freq]={stone:['bandpass',1500],wood:['bandpass',420],soft:['lowpass',750],sand:['highpass',2400],glass:['highpass',4800]}[kind]||['lowpass',750];
- s.buffer=noiseBuf;s.playbackRate.value=.85+Math.random()*.3;f.type=type;f.frequency.value=freq;g.gain.value=cfg.vol*.55*vol;s.connect(f).connect(g).connect(audioDest(a));s.start()}catch{}}
+/* 0.139: blip/sfx eram oscilador quadrado e ruido branco gerados no codigo
+   (dano, comer, XP, conquista, explosao, chuva, trovao, vidro, escudo,
+   bloco sem arquivo...). Removidos a pedido dele: sem arquivo real, silencio.
+   As funcoes ficam vazias so pras chamadas antigas nao quebrarem. */
+function blip(){}
+function sfx(){}
 
 /* arquivos de som: path -> AudioBuffer | null (falhou) | Promise (carregando) */
 const sndBuf=new Map();
@@ -23,9 +23,9 @@ function sndLoad(path){let v=sndBuf.get(path);if(v!==undefined)return Promise.re
  sndBuf.set(path,v);return v}
 function sndPreload(list){if(location.protocol==='file:')return;for(const p of list)sndLoad(p)}
 function startBuf(buf,vol,pitch){try{const a=actx(),s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.playbackRate.value=pitch;g.gain.value=Math.min(1,cfg.vol*vol*1.2);s.connect(g).connect(audioDest(a));s.start()}catch{}}
-/* toca um arquivo sorteado da lista; devolve false se não há arquivo utilizável (aí vale o fallback) */
+/* toca um arquivo sorteado da lista; devolve false se nao ha arquivo utilizavel (silencio) */
 const GSND={click:['sounds/click.ogg'],equip:['sounds/items/equip_item.ogg'],firework:[],pick:['pick_item','pick','item_pick','pickup','pegar_item'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x)),hit_player:['hit_player','player_hit','hit','hurt','dano_player'].flatMap(n=>['ogg','mp3','wav'].map(x=>'sounds/'+n+'.'+x))};
-/* sons globais em sounds/: toca o primeiro arquivo existente; senão devolve false (fallback sintético) */
+/* sons globais em sounds/: toca o primeiro arquivo existente; senao devolve false (silencio, sem som artificial) */
 function gsnd(kind,vol=1){const l=GSND[kind]||[];for(const p of l){const v=sndBuf.get(p);if(v instanceof AudioBuffer){if(cfg.vol)startBuf(v,vol,.96+Math.random()*.08);return true}}return false}
 setTimeout(()=>{if(location.protocol!=='file:'){for(const k in GSND)for(const p of GSND[k])sndLoad(p)}},1500);
 function playFile(list,vol=1){if(!list||!list.length)return false;if(!cfg.vol)return true;
