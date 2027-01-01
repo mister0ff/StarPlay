@@ -85,7 +85,7 @@ function addRecipe(r,n,tag){if(!r||typeof r!=='object')return;
  RECIPES.push([rows,n,cnt])}
 function rebuildRB(){RB.length=0;const seen=new Set();for(const R of RECIPES)if(!seen.has(R[1])){seen.add(R[1]);RB.push(R)}}
 /* texto de um arquivo: fetch e, se falhar (ex.: WebView de APK em file://), XMLHttpRequest */
-function fetchText(u){return fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>new Promise(res=>{try{const x=new XMLHttpRequest();x.open('GET',u);x.onload=()=>res(x.status===200||x.status===0&&x.responseText?x.responseText:null);x.onerror=()=>res(null);x.send()}catch{res(null)}}))}
+function fetchText(u){/* 0.125: sem timeout, um fetch pendurado travava o 'Carregando plugins...' pra sempre ao entrar no mundo do amigo */const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(()=>{try{ac.abort()}catch{}},12000):0;return fetch(u,{cache:'no-cache',signal:ac?ac.signal:undefined}).then(r=>{clearTimeout(tm);return r.ok?r.text():null}).catch(()=>{clearTimeout(tm);return new Promise(res=>{try{const x=new XMLHttpRequest();x.open('GET',u);x.timeout=12000;x.onload=()=>res(x.status===200||x.status===0&&x.responseText?x.responseText:null);x.onerror=x.ontimeout=()=>res(null);x.send()}catch{res(null)}})})}
 async function getObj(u){const t=await fetchText(u);if(t==null)return null;try{return JSON.parse(t)}catch{toast('Erro no JSON: '+u);return null}}
 async function getJSON(u,keys){const j=await getObj(u);if(!j)return null;if(Array.isArray(j))return j;for(const k of keys)if(Array.isArray(j[k]))return j[k];return null}
 /* pasta com index.json (lista de nomes de arquivo) */

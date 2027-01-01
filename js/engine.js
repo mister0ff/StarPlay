@@ -3499,7 +3499,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;setTimeout(()=>{try{
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-31-0.124';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-31-0.125';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3545,15 +3545,15 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
   c.on('data',d=>{if(!d||typeof d!=='object')return;
    if(this.conns.get(code)===c)return this.fromGuest(code,d);
    if(d.t==='modsneed'&&c._modwait)return NetMods.send(c,d.u,world&&world.mods||[]);
-   if(d.t==='modsok'&&c._modwait){const f=c._modwait;c._modwait=null;return f()}
+   if(d.t==='modsok'){if(c._modwait){const f=c._modwait;c._modwait=null;return f()}if(c._joinD&&!c._modsDone&&world&&world.host&&world.open&&!world.server){c._modsDone=true;return this.accept(code,c,c._joinD)}return} /* 0.125: modsok reenviado/duplicado nao cai no vazio: aceita de novo se ainda nao entrou */
    if(d.t==='ping')c.send({t:'pong',name:profile.nick,av:myAvatar(),world:world&&world.host&&world.open&&!world.server?world.name:null,mode:world&&world.host&&world.open&&!world.server?(world.survival?'Sobrevivência':'Criativo'):null}); /* 0.124: modo pro card Multiplayer */
    else if(d.t==='invite'){const n=cleanNick(d.name)||code;c.send({t:'ok'});Notif.invite(n,code);ask(`${n} convidou você para o mundo dele`,()=>this.join(code),null,'inv'+code)}
    else if(d.t==='join'){if(!world||!world.host||!world.open||world.server){c.send({t:'deny',why:'O dono não está com o mundo aberto'});return}
     const accept=()=>this.accept(code,c,d);if(this.invited.has(code)||profile.friends.some(f=>f.code===code))accept();
     else ask(`${cleanNick(d.name)||code} (${code}) quer entrar no seu mundo`,accept,()=>c.send({t:'deny',why:'Entrada recusada'}),'join'+code,18000)}});
   c.on('close',()=>{if(this.conns.get(code)===c)this.drop(code)})},
- accept(code,c,d){if(!world||!world.host||!c.open)return;if(d.v&&d.v!==APPV){c.send({t:'deny',why:'Versões diferentes do jogo: os dois precisam atualizar a página (blocos/texturas trocados)'});return}
-  if(world.mods&&world.mods.length&&!c._modsDone&&typeof NetMods!=='undefined'){c._modwait=()=>{c._modsDone=true;this.accept(code,c,d)};c.send(NetMods.offerMsg(world.mods));return}
+ accept(code,c,d){if(!c.open)return;if(!world||!world.host||!world.open||world.server){try{c.send({t:'deny',why:'O dono não está com o mundo aberto'})}catch{}return} /* 0.125: recusar em silencio deixava o convidado eterno no 'Carregando plugins...' */if(d.v&&d.v!==APPV){c.send({t:'deny',why:'Versões diferentes do jogo: os dois precisam atualizar a página (blocos/texturas trocados)'});return}
+  if(world.mods&&world.mods.length&&!c._modsDone&&typeof NetMods!=='undefined'){c._joinD=d;c._modwait=()=>{c._modsDone=true;this.accept(code,c,d)};c.send(NetMods.offerMsg(world.mods));return}
   const old=this.conns.get(code);
   if(!old&&this.conns.size>=(world.server?ROOM_MAX-1:7)){c.send({t:'deny',why:'Mundo cheio',full:true});return}
   this.conns.set(code,c);c._remap=buildRemap(d.ids);if(old)old.close();

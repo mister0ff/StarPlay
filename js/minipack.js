@@ -62,7 +62,7 @@ const Minipack={
   this.recs.sort((a,b)=>a.date-b.date)},
  has(u){return this.recs.some(r=>r.uuid===u)},
  async put(rec){const d=await this.open();if(!d)throw new Error('Sem armazenamento (IndexedDB) neste navegador');
-  await new Promise((res,rej)=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(rec);t.oncomplete=res;t.onerror=()=>rej(new Error('Sem espaço para salvar o plugin'));t.onabort=t.onerror})},
+  await new Promise((res,rej)=>{const t=d.transaction('p','readwrite'),tm=setTimeout(()=>rej(new Error('Demorou demais pra salvar o plugin')),20000);t.objectStore('p').put(rec);t.oncomplete=()=>{clearTimeout(tm);res()};t.onerror=()=>{clearTimeout(tm);rej(new Error('Sem espaço para salvar o plugin'))};t.onabort=t.onerror})}, /* 0.125: salvar plugin sem timeout travava a entrada no mundo do amigo */
  async del(u){const d=await this.open();if(!d)return;await new Promise(res=>{const t=d.transaction('p','readwrite');t.objectStore('p').delete(u);t.oncomplete=res;t.onerror=res});await this.refresh()},
  /* instala um arquivo .minipack */
  async install(file){
@@ -161,31 +161,54 @@ const NetMods={st:null,busy:false,
    const buf=new Uint8Array(await r.zip.arrayBuffer()),n=Math.ceil(buf.length/16384)||1;
    for(let i=0;i<n;i++){if(!c.open)return;c.send({t:'modchunk',u,i,n,d:buf.slice(i*16384,(i+1)*16384).buffer});if(i%16===15)await new Promise(r=>setTimeout(r,8))}}},
  /* convidado */
- ui(title,text,pct,ask){$('#mtitle').textContent=title;$('#mtext').textContent=text;$('#mfill').style.width=Math.max(0,Math.min(100,pct))+'%';$('#myes').style.display=ask?'':'none';go('modscreen')},
+ ui(title,text,pct,ask){$('#mtitle').textContent=title;$('#mtext').textContent=text;$('#mfill').style.width=Math.max(0,Math.min(100,pct))+'%';$('#myes').style.display=ask?'':'none';$('#mno').style.display='';go('modscreen')}, /* 0.125: Cancelar visivel em toda etapa (antes sumia e nao tinha como sair da tela) */
+ clearTimers(st){st=st||this.st;if(st&&st.timers){st.timers.forEach(t=>{clearTimeout(t);clearInterval(t)});st.timers=[]}},
+ later(st,fn,ms){const t=setTimeout(()=>{if(this.st===st&&!st.cancelled)fn()},ms);(st.timers=st.timers||[]).push(t);return t},
  async offer(c,d){this.cancel();this.busy=true;
   const list=(Array.isArray(d.list)?d.list:[]).slice(0,8).filter(x=>x&&typeof x.uuid==='string'&&UUID.test(x.uuid)&&typeof x.name==='string'&&okVer(x.version)&&Number.isFinite(x.size)&&x.size>0&&x.size<=60e6);
   const forced={};if(d.ids&&typeof d.ids==='object')for(const k of Object.keys(d.ids).slice(0,400))if(k.length<=90&&Number.isInteger(d.ids[k])&&d.ids[k]>=0&&d.ids[k]<10000)forced[k]=d.ids[k];
   await Minipack.ready;
   const missing=list.filter(x=>!Minipack.recs.some(r=>r.uuid===x.uuid&&verStr(r.version)===verStr(x.version))),total=missing.reduce((a,x)=>a+x.size,0);
-  const st=this.st={c,list,missing,forced,total,got:0,parts:{},cancelled:false};
-  const finish=async()=>{this.ui('Carregando...','Carregando plugins...',100,false);await useMods(list.map(x=>x.uuid),forced);if(st.cancelled)return;c.send({t:'modsok'})};
+  const st=this.st={c,list,missing,forced,total,got:0,parts:{},cancelled:false,timers:[],stage:'ask',lastChunk:0,retried:false};
+  $('#mno').onclick=()=>{if(this.st!==st)return;this.cancel();toast('Você saiu dos plugins do mundo');Net.leave();go('worlds')};
+  const finish=async()=>{if(st.finishing||st.cancelled)return;st.finishing=true;st.stage='load';this.ui('Carregando...','Carregando plugins...',100,false);
+   /* 0.125: nunca eterno nesta tela. Se demorar, avisa na tela (Cancelar
+      continua ali); erro vira falha visivel, nao tela parada. */
+   this.later(st,()=>{if(st.stage==='load')this.ui('Carregando...','Carregando plugins...\nDemorando mais que o normal. Se não sair, toque em Cancelar e tente de novo.',100,false)},30000);
+   try{await useMods(list.map(x=>x.uuid),forced)}catch(e){if(!st.cancelled)return this.fail('Erro ao carregar os plugins: '+(e&&e.message||e));return}
+   if(st.cancelled)return;
+   st.stage='wait';this.ui('Carregando...','Plugins prontos. Entrando no mundo...',100,false);
+   /* modsok pode se perder ou o dono pode nao aceitar: reenvia algumas
+      vezes e, se nao entrar, sai com aviso em vez de ficar pra sempre. */
+   let tries=0;const sendOk=()=>{try{c.send({t:'modsok'})}catch{}};
+   sendOk();
+   const iv=setInterval(()=>{if(this.st!==st||st.cancelled||st.stage!=='wait'){clearInterval(iv);return}
+    if(++tries>6){clearInterval(iv);this.fail('O amigo não respondeu depois dos plugins. Peça pra ele manter o mundo aberto e tente de novo.');return}
+    sendOk()},8000);st.timers.push(iv)};
+  st.finish=finish;
   if(!missing.length){await finish();return}
   $('#mname').textContent='Plugins: '+missing.map(x=>x.name).join(', ');
   this.ui('Mundo com plugins','Mundo com plugins\nBaixar '+mbS(total)+' Mb?',0,true);
-  $('#mno').onclick=()=>{toast('Você saiu: faltam os plugins');Net.leave();go('worlds')};
-  $('#myes').onclick=()=>{this.ui('Carregando...','Baixando ['+mbS(0)+' Mb / '+mbS(total)+' Mb]',0,false);c.send({t:'modsneed',u:missing.map(x=>x.uuid)})};
-  st.finish=finish},
+  $('#myes').onclick=()=>{if(this.st!==st||st.stage!=='ask')return;st.stage='download';st.lastChunk=Date.now();
+   this.ui('Carregando...','Baixando ['+mbS(0)+' Mb / '+mbS(total)+' Mb]',0,false);
+   try{c.send({t:'modsneed',u:missing.map(x=>x.uuid)})}catch{}
+   /* download parado: pede de novo 1x, depois falha visivel */
+   const iv=setInterval(()=>{if(this.st!==st||st.cancelled||st.stage!=='download'){clearInterval(iv);return}
+    if(Date.now()-st.lastChunk<25000)return;
+    if(!st.retried){st.retried=true;st.lastChunk=Date.now();this.ui('Carregando...','Baixando ['+mbS(st.got)+' Mb / '+mbS(st.total)+' Mb]\nSem resposta, pedindo de novo...',st.total?st.got/st.total*100:0,false);try{c.send({t:'modsneed',u:missing.filter(m=>!(st.parts[m.uuid]&&st.parts[m.uuid].done)).map(x=>x.uuid)})}catch{}}
+    else{clearInterval(iv);this.fail('O download dos plugins parou. Tente entrar de novo.')}},5000);st.timers.push(iv)};
+ },
  async chunk(d){const st=this.st;if(!st||st.cancelled||typeof d.u!=='string')return;const x=st.missing.find(m=>m.uuid===d.u);if(!x||!Number.isInteger(d.i)||!Number.isInteger(d.n)||d.n<1||d.n>5000||d.i<0||d.i>=d.n)return;
-  const p=st.parts[d.u]||(st.parts[d.u]={a:[],n:d.n,size:0,c:0});if(p.a[d.i]||!d.d)return;let u8;try{u8=new Uint8Array(d.d)}catch{return}
-  p.a[d.i]=u8;p.size+=u8.length;p.c++;st.got+=u8.length;
+  const p=st.parts[d.u]||(st.parts[d.u]={a:[],n:d.n,size:0,c:0});st.lastChunk=Date.now();if(p.a[d.i]||!d.d)return; /* 0.125: chunk repetido do reenvio tambem conta como resposta */let u8;try{u8=new Uint8Array(d.d)}catch{return}
+  p.a[d.i]=u8;p.size+=u8.length;p.c++;st.got+=u8.length;st.lastChunk=Date.now();
   if(p.size>x.size+1024){return this.fail('Plugin maior que o anunciado')}
   this.ui('Carregando...','Baixando ['+mbS(st.got)+' Mb / '+mbS(st.total)+' Mb]',st.got/st.total*100,false);
   if(p.c===p.n){p.done=true;if(st.missing.every(m=>st.parts[m.uuid]&&st.parts[m.uuid].done)){
     try{for(const m of st.missing){const q=st.parts[m.uuid];await Minipack.install(new File([new Blob(q.a)],'amigo.minipack'));if(!Minipack.has(m.uuid))throw new Error('Plugin inválido')}}catch(e){return this.fail(e.message||'Plugin inválido')}
     if(st.cancelled)return;await st.finish()}}},
- fail(msg){toast('Falha ao baixar plugins: '+msg);Net.leave();go('worlds')},
- cancel(){if(this.st)this.st.cancelled=true;this.st=null;this.busy=false},
- done(){this.st=null;this.busy=false}};
+ fail(msg){const st=this.st;this.clearTimers(st);if(st)st.cancelled=true;this.st=null;this.busy=false;toast('Falha nos plugins: '+msg);Net.leave();go('worlds')},
+ cancel(){if(this.st){this.clearTimers(this.st);this.st.cancelled=true}this.st=null;this.busy=false},
+ done(){if(this.st)this.clearTimers(this.st);this.st=null;this.busy=false}};
 
 /* ---------- 0.30: abrir um .minipack pelo Android importa no jogo ----------
    O APK registra .minipack (intent VIEW) e guarda os bytes; aqui a gente
