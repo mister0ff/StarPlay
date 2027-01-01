@@ -1058,6 +1058,247 @@ const MCUI=(()=>{
    if(!silencioso)emit('liveStatus',{status:'desconectado',url:this.url});
    return true},
   get conectado(){return this.status==='conectado'}};
+ /* 0.128 WebDisplay: tela web de verdade nos blocos (igual mod Java).
+    TUDO dentro da tela projetada nos blocos, NADA no HUD: a barra de
+    URL e os botoes ficam DENTRO do retangulo da tela (andam e viram
+    junto com ela) e tem botao de ligar/desligar no canto do bloco.
+    Desligada, so o botao aparece no bloco; tocou nele, liga e a
+    pagina abre nos blocos com toque 100% (clicar, arrastar, scroll,
+    pinca). Script: webdisplay.abrir/botao/alternar({de,ate,normal,url}). */
+ const wdTelas=new Map();let wdLayer=null,wdRaf=0;
+ const WD_GOOGLE='https://www.google.com/webhp?igu=1';
+ /* navegador escuro dentro da tela, igual Chrome: pagina inicial com
+    Search (pesquisa vai pro Google igu=1, versao que abre em iframe)
+    e atalhos TikTok/WhatsApp/YouTube/Instagram, tudo nos blocos. */
+ const WD_HOME_HTML='<!doctype html><html><head><meta charset="utf-8">'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1"><style>'
+  +'*{box-sizing:border-box}html,body{margin:0;height:100%}'
+  +'body{background:#202124;color:#e8eaed;font-family:Arial,Helvetica,sans-serif;'
+  +'display:flex;flex-direction:column;align-items:center;justify-content:center;'
+  +'gap:5vmin;padding:3vmin;overflow:auto}'
+  +'.logo{font-size:15vmin;font-weight:500;letter-spacing:-.04em;line-height:1}'
+  +'.logo .b{color:#8ab4f8}.logo .r{color:#f28b82}.logo .y{color:#fdd663}.logo .g{color:#81c995}'
+  +'form{width:min(94%,920px)}'
+  +'.search{display:flex;align-items:center;gap:18px;background:#303134;'
+  +'border:1px solid #5f6368;border-radius:999px;padding:3.4vmin 4.5vmin}'
+  +'.search:focus-within{background:#303134;border-color:#8ab4f8;box-shadow:0 1px 6px rgba(0,0,0,.5)}'
+  +'.search svg{flex:none;width:5.6vmin;height:5.6vmin;fill:#9aa0a6}'
+  +'.search input{flex:1;min-width:0;background:transparent;border:0;outline:0;'
+  +'color:#e8eaed;font-size:5.4vmin}'
+  +'.search input::placeholder{color:#9aa0a6}'
+  +'.atalhos{display:flex;flex-wrap:wrap;justify-content:center;gap:4vmin}'
+  +'.tile{width:23vmin;min-width:120px;padding:2.6vmin 1vmin 2vmin;border-radius:16px;'
+  +'color:#e8eaed;text-decoration:none;text-align:center;font-size:4vmin}'
+  +'.tile:active,.tile:hover{background:#35363a}'
+  +'.icon{width:13.5vmin;height:13.5vmin;min-width:76px;min-height:76px;margin:0 auto 1.4vmin;'
+  +'border-radius:50%;background:#35363a;display:flex;align-items:center;justify-content:center;'
+  +'font-size:7.6vmin;line-height:1}'
+  +'.tiktok{color:#fff;text-shadow:-3px 0 #25f4ee,3px 0 #fe2c55}'
+  +'.whats{background:#25d366;color:#fff}'
+  +'.yt{background:#ff0000;color:#fff;border-radius:28%}'
+  +'.insta{background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);color:#fff}'
+  +'</style></head><body>'
+  +'<div class="logo"><span class="b">G</span><span class="r">o</span><span class="y">o</span>'
+  +'<span class="b">g</span><span class="g">l</span><span class="r">e</span></div>'
+  +'<form action="https://www.google.com/search" method="get">'
+  +'<input type="hidden" name="igu" value="1"><div class="search">'
+  +'<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>'
+  +'<input name="q" placeholder="Search" autocomplete="off"></div></form>'
+  +'<div class="atalhos">'
+  +'<a class="tile" href="https://www.tiktok.com"><div class="icon tiktok">&#9835;</div>TikTok</a>'
+  +'<a class="tile" href="https://web.whatsapp.com"><div class="icon whats">&#9990;</div>WhatsApp</a>'
+  +'<a class="tile" href="https://www.youtube.com"><div class="icon yt">&#9654;</div>YouTube</a>'
+  +'<a class="tile" href="https://www.instagram.com"><div class="icon insta">&#9719;</div>Instagram</a>'
+  +'</div></body></html>';
+ function wdNormUrl(u){
+  u=String(u??'').trim();if(!u)return '';
+  if(/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(u))return WD_GOOGLE;
+  const g=u.match(/^(?:https?:\/\/)?(?:www\.)?google\.[a-z.]+\/search\?(.*)$/i);
+  if(g)return 'https://www.google.com/search?igu=1&'+g[1].replace(/(^|&)igu=[^&]*/g,'');
+  if(/^https?:\/\//i.test(u))return u;
+  if(/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(u))return 'https://'+u;
+  return 'https://www.google.com/search?igu=1&q='+encodeURIComponent(u)}
+ function wdLayerEl(){
+  if(wdLayer)return wdLayer;
+  wdLayer=document.createElement('div');wdLayer.id='webdisplay-layer';
+  wdLayer.style.cssText='position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden';
+  document.body.appendChild(wdLayer);return wdLayer}
+ function wdHome(tela){
+  tela.home=true;tela.url='';
+  if(tela.inp)tela.inp.value='';
+  tela.frame.removeAttribute('src');tela.frame.srcdoc=WD_HOME_HTML}
+ function wdIr(tela,u){
+  const url=wdNormUrl(u);if(!url)return;
+  tela.home=false;tela.url=url;
+  if(tela.ligada){tela.frame.removeAttribute('srcdoc');tela.frame.src=url}
+  try{localStorage.setItem('webdisplay:'+tela.key,url)}catch{}
+  if(tela.inp)tela.inp.value=url}
+ function wdMostrar(tela){
+  tela.wrap.style.background=tela.ligada?'#000':'transparent';
+  tela.toolbar.style.display=tela.ligada?'flex':'none';
+  tela.frame.style.display=tela.ligada?'block':'none';
+  tela.frame.style.pointerEvents=tela.ligada?'auto':'none';
+  tela.power.style.display=tela.ligada?'none':'flex'}
+ function wdLigar(tela){
+  if(!tela.ligada){tela.ligada=true;
+   if(tela.home||!tela.url)wdHome(tela);
+   else{tela.frame.removeAttribute('srcdoc');tela.frame.src=tela.url}}
+  wdMostrar(tela);return true}
+ function wdDesligar(tela){
+  tela.ligada=false;tela.home=true; /* religar abre o navegador na inicial */
+  try{tela.frame.src='about:blank'}catch{}
+  wdMostrar(tela);return false}
+ function wdFechar(key){
+  const t=wdTelas.get(key);if(!t)return false;
+  t.wrap.remove();wdTelas.delete(key);return true}
+ function wdLimpar(){
+  for(const t of wdTelas.values())t.wrap.remove();
+  wdTelas.clear()}
+ function wdCantos(t){
+  const {de,ate,normal}=t,off=.02;
+  const x0=de.x,x1=ate.x+1,y0=de.y,y1=ate.y+1,z0=de.z,z1=ate.z+1;
+  if(normal[2]>0)return[[x0,y1,z1+off],[x1,y1,z1+off],[x1,y0,z1+off],[x0,y0,z1+off]];
+  if(normal[2]<0)return[[x1,y1,z0-off],[x0,y1,z0-off],[x0,y0,z0-off],[x1,y0,z0-off]];
+  if(normal[0]>0)return[[x1+off,y1,z1],[x1+off,y1,z0],[x1+off,y0,z0],[x1+off,y0,z1]];
+  return[[x0-off,y1,z0],[x0-off,y1,z1],[x0-off,y0,z1],[x0-off,y0,z0]]}
+ function wdHomografia(W,H,p){
+  /* (0,0)(W,0)(W,H)(0,H) -> p[0..3], resolve 8x8 (Gauss) */
+  const src=[[0,0],[W,0],[W,H],[0,H]],A=[],b=[];
+  for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=p[i];
+   A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+   A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  for(let i=0;i<8;i++){let m=i;
+   for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;
+   if(Math.abs(A[m][i])<1e-12)return null;
+   [A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+   for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/A[i][i];
+    for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+  const h=b.map((v,i)=>v/A[i][i]);
+  return 'matrix3d('+[h[0],h[3],0,h[6],h[1],h[4],0,h[7],0,0,1,0,h[2],h[5],0,1].join(',')+')'}
+ function wdLoop(){
+  wdRaf=requestAnimationFrame(wdLoop);
+  if(!wdTelas.size)return;
+  const vp=(typeof curVP!=='undefined')?curVP:null;
+  const noJogo=typeof world!=='undefined'&&world&&
+   !(typeof screen!=='undefined'&&screen);
+  for(const t of wdTelas.values()){
+   if(!vp||!noJogo||t.dim!==world.dim){t.wrap.style.display='none';continue}
+   const cantos=wdCantos(t),pts=[];let ok=true;
+   const centro=[(t.de.x+t.ate.x+1)/2,(t.de.y+t.ate.y+1)/2,(t.de.z+t.ate.z+1)/2];
+   const olho=[me.pos[0]+_ox(),me.pos[1]+1.62,me.pos[2]+_oz()];
+   const dot=t.normal[0]*(olho[0]-centro[0])+t.normal[2]*(olho[2]-centro[2]);
+   if(dot<=0)ok=false;
+   for(const c of cantos){
+    const q=[c[0]-_ox(),c[1],c[2]-_oz(),1];
+    const s=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
+    if(s[3]<=0.01){ok=false;break}
+    pts.push([(s[0]/s[3]+1)*innerWidth/2,(1-s[1]/s[3])*innerHeight/2])}
+   if(!ok){t.wrap.style.display='none';continue}
+   const m=wdHomografia(t.W,t.H,pts);
+   if(!m){t.wrap.style.display='none';continue}
+   t.wrap.style.display='block';t.wrap.style.transform=m}}
+ function wdCriar(opts,ligada){
+  opts=opts||{};
+  const de=opts.de||opts.from||{x:0,y:0,z:0},ate=opts.ate||opts.to||de;
+  const mn={x:Math.min(de.x,ate.x)|0,y:Math.min(de.y,ate.y)|0,z:Math.min(de.z,ate.z)|0};
+  const mx={x:Math.max(de.x,ate.x)|0,y:Math.max(de.y,ate.y)|0,z:Math.max(de.z,ate.z)|0};
+  let normal=Array.isArray(opts.normal)?opts.normal.slice():[0,0,1];
+  if(Math.abs(normal[0])>=Math.abs(normal[2]))normal=[normal[0]<0?-1:1,0,0];
+  else normal=[0,0,normal[2]<0?-1:1];
+  const dim=opts.dimensao||opts.dim||
+   (typeof world!=='undefined'&&world&&world.dim)||'overworld';
+  const key=dim+':'+[mn.x,mn.y,mn.z,mx.x,mx.y,mx.z,normal.join(',')].join(':');
+  let tela=wdTelas.get(key);
+  if(tela){
+   if(opts.url&&wdNormUrl(opts.url)!==WD_GOOGLE&&wdNormUrl(opts.url)!==tela.url)wdIr(tela,opts.url);
+   if(ligada)wdLigar(tela);else wdMostrar(tela);
+   return tela}
+  /* tela cresceu/mudou: botao desligado velho que cruza o retangulo novo sai */
+  for(const t of[...wdTelas.values()])
+   if(!t.ligada&&t.dim===dim&&t.de.x<=mx.x&&t.ate.x>=mn.x&&
+    t.de.y<=mx.y&&t.ate.y>=mn.y&&t.de.z<=mx.z&&t.ate.z>=mn.z)
+    wdFechar(t.key);
+  const bw=mx.x-mn.x+1,bh=mx.y-mn.y+1,bd=mx.z-mn.z+1;
+  const larg=normal[2]!==0?bw:bd;
+  const W=Math.min(1920,Math.max(320,larg*320)),H=Math.round(W*bh/larg);
+  const TB=Math.round(Math.min(96,Math.max(56,H*.16)));
+  const fs=Math.round(TB*.42);
+  const wrap=document.createElement('div');wrap.className='webdisplay-tela';
+  wrap.style.cssText='position:absolute;left:0;top:0;width:'+W+'px;height:'+H+'px;'
+   +'transform-origin:0 0;background:transparent;pointer-events:none;overflow:hidden';
+  /* barra DENTRO da tela, no topo dos blocos (nada no HUD) */
+  const toolbar=document.createElement('div');toolbar.className='webdisplay-toolbar';
+  toolbar.style.cssText='position:absolute;left:0;top:0;width:100%;height:'+TB+'px;'
+   +'display:none;gap:8px;align-items:center;padding:8px;box-sizing:border-box;'
+   +'background:#202124;pointer-events:auto';
+  toolbar.addEventListener('pointerdown',e=>e.stopPropagation());
+  const btn=(t,fn,extra)=>{const b=document.createElement('button');
+   b.textContent=t;b.className='webdisplay-btn';
+   b.style.cssText='font-size:'+fs+'px;line-height:1;padding:'+Math.round(TB*.16)+'px '
+    +Math.round(TB*.2)+'px;border:0;border-radius:999px;background:transparent;color:#e8eaed;'
+    +'touch-action:manipulation;cursor:pointer;flex:none;outline:0;box-shadow:none;appearance:none;background-image:none;'+(extra||'');
+   b.onclick=fn;toolbar.appendChild(b);return b};
+  const inp=document.createElement('input');inp.className='webdisplay-url';
+  inp.placeholder='Search ou digite o site';
+  inp.style.cssText='font-size:'+Math.round(fs*.85)+'px;padding:'+Math.round(TB*.16)
+   +'px '+Math.round(TB*.3)+'px;border:0;border-radius:999px;background:#35363a;'
+   +'color:#e8eaed;outline:0;flex:1;min-width:0';
+  inp.addEventListener('keydown',e=>{e.stopPropagation();
+   if(e.key==='Enter')wdIr(tela,inp.value)});
+  inp.addEventListener('keyup',e=>e.stopPropagation());
+  btn('←',()=>{try{tela.frame.contentWindow.history.back()}catch{}});
+  btn('→',()=>{try{tela.frame.contentWindow.history.forward()}catch{}});
+  btn('⟳',()=>{if(tela.home||!tela.url)wdHome(tela);else tela.frame.src=tela.url});
+  btn('⌂',()=>wdHome(tela));
+  toolbar.appendChild(inp);
+  btn('Ir',()=>wdIr(tela,inp.value));
+  btn('↗',()=>{if(tela.url)window.open(tela.url,'_blank')});
+  btn('⏻',()=>wdDesligar(tela),'color:#f28b82');
+  const frame=document.createElement('iframe');
+  frame.style.cssText='position:absolute;left:0;top:'+TB+'px;width:100%;'
+   +'height:calc(100% - '+TB+'px);border:0;background:#202124;display:none;'
+   +'pointer-events:none;touch-action:auto';
+  frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
+  frame.setAttribute('referrerpolicy','no-referrer-when-downgrade');
+  /* botao no bloco: desligada, so ele aparece no canto da tela */
+  const power=document.createElement('button');power.className='webdisplay-power';
+  power.textContent='⏻';power.title='Ligar a tela';
+  const ps=Math.round(Math.min(128,Math.max(72,Math.min(W,H)*.34)));
+  power.style.cssText='position:absolute;right:14px;bottom:14px;width:'+ps+'px;'
+   +'height:'+ps+'px;border-radius:50%;background:rgba(10,10,10,.88);'
+   +'border:'+Math.max(4,Math.round(ps*.06))+'px solid #3ddc5a;color:#3ddc5a;'
+   +'font-size:'+Math.round(ps*.58)+'px;line-height:1;display:flex;'
+   +'align-items:center;justify-content:center;pointer-events:auto;'
+   +'touch-action:manipulation;cursor:pointer;padding:0';
+  power.addEventListener('pointerdown',e=>e.stopPropagation());
+  power.onclick=()=>wdLigar(tela);
+  wrap.appendChild(toolbar);wrap.appendChild(frame);wrap.appendChild(power);
+  wdLayerEl().appendChild(wrap);
+  let url=wdNormUrl(opts.url||'');
+  if(url===WD_GOOGLE)url=''; /* Google vira a inicial do navegador */
+  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,wrap,toolbar,frame,power,inp,
+   url,home:!url,ligada:false};
+  inp.value=url;
+  wdTelas.set(key,tela);
+  if(!wdRaf)wdLoop();
+  if(ligada)wdLigar(tela);else wdMostrar(tela);
+  return tela}
+ const webDisplay={
+  abrir(opts){const t=wdCriar(opts,true);
+   return{key:t.key,url:t.url,ligada:true,largura:t.W,altura:t.H,
+    fechar:()=>wdFechar(t.key),desligar:()=>wdDesligar(t)}},
+  botao(opts){const t=wdCriar(opts,false);
+   return{key:t.key,url:t.url,ligada:t.ligada}},
+  alternar(opts){const t=wdCriar(opts,false);
+   return t.ligada?wdDesligar(t):wdLigar(t)},
+  ligar(key){const t=wdTelas.get(key);return t?wdLigar(t):false},
+  desligar(key){const t=wdTelas.get(key);return t?wdDesligar(t):false},
+  fechar(key){if(key)return wdFechar(key);
+   for(const t of wdTelas.values())if(t.ligada)return wdFechar(t.key);
+   return false},
+  desativar(){for(const t of wdTelas.values())wdDesligar(t)},
+  telas(){return[...wdTelas.values()].map(t=>({key:t.key,url:t.url,
+   ligada:t.ligada,de:t.de,ate:t.ate}))}};
  function buildApi(sc){
   const sub=(kind,type)=>(cb,opts)=>subscribe(sc,kind,type)(cb,opts);
   const atalho=(type)=>(cb,opts)=>sub(opts&&opts.antes?'before':'after',type)(cb,opts);
@@ -1216,6 +1457,7 @@ const MCUI=(()=>{
    progressBar:(pct,texto)=>showProgressBar(pct,texto),
    registrarComando:registrar,
    live:liveBridge,
+   webdisplay:webDisplay,webDisplay,
    mensagem:t=>{try{chat(String(t??''))}catch{}},
    titulo:(t,sub2)=>showTitle(String(t??''),sub2?String(sub2):''),
    comando:cmd=>{const text=String(cmd??'').trim();
@@ -1260,7 +1502,7 @@ const MCUI=(()=>{
   for(const sc of scripts)for(const id of sc.timers){
    clearTimeout(id);clearInterval(id)}
   scripts.length=0;customCommands.clear();simPlayers.clear();
-  handledBlocks.clear();packScreens.clear();limparPreviews();
+  handledBlocks.clear();packScreens.clear();limparPreviews();wdLimpar();
   resetRealUI();
   gameUI={hud:[],chat:[],title:[]};renderGameUI()}
  const stopWorkers=stopScripts; /* nome antigo, mesmo comportamento */
