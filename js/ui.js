@@ -1058,322 +1058,213 @@ const MCUI=(()=>{
    if(!silencioso)emit('liveStatus',{status:'desconectado',url:this.url});
    return true},
   get conectado(){return this.status==='conectado'}};
- /* 0.130 WebDisplay: proxy nativo abre qualquer site dentro (Google/YouTube/Instagram); sem proxy (web) busca Bing (abre em iframe, sem ERR_BLOCKED), site que bloqueia iframe (Play Store etc) vira aviso DENTRO da tela com Abrir fora, camada ATRAS do HUD (z4 < hud z5) com toque funcionando onde nao tem botao. 0.128: tela web de verdade nos blocos (igual mod Java).
-    TUDO dentro da tela projetada nos blocos, NADA no HUD: a barra de
-    URL e os botoes ficam DENTRO do retangulo da tela (andam e viram
-    junto com ela) e tem botao de ligar/desligar no canto do bloco.
-    Desligada, so o botao aparece no bloco; tocou nele, liga e a
-    pagina abre nos blocos com toque 100% (clicar, arrastar, scroll,
-    pinca). Script: webdisplay.abrir/botao/alternar({de,ate,normal,url}). */
- const wdTelas=new Map();let wdLayer=null,wdRaf=0;
- /* 0.130: no APK (proxy nativo) e no exe (headers limpos no Electron)
-    qualquer site abre DENTRO da tela: Google, YouTube, Instagram,
-    TikTok. No site web nao tem como tirar o bloqueio do navegador,
-    entao la continua busca Bing + aviso nos bloqueados. */
- const WD_PROXY=(()=>{try{return !!((window.MinicraftNative&&
-   MinicraftNative.webDisplayProxy&&MinicraftNative.webDisplayProxy())
-   ||window.__wdProxy)}catch{return false}})();
- /* 0.131: no APK a tela e WebView NATIVO principal (primeira parte),
-    nao iframe: cookie SameSite vai no POST/XHR, websocket abre e
-    YouTube/WhatsApp/Instagram param de dar erro. Iframe so fallback
-    web/exe. */
+ /* 0.134 WebDisplay FIXO NA FACE DO BLOCO: a pagina vira TEXTURA de
+    um quad 3D colado na face dos blocos (drawWebDisplays no render do
+    motor, depth test do mundo). NADA de overlay DOM/nativo movel,
+    nada de homografia, selo ou tela flutuando: de lado a tela entorta
+    com a parede, de tras os blocos tapam, player/HUD ficam na frente
+    naturalmente. No APK quem navega e o WebView nativo principal
+    (primeira parte, fora da tela do aparelho) e manda frames JPEG pra
+    textura; toque no quad vira toque na pagina (wdTouch). Barra,
+    inicial e botao de ligar sao desenhados NA textura, dentro dos
+    blocos. Script: webdisplay.abrir/botao/alternar({de,ate,normal,url}). */
+ const wdTelas=new Map();
  const WD_NATIVE=(()=>{try{return !!(window.MinicraftNative&&
    MinicraftNative.wdNative&&MinicraftNative.wdNative()&&
    MinicraftNative.wdLoad)}catch{return false}})();
  const wdNativeCall=(fn,...a)=>{try{MinicraftNative[fn](...a)}catch{}};
- /* URL real da tela nativa volta pra barra (navegou clicando dentro) */
  window.__wdUrl=(key,url)=>{const t=wdTelas.get(key);
   if(!t||!url||url==='about:blank')return;
-  t.url=url;t.home=false;if(t.inp&&document.activeElement!==t.inp)t.inp.value=url;
+  if(url!==t.url){t.url=url;t.home=false;wdDesenhar(t)}
   try{localStorage.setItem('webdisplay:'+t.key,url)}catch{}};
- const WD_BUSCA=q=>WD_PROXY
-  ?'https://www.google.com/search?q='+encodeURIComponent(q)
-  :'https://www.bing.com/search?q='+encodeURIComponent(q)+'&setlang=pt-BR&cc=BR';
- /* sites que mandam X-Frame-Options/frame-ancestors: dentro do iframe
-    viram ERR_BLOCKED_BY_RESPONSE, entao nem tenta: aviso dentro da tela */
- const WD_BLOQUEADOS=/(^|\.)(play\.google\.com|accounts\.google\.|mail\.google\.|drive\.google\.|docs\.google\.|facebook\.com|instagram\.com|tiktok\.com|whatsapp\.com|twitter\.com|x\.com|netflix\.com|discord\.com|open\.spotify\.com|twitch\.tv|reddit\.com|amazon\.[a-z.]+|mercadolivre\.com\.br|shopee\.com\.br)$/i;
- function wdHost(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}}
- function wdBloqueado(u){return !WD_PROXY&&WD_BLOQUEADOS.test(wdHost(u))}
- function wdAvisoHtml(url){
-  const host=wdHost(url)||url;
-  return '<!doctype html><html><head><meta charset="utf-8">'
-  +'<meta name="viewport" content="width=device-width,initial-scale=1"><style>'
-  +'*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#202124;'
-  +'color:#e8eaed;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;'
-  +'align-items:center;justify-content:center;gap:4vmin;padding:4vmin;text-align:center}'
-  +'h1{font-size:6.5vmin;margin:0;font-weight:500}p{font-size:4.2vmin;color:#bdc1c6;margin:0;max-width:92%}'
-  +'a,button{font-size:4.6vmin;padding:2.6vmin 5vmin;border-radius:999px;border:0;cursor:pointer;'
-  +'text-decoration:none;background:#8ab4f8;color:#202124;font-weight:700}'
-  +'button{background:#35363a;color:#e8eaed}.row{display:flex;gap:3vmin;flex-wrap:wrap;justify-content:center}'
-  +'</style></head><body><h1>'+host+'</h1>'
-  +'<p>Esse site bloqueia abrir dentro da tela do jogo. Abre fora ou pesquisa ele aqui dentro:</p>'
-  +'<div class="row"><a href="'+url.replace(/"/g,'&quot;')+'" target="_blank" rel="noopener">Abrir fora \u2197</a>'
-  +'<button onclick="parent.postMessage({wd:\'ir\',url:\''+WD_BUSCA(host)+'\'},\'*\')">Pesquisar aqui</button>'
-  +'<button onclick="parent.postMessage({wd:\'home\'},\'*\')">Inicial</button></div>'
-  +'</body></html>'}
- /* navegador escuro dentro da tela, igual Chrome: pagina inicial com
-    Search (pesquisa vai pro Bing, que abre em iframe sem ERR_BLOCKED)
-    e atalhos TikTok/WhatsApp/YouTube/Instagram, tudo nos blocos. */
- const WD_HOME_HTML='<!doctype html><html><head><meta charset="utf-8">'
-  +'<meta name="viewport" content="width=device-width,initial-scale=1"><style>'
-  +'*{box-sizing:border-box}html,body{margin:0;height:100%}'
-  +'body{background:#202124;color:#e8eaed;font-family:Arial,Helvetica,sans-serif;'
-  +'display:flex;flex-direction:column;align-items:center;justify-content:center;'
-  +'gap:5vmin;padding:3vmin;overflow:auto}'
-  +'.logo{font-size:15vmin;font-weight:500;letter-spacing:-.04em;line-height:1}'
-  +'.logo .b{color:#8ab4f8}.logo .r{color:#f28b82}.logo .y{color:#fdd663}.logo .g{color:#81c995}'
-  +'form{width:min(94%,920px)}'
-  +'.search{display:flex;align-items:center;gap:18px;background:#303134;'
-  +'border:1px solid #5f6368;border-radius:999px;padding:3.4vmin 4.5vmin}'
-  +'.search:focus-within{background:#303134;border-color:#8ab4f8;box-shadow:0 1px 6px rgba(0,0,0,.5)}'
-  +'.search svg{flex:none;width:5.6vmin;height:5.6vmin;fill:#9aa0a6}'
-  +'.search input{flex:1;min-width:0;background:transparent;border:0;outline:0;'
-  +'color:#e8eaed;font-size:5.4vmin}'
-  +'.search input::placeholder{color:#9aa0a6}'
-  +'.atalhos{display:flex;flex-wrap:wrap;justify-content:center;gap:4vmin}'
-  +'.tile{width:23vmin;min-width:120px;padding:2.6vmin 1vmin 2vmin;border-radius:16px;'
-  +'color:#e8eaed;text-decoration:none;text-align:center;font-size:4vmin}'
-  +'.tile:active,.tile:hover{background:#35363a}'
-  +'.icon{width:13.5vmin;height:13.5vmin;min-width:76px;min-height:76px;margin:0 auto 1.4vmin;'
-  +'border-radius:50%;background:#35363a;display:flex;align-items:center;justify-content:center;'
-  +'font-size:7.6vmin;line-height:1}'
-  +'.tiktok{color:#fff;text-shadow:-3px 0 #25f4ee,3px 0 #fe2c55}'
-  +'.whats{background:#25d366;color:#fff}'
-  +'.yt{background:#ff0000;color:#fff;border-radius:28%}'
-  +'.insta{background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);color:#fff}'
-  +'</style></head><body>'
-  +'<div class="logo"><span class="b">G</span><span class="r">o</span><span class="y">o</span>'
-  +'<span class="b">g</span><span class="g">l</span><span class="r">e</span></div>'
-  +'<form onsubmit="parent.postMessage({wd:\'busca\',q:this.q.value},\'*\');return false">'
-  +'<div class="search">'
-  +'<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>'
-  +'<input name="q" placeholder="Search" autocomplete="off"></div></form>'
-  +'<div class="atalhos">'
-  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://www.tiktok.com\'},\'*\');return false\"><div class="icon tiktok">&#9835;</div>TikTok</a>'
-  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://web.whatsapp.com\'},\'*\');return false\"><div class="icon whats">&#9990;</div>WhatsApp</a>'
-  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://www.youtube.com\'},\'*\');return false\"><div class="icon yt">&#9654;</div>YouTube</a>'
-  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://www.instagram.com\'},\'*\');return false\"><div class="icon insta">&#9719;</div>Instagram</a>'
-  +'</div></body></html>';
+ /* frame da pagina vindo do nativo (JPEG base64) -> textura do quad */
+ window.__wdFrame=(key,b64)=>{const t=wdTelas.get(key);
+  if(!t||!t.ligada||t.home)return;
+  const img=new Image();
+  img.onload=()=>{t.frameImg=img;wdDesenhar(t)};
+  img.src='data:image/jpeg;base64,'+b64};
+ const WD_BUSCA=q=>'https://www.google.com/search?q='+encodeURIComponent(q);
  function wdNormUrl(u){
   u=String(u??'').trim();if(!u)return '';
   if(/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(u))
-   return WD_PROXY?'https://www.google.com/':''; /* Google de verdade */
-  const g=u.match(/google\.[a-z.]+\/search\?[^#]*[?&]q=([^&]+)/i);
-  if(g)return WD_BUSCA(decodeURIComponent(g[1].replace(/\+/g,' ')));
-  const yt=WD_PROXY?null:u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
-  if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1';
+   return 'https://www.google.com/';
   if(/^https?:\/\//i.test(u))return u;
   if(/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(u))return 'https://'+u;
   return WD_BUSCA(u)}
- function wdLayerEl(){
-  if(wdLayer)return wdLayer;
-  wdLayer=document.createElement('div');wdLayer.id='webdisplay-layer';
-  wdLayer.style.cssText='position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden';
-  document.body.appendChild(wdLayer);return wdLayer}
+ function wdCantos(t){
+  const {de,ate,normal}=t,off=.03;
+  const x0=de.x,x1=ate.x+1,y0=de.y,y1=ate.y+1,z0=de.z,z1=ate.z+1;
+  if(normal[2]>0)return[[x0,y1,z1+off],[x1,y1,z1+off],[x1,y0,z1+off],[x0,y0,z1+off]];
+  if(normal[2]<0)return[[x1,y1,z0-off],[x0,y1,z0-off],[x0,y0,z0-off],[x1,y0,z0-off]];
+  if(normal[0]>0)return[[x1+off,y1,z1],[x1+off,y1,z0],[x1+off,y0,z0],[x1+off,y0,z1]];
+  return[[x0-off,y1,z0],[x0-off,y1,z1],[x0-off,y0,z1],[x0-off,y0,z0]]}
+ const WD_ATALHOS=[['TikTok','https://www.tiktok.com','♪','#fff'],
+  ['WhatsApp','https://web.whatsapp.com','☎','#25d366'],
+  ['YouTube','https://www.youtube.com','▶','#ff0000'],
+  ['Instagram','https://www.instagram.com','◎','#d62976']];
+ /* desenha barra + pagina/inicial/desligada no canvas da textura */
+ function wdDesenhar(t){
+  const g=t.ctx,W=t.W,H=t.H,TB=t.TB;
+  g.fillStyle='#111';g.fillRect(0,0,W,H);
+  if(!t.ligada){
+   g.fillStyle='#0a0a0a';g.fillRect(0,0,W,H);
+   const r=Math.min(W,H)*.17,cx=W-r-18,cy=H-r-18;
+   g.strokeStyle='#3ddc5a';g.lineWidth=Math.max(5,r*.14);
+   g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();
+   g.fillStyle='#3ddc5a';g.font='700 '+Math.round(r*1.15)+'px Arial';
+   g.textAlign='center';g.textBaseline='middle';g.fillText('⏻',cx,cy+2);
+   t.dirty=true;return}
+  /* barra dentro da tela, no topo dos blocos */
+  g.fillStyle='#202124';g.fillRect(0,0,W,TB);
+  g.fillStyle='#e8eaed';g.textAlign='center';g.textBaseline='middle';
+  const fs=Math.round(TB*.44);g.font=fs+'px Arial';
+  const zonas=[['←',.045],['→',.125],['⟳',.195],['⌂',.265]];
+  for(const[s,fx]of zonas)g.fillText(s,W*fx,TB/2);
+  g.fillStyle='#35363a';
+  const ux=W*.31,uw=W*.46,uh=TB*.72,uy=(TB-uh)/2;
+  g.beginPath();g.roundRect(ux,uy,uw,uh,uh/2);g.fill();
+  g.fillStyle='#e8eaed';g.textAlign='left';g.font=Math.round(fs*.78)+'px Arial';
+  const txt=t.url||'Search ou digite o site';
+  g.save();g.beginPath();g.rect(ux+14,0,uw-24,TB);g.clip();
+  g.fillText(txt,ux+16,TB/2);g.restore();
+  g.textAlign='center';g.font=fs+'px Arial';
+  g.fillText('Ir',W*.825,TB/2);g.fillText('↗',W*.895,TB/2);
+  g.fillStyle='#f28b82';g.fillText('⏻',W*.962,TB/2);
+  if(t.home){
+   g.fillStyle='#202124';g.fillRect(0,TB,W,H-TB);
+   const cy=TB+(H-TB)*.34;
+   g.font='500 '+Math.round(Math.min(W,H)*.17)+'px Arial';
+   const cores=['#8ab4f8','#f28b82','#fdd663','#8ab4f8','#81c995','#f28b82'];
+   const palavra='Google';let larg=0;
+   for(const ch of palavra)larg+=g.measureText(ch).width;
+   let x=(W-larg)/2;g.textAlign='left';
+   [...palavra].forEach((ch,i)=>{g.fillStyle=cores[i];
+    g.fillText(ch,x,cy);x+=g.measureText(ch).width});
+   const sw=Math.min(W*.8,920),sh=Math.max(44,(H-TB)*.13),sx=(W-sw)/2,
+    sy=TB+(H-TB)*.52;
+   g.fillStyle='#303134';g.strokeStyle='#5f6368';g.lineWidth=2;
+   g.beginPath();g.roundRect(sx,sy,sw,sh,sh/2);g.fill();g.stroke();
+   g.fillStyle='#9aa0a6';g.font=Math.round(sh*.42)+'px Arial';
+   g.fillText('⌕  Search',sx+sh*.45,sy+sh/2);
+   t._search=[sx,sy,sw,sh];
+   const tw=W/4,ty=TB+(H-TB)*.72,th=(H-TB)*.24;
+   WD_ATALHOS.forEach(([nome,,icone,cor],i)=>{
+    const cx=tw*i+tw/2,r=Math.min(tw,th)*.30;
+    g.fillStyle=cor;g.beginPath();g.arc(cx,ty+th*.36,r,0,7);g.fill();
+    g.fillStyle='#fff';g.textAlign='center';
+    g.font=Math.round(r*1.05)+'px Arial';g.fillText(icone,cx,ty+th*.38);
+    g.fillStyle='#e8eaed';g.font=Math.round(Math.min(W,H)*.045)+'px Arial';
+    g.fillText(nome,cx,ty+th*.82)});
+   t._tiles=[0,ty,W,th];
+  }else if(t.frameImg){
+   g.drawImage(t.frameImg,0,TB,W,H-TB);
+  }else{
+   g.fillStyle='#202124';g.fillRect(0,TB,W,H-TB);
+   g.fillStyle='#e8eaed';g.textAlign='center';
+   g.font=Math.round(Math.min(W,H)*.055)+'px Arial';
+   g.fillText(WD_NATIVE?'Carregando…':'Abre no app pra navegar aqui',
+    W/2,TB+(H-TB)/2);
+   g.font=Math.round(Math.min(W,H)*.04)+'px Arial';g.fillStyle='#9aa0a6';
+   g.fillText(t.url,W/2,TB+(H-TB)/2+Math.min(W,H)*.09)}
+  t.dirty=true}
  function wdHome(tela){
-  tela.home=true;tela.url='';tela.nativeOn=false;tela._placeKey=''; /* 0.133: recoloca ao voltar pra site */
-  if(WD_NATIVE)wdNativeCall('wdPlace',tela.key,'','',false);
-  if(tela.inp)tela.inp.value='';
-  tela.frame.removeAttribute('src');tela.frame.srcdoc=WD_HOME_HTML;
-  if(tela.ligada)wdMostrar(tela)}
+  tela.home=true;tela.url='';tela.frameImg=null;
+  if(WD_NATIVE)wdNativeCall('wdNav',tela.key,'stop');
+  wdDesenhar(tela)}
  function wdIr(tela,u){
   const url=wdNormUrl(u);
   if(!url){wdHome(tela);return}
-  tela.home=false;tela.url=url;
-  if(tela.ligada){
-   if(WD_NATIVE){tela.nativeOn=true;tela._placeKey='';
-    wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,url);wdMostrar(tela)}
-   else if(wdBloqueado(url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(url)}
-   else{tela.frame.removeAttribute('srcdoc');tela.frame.src=url}}
+  tela.home=false;tela.url=url;tela.frameImg=null;
+  if(tela.ligada&&WD_NATIVE)
+   wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,url);
   try{localStorage.setItem('webdisplay:'+tela.key,url)}catch{}
-  if(tela.inp)tela.inp.value=url}
- /* inicial/aviso (srcdoc) pedem navegacao por postMessage: intercepta aqui */
- if(!window.__wdMsg){window.__wdMsg=1;
-  addEventListener('message',e=>{
-   const d=e.data;if(!d||!d.wd)return;
-   for(const t of wdTelas.values())
-    if(t.frame.contentWindow===e.source){
-     if(d.wd==='busca'&&d.q)wdIr(t,WD_BUSCA(String(d.q)));
-     else if(d.wd==='ir'&&d.url)wdIr(t,String(d.url));
-     else if(d.wd==='home')wdHome(t);
-     return}})}
- function wdMostrar(tela){
-  /* 0.131: fundo transparente sempre: virar a camera/perspectiva
-     nunca vira um retangulo preto gigante por cima do jogo */
-  tela.wrap.style.background='transparent';
-  tela.toolbar.style.display=tela.ligada?'flex':'none';
-  const frameOn=tela.ligada&&!tela.nativeOn;
-  tela.frame.style.display=frameOn?'block':'none';
-  tela.frame.style.pointerEvents=frameOn?'auto':'none';
-  tela.power.style.display=tela.ligada?'none':'flex';
-  if(!tela.ligada||!tela.nativeOn)tela.wrap.style.clipPath=''}
+  wdDesenhar(tela)}
  function wdLigar(tela){
-  /* 0.132: tela velha ligada cruzando este retangulo sai (duas telas
-     sobrepostas viravam trapezio gigante fora dos blocos) */
   for(const t of[...wdTelas.values()])
    if(t!==tela&&t.ligada&&t.dim===tela.dim&&t.de.x<=tela.ate.x&&
     t.ate.x>=tela.de.x&&t.de.y<=tela.ate.y&&t.ate.y>=tela.de.y&&
     t.de.z<=tela.ate.z&&t.ate.z>=tela.de.z)wdFechar(t.key);
   if(!tela.ligada){tela.ligada=true;
    if(tela.home||!tela.url)wdHome(tela);
-   else if(WD_NATIVE){tela.nativeOn=true;tela._placeKey='';
+   else if(WD_NATIVE)
     wdNativeCall('wdLoad',tela.key,tela.W,tela.H-tela.TB,tela.url)}
-   else if(wdBloqueado(tela.url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(tela.url)}
-   else{tela.frame.removeAttribute('srcdoc');tela.frame.src=tela.url}}
-  wdMostrar(tela);return true}
+  wdDesenhar(tela);return true}
  function wdDesligar(tela){
-  tela.ligada=false;tela.home=true; /* religar abre o navegador na inicial */
-  tela.nativeOn=false;tela._placeKey='';
-  if(WD_NATIVE){wdNativeCall('wdPlace',tela.key,'','',false);
-   wdNativeCall('wdNav',tela.key,'stop')}
-  try{tela.frame.src='about:blank'}catch{}
-  wdMostrar(tela);return false}
+  tela.ligada=false;tela.home=true;tela.frameImg=null;
+  if(WD_NATIVE)wdNativeCall('wdNav',tela.key,'stop');
+  wdDesenhar(tela);return false}
  function wdFechar(key){
   const t=wdTelas.get(key);if(!t)return false;
   if(WD_NATIVE)wdNativeCall('wdClose',key);
-  t.wrap.remove();if(t.diag)t.diag.remove();wdTelas.delete(key);return true}
- function wdLimpar(){
+  try{if(t.tex)gl.deleteTexture(t.tex);if(t.quad)gl.deleteBuffer(t.quad.buf)}catch{}
+  wdTelas.delete(key);return true}
+ function wdLimpar(){for(const k of[...wdTelas.keys()])wdFechar(k)}
+ /* quad 3D fixo na face: chamado pelo render do motor com o vp do
+    mundo. Vertices nos cantos dos blocos (coords locais, rebase
+    ox/oz), textura da pagina, depth test ligado. */
+ function drawWebDisplays(vp){
+  /* UI aberta (inventario/pause/loja/chat): tela some, nao fica
+     por cima nem atras da interface */
+  if(typeof screen!=='undefined'&&screen)return 0;
+  if(!wdTelas.size||typeof world==='undefined'||!world)return 0;
+  let algum=false;
+  for(const t of wdTelas.values())if(t.dim===world.dim){algum=true;break}
+  if(!algum)return 0;
+  gl.disable(gl.BLEND);gl.depthMask(true);
+  gl.uniform3f(U.ov,1,1,1);gl.uniform1f(U.day,1);gl.uniform1f(U.br,1);
+  gl.uniform1f(U.far,1e4);gl.uniform3f(U.tint,1,1,1);
+  gl.uniform4f(U.gv,0,0,0,0);gl.uniform1f(U.al,1);
+  gl.uniformMatrix4fv(U.m,false,vp);
+  const ox=world.ox||0,oz=world.oz||0;
   for(const t of wdTelas.values()){
-   if(WD_NATIVE)wdNativeCall('wdClose',t.key);t.wrap.remove();if(t.diag)t.diag.remove()}
-  wdTelas.clear()}
- function wdCantos(t){
-  const {de,ate,normal}=t,off=.02;
-  const x0=de.x,x1=ate.x+1,y0=de.y,y1=ate.y+1,z0=de.z,z1=ate.z+1;
-  if(normal[2]>0)return[[x0,y1,z1+off],[x1,y1,z1+off],[x1,y0,z1+off],[x0,y0,z1+off]];
-  if(normal[2]<0)return[[x1,y1,z0-off],[x0,y1,z0-off],[x0,y0,z0-off],[x1,y0,z0-off]];
-  if(normal[0]>0)return[[x1+off,y1,z1],[x1+off,y1,z0],[x1+off,y0,z0],[x1+off,y0,z1]];
-  return[[x0-off,y1,z0],[x0-off,y1,z1],[x0-off,y0,z1],[x0-off,y0,z0]]}
- function wdHomografia(W,H,p){
-  /* (0,0)(W,0)(W,H)(0,H) -> p[0..3], resolve 8x8 (Gauss) */
-  const src=[[0,0],[W,0],[W,H],[0,H]],A=[],b=[];
-  for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=p[i];
-   A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
-   A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
-  for(let i=0;i<8;i++){let m=i;
-   for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;
-   if(Math.abs(A[m][i])<1e-12)return null;
-   [A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
-   for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/A[i][i];
-    for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
-  const h=b.map((v,i)=>v/A[i][i]);
-  return 'matrix3d('+[h[0],h[3],0,h[6],h[1],h[4],0,h[7],0,0,1,0,h[2],h[5],0,1].join(',')+')'}
- /* recortes do HUD (so tela nativa, que fica acima do jogo): botoes
-    visiveis viram buraco na tela, igual a camada atras do HUD */
- let wdHudCache=[],wdHudT=0;
- function wdHudRects(){
-  const now=performance.now();
-  if(now-wdHudT<200)return wdHudCache;
-  wdHudT=now;wdHudCache=[];
-  const hud=document.querySelector('#hud');
-  if(!hud||getComputedStyle(hud).display==='none')return wdHudCache;
-  for(const el of hud.querySelectorAll('#touch .tb,#hotbar,#stats,#xp,#info')){
-   const r=el.getBoundingClientRect();
-   if(r.width>4&&r.height>4&&r.bottom>0&&r.right>0&&
-    r.top<innerHeight&&r.left<innerWidth&&
-    getComputedStyle(el).visibility!=='hidden'&&
-    getComputedStyle(el).display!=='none')
-    wdHudCache.push([r.left,r.top,r.width,r.height])}
-  return wdHudCache}
- function agoraDiag(t){const n=performance.now();
-  if(n-(t._diagT||0)<500)return false;t._diagT=n;return true}
- function wdLoop(){
-  wdRaf=requestAnimationFrame(wdLoop);
-  if(!wdTelas.size)return;
+   if(t.dim!==world.dim)continue;
+   /* bloco da tela quebrou/sumiu: quad nao fica flutuando preto */
+   if(typeof get==='function'&&
+    (!get(t.de.x-ox,t.de.y,t.de.z-oz)||!get(t.ate.x-ox,t.ate.y,t.ate.z-oz)))
+    continue;
+   if(!t.quad){
+    const c=wdCantos(t),uv=[[0,0],[1,0],[1,1],[0,1]],o=[];
+    for(const i of[0,1,2,0,2,3])
+     o.push(c[i][0]-ox,c[i][1],c[i][2]-oz,uv[i][0],uv[i][1],1,0,129);
+    t.quad=mesh(o);t._ox=ox;t._oz=oz}
+   else if(t._ox!==ox||t._oz!==oz){ /* rebase da janela: remonta */
+    const c=wdCantos(t),uv=[[0,0],[1,0],[1,1],[0,1]],o=[];
+    for(const i of[0,1,2,0,2,3])
+     o.push(c[i][0]-ox,c[i][1],c[i][2]-oz,uv[i][0],uv[i][1],1,0,129);
+    t.quad=mesh(o,t.quad);t._ox=ox;t._oz=oz}
+   if(!t.tex){t.tex=texture(t.canvas);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    t.dirty=false}
+   else if(t.dirty){gl.bindTexture(gl.TEXTURE_2D,t.tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t.canvas);
+    t.dirty=false}
+   gl.bindTexture(gl.TEXTURE_2D,t.tex);
+   draw(t.quad)}
+  gl.uniform1f(U.day,typeof dayNow!=='undefined'?dayNow:1);
+  gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+  return wdTelas.size}
+ /* toque: projeta os cantos, inverte pro UV da tela e entrega pra
+    pagina. So captura toque que comeca NA tela e fora dos botoes
+    do HUD (joystick/hotbar continuam do jogo). */
+ function wdUvDoToque(t,x,y){
   const vp=(typeof curVP!=='undefined')?curVP:null;
-  const noJogo=typeof world!=='undefined'&&world&&
-   !(typeof screen!=='undefined'&&screen);
-  const proj=c=>{const q=[c[0]-_ox(),c[1],c[2]-_oz(),1];
+  if(!vp||typeof world==='undefined'||!world||t.dim!==world.dim)return null;
+  const ox=world.ox||0,oz=world.oz||0,pts=[];
+  for(const c of wdCantos(t)){
+   const q=[c[0]-ox,c[1],c[2]-oz,1];
    const v=[0,1,2,3].map(r=>vp[r]*q[0]+vp[4+r]*q[1]+vp[8+r]*q[2]+vp[12+r]);
-   return{w:v[3],x:(v[0]/v[3]+1)*innerWidth/2,y:(1-v[1]/v[3])*innerHeight/2}};
-  for(const t of wdTelas.values()){
-   const esconde=()=>{t.wrap.style.display='none';if(t.diag)t.diag.style.display='none';
-    if(WD_NATIVE&&t._placeKey!=='off'){t._placeKey='off';
-     wdNativeCall('wdPlace',t.key,'','',false)}};
-   if(!vp||!noJogo||t.dim!==world.dim){esconde();continue}
-   const cantos=wdCantos(t),pts=[];let ok=true;
-   const centro=[(t.de.x+t.ate.x+1)/2,(t.de.y+t.ate.y+1)/2,(t.de.z+t.ate.z+1)/2];
-   /* olho = camera de verdade (3a pessoa/frente inclusa), nao o pe:
-      trocar perspectiva nao pode apagar/pretear a tela */
-   let olho=typeof eye==='function'?eye():[me.pos[0],me.pos[1]+1.62,me.pos[2]];
-   if(me.cam){const yaw=me.cam===2?me.yaw+Math.PI:me.yaw;
-    const pit=me.cam===2?-me.pitch:me.pitch;
-    const d=typeof dirOf==='function'?dirOf(yaw,pit):[0,0,1];
-    const dist=me.camD===undefined?4:me.camD;
-    olho=[olho[0]-d[0]*dist,olho[1]-d[1]*dist,olho[2]-d[2]*dist]}
-   const olhoG=[olho[0]+_ox(),olho[1],olho[2]+_oz()];
-   const dot=t.normal[0]*(olhoG[0]-centro[0])+t.normal[2]*(olhoG[2]-centro[2]);
-   const distC=Math.hypot(olhoG[0]-centro[0],olhoG[1]-centro[1],olhoG[2]-centro[2]);
-   /* de costas ou de raspao: some limpo, nunca retangulo preto */
-   if(dot<=Math.max(.05,distC*.04))ok=false;
-   for(const c of cantos){
-    const q=proj(c);
-    if(q.w<=0.25){ok=false;break} /* canto atras/perto demais da camera */
-    pts.push([q.x,q.y])}
-   if(ok){ /* quad explodindo (camera virando) nao cobre a tela toda */
-    let area=0;for(let i=0;i<4;i++){const a=pts[i],b=pts[(i+1)%4];
-     area+=a[0]*b[1]-b[0]*a[1]}
-    if(Math.abs(area)/2>innerWidth*innerHeight*2.4)ok=false}
-   if(!ok){esconde();continue}
-   const m=wdHomografia(t.W,t.H,pts);
-   if(!m){esconde();continue}
-   t.wrap.style.display='block';t.wrap.style.transform=m;
-   if(t.diag){t.diag.style.display='block';
-    t.diag.style.transform='translate('+Math.round(pts[3][0]+6)+'px,'+Math.round(pts[3][1]-34)+'px)';
-    if(agoraDiag(t)){const qw=Math.round(Math.max(...pts.map(p=>p[0]))-Math.min(...pts.map(p=>p[0])));
-     const qh=Math.round(Math.max(...pts.map(p=>p[1]))-Math.min(...pts.map(p=>p[1])));
-     t.diag.textContent='WD133 '+(t.nativeOn?'nativo-ret':'iframe')+' '+qw+'x'+qh+' dpr'+(window.devicePixelRatio||1)}}
-   /* player na frente da tela (3a pessoa): recorta o player da tela,
-      ela nao cobre o boneco */
-   const holes=[];
-   if(me.cam){
-    const pes=proj([me.pos[0]+_ox(),me.pos[1],me.pos[2]+_oz()]);
-    const cab=proj([me.pos[0]+_ox(),me.pos[1]+1.85,me.pos[2]+_oz()]);
-    const cen=proj(centro);
-    if(pes.w>0.25&&cab.w>0.25&&pes.w<cen.w){
-     const h=Math.abs(pes.y-cab.y),w=h*.52;
-     const x=(pes.x+cab.x)/2-w/2,y=Math.min(pes.y,cab.y);
-     const bx=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1]))];
-     const bx2=[Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];
-     if(x<bx2[0]&&x+w>bx[0]&&y<bx2[1]&&y+h>bx[1])
-      holes.push([x,y,w,h])}}
-   if(t.nativeOn&&WD_NATIVE){
-    for(const r of wdHudRects())holes.push(r);
-    /* conteudo abaixo da barra: interpola a borda de cima */
-    const f=t.TB/t.H;
-    const cpts=[pts[0].map((v,i)=>v+(pts[3][i]-v)*f),
-     pts[1].map((v,i)=>v+(pts[2][i]-v)*f),pts[2],pts[3]];
-    /* 0.132: cantos/recortes em PIXEL REAL do aparelho (devicePixelRatio
-       do jogo), nao CSS px x density chutado no nativo: era isso que
-       deformava a tela em trapezio gigante fora dos blocos e cobria a
-       barra. Nativo usa os numeros como vem, recorta no quad exato. */
-    /* 0.133: cantos em CSS px + tamanho da janela; o nativo converte
-       pela largura real da raiz. Matriz no canvas do Android nao move
-       a superficie do video e deslocava a pagina (print 0.132: barra
-       no meio, YouTube fora dos blocos, FPS 24). Agora o nativo usa
-       transform da View (translacao+rotacao+escala), que o compositor
-       aplica na pagina E no video/scroll. */
-    const corners=cpts.flat().map(v=>Math.round(v*10)/10).join(',');
-    const holesStr=holes.map(r=>r.map(v=>Math.round(v)).join(',')).join(';');
-    const pk=corners+'|'+holesStr;
-    /* ponte no maximo ~30x/s e so quando moveu: wdPlace a cada frame
-       derrubava o FPS (47 no print dele) */
-    const agora=performance.now();
-    if(pk!==t._placeKey&&(agora-(t._placeT||0)>33||t._placeKey==='off')){
-     t._placeKey=pk;t._placeT=agora;
-     wdNativeCall('wdPlace',t.key,corners,holesStr,true,innerWidth,innerHeight)}}
-   else if(holes.length){
-    /* fallback iframe: buraco do player via clip-path (coords locais
-       aproximadas pela inversa da homografia) */
-    const inv=wdHomografiaInv(t.W,t.H,pts);
-    if(inv){const lp=holes[0];
-     const corners=[[lp[0],lp[1]],[lp[0]+lp[2],lp[1]],
-      [lp[0]+lp[2],lp[1]+lp[3]],[lp[0],lp[1]+lp[3]]]
-      .map(([x,y])=>inv(x,y));
-     const pct=([x,y])=>(x/t.W*100)+'% '+(y/t.H*100)+'%';
-     t.wrap.style.clipPath='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+
-      corners.map(pct).join(',')+')'}}
-   else t.wrap.style.clipPath=''}}
- /* inversa da homografia (tela -> coords locais da tela) */
+   if(v[3]<=0.1)return null;
+   pts.push([(v[0]/v[3]+1)*innerWidth/2,(1-v[1]/v[3])*innerHeight/2])}
+  /* de costas: winding invertido, nao captura */
+  let area=0;for(let i=0;i<4;i++){const a=pts[i],b=pts[(i+1)%4];
+   area+=a[0]*b[1]-b[0]*a[1]}
+  if(area<=0)return null;
+  const inv=wdHomografiaInv(t.W,t.H,pts);
+  if(!inv)return null;
+  const[lx,ly]=inv(x,y);
+  if(lx<0||ly<0||lx>t.W||ly>t.H)return null;
+  return[lx/t.W,ly/t.H]}
  function wdHomografiaInv(W,H,pts){
   const src=pts,dst=[[0,0],[W,0],[W,H],[0,H]],A=[],b=[];
   for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];
@@ -1388,6 +1279,71 @@ const MCUI=(()=>{
   const h=b.map((v,i)=>v/A[i][i]);
   return(x,y)=>{const d=h[6]*x+h[7]*y+1;
    return[(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d]}}
+ let wdToque=null;
+ function wdAcaoToque(t,u,v,down){
+  const x=u*t.W,y=v*t.H;
+  if(!t.ligada){
+   const r=Math.min(t.W,t.H)*.17;
+   if(down&&x>t.W-r*2.4&&y>t.H-r*2.4)wdLigar(t);
+   return}
+  if(y<t.TB){ /* barra */
+   if(!down)return;
+   const fx=x/t.W;
+   if(fx<.085){if(WD_NATIVE)wdNativeCall('wdNav',t.key,'back')}
+   else if(fx<.16){if(WD_NATIVE)wdNativeCall('wdNav',t.key,'forward')}
+   else if(fx<.23){if(t.home||!t.url)wdHome(t);
+    else if(WD_NATIVE)wdNativeCall('wdNav',t.key,'reload')}
+   else if(fx<.30)wdHome(t);
+   else if(fx<.79){const q=prompt('Search ou digite o site',t.url||'');
+    if(q)wdIr(t,q)}
+   else if(fx<.86){if(t.url)wdIr(t,t.url)}
+   else if(fx<.93){if(t.url)window.open(t.url,'_blank')}
+   else wdDesligar(t);
+   return}
+  if(t.home){
+   if(!down)return;
+   if(t._search&&x>=t._search[0]&&x<=t._search[0]+t._search[2]&&
+    y>=t._search[1]&&y<=t._search[1]+t._search[3]){
+    const q=prompt('Search','');if(q)wdIr(t,WD_BUSCA(q));return}
+   if(t._tiles&&y>=t._tiles[1]&&y<=t._tiles[1]+t._tiles[3]){
+    const i=Math.min(3,Math.max(0,Math.floor(x/(t.W/4))));
+    wdIr(t,WD_ATALHOS[i][1])}
+   return}
+  /* pagina: toque vai pro WebView nativo (scroll/click/video) */
+  if(WD_NATIVE)wdNativeCall('wdTouch',t.key,down?'down':'up',
+   u,(y-t.TB)/(t.H-t.TB))}
+ if(!window.__wdToqueLigado){window.__wdToqueLigado=1;
+  addEventListener('pointerdown',e=>{
+   if(!wdTelas.size||wdToque)return;
+   if(typeof screen!=='undefined'&&screen)return;
+   const el=document.elementFromPoint(e.clientX,e.clientY);
+   if(el&&el.closest&&el.closest('#hud button,#hotbar,#touch'))return;
+   for(const t of wdTelas.values()){
+    const uv=wdUvDoToque(t,e.clientX,e.clientY);
+    if(!uv)continue;
+    wdToque={t,id:e.pointerId,u0:uv[0],v0:uv[1],moveu:false};
+    e.preventDefault();e.stopPropagation();
+    wdAcaoToque(t,uv[0],uv[1],true);
+    return}},true);
+  addEventListener('pointermove',e=>{
+   if(!wdToque||e.pointerId!==wdToque.id)return;
+   const t=wdToque.t,uv=wdUvDoToque(t,e.clientX,e.clientY);
+   e.preventDefault();e.stopPropagation();
+   if(!uv)return;
+   if(Math.hypot(uv[0]-wdToque.u0,uv[1]-wdToque.v0)>.01)wdToque.moveu=true;
+   if(t.ligada&&!t.home&&uv[1]*t.H>=t.TB&&WD_NATIVE)
+    wdNativeCall('wdTouch',t.key,'move',uv[0],
+     (uv[1]*t.H-t.TB)/(t.H-t.TB))},true);
+  const fim=e=>{
+   if(!wdToque||e.pointerId!==wdToque.id)return;
+   const t=wdToque.t,uv=wdUvDoToque(t,e.clientX,e.clientY);
+   wdToque=null;
+   e.preventDefault();e.stopPropagation();
+   if(uv&&t.ligada&&!t.home&&uv[1]*t.H>=t.TB&&WD_NATIVE)
+    wdNativeCall('wdTouch',t.key,'up',uv[0],
+     (uv[1]*t.H-t.TB)/(t.H-t.TB))};
+  addEventListener('pointerup',fim,true);
+  addEventListener('pointercancel',fim,true)}
  function wdCriar(opts,ligada){
   opts=opts||{};
   const de=opts.de||opts.from||{x:0,y:0,z:0},ate=opts.ate||opts.to||de;
@@ -1402,81 +1358,24 @@ const MCUI=(()=>{
   let tela=wdTelas.get(key);
   if(tela){
    if(opts.url&&wdNormUrl(opts.url)&&wdNormUrl(opts.url)!==tela.url)wdIr(tela,opts.url);
-   if(ligada)wdLigar(tela);else wdMostrar(tela);
+   if(ligada)wdLigar(tela);
    return tela}
-  /* tela cresceu/mudou: botao desligado velho que cruza o retangulo novo sai */
   for(const t of[...wdTelas.values()])
    if(!t.ligada&&t.dim===dim&&t.de.x<=mx.x&&t.ate.x>=mn.x&&
     t.de.y<=mx.y&&t.ate.y>=mn.y&&t.de.z<=mx.z&&t.ate.z>=mn.z)
     wdFechar(t.key);
   const bw=mx.x-mn.x+1,bh=mx.y-mn.y+1,bd=mx.z-mn.z+1;
   const larg=normal[2]!==0?bw:bd;
-  const W=Math.min(1280,Math.max(320,larg*256)),H=Math.round(W*bh/larg); /* 0.132: teto menor, layer nativo leve */
-  const TB=Math.round(Math.min(96,Math.max(56,H*.16)));
-  const fs=Math.round(TB*.42);
-  const wrap=document.createElement('div');wrap.className='webdisplay-tela';
-  wrap.style.cssText='position:absolute;left:0;top:0;width:'+W+'px;height:'+H+'px;'
-   +'transform-origin:0 0;background:transparent;pointer-events:none;overflow:hidden';
-  /* barra DENTRO da tela, no topo dos blocos (nada no HUD) */
-  const toolbar=document.createElement('div');toolbar.className='webdisplay-toolbar';
-  toolbar.style.cssText='position:absolute;left:0;top:0;width:100%;height:'+TB+'px;'
-   +'display:none;gap:8px;align-items:center;padding:8px;box-sizing:border-box;'
-   +'background:#202124;pointer-events:auto;z-index:2';
-  toolbar.addEventListener('pointerdown',e=>e.stopPropagation());
-  const btn=(t,fn,extra)=>{const b=document.createElement('button');
-   b.textContent=t;b.className='webdisplay-btn';
-   b.style.cssText='font-size:'+fs+'px;line-height:1;padding:'+Math.round(TB*.16)+'px '
-    +Math.round(TB*.2)+'px;border:0;border-radius:999px;background:transparent;color:#e8eaed;'
-    +'touch-action:manipulation;cursor:pointer;flex:none;outline:0;box-shadow:none;appearance:none;background-image:none;'+(extra||'');
-   b.onclick=fn;toolbar.appendChild(b);return b};
-  const inp=document.createElement('input');inp.className='webdisplay-url';
-  inp.placeholder='Search ou digite o site';
-  inp.style.cssText='font-size:'+Math.round(fs*.85)+'px;padding:'+Math.round(TB*.16)
-   +'px '+Math.round(TB*.3)+'px;border:0;border-radius:999px;background:#35363a;'
-   +'color:#e8eaed;outline:0;flex:1;min-width:0';
-  inp.addEventListener('keydown',e=>{e.stopPropagation();
-   if(e.key==='Enter')wdIr(tela,inp.value)});
-  inp.addEventListener('keyup',e=>e.stopPropagation());
-  btn('←',()=>{if(tela.nativeOn)wdNativeCall('wdNav',tela.key,'back');else try{tela.frame.contentWindow.history.back()}catch{}});
-  btn('→',()=>{if(tela.nativeOn)wdNativeCall('wdNav',tela.key,'forward');else try{tela.frame.contentWindow.history.forward()}catch{}});
-  btn('⟳',()=>{if(tela.home||!tela.url)wdHome(tela);else if(tela.nativeOn)wdNativeCall('wdNav',tela.key,'reload');else tela.frame.src=tela.url});
-  btn('⌂',()=>wdHome(tela));
-  toolbar.appendChild(inp);
-  btn('Ir',()=>wdIr(tela,inp.value));
-  btn('↗',()=>{if(tela.url)window.open(tela.url,'_blank')});
-  btn('⏻',()=>wdDesligar(tela),'color:#f28b82');
-  const frame=document.createElement('iframe');
-  frame.style.cssText='position:absolute;left:0;top:'+TB+'px;width:100%;'
-   +'height:calc(100% - '+TB+'px);border:0;background:#202124;display:none;'
-   +'pointer-events:none;touch-action:auto';
-  frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
-  frame.setAttribute('referrerpolicy','no-referrer-when-downgrade');
-  /* botao no bloco: desligada, so ele aparece no canto da tela */
-  const power=document.createElement('button');power.className='webdisplay-power';
-  power.textContent='⏻';power.title='Ligar a tela';
-  const ps=Math.round(Math.min(128,Math.max(72,Math.min(W,H)*.34)));
-  power.style.cssText='position:absolute;right:14px;bottom:14px;width:'+ps+'px;'
-   +'height:'+ps+'px;border-radius:50%;background:rgba(10,10,10,.88);'
-   +'border:'+Math.max(4,Math.round(ps*.06))+'px solid #3ddc5a;color:#3ddc5a;'
-   +'font-size:'+Math.round(ps*.58)+'px;line-height:1;display:flex;'
-   +'align-items:center;justify-content:center;pointer-events:auto;'
-   +'touch-action:manipulation;cursor:pointer;padding:0';
-  power.addEventListener('pointerdown',e=>e.stopPropagation());
-  power.onclick=()=>wdLigar(tela);
-  const diag=document.createElement('div');diag.className='webdisplay-diag';
-  diag.style.cssText='position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:none;'
-   +'background:rgba(0,0,0,.75);color:#3ddc5a;font:700 '+Math.max(18,Math.round(fs*.62))
-   +'px monospace;padding:4px 8px;border-radius:6px';
-  diag.textContent='WD133';
-  wrap.appendChild(toolbar);wrap.appendChild(frame);wrap.appendChild(power);document.body.appendChild(diag);
-  wdLayerEl().appendChild(wrap);
-  let url=wdNormUrl(opts.url||'');
-  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,wrap,toolbar,frame,power,inp,diag,
-   url,home:!url,ligada:false};
-  inp.value=url;
+  const W=Math.min(1024,Math.max(320,larg*256)),H=Math.round(W*bh/larg);
+  const TB=Math.round(Math.min(84,Math.max(48,H*.15)));
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const url=wdNormUrl(opts.url||'');
+  tela={key,de:mn,ate:mx,normal,dim,W,H,TB,canvas,
+   ctx:canvas.getContext('2d'),url,home:!url,ligada:false,
+   frameImg:null,tex:null,quad:null,dirty:true};
   wdTelas.set(key,tela);
-  if(!wdRaf)wdLoop();
-  if(ligada)wdLigar(tela);else wdMostrar(tela);
+  wdDesenhar(tela);
+  if(ligada)wdLigar(tela);
   return tela}
  const webDisplay={
   abrir(opts){const t=wdCriar(opts,true);
@@ -1968,7 +1867,8 @@ const MCUI=(()=>{
  return {defs:()=>defs,components:()=>components,titleFor,showForm,openScreen,close:()=>closeOverlay(true),
   registerPacks,stopWorkers,stopScripts,blockUse,uiOpened,emit,showError,showTitle,
   before:fireBefore,after:emit,customCommand:runCustomCommand,
-  previews:previewList,mostrarPreview,limparPreviews,
+  previews:previewList,mostrarPreview,limparPreviews,drawWebDisplays,
+  wdTest:()=>({telas:wdTelas,cantos:wdCantos,uv:wdUvDoToque}),
   showActionBar,showProgressBar,barraProgressoTexto,
   playerLocal:localPlayer,playerRemote:remotePlayer,playerByName,
   blockObj:mkBlock,entityObj:m=>new Entity(m),heldStack,
