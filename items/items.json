@@ -1641,5 +1641,532 @@
     "count": 1
    }
   ]
+ },
+ {
+  "id": "sugar",
+  "name": "Açúcar",
+  "stack": 64,
+  "texture": "textures/items/sugar",
+  "category": "Items",
+  "damage": 0
+ },
+ {
+  "id": "chainmail_helmet",
+  "name": "Capacete de Cota de Malha",
+  "stack": 1,
+  "texture": "textures/items/chainmail_helmet",
+  "category": "Equipment",
+  "durability": 165,
+  "armor": {
+   "slot": "helmet",
+   "defense": 2,
+   "toughness": 0,
+   "material": "chainmail",
+   "texture": "textures/models/armor/chainmail"
+  },
+  "armor_slot": "helmet",
+  "defense": 2,
+  "toughness": 0,
+  "material": "chainmail",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/chainmail",
+  "item_groups": [
+   "items.armor.chainmail"
+  ]
+ },
+ {
+  "id": "chainmail_chestplate",
+  "name": "Peitoral de Cota de Malha",
+  "stack": 1,
+  "texture": "textures/items/chainmail_chestplate",
+  "category": "Equipment",
+  "durability": 240,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 5,
+   "toughness": 0,
+   "material": "chainmail",
+   "texture": "textures/models/armor/chainmail"
+  },
+  "armor_slot": "chestplate",
+  "defense": 5,
+  "toughness": 0,
+  "material": "chainmail",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/chainmail",
+  "item_groups": [
+   "items.armor.chainmail"
+  ]
+ },
+ {
+  "id": "chainmail_leggings",
+  "name": "Calça de Cota de Malha",
+  "stack": 1,
+  "texture": "textures/items/chainmail_leggings",
+  "category": "Equipment",
+  "durability": 225,
+  "armor": {
+   "slot": "leggings",
+   "defense": 4,
+   "toughness": 0,
+   "material": "chainmail",
+   "texture": "textures/models/armor/chainmail"
+  },
+  "armor_slot": "leggings",
+  "defense": 4,
+  "toughness": 0,
+  "material": "chainmail",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/chainmail",
+  "item_groups": [
+   "items.armor.chainmail"
+  ]
+ },
+ {
+  "id": "chainmail_boots",
+  "name": "Botas de Cota de Malha",
+  "stack": 1,
+  "texture": "textures/items/chainmail_boots",
+  "category": "Equipment",
+  "durability": 195,
+  "armor": {
+   "slot": "boots",
+   "defense": 1,
+   "toughness": 0,
+   "material": "chainmail",
+   "texture": "textures/models/armor/chainmail"
+  },
+  "armor_slot": "boots",
+  "defense": 1,
+  "toughness": 0,
+  "material": "chainmail",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/chainmail",
+  "item_groups": [
+   "items.armor.chainmail"
+  ]
+ },
+ {
+  "id": "iron_helmet",
+  "name": "Capacete de Ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_helmet",
+  "category": "Equipment",
+  "durability": 165,
+  "armor": {
+   "slot": "helmet",
+   "defense": 2,
+   "toughness": 0,
+   "material": "iron",
+   "texture": "textures/models/armor/iron"
+  },
+  "armor_slot": "helmet",
+  "defense": 2,
+  "toughness": 0,
+  "material": "iron",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/iron",
+  "item_groups": [
+   "items.armor.iron"
+  ]
+ },
+ {
+  "id": "iron_chestplate",
+  "name": "Peitoral de Ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_chestplate",
+  "category": "Equipment",
+  "durability": 240,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 6,
+   "toughness": 0,
+   "material": "iron",
+   "texture": "textures/models/armor/iron"
+  },
+  "armor_slot": "chestplate",
+  "defense": 6,
+  "toughness": 0,
+  "material": "iron",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/iron",
+  "item_groups": [
+   "items.armor.iron"
+  ]
+ },
+ {
+  "id": "iron_leggings",
+  "name": "Calça de Ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_leggings",
+  "category": "Equipment",
+  "durability": 225,
+  "armor": {
+   "slot": "leggings",
+   "defense": 5,
+   "toughness": 0,
+   "material": "iron",
+   "texture": "textures/models/armor/iron"
+  },
+  "armor_slot": "leggings",
+  "defense": 5,
+  "toughness": 0,
+  "material": "iron",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/iron",
+  "item_groups": [
+   "items.armor.iron"
+  ]
+ },
+ {
+  "id": "iron_boots",
+  "name": "Botas de Ferro",
+  "stack": 1,
+  "texture": "textures/items/iron_boots",
+  "category": "Equipment",
+  "durability": 195,
+  "armor": {
+   "slot": "boots",
+   "defense": 2,
+   "toughness": 0,
+   "material": "iron",
+   "texture": "textures/models/armor/iron"
+  },
+  "armor_slot": "boots",
+  "defense": 2,
+  "toughness": 0,
+  "material": "iron",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/iron",
+  "item_groups": [
+   "items.armor.iron"
+  ]
+ },
+ {
+  "id": "golden_helmet",
+  "name": "Capacete de Ouro",
+  "stack": 1,
+  "texture": "textures/items/golden_helmet",
+  "category": "Equipment",
+  "durability": 77,
+  "armor": {
+   "slot": "helmet",
+   "defense": 2,
+   "toughness": 0,
+   "material": "golden",
+   "texture": "textures/models/armor/golden"
+  },
+  "armor_slot": "helmet",
+  "defense": 2,
+  "toughness": 0,
+  "material": "golden",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/golden",
+  "item_groups": [
+   "items.armor.golden"
+  ]
+ },
+ {
+  "id": "golden_chestplate",
+  "name": "Peitoral de Ouro",
+  "stack": 1,
+  "texture": "textures/items/golden_chestplate",
+  "category": "Equipment",
+  "durability": 112,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 5,
+   "toughness": 0,
+   "material": "golden",
+   "texture": "textures/models/armor/golden"
+  },
+  "armor_slot": "chestplate",
+  "defense": 5,
+  "toughness": 0,
+  "material": "golden",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/golden",
+  "item_groups": [
+   "items.armor.golden"
+  ]
+ },
+ {
+  "id": "golden_leggings",
+  "name": "Calça de Ouro",
+  "stack": 1,
+  "texture": "textures/items/golden_leggings",
+  "category": "Equipment",
+  "durability": 105,
+  "armor": {
+   "slot": "leggings",
+   "defense": 3,
+   "toughness": 0,
+   "material": "golden",
+   "texture": "textures/models/armor/golden"
+  },
+  "armor_slot": "leggings",
+  "defense": 3,
+  "toughness": 0,
+  "material": "golden",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/golden",
+  "item_groups": [
+   "items.armor.golden"
+  ]
+ },
+ {
+  "id": "golden_boots",
+  "name": "Botas de Ouro",
+  "stack": 1,
+  "texture": "textures/items/golden_boots",
+  "category": "Equipment",
+  "durability": 91,
+  "armor": {
+   "slot": "boots",
+   "defense": 1,
+   "toughness": 0,
+   "material": "golden",
+   "texture": "textures/models/armor/golden"
+  },
+  "armor_slot": "boots",
+  "defense": 1,
+  "toughness": 0,
+  "material": "golden",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/golden",
+  "item_groups": [
+   "items.armor.golden"
+  ]
+ },
+ {
+  "id": "diamond_helmet",
+  "name": "Capacete de Diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_helmet",
+  "category": "Equipment",
+  "durability": 363,
+  "armor": {
+   "slot": "helmet",
+   "defense": 3,
+   "toughness": 2,
+   "material": "diamond",
+   "texture": "textures/models/armor/diamond"
+  },
+  "armor_slot": "helmet",
+  "defense": 3,
+  "toughness": 2,
+  "material": "diamond",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/diamond",
+  "item_groups": [
+   "items.armor.diamond"
+  ]
+ },
+ {
+  "id": "diamond_chestplate",
+  "name": "Peitoral de Diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_chestplate",
+  "category": "Equipment",
+  "durability": 528,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 8,
+   "toughness": 2,
+   "material": "diamond",
+   "texture": "textures/models/armor/diamond"
+  },
+  "armor_slot": "chestplate",
+  "defense": 8,
+  "toughness": 2,
+  "material": "diamond",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/diamond",
+  "item_groups": [
+   "items.armor.diamond"
+  ]
+ },
+ {
+  "id": "diamond_leggings",
+  "name": "Calça de Diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_leggings",
+  "category": "Equipment",
+  "durability": 495,
+  "armor": {
+   "slot": "leggings",
+   "defense": 6,
+   "toughness": 2,
+   "material": "diamond",
+   "texture": "textures/models/armor/diamond"
+  },
+  "armor_slot": "leggings",
+  "defense": 6,
+  "toughness": 2,
+  "material": "diamond",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/diamond",
+  "item_groups": [
+   "items.armor.diamond"
+  ]
+ },
+ {
+  "id": "diamond_boots",
+  "name": "Botas de Diamante",
+  "stack": 1,
+  "texture": "textures/items/diamond_boots",
+  "category": "Equipment",
+  "durability": 429,
+  "armor": {
+   "slot": "boots",
+   "defense": 3,
+   "toughness": 2,
+   "material": "diamond",
+   "texture": "textures/models/armor/diamond"
+  },
+  "armor_slot": "boots",
+  "defense": 3,
+  "toughness": 2,
+  "material": "diamond",
+  "fireproof": false,
+  "armor_texture": "textures/models/armor/diamond",
+  "item_groups": [
+   "items.armor.diamond"
+  ]
+ },
+ {
+  "id": "netherite_helmet",
+  "name": "Capacete de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_helmet",
+  "category": "Equipment",
+  "durability": 407,
+  "armor": {
+   "slot": "helmet",
+   "defense": 3,
+   "toughness": 3,
+   "material": "netherite",
+   "texture": "textures/models/armor/netherite"
+  },
+  "armor_slot": "helmet",
+  "defense": 3,
+  "toughness": 3,
+  "material": "netherite",
+  "fireproof": true,
+  "armor_texture": "textures/models/armor/netherite",
+  "item_groups": [
+   "items.armor.netherite"
+  ]
+ },
+ {
+  "id": "netherite_chestplate",
+  "name": "Peitoral de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_chestplate",
+  "category": "Equipment",
+  "durability": 592,
+  "armor": {
+   "slot": "chestplate",
+   "defense": 8,
+   "toughness": 3,
+   "material": "netherite",
+   "texture": "textures/models/armor/netherite"
+  },
+  "armor_slot": "chestplate",
+  "defense": 8,
+  "toughness": 3,
+  "material": "netherite",
+  "fireproof": true,
+  "armor_texture": "textures/models/armor/netherite",
+  "item_groups": [
+   "items.armor.netherite"
+  ]
+ },
+ {
+  "id": "netherite_leggings",
+  "name": "Calça de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_leggings",
+  "category": "Equipment",
+  "durability": 555,
+  "armor": {
+   "slot": "leggings",
+   "defense": 6,
+   "toughness": 3,
+   "material": "netherite",
+   "texture": "textures/models/armor/netherite"
+  },
+  "armor_slot": "leggings",
+  "defense": 6,
+  "toughness": 3,
+  "material": "netherite",
+  "fireproof": true,
+  "armor_texture": "textures/models/armor/netherite",
+  "item_groups": [
+   "items.armor.netherite"
+  ]
+ },
+ {
+  "id": "netherite_boots",
+  "name": "Botas de Netherite",
+  "stack": 1,
+  "texture": "textures/items/netherite_boots",
+  "category": "Equipment",
+  "durability": 481,
+  "armor": {
+   "slot": "boots",
+   "defense": 3,
+   "toughness": 3,
+   "material": "netherite",
+   "texture": "textures/models/armor/netherite"
+  },
+  "armor_slot": "boots",
+  "defense": 3,
+  "toughness": 3,
+  "material": "netherite",
+  "fireproof": true,
+  "armor_texture": "textures/models/armor/netherite",
+  "item_groups": [
+   "items.armor.netherite"
+  ]
+ },
+ {
+  "id": "iron_nugget",
+  "name": "Pepita de Ferro",
+  "stack": 64,
+  "texture": "textures/items/iron_nugget",
+  "category": "Items",
+  "fireproof": true
+ },
+ {
+  "id": "netherite_ingot",
+  "name": "Barra de Netherite",
+  "stack": 64,
+  "texture": "textures/items/netherite_ingot",
+  "category": "Items",
+  "fireproof": true
+ },
+ {
+  "id": "ancient_debris",
+  "name": "Detritos Ancestrais",
+  "stack": 64,
+  "texture": "textures/items/ancient_debris",
+  "category": "Items",
+  "fireproof": true
+ },
+ {
+  "id": "netherite_sword",
+  "name": "Espada de Netherite",
+  "stack": 64,
+  "texture": "textures/items/netherite_sword",
+  "category": "Equipment",
+  "fireproof": true,
+  "damage": 8,
+  "durability": 2031,
+  "tool": "sword",
+  "tier": "netherite",
+  "item_groups": [
+   "items.swords"
+  ]
  }
 ]
