@@ -292,8 +292,20 @@ async function loadData0(mods,forced,teste){
   TI=[];SI=[];
   const recOk=new Set([...TST.canon.blocks,...TST.canon.items,...pkIds('blocks'),...pkIds('items')]);
   RC=(RC||[]).filter(r=>{try{return recOk.has(norm(recRes(r)))}catch{return false}})}
- const PK=mods.length?await Minipack.loadPacks(mods):[];
+ /* 0.138: acucar + mushroom + armaduras sao OFICIAIS no jogo mesmo (base),
+    sem precisar importar pack: blocos/itens/receitas/grupos/texturas ja
+    estao nos JSON/textures do base; aqui a UI e o script do acucar rodam
+    sempre. O pack oficial importado nao duplica (mesmo uuid sai da lista).
+    No modo teste do Maker (TST) nao entra: la so o escolhido + pack em criacao. */
+ const OFICIAL_UUID='3ca04623-bb19-40cc-bffc-c45e450b0be2';
+ let PK=mods.length?await Minipack.loadPacks(mods):[];
+ PK=PK.filter(pk=>pk.uuid!==OFICIAL_UUID);
  if(TST&&TST.pack)PK.push(TST.pack); /* 0.73: pack do Maker entra sempre */
+ if(!TST){try{
+  const [u1,u2,u3,sc]=await Promise.all([getObj('ui/nova_ui_4.json'),getObj('ui/custom_chest_ui.json'),getObj('ui/data_driven_container_screen.json'),fetchText('scripts/main.js')]);
+  const uis=[['nova_ui_4',u1],['custom_chest_ui',u2],['data_driven_container_screen',u3]].filter(([,d])=>d&&typeof d==='object').map(([name,def])=>({name,def}));
+  PK=[{uuid:OFICIAL_UUID,name:'Star Block Oficial',blocks:[],items:[],mobs:[],biomes:[],trees:[],structs:[],recipes:[],groups:[],dimensions:[],uis,scripts:sc?[{name:'scripts/main.js',code:sc}]:[],files:[]},...PK];
+ }catch(e){console.warn('oficial base',e)}}
  if(PK.length){
   for(const pk of PK){for(const [p,u] of pk.files)FILEMAP.set(fkey(p),u);B=mergeList(B,pk.blocks,kId);I=mergeList(I,pk.items,kId);M=mergeList(M,pk.mobs,kId);BI=mergeList(BI,pk.biomes,kBio);TI=mergeList(TI,pk.trees,kId);RC=mergeList(RC,pk.recipes,kRec);SI=(SI||[]).concat(pk.structs||[]);CT=(CT||[]).concat(pk.groups||[]);DM=mergeDims(DM,pk.dimensions)}try{if(typeof MCUI!=='undefined')MCUI.registerPacks(PK)}catch(e){console.warn('ui/script do pack',e)}} /* plugin traz dimensions/<id>.json; 0.67: ui/*.json + scripts/*.js */
  else if(typeof MCUI!=='undefined')MCUI.stopWorkers(); /* 0.67: sem pack, sem script rodando */
