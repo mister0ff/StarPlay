@@ -8,8 +8,14 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.124',CACHE_ATUAL='20261231124',CACHE_ANTERIOR='20261231123';
+const APPV_ATUAL='2026-12-31-0.125',CACHE_ATUAL='20261231125',CACHE_ANTERIOR='20261231124';
 const checks=[
+ ['0.125 mundo do amigo com plugins nunca eterno no Carregando plugins (Cancelar visivel, modsok reenviado, watchdog download/load/wait, fetch com timeout, dono recusa com aviso e modsok duplicado aceita)',
+  mp.includes("$('#mno').style.display=''")&&mp.includes('Plugins prontos. Entrando no mundo')
+  &&mp.includes('O amigo não respondeu depois dos plugins')&&mp.includes('O download dos plugins parou')
+  &&mp.includes('Demorando mais que o normal')&&dt.includes('AbortController')&&dt.includes('x.timeout=12000')
+  &&e.includes('c._joinD=d')&&e.includes('modsok reenviado/duplicado')
+  &&e.includes("why:'O dono não está com o mundo aberto'")],
  ['0.124 Social sem oscilar: ping nao poe ... por cima de online, offline so apos graca 90s/2 falhas, igual nao re-renderiza',
   e.includes('setStatus(code,st,confirmed)')&&e.includes("nunca poe '...' por cima de online")
   &&e.includes('Date.now()-(this.statusOk[code]||0)<90000')&&e.includes('igual nao re-renderiza')
