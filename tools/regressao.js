@@ -8,8 +8,14 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.137',CACHE_ATUAL='20270101137',CACHE_ANTERIOR='20270101136';
+const APPV_ATUAL='2027-01-01-0.138',CACHE_ATUAL='20270101138',CACHE_ANTERIOR='20270101137';
 const checks=[
+ ['0.138 oficial no jogo mesmo (acucar/mushroom/armaduras base, UI/script acucar sempre, pack oficial nao duplica) + plugin amigo fora da aba/seletor, aba so Apagar, ativar so no mundo escolhido',
+  dt.includes('OFICIAL_UUID')&&dt.includes("ui/nova_ui_4.json")&&dt.includes("scripts/main.js")
+  &&mp.includes("source:'friend'")&&mp.includes('ownRecs()')&&mp.includes('Para usar: escolha no mundo')
+  &&!mp.includes('activatePack')&&e.includes("modPicker($('#o_mods'),[])")
+  &&JSON.parse(fs.readFileSync('items/items.json','utf8')).some(x=>x.id==='sugar')
+  &&JSON.parse(fs.readFileSync('blocks/blocks.json','utf8')).some(x=>x.id==='bloco_novo_2')],
  ['0.137 WebDisplay volta base 0.129 (iframe homografia fluido, sem textura frame lenta), proxy APK/exe abre YouTube/Instagram dentro, video vira embed, m.youtube + busca Google no proxy',
   uijs.includes('0.137 WebDisplay: VOLTA a base 0.129')&&uijs.includes('wdHomografia')
   &&uijs.includes('WD_PROXY')&&uijs.includes('__wdEmbed')&&uijs.includes('m.youtube.com')
@@ -340,7 +346,7 @@ const checks=[
  ['biomas certos: praia fina so na faixa da agua',fs.readFileSync('js/worldgen.js','utf8').includes('h>=62&&h<=65')],
  ['biomas certos: taiga densa pinheiro (espacamento 3 + chance alta)',fs.readFileSync('js/worldgen.js','utf8').includes('taiga:3')&&['pine_tree','spruce_tree','lollipop_pine_tree','pine_tall_tree'].reduce((a,s)=>a+JSON.parse(fs.readFileSync('tree/'+s+'.json','utf8')).biomes.filter(x=>x.id==='taiga').reduce((c,x)=>c+x.chance,0),0)>=0.08],
  ['biomas certos: selva densa + floresta separada minimo 4',fs.readFileSync('js/worldgen.js','utf8').includes('forest:4')&&['jungle_tree','jungle_bush','mega_jungle_tree'].reduce((a,s)=>a+JSON.parse(fs.readFileSync('tree/'+s+'.json','utf8')).biomes.filter(x=>x.id==='jungle').reduce((c,x)=>c+x.chance,0),0)>=0.07],
- ['0.21 hit: so madeira planks_hit e pedra stone_hit no blocks.json',(()=>{const bl=JSON.parse(b);const hs=bl.map(x=>x.sounds&&x.sounds.hit).filter(Boolean);return hs.every(h=>h==='sounds/blocks/planks_hit.ogg'||h==='sounds/blocks/stone_hit.ogg')&&hs.filter(h=>h.endsWith('planks_hit.ogg')).length===45&&hs.filter(h=>h.endsWith('stone_hit.ogg')).length===91})()],
+ ['0.21 hit: so madeira planks_hit e pedra stone_hit no blocks.json',(()=>{const bl=JSON.parse(b);const hs=bl.map(x=>x.sounds&&x.sounds.hit).filter(Boolean);return hs.every(h=>h==='sounds/blocks/planks_hit.ogg'||h==='sounds/blocks/stone_hit.ogg')&&hs.filter(h=>h.endsWith('planks_hit.ogg')).length===45&&hs.filter(h=>h.endsWith('stone_hit.ogg')).length===92})()],
  ['0.21 hit: sem fallback sintetico (bloco sem hit fica mudo ao bater)',au.includes("if(ev==='hit')return;")&&au.includes('hit so madeira')],
  ['0.21 hit: arquivos *_hit nao usados apagados, planks/stone/hit_player ficam',fs.existsSync('sounds/blocks/planks_hit.ogg')&&fs.existsSync('sounds/blocks/stone_hit.ogg')&&fs.existsSync('sounds/hit_player.ogg')&&!fs.readdirSync('sounds/blocks').some(f=>f.endsWith('_hit.ogg')&&f!=='planks_hit.ogg'&&f!=='stone_hit.ogg')],
  ['0.21 colormap: degrade Hann raio 8 (ate 8 blocos de cada lado)',e.includes('const CM_DEF={raio:8,')&&e.includes('janela Hann de raio')&&JSON.parse(fs.readFileSync('shaders/colormap.json','utf8')).transicao.raio===8],
@@ -391,7 +397,7 @@ const checks=[
  ['0.29 durezas reais (path .65 farmland .6 obsidiana 50)',(()=>{const B=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8'));const bm={};for(const o of B)bm[o.id]=o;return bm.dirt_path.durability===0.65&&bm.farmland.durability===0.6&&bm.obsidian.durability===50&&bm.stone.durability===1.5})()],
  ['0.29 End: DIMS/comando/ilha/save 3 dims/ceu estrelado',e.includes("const DIMS=['overworld','nether','end','teste']")&&fs.readFileSync('js/commands.js','utf8').includes("the_end:'end'")&&fs.readFileSync('js/worldgen.js','utf8').includes('function generateEndWindow')&&e.includes('dimsSave')&&e.includes('inEnd())draw(starM)')],
  ['0.29 blocos End ids 281/282 + texturas',(()=>{const B=JSON.parse(fs.readFileSync('blocks/blocks.json','utf8'));const bm={};for(const o of B)bm[o.id]=o;return bm.purpur_block.numeric_id===281&&bm.end_stone_bricks.numeric_id===282&&fs.existsSync('textures/blocks/purpur_block.png')&&fs.existsSync('textures/blocks/end_stone.png')})()],
- ['0.30 minipack: abrir arquivo importa pela ponte (install+toast+plugins)',mp.includes('async function importNativePack()')&&mp.includes('Minipack.install(new File(')&&mp.includes("'Plugin atualizado e ativado: '")&&mp.includes("go('plugins')")&&mp.includes('window.__packArrived')],
+ ['0.30 minipack: abrir arquivo importa pela ponte (install+toast+plugins)',mp.includes('async function importNativePack()')&&mp.includes('Minipack.install(new File(')&&mp.includes("'Plugin atualizado: '")&&mp.includes('escolha no mundo para usar')&&mp.includes("go('plugins')")&&mp.includes('window.__packArrived')],
  ['0.30 versao na tela inicial: v + versao real (ponte/APPV)',ht.includes('id="gamever"')&&e.includes('MinicraftNative.appVersion()')&&e.includes("gv.textContent=v?'v '+v:''")&&css.includes('#gamever{position:absolute;left:')],
  ['0.30 emote fora do menu inicial (so preview vestiario)',e.includes("id:screen==='wardrobe'?wardEmote:null")&&e.includes("if(id==='title'){try{stopEmote();wardEmote=null")],
  ['0.30 editar mundo fullscreen abas laterais, opcoes preservadas',ht.includes('id="wetabs"')&&ht.includes('data-wetab="2"')&&['wename','wemode','we_cheats','we_coords','we_days','we_cycle','we_mobs','wemods','wesave','wedel'].every(id=>ht.includes('id="'+id+'"'))&&css.includes('#wedit .body{width:100%;margin:0')&&e.includes('function weTab(i)')],
@@ -444,7 +450,7 @@ const checks=[
  ['0.35 armadura: HUD escudinhos + slot validado + troca direta',ht.includes('id="armorbar"')&&e.includes('so a peca do slot')&&e.includes('troca direta peca por peca')],
  ['0.35 armadura vestida textures/models/armor _1/_2 64x32',e.includes('textures/models/armor/')&&e.includes('function armorModel')&&dt.includes('armor_texture')],
  ['0.35 armadura multiplayer + mob com armadura',e.includes('ar:arm.map')&&e.includes('p.armor=')&&dt.includes('mob com armadura do pack')&&e.includes('mob de armadura')],
- ['0.35 armadura base so elitra 0.48 (resto suporte pack)',(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const A=I.filter(x=>x.armor);return A.length===2&&A.every(x=>x.id.includes('elytra'))})()],
+ ['0.35 armadura base elitra + 0.138 armaduras minerios oficiais (20 pecas sem couro)',(()=>{const I=JSON.parse(fs.readFileSync('items/items.json','utf8'));const A=I.filter(x=>x.armor);return A.length===22&&A.filter(x=>x.id.includes('elytra')).length===2&&!A.some(x=>x.id.startsWith('leather_'))})()],
  ['0.35 minipack aceita .bbmodel no FILEMAP',mp.includes("bbmodel:'application/json'")],
  ['0.36 armadura modelo .json vestido por osso/slot',geo.includes('function loadArmorGeo')&&geo.includes('function drawArmorGeo')&&geo.includes('ARMOR_SLOT_ROLES')&&dt.includes('modelo_armadura')],
  ['0.36 armadura fallback camada escala qualquer + fundo opaco',e.includes('quadrada: metade de cima')&&e.includes('tingindo as partes, opaco')],
@@ -452,8 +458,8 @@ const checks=[
  ['0.37 armadura textura skin + camada _1/_2 convertida espelhada',e.includes('function armorLayerToSkin')&&e.includes('armorLayerToSkin(img,A.s)')&&dt.includes('textura_skin')&&e.includes("A.layout==='skin'")],
  ['0.37 calca separada cinto+pernas, bota por cima',e.includes('put(chain(upper,T(0,24,0)),AM.belt)')&&e.includes('AM.rboot')&&e.includes('AM.hat')],
  ['0.37 fireproof drop nao some fogo/lava e boia',e.includes('!FIREPROOF[d.id]')&&e.includes('netherite boia na lava')&&dt.includes('FIREPROOF[n]=1')&&e.includes('FIREPROOF={}')&&dt.includes('HEAL,FIREPROOF,ID')] /* 0.39: declarado+limpo no reset */,
- ['0.38 importar plugin ativa em todos os mundos+novos',mp.includes('async function activatePack')&&mp.includes("store.set('autoMods'")&&mp.includes('await activatePack(r.uuid)')&&e.includes("modPicker($('#o_mods'),store.get('autoMods',[]))")],
- ['0.38 mundo aberto recarrega ao importar + tela Plugins ativo/desativar',mp.includes('useMods(world.mods,null,true)')&&mp.includes('Ativo em ')&&mp.includes('async function deactivatePack')],
+ ['0.38 importar plugin (substituido 0.138: nao ativa sozinho)',mp.includes('importar NAO ativa sozinho')],
+ ['0.38 tela Plugins (substituido 0.138: so Apagar)',mp.includes('so Apagar')&&mp.includes('removePackFromWorlds')],
  ['0.51 APPV 0.51',e.includes("APPV='"+APPV_ATUAL+"'")],
  ['0.43 social lateral desliza da direita+busca+abas',ht.includes('id="friendsearch"')&&ht.includes('id="soctabpeople"')&&css.includes('@keyframes socslide')&&css.includes('#friends .socpanel')],
  ['0.43 social online bolinha verde, offline preto e branco',e.includes("sec('Online','on',on,true)")&&e.includes("sec('Offline','off',off,false)")&&css.includes('.socrow.offline .socav{filter:grayscale(1)}')&&e.includes('socdot')],
