@@ -4,6 +4,6 @@
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
   "sha256": "69123ba0e131a42862242792bf0be49b439e2bc03eaf4719fe5482725d302bbb",
   "notes": "Live direto do celular sem PC + campo de texto corrigido",
-  "exeUrl": "https://mister0ff.github.io/StarPlay/Star-Block.exe",
+  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.127/Star-Block.exe",
   "exeSha256": "04caacf15f35ec8e827c66e882e3b97980e36540432291c82f77af797815f5ce"
 }
