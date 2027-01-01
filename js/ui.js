@@ -1208,6 +1208,12 @@ const MCUI=(()=>{
   tela.power.style.display=tela.ligada?'none':'flex';
   if(!tela.ligada||!tela.nativeOn)tela.wrap.style.clipPath=''}
  function wdLigar(tela){
+  /* 0.132: tela velha ligada cruzando este retangulo sai (duas telas
+     sobrepostas viravam trapezio gigante fora dos blocos) */
+  for(const t of[...wdTelas.values()])
+   if(t!==tela&&t.ligada&&t.dim===tela.dim&&t.de.x<=tela.ate.x&&
+    t.ate.x>=tela.de.x&&t.de.y<=tela.ate.y&&t.ate.y>=tela.de.y&&
+    t.de.z<=tela.ate.z&&t.ate.z>=tela.de.z)wdFechar(t.key);
   if(!tela.ligada){tela.ligada=true;
    if(tela.home||!tela.url)wdHome(tela);
    else if(WD_NATIVE){tela.nativeOn=true;
@@ -1329,10 +1335,19 @@ const MCUI=(()=>{
     const f=t.TB/t.H;
     const cpts=[pts[0].map((v,i)=>v+(pts[3][i]-v)*f),
      pts[1].map((v,i)=>v+(pts[2][i]-v)*f),pts[2],pts[3]];
-    const corners=cpts.flat().map(v=>Math.round(v*10)/10).join(',');
-    const holesStr=holes.map(r=>r.map(v=>Math.round(v)).join(',')).join(';');
+    /* 0.132: cantos/recortes em PIXEL REAL do aparelho (devicePixelRatio
+       do jogo), nao CSS px x density chutado no nativo: era isso que
+       deformava a tela em trapezio gigante fora dos blocos e cobria a
+       barra. Nativo usa os numeros como vem, recorta no quad exato. */
+    const dpr=window.devicePixelRatio||1;
+    const corners=cpts.flat().map(v=>Math.round(v*dpr*10)/10).join(',');
+    const holesStr=holes.map(r=>r.map(v=>Math.round(v*dpr)).join(',')).join(';');
     const pk=corners+'|'+holesStr;
-    if(pk!==t._placeKey){t._placeKey=pk;
+    /* ponte no maximo ~30x/s e so quando moveu: wdPlace a cada frame
+       derrubava o FPS (47 no print dele) */
+    const agora=performance.now();
+    if(pk!==t._placeKey&&(agora-(t._placeT||0)>33||t._placeKey==='off')){
+     t._placeKey=pk;t._placeT=agora;
      wdNativeCall('wdPlace',t.key,corners,holesStr,true)}}
    else if(holes.length){
     /* fallback iframe: buraco do player via clip-path (coords locais
@@ -1384,7 +1399,7 @@ const MCUI=(()=>{
     wdFechar(t.key);
   const bw=mx.x-mn.x+1,bh=mx.y-mn.y+1,bd=mx.z-mn.z+1;
   const larg=normal[2]!==0?bw:bd;
-  const W=Math.min(1920,Math.max(320,larg*320)),H=Math.round(W*bh/larg);
+  const W=Math.min(1280,Math.max(320,larg*256)),H=Math.round(W*bh/larg); /* 0.132: teto menor, layer nativo leve */
   const TB=Math.round(Math.min(96,Math.max(56,H*.16)));
   const fs=Math.round(TB*.42);
   const wrap=document.createElement('div');wrap.className='webdisplay-tela';
@@ -1394,7 +1409,7 @@ const MCUI=(()=>{
   const toolbar=document.createElement('div');toolbar.className='webdisplay-toolbar';
   toolbar.style.cssText='position:absolute;left:0;top:0;width:100%;height:'+TB+'px;'
    +'display:none;gap:8px;align-items:center;padding:8px;box-sizing:border-box;'
-   +'background:#202124;pointer-events:auto';
+   +'background:#202124;pointer-events:auto;z-index:2';
   toolbar.addEventListener('pointerdown',e=>e.stopPropagation());
   const btn=(t,fn,extra)=>{const b=document.createElement('button');
    b.textContent=t;b.className='webdisplay-btn';
