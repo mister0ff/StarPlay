@@ -1,9 +1,9 @@
 {
-  "versionCode": 138,
-  "versionName": "0.138",
+  "versionCode": 139,
+  "versionName": "0.139",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "862839ae3857bfbd3f5810cb49c4f8892be9a050d62c5b362b384a93bfaeff9f",
-  "notes": "Oficial no jogo: acucar, mushroom e armaduras dos minerios embutidos. Plugin de amigo nao vai pra aba Plugins, aba so Apagar, ativar so no mundo escolhido.",
-  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.138/Star-Block.exe",
-  "exeSha256": "ccec59ed0fee92c314c010ee9c568044958b7d554c01e6d2ae41279e89cc3d10"
+  "sha256": "d78c9aaef5b9bb9b7ed106641b0ee3fe5304b44cddf87bacb72373e93c56440e",
+  "notes": "Texturas reais das ferramentas, cana, sela, couro, silex, barra de ferro, diamante e pena. Sons artificiais removidos. Sem conta, criar mundo abre a tela de criar conta.",
+  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.139/Star-Block.exe",
+  "exeSha256": "2e3cc6b6983ae748694b58bcc74e4d1dbaa6eb0edf4910a765110c11dc89af65"
 }
