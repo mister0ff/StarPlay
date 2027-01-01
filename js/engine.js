@@ -3298,6 +3298,25 @@ function applyDim(dim){ensureDims(world);const st=world.dims[dim];world.dim=dim;
 function ensureDimBlocks(st){if(!world.inf&&!st.ready){st.blocks=generateDimension(dimDef(st.dim),mkGen(dimSeed(world.seed|0,st.dim),world.genV||1),world.flat|0);st.ready=true}return st}
 function dimSet(x,y,z,id){if(!inb(x,y,z))return;if(world.host){setBlock(x,y,z,id);return}
  const old=world.blocks[idx(x,y,z)];world.blocks[idx(x,y,z)]=id;if((GEO[id]&&(GEO[id].dyn||GEO[id].big))||(GEO[old]&&(GEO[old].dyn||GEO[old].big)))dynDirty=true;if(id&&y>(world.mY||0))world.mY=y;if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);lightEdit(x,y,z,old,id);markAround(x,z,1);markUrgent(x,z);Net.send({t:'edit',x:x+(world.ox||0),y,z:z+(world.oz||0),id,dim:world.dim});if(id===AIR)portalFrameBroken(x,y,z,old,dimSet)} /* 0.58: predicao do convidado apaga portal junto */
+/* 0.126: edit de SCRIPT do convidado (World Builder etc) vai em LOTE.
+   Antes cada bloco era um 'edit' solto e o host cortava em 20/s e
+   distancia 10 do jogador: forma do convidado chegava picotada e o
+   fix() apagava o resto na tela dele (bugado em multiplayer). */
+let _bulkQ=[],_bulkT=0;
+function editBulk(x,y,z,id){if(!world)return;
+ if(world.host){if(inb(x,y,z))setBlock(x,y,z,id);
+  else if(world.inf){record(x+(world.ox||0),y,z+(world.oz||0),id,AIR);
+   netBatch.push(x+(world.ox||0),y,z+(world.oz||0),id)}return}
+ if(inb(x,y,z)){const old=world.blocks[idx(x,y,z)];
+  world.blocks[idx(x,y,z)]=id;if(id&&y>(world.mY||0))world.mY=y;
+  if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,old);
+  lightEdit(x,y,z,old,id);markAround(x,z,1);markUrgent(x,z)}
+ else if(world.inf)record(x+(world.ox||0),y,z+(world.oz||0),id,AIR);
+ _bulkQ.push(x+(world.ox||0),y,z+(world.oz||0),id);
+ if(_bulkQ.length>=4096)flushBulk();
+ else if(!_bulkT)_bulkT=setTimeout(flushBulk,30)}
+function flushBulk(){_bulkT=0;if(!_bulkQ.length)return;
+ const l=_bulkQ;_bulkQ=[];Net.send({t:'bulk',l,dim:world?world.dim:'overworld'})}
 function safeSpotAt(p){const ok=q=>!collides(q)&&isSolid(get(Math.floor(q[0]),Math.floor(q[1])-1,Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1]),Math.floor(q[2])))&&!isLava(get(Math.floor(q[0]),Math.floor(q[1])+1,Math.floor(q[2])));
  if(ok(p))return p;
  for(let r=1;r<=12;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
@@ -3499,7 +3518,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;setTimeout(()=>{try{
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2026-12-31-0.125';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2026-12-31-0.126';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3609,6 +3628,41 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
     else if(id!==AIR)mcA('playerPlaceBlock',{player:_gp,blockCell:[lx,y,lz],blockId:id})}
    else{const st=ensureDimBlocks(world.dims[edim]);if(world.inf){const cur=st.edits.get(x+','+y+','+z);if(cur===BEDROCK)return;recordTo(st,x,y,z,id,cur)}else{if(!inb(x,y,z)||st.blocks[idx(x,y,z)]===BEDROCK)return;st.blocks[idx(x,y,z)]=id}
     for(const [k2,c2] of this.conns){const p2=this.players.get(k2);if(k2!==code&&p2&&(p2.dim||'overworld')===edim&&c2.open)c2.send({t:'sets',l:[x,y,z,id],dim:edim})}}}
+  else if(d.t==='bulk'&&Array.isArray(d.l)){/* 0.126: lote de script do convidado */
+   const edim=DIMS.includes(d.dim)?d.dim:'overworld',l=d.l.slice(0,16384);
+   if(now-(p.bwin||0)>1000){p.bwin=now;p.bn=0}
+   const fixos=[];
+   for(let i=0;i+3<l.length;i+=4){
+    if(++p.bn>8192)break; /* teto anti-spam: 8192 blocos/s por convidado */
+    const x=l[i],y=l[i+1],z=l[i+2],id=rmap(p.remap,l[i+3]);
+    if(![x,y,z].every(Number.isInteger)||y<0||y>=H||!validId(id)||isFlow(id))continue;
+    if(Math.hypot(x-p.goal[0],y-p.goal[1],z-p.goal[2])>160){fixos.push(x,y,z,0);continue}
+    if(edim!==world.dim){const st=ensureDimBlocks(world.dims[edim]);
+     if(world.inf){const cur=st.edits.get(x+','+y+','+z);
+      if(cur!==BEDROCK)recordTo(st,x,y,z,id,cur)}
+     else if(inb(x,y,z)&&st.blocks[idx(x,y,z)]!==BEDROCK)st.blocks[idx(x,y,z)]=id;
+     for(const [k2,c2] of this.conns){const p2=this.players.get(k2);
+      if(k2!==code&&p2&&(p2.dim||'overworld')===edim&&c2.open)
+       c2.send({t:'sets',l:[x,y,z,id],dim:edim})}
+     continue}
+    const lx=x-(world.ox||0),lz=z-(world.oz||0),
+     cur=inb(lx,y,lz)?get(lx,y,lz):world.inf?world.edits.get(x+','+y+','+z):BEDROCK;
+    if(cur===BEDROCK||(world.survival&&id===AIR&&isPortal(cur))){
+     if(inb(lx,y,lz))fixos.push(x,y,z,cur);continue}
+    if(id!==AIR&&cur!==undefined&&((isPlant(cur)&&id!==cur)||
+     (isWater(cur)&&id===ID.sugar_cane)||
+     (id===ID.fire&&inb(lx,y,lz)&&!fireConnected(lx,y,lz)))){
+     fixos.push(x,y,z,cur);continue}
+    const _gp=mcPlayerOf(code),_quebra=id===AIR&&cur!==AIR&&cur!==undefined;
+    if(_quebra&&mcB('playerBreakBlock',{player:_gp,blockCell:[lx,y,lz],blockId:cur})){
+     if(inb(lx,y,lz))fixos.push(x,y,z,cur);continue}
+    if(!_quebra&&id!==AIR&&mcB('playerPlaceBlock',{player:_gp,blockCell:[lx,y,lz],blockId:id})){
+     if(inb(lx,y,lz))fixos.push(x,y,z,cur||0);continue}
+    applyNet(x,y,z,id);
+    if(_quebra)mcA('playerBreakBlock',{player:_gp,blockCell:[lx,y,lz],blockId:cur});
+    else if(id!==AIR)mcA('playerPlaceBlock',{player:_gp,blockCell:[lx,y,lz],blockId:id})}
+   if(fixos.length){const c=this.conns.get(code);
+    if(c&&c.open)c.send({t:'sets',l:fixos.slice(0,16384),dim:edim})}}
   else if(d.t==='tnt'&&!world.server&&(p.dim||'overworld')===world.dim&&Array.isArray(d.p)&&d.p.length===3&&d.p.every(Number.isFinite)){const q=local(d.p),g=local(p.goal);if(Math.hypot(q[0]-g[0],q[1]-g[1],q[2]-g[2])>8)return;const bx=Math.floor(q[0]),by=Math.floor(q[1]),bz=Math.floor(q[2]);if(get(bx,by,bz)!==(ID.tnt||-1))return;edit(bx,by,bz,AIR);if(typeof primeTnt==='function')primeTnt([bx+.5,by+.5,bz+.5],4)} /* 0.65: host acende, autoritativo */
   else if(d.t==='chat'){if(now-(p.said||0)<800)return;p.said=now;
    const _msg=String(d.m).slice(0,100);

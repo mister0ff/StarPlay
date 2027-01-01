@@ -14,7 +14,7 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
  execPos(){return this.ctxPos?this.ctxPos:this.blk?[this.blk[0]+.5,this.blk[1]+.5,this.blk[2]+.5]:G_(me.pos)},
  crd(t,i){const ref=this.execPos();if(t===undefined)return NaN;if(t[0]==='~'){const o=t.length>1?+t.slice(1):0;return Number.isFinite(o)?ref[i]+o:NaN}const v=+t;return i===1&&Number.isFinite(v)?intY(v):v}, /* y absoluto vem em coordenada exibida (-64.. no Overworld) */
  /* ---------- seletores ---------- */
- ents(){const o=[{k:'me',name:profile.nick,type:'player',pos:me.pos}];for(const [id,p] of Net.players)if((p.dim||'overworld')===world.dim)o.push({k:'pl',id,name:(p.info&&p.info.name)||id,type:'player',pos:local(p.pos)});return o},
+ ents(){const o=[{k:'me',name:profile.nick,type:'player',pos:me.pos,dim:world.dim}];for(const [id,p] of Net.players)o.push({k:'pl',id,name:(p.info&&p.info.name)||id,type:'player',pos:local(p.pos),dim:p.dim||'overworld'});return o}, /* 0.126: @a pega jogador em qualquer dimensao */
  mobsL(){return mobs.filter(m=>m.hp>0).map(m=>({k:'mob',name:m.type,type:m.type,pos:m.pos,ref:m}))},
  sel(tok){const m=/^@([aerps])(?:\[(.*)\])?$/i.exec(tok||'');if(!m)return null;const k=m[1].toLowerCase(),A={};
   if(m[2])for(const part of m[2].split(',')){const i=part.indexOf('=');if(i>0)A[part.slice(0,i).trim().toLowerCase()]=part.slice(i+1).trim()}
@@ -23,11 +23,13 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   const dist=t=>Math.hypot(t.pos[0]-ex1[0],t.pos[1]-ex1[1],t.pos[2]-ex1[2]);
   if(A.type)l=l.filter(t=>t.type===A.type.replace(/^minecraft:/,''));
   if(A.name)l=l.filter(t=>t.name===A.name);
-  if(A.distance){const d=A.distance;let lo=0,hi=1e9;if(d.includes('..')){const [a,b]=d.split('..');if(a!=='')lo=+a;if(b!=='')hi=+b}else lo=hi=+d;l=l.filter(t=>{const q=dist(t);return q>=lo&&q<=hi})}
-  if(k==='p'){l=l.filter(t=>t.k!=='mob'||A.type).sort((a,b)=>dist(a)-dist(b)).slice(0,1)}
+  if(A.distance){const d=A.distance;let lo=0,hi=1e9;if(d.includes('..')){const [a,b]=d.split('..');if(a!=='')lo=+a;if(b!=='')hi=+b}else lo=hi=+d;l=l.filter(t=>(!t.dim||t.dim===world.dim)&&(()=>{const q=dist(t);return q>=lo&&q<=hi})())}
+  if(k==='p'){l=l.filter(t=>(t.k!=='mob'||A.type)&&(!t.dim||t.dim===world.dim)).sort((a,b)=>dist(a)-dist(b)).slice(0,1)}
   else if(k==='r'){l=l.filter(t=>t.k!=='mob'||A.type);l=l.length?[l[Math.floor(Math.random()*l.length)]]:[]}
   else if(k==='a')l=l.filter(t=>t.k!=='mob');
+  if(A.sort==='nearest'||A.sort==='furthest')l=l.slice().sort((a,b)=>(dist(a)-dist(b))*(A.sort==='furthest'?-1:1));
   if(A.limit)l=l.slice(0,Math.max(0,+A.limit||0));return l},
+ targets(tok){const r=this.sel(tok);if(r)return r;if(!tok)return null;const n=String(tok).toLowerCase();const l=this.ents().filter(t=>String(t.name).toLowerCase()===n);return l.length?l:null}, /* 0.126: alvo por nick tambem */
  blockId(tok){if(tok===undefined)return null;let n=String(tok).toLowerCase().replace(/^minecraft:/,'').replace(/[\[{].*$/,'');if(n==='air'||n==='ar')return 0;if(/^\d+$/.test(n))return +n<512?+n:null;const v=ID[n];return v===undefined?null:v},
  /* ---------- feedback ---------- */
  fb(m){chat(m)},
@@ -43,7 +45,10 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
   else if(d.a==='give')this.giveLocal(d.id|0,d.n|0,d.slot);
   else if(d.a==='kill'){if(me.hp>0)die()}
   else if(d.a==='clear')this.clearLocal(d.id);
-  else if(d.a==='dimension'&&DIMS.includes(d.dim)){if(switchDim(d.dim))chat('Você entrou: '+dimName(d.dim))}},
+  else if(d.a==='dimension'&&DIMS.includes(d.dim)){if(switchDim(d.dim))chat('Você entrou: '+dimName(d.dim))}
+  else if(d.a==='gamemode')this.applyMode(d.mode);
+  else if(d.a==='enchant')this.enchantLocal(d.ench,d.lv)},
+ applyMode(mode){if(mode==='spectator')setSpec(true);else if(mode==='creative')setMode(true);else if(mode==='adventure')setAdv(true);else if(mode==='survival')setMode(false);else return 0;chat('Modo de jogo: '+{spectator:'espectador',creative:'criativo',adventure:'aventura',survival:'sobrevivência'}[mode]);return 1},
  /* ---------- títulos ---------- */
  tEl:null,tT:{},
  titleInit(){if(this.tEl)return;const d=document.createElement('div');d.id='ttl';d.innerHTML='<div class="tt"></div><div class="ts"></div><div class="ta"></div>';document.body.appendChild(d);this.tEl={t:d.querySelector('.tt'),s:d.querySelector('.ts'),a:d.querySelector('.ta')}},
@@ -59,6 +64,11 @@ const Cmd={blk:null,q:[],acc:0,rt:{},
  giveLocal(id,n,slot){if(!(id>0)||!(n>0))return 0;n=Math.min(n,6400);const M=maxS(id);let left=n;const R=slot!==undefined&&slot!==null?this.slotRef(slot):null;
   if(R){const cur=R.arr[R.i];if(cur&&cur.id===id){const k=Math.min(left,M-cur.n);cur.n+=k;left-=k}else if(!cur||true){const k=Math.min(left,M);R.arr[R.i]={id,n:k};left-=k}}
   if(left>0)left=addItem(id,left);renderHotbar();try{if(typeof renderStats==='function')renderStats()}catch{}return n-left},
+ enchantLocal(k,lv){const s=inv[sel];if(!s||!s.id){chat('Você não está segurando nenhum item.');return 0}
+  if(k==='all'){let n=0;for(const kk in ENCH)if(fits(s.id,kk)&&!applyEnch(s,kk,ENCH[kk].max))n++;s.n=1;
+   if(!n){chat((NAMES[s.id]||'Item')+' não aceita encantamentos.');return 0}chat('Aplicou '+n+' encantamentos em '+(NAMES[s.id]||'item'))}
+  else{if(!ENCH[k])return 0;const r=applyEnch(s,k,lv>0?lv:1);if(r){chat(r);return 0}s.n=1;chat(ENCH[k].name+' '+rom(lv>0?lv:1)+' aplicado em '+(NAMES[s.id]||'item'))}
+  renderHotbar();itemName();if(screen==='inv')renderInv();return 1},
  clearLocal(id){let c=0;for(const arr of [inv,arm,off])arr.forEach((s,i)=>{if(s&&(!id||s.id===id)){c+=s.n;arr[i]=null}});renderHotbar();return c},
  /* ---------- estruturas ---------- */
  lib(){return world.lib||(world.lib={})},
@@ -311,7 +321,7 @@ Object.assign(Cmd,{
 /* ============================ COMANDOS ============================ */
 Cmd.H={
  say(a,t){const m=t.slice(3).trim();if(!m){this.fb('Uso: /say <mensagem>');return 0}rawChat(m);if(world.host)Net.broadcast({t:'chat',m:m.slice(0,130)});return 1},
- title(a,t){if(a.length<3||(a.length<4&&!/^(clear|reset)$/i.test(a[2]))){this.fb('Uso: /title <seletor> <title|subtitle|actionbar|clear> <texto>');return 0}const ts=this.sel(a[1]);if(!ts){this.fb('Seletor inválido: '+a[1]+' (use @a @e @r @s @p)');return 0}
+ title(a,t){if(a.length<3||(a.length<4&&!/^(clear|reset)$/i.test(a[2]))){this.fb('Uso: /title <seletor> <title|subtitle|actionbar|clear> <texto>');return 0}const ts=this.targets(a[1]);if(!ts){this.fb('Seletor inválido: '+a[1]+' (use @a @e @r @s @p ou nick)');return 0}
   const mode=a[2].toLowerCase();if(!['title','subtitle','actionbar','clear','reset'].includes(mode)){this.fb('Modo inválido: use title, subtitle, actionbar ou clear');return 0}
   const m=t.split(/\s+/).slice(3).join(' ');const ids=[];let me_=false;for(const x of ts){if(x.k==='me')me_=true;else if(x.k==='pl')ids.push(x.id)}
   if(me_)this.title(mode,m);this.toRemote(ids,{a:'title',mode,m:m.slice(0,200)});return ts.some(x=>x.k!=='mob')?1:0},
@@ -334,38 +344,45 @@ Cmd.H={
   if((a[5]||'').toLowerCase()==='keep'&&get(...l)!==0){this.fb('Não foi possível colocar o bloco');return 0}
   if(get(...l)===id){this.fb('Não foi possível colocar o bloco');return 0}setBlock(...l,id);try{wakeWater()}catch{}this.fb('Bloco colocado em '+dispPos(c).map(Math.floor).join(' '));return 1},
  tp(a){if(a[1]==='spawn'&&a.length===2){tpTo(world.ws||(world.inf?spawnGlobal():findSpawn()));this.fb('Teleportado para o spawn');return 1}
-  const isSel=s=>/^@[aerps]/i.test(s||'');let who,dest;
-  if(a.length===2&&isSel(a[1])){who=[this.self()];const d=this.sel(a[1]);if(!d||!d.length){this.fb('Nenhum alvo encontrado');return 0}dest=G_(d[0].pos)}
+  const isSel=s=>/^@[aerps]/i.test(s||'')||!!this.targets(s);let who,dest;
+  if(a.length===2&&isSel(a[1])){who=[this.self()];const d=this.targets(a[1]);if(!d||!d.length){this.fb('Nenhum alvo encontrado');return 0}dest=G_(d[0].pos)}
   else if(a.length===4&&!isSel(a[1])){who=[this.self()];dest=[1,2,3].map(i=>this.crd(a[i],i-1))}
-  else if(a.length===3&&isSel(a[1])&&isSel(a[2])){who=this.sel(a[1]);const d=this.sel(a[2]);if(!d||!d.length){this.fb('Nenhum destino encontrado');return 0}dest=G_(d[0].pos)}
-  else if(a.length===5&&isSel(a[1])){who=this.sel(a[1]);dest=[2,3,4].map(i=>this.crd(a[i],i-2))}
+  else if(a.length===3&&isSel(a[1])&&isSel(a[2])){who=this.targets(a[1]);const d=this.targets(a[2]);if(!d||!d.length){this.fb('Nenhum destino encontrado');return 0}dest=G_(d[0].pos)}
+  else if(a.length===5&&isSel(a[1])){who=this.targets(a[1]);dest=[2,3,4].map(i=>this.crd(a[i],i-2))}
   else{this.fb('Uso: /tp <x y z> | /tp <seletor> <x y z|seletor> | /tp spawn');return 0}
   if(!who||!who.length){this.fb('Nenhum alvo encontrado');return 0}if(!dest.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}
   dest[1]=Math.max(1,Math.min(H-3,dest[1]));let n=0;const ids=[];
   for(const t of who){if(t.k==='me'){tpTo(dest);n++}else if(t.k==='pl'){ids.push(t.id);n++}else if(t.ref){const l=L_(dest);t.ref.pos=[l[0],l[1],l[2]];t.ref.vel=[0,0,0];n++}}
   this.toRemote(ids,{a:'tp',g:dest});this.fb('Teleportado: '+n+' alvo(s) para '+dispPos(dest).map(v=>+v.toFixed(1)).join(' '));return n?1:0},
- give(a){if(a.length<3){this.fb('Uso: /give <seletor> <item> [quantidade] [slot]');return 0}const ts=this.sel(a[1]);if(!ts){this.fb('Seletor inválido: '+a[1]);return 0}const id=this.blockId(a[2]);if(!id){this.fb('Item desconhecido: '+a[2]);return 0}
+ give(a){if(a.length<3){this.fb('Uso: /give <seletor> <item> [quantidade] [slot]');return 0}const ts=this.targets(a[1]);if(!ts){this.fb('Seletor inválido: '+a[1]);return 0}const id=this.blockId(a[2]);if(!id){this.fb('Item desconhecido: '+a[2]);return 0}
   const n=a[3]===undefined?1:parseInt(a[3],10);if(!(n>0)){this.fb('Quantidade inválida');return 0}if(a[4]!==undefined&&!this.slotRef(a[4])){this.fb('Slot inválido: '+a[4]+' (0-8 barra, 9-35 inventário, 36-39 armadura, 40 mão esquerda, armor.head|chest|legs|feet, weapon.offhand, hotbar.N, inventory.N)');return 0}
   const ids=[];let k=0,real=0;for(const t of ts){if(t.k==='me'){real+=this.giveLocal(id,n,a[4]);k++}else if(t.k==='pl'){ids.push(t.id);k++}}
   this.toRemote(ids,{a:'give',id,n,slot:a[4]});if(!k){this.fb('Nenhum jogador encontrado');return 0}this.fb('Deu '+n+' × '+(NAMES[id]||a[2])+' para '+k+' jogador(es)'+(real<n&&ids.length===0?' (inventário cheio: '+real+' entregue)':''));return 1},
- kill(a){const s=a[1]||'@s',ts=this.sel(s);if(!ts||!ts.length){this.fb('Nenhum alvo encontrado');return 0}const ids=[];let n=0;
+ kill(a){const s=a[1]||'@s',ts=this.targets(s);if(!ts||!ts.length){this.fb('Nenhum alvo encontrado');return 0}const ids=[];let n=0;
   for(const t of ts){if(t.k==='me'){if(me.hp>0){die();n++}}else if(t.k==='pl'){ids.push(t.id);n++}else if(t.ref){t.ref.hp=0;n++}}this.toRemote(ids,{a:'kill'});this.fb('Eliminou '+n+' entidade(s)');return n?1:0},
  summon(a){const ty=String(a[1]||'').toLowerCase().replace(/^minecraft:/,'');if(!MOBS[ty]){this.fb('Mob desconhecido: '+(a[1]||'')+' (disponíveis: '+Object.keys(MOBS).join(', ')+')');return 0}
   const c=a.length>=5?[2,3,4].map(i=>this.crd(a[i],i-2)):this.execPos();if(!c.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}const l=L_(c);if(!inb(Math.floor(l[0]),Math.floor(l[1]),Math.floor(l[2]))){this.fb('Posição fora da região carregada');return 0}
   spawnMobAt(ty,[l[0],l[1],l[2]]);this.fb('Invocou '+ty);return 1},
- clear(a){const ts=this.sel(a[1]||'@s');if(!ts)return this.fb('Uso: /clear <seletor> [item]'),0;const id=a[2]?this.blockId(a[2]):0;if(a[2]&&!id){this.fb('Item desconhecido: '+a[2]);return 0}
+ clear(a){const ts=this.targets(a[1]||'@s');if(!ts)return this.fb('Uso: /clear <seletor> [item]'),0;const id=a[2]?this.blockId(a[2]):0;if(a[2]&&!id){this.fb('Item desconhecido: '+a[2]);return 0}
   const ids=[];let n=0;for(const t of ts){if(t.k==='me')n+=this.clearLocal(id);else if(t.k==='pl')ids.push(t.id)}this.toRemote(ids,{a:'clear',id});this.fb('Removeu '+n+' item(ns)');return 1},
- enchant(a){let who='@s',i=1;if(a[1]&&a[1][0]==='@')who=a[1],i=2;const ts=this.sel(who);if(!ts||!ts.length){this.fb('Seletor inválido: '+who);return 0}
-  if(!a[i]){this.fb('Uso: /enchant @s <encantamento> [nível]   (ex.: /enchant @s sharpness 5 · /enchant @s afiacao 3 · /enchant @s all)');return 0}
-  if(ts.some(t=>t.k!=='me')){this.fb('/enchant só funciona no próprio jogador (@s) e no item da mão principal');return 0}
-  const s=inv[sel];if(!s||!s.id){this.fb('Você não está segurando nenhum item.');return 0}
-  const k0=ek(a[i]);let n=0;
-  if(['all','todos','tudo','todas'].includes(k0)){for(const k in ENCH)if(fits(s.id,k)){const r=applyEnch(s,k,ENCH[k].max);if(!r)n++}s.n=1;if(!n){this.fb((NAMES[s.id]||'Item')+' não aceita encantamentos.');return 0}this.fb('Aplicou '+n+' encantamentos em '+(NAMES[s.id]||'item'))}
-  else{const k=findEnch(a[i]);if(!k){this.fb('Encantamento desconhecido: '+a[i]+'. Disponíveis: '+Object.keys(ENCH).join(', '));return 0}
-   const lv=a[i+1]!==undefined?parseInt(a[i+1],10):1;if(!(lv>0)){this.fb('Nível inválido: '+a[i+1]);return 0}
-   const r=applyEnch(s,k,lv);if(r){this.fb(r);return 0}s.n=1;this.fb(ENCH[k].name+' '+rom(lv)+' aplicado em '+(NAMES[s.id]||'item'))}
-  renderHotbar();itemName();if(screen==='inv')renderInv();return 1},
- gamemode(a){const m=(a[1]||'').toLowerCase();if(['sp','spec','spectator','espectador','3'].includes(m)){setSpec(true);this.fb('Modo de jogo: espectador');return 1}if(['c','creative','criativo','1'].includes(m)){setMode(true);this.fb('Modo de jogo: criativo');return 1}if(['s','survival','sobrevivencia','sobrevivência','0'].includes(m)){setMode(false);this.fb('Modo de jogo: sobrevivência');return 1}this.fb('Uso: /gamemode <c|s>');return 0},
+ enchant(a){let who='@s',i=1;if(a[1]&&(a[1][0]==='@'||this.targets(a[1])))who=a[1],i=2;const ts=this.targets(who);if(!ts||!ts.length){this.fb('Seletor inválido: '+who);return 0}
+  if(!a[i]){this.fb('Uso: /enchant [@a|@p|@s] <encantamento> [nível]   (ex.: /enchant @s sharpness 5 · /enchant @a afiacao 3 · /enchant @s all)');return 0}
+  const k0=ek(a[i]),all=['all','todos','tudo','todas'].includes(k0),k=all?'all':findEnch(a[i]);
+  if(!k){this.fb('Encantamento desconhecido: '+a[i]+'. Disponíveis: '+Object.keys(ENCH).join(', '));return 0}
+  const lv=a[i+1]!==undefined?parseInt(a[i+1],10):1;if(!all&&!(lv>0)){this.fb('Nível inválido: '+a[i+1]);return 0}
+  const ids=[];let n=0,okLocal=0;for(const t of ts){if(t.k==='me'){okLocal=this.enchantLocal(k,lv);n++}else if(t.k==='pl'){ids.push(t.id);n++}}
+  this.toRemote(ids,{a:'enchant',ench:k,lv}); /* 0.126: @a encanta a mao de cada um no aparelho dele */
+  if(!n){this.fb('Nenhum jogador encontrado');return 0}
+  if(ids.length||okLocal)this.fb('Encantamento aplicado em '+n+' jogador(es)');return ids.length||okLocal?1:0},
+ gamemode(a){const m=(a[1]||'').toLowerCase();
+  const mode=['sp','spec','spectator','espectador','3'].includes(m)?'spectator':['c','creative','criativo','1'].includes(m)?'creative':['a','adventure','aventura','2'].includes(m)?'adventure':['s','survival','sobrevivencia','sobrevivência','0'].includes(m)?'survival':null;
+  if(!mode){this.fb('Uso: /gamemode <c|s|a|spectator> [@a|@p|@s|nick]');return 0}
+  const ts=a[2]?this.targets(a[2]):[this.self()]; /* 0.126: @a vai pra todos, nao so quem digitou */
+  if(!ts){this.fb('Seletor inválido: '+a[2]+' (use @a @p @s ou nick)');return 0}
+  const ids=[];let n=0;for(const t of ts){if(t.k==='me'){this.applyMode(mode);n++}else if(t.k==='pl'){ids.push(t.id);n++}}
+  this.toRemote(ids,{a:'gamemode',mode});
+  if(!n){this.fb('Nenhum jogador encontrado');return 0}
+  this.fb('Modo de jogo: '+{spectator:'espectador',creative:'criativo',adventure:'aventura',survival:'sobrevivência'}[mode]+' ('+n+' jogador(es))');return 1},
  weather(a){const w={clear:0,rain:1,thunder:2}[a[1]];if(w===undefined){this.fb('Uso: /weather <clear|rain|thunder>');return 0}world.weather=w;this.fb('Clima: '+['limpo','chuva','tempestade'][w]);return 1},
  time(a){if(a[1]==='query'){this.fb('Hora do mundo: '+Math.floor(world.time)+' (dia '+world.days+')');return 1}const add=a[1]==='add',v=a[1]==='set'||add?a[2]:a[1],n={day:60,noon:102,night:330,midnight:402}[v]??(+v);if(v===undefined||!Number.isFinite(n)){this.fb('Uso: /time set <day|noon|night|midnight|número>  |  /time add <número>');return 0}
   world.time=add?(world.time+n)%600:((n%600)+600)%600;this.fb('Hora definida: '+Math.floor(world.time));return 1},
@@ -384,19 +401,19 @@ Cmd.H={
   const go=(i,ctx,depth)=>{if(depth>16||i>=toks.length){this.fb('Uso: /execute [as <alvo>] [at <alvo>] [positioned x y z] [if|unless block x y z <bloco>] run <comando>');return 0}
    const k=toks[i].toLowerCase();
    if(k==='run')return withCtx(ctx,()=>this.run(toks.slice(i+1).join(' '),this.blk));
-   if(k==='as'||k==='at'){const ts=withCtx(ctx,()=>this.sel(toks[i+1]));if(!ts){this.fb('Seletor inválido: '+toks[i+1]);return 0}let n=0;
+   if(k==='as'||k==='at'){const ts=withCtx(ctx,()=>this.targets(toks[i+1]));if(!ts){this.fb('Seletor inválido: '+toks[i+1]);return 0}let n=0;
     for(const t of ts){n+=go(i+2,k==='as'?{e:t,pos:ctx.pos}:{e:ctx.e,pos:G_(t.pos)},depth+1)?1:0}return n?1:0}
    if(k==='positioned'){const p=withCtx(ctx,()=>[1,2,3].map(j=>this.crd(toks[i+j],j-1)));if(!p.every(Number.isFinite)){this.fb('Coordenadas inválidas');return 0}return go(i+4,{e:ctx.e,pos:p},depth+1)}
    if(k==='if'||k==='unless'){const w=(toks[i+1]||'').toLowerCase();let ok;
     if(w==='block'){const p=withCtx(ctx,()=>[2,3,4].map(j=>this.crd(toks[i+j],j-2))),id=this.blockId(toks[i+5]);if(!p.every(Number.isFinite)||id===null){this.fb('Argumentos inválidos em '+k+' block');return 0}const l=L_(p.map(Math.floor));ok=inb(...l)&&get(...l)===id;if((k==='unless')===ok)return 0;return go(i+6,ctx,depth+1)}
-    if(w==='entity'){const ts=withCtx(ctx,()=>this.sel(toks[i+2]));ok=!!(ts&&ts.length);if((k==='unless')===ok)return 0;return go(i+3,ctx,depth+1)}
+    if(w==='entity'){const ts=withCtx(ctx,()=>this.targets(toks[i+2]));ok=!!(ts&&ts.length);if((k==='unless')===ok)return 0;return go(i+3,ctx,depth+1)}
     this.fb('Use: '+k+' block|entity ...');return 0}
    this.fb('Subcomando desconhecido: '+toks[i]);return 0};
   return go(0,{e:this.ctxE,pos:this.ctxPos},0)},
  dimension(a){const raw=(a[1]||'').toLowerCase().replace(/^minecraft:/,''),
    dim={the_nether:'nether',the_end:'end'}[raw]||(DIMS.includes(raw)?raw:null); /* 0.52: qualquer dimensao registrada */
   if(!dim){this.fb('Uso: /dimension <'+DIMS.join('|')+'> [@s|@a|@p]');return 0}
-  const ts=a[2]?this.sel(a[2]):[this.self()];if(!ts||!ts.length){this.fb('Nenhum alvo encontrado');return 0}
+  const ts=a[2]?this.targets(a[2]):[this.self()];if(!ts||!ts.length){this.fb('Nenhum alvo encontrado');return 0}
   let n=0;const ids=[];
   for(const t of ts){if(t.k==='me'){if(dim===world.dim)this.fb('Você já está em '+dimName(dim));else if(switchDim(dim)){this.fb('Você entrou: '+dimName(dim));n++}}
    else if(t.k==='pl')ids.push(t.id)}
@@ -411,7 +428,7 @@ CMDS0.length=0;
 CMDS0.push(
  {key:'dimension',n:'Dimensão',syn:'/dimension <id> [@s]',sub:[['Entrar no Nether','/dimension nether @s'],['Entrar no End','/dimension end @s'],['Dimensão Teste','/dimension teste @s'],['Voltar ao Overworld','/dimension overworld @s']]},
  {key:'enchant',n:'Encantar item da mão',syn:'/enchant @s <encantamento> [nível]',sub:[['Afiação V','/enchant @s sharpness 5'],['Eficiência V','/enchant @s efficiency 5'],['Inquebrável III','/enchant @s unbreaking 3'],['Remendo','/enchant @s mending 1'],['Todos compatíveis','/enchant @s all']]},
- {key:'gamemode',n:'Modo de jogo',syn:'/gamemode <c|s>',sub:[['Criativo','/gamemode c'],['Sobrevivência','/gamemode s']]},
+ {key:'gamemode',n:'Modo de jogo',syn:'/gamemode <c|s|a|spectator> [@a|@p|@s]',sub:[['Criativo','/gamemode c'],['Sobrevivência','/gamemode s'],['Todos: sobrevivência','/gamemode s @a'],['Todos: criativo','/gamemode c @a'],['Todos: espectador','/gamemode spectator @a']]},
  {key:'setworldspawn',n:'Definir spawn do mundo',c:'/setworldspawn',syn:'/setworldspawn'},
  {key:'tp',n:'Teleportar',syn:'/tp <alvo> <x y z|alvo>   ('+SELH+')',sub:[['Para o spawn','/tp spawn'],['Subir 10 blocos','/tp ~ ~10 ~'],['Todos até mim','/tp @a @s'],['Todas as entidades até mim','/tp @e @s'],['Coordenadas...','/tp @s ~ ~ ~']]},
  {key:'give',n:'Dar item',syn:'/give <alvo> <item> [qtd] [slot]',sub:[['Terra x64 (primeiro slot livre)','/give @s dirt 64'],['Terra x64 no slot 4 da barra','/give @s dirt 64 4'],['Capacete','/give @s dirt 1 armor.head'],['Todos: pedra x16','/give @a stone 16']]},

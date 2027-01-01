@@ -503,6 +503,8 @@ const MCUI=(()=>{
    if(this._kind==='remote'){const p=typeof Net!=='undefined'&&Net.players.get(this._key);
     return (p&&p.info.name)||this._name||'Jogador'}
    return this._name}
+  get isLocal(){return this._kind==='local'} /* 0.126: script nao processa remoto */
+  get local(){return this._kind==='local'}
   get id(){return this._kind==='local'
    ?String((typeof profile!=='undefined'&&profile.code)||'jogador'):String(this._key)}
   get _sim(){return simPlayers.get(this._key)}
@@ -674,19 +676,32 @@ const MCUI=(()=>{
   getRotation(){
    if(this._kind==='local')
     return{x:-me.pitch*180/Math.PI,y:me.yaw*180/Math.PI};
+   if(this._kind==='remote'){const p=typeof Net!=='undefined'&&Net.players.get(this._key);
+    if(p)return{x:-(p.gpitch??p.pitch??0)*180/Math.PI,
+     y:(p.gyaw??p.yaw??0)*180/Math.PI}}
    return{x:0,y:0}}
   get rotacao(){return this.getRotation()}
   getBlockFromViewDirection(maxDist){
-   if(this._kind!=='local'||typeof raycast!=='function')return undefined;
-   const r=raycast(eye(),dirOf(me.yaw,me.pitch),
+   if(typeof raycast!=='function')return undefined;
+   let _eye,_dir;
+   if(this._kind==='local'){_eye=eye();_dir=dirOf(me.yaw,me.pitch)}
+   else if(this._kind==='remote'){const p=typeof Net!=='undefined'&&Net.players.get(this._key);
+    if(!p)return undefined;const q=p.goal||p.pos;
+    _eye=[q[0]-(typeof world!=='undefined'&&world?(world.ox||0):0),q[1]+1.62,
+     q[2]-(typeof world!=='undefined'&&world?(world.oz||0):0)];
+    _dir=dirOf(p.gyaw??p.yaw??0,p.gpitch??p.pitch??0)}
+   else return undefined;
+   const r=raycast(_eye,_dir,
     Math.max(1,Math.min(64,+maxDist||32)));
    if(!r)return undefined;
    return{block:mkBlock(r.hit,r.id),
     faceLocation:toGlobal(r.prev[0],r.prev[1],r.prev[2])}}
   blocoNaMira(maxDist){return this.getBlockFromViewDirection(maxDist)}
-  mostrarActionBar(t){return showActionBar(t)}
-  actionbar(t){return showActionBar(t)}
-  barraProgresso(pct,texto){return showProgressBar(pct,texto)}
+  mostrarActionBar(t){return this.actionbar(t)}
+  actionbar(t){if(this._kind==='remote')return; /* 0.126: nao vaza na tela do outro */
+   return showActionBar(t)}
+  barraProgresso(pct,texto){if(this._kind==='remote')return;
+   return showProgressBar(pct,texto)}
   mostrarPreview(opts){return mostrarPreview(opts)}
   get onScreenDisplay(){return{
    setTitle:(t,o)=>showTitle(String(t??''),o&&o.subtitle?String(o.subtitle):''),
@@ -875,7 +890,12 @@ const MCUI=(()=>{
   return{id:dim,
    getBlock(loc){
     const cell=toLocalCell(loc);
-    if(isCur())return mkBlock(cell);
+    if(isCur()){/* 0.126: fora da janela, le o edit guardado (nao ar falso) */
+     if(typeof inb==='function'&&!inb(cell[0],cell[1],cell[2])&&
+        typeof world!=='undefined'&&world&&world.inf&&world.edits){
+      const gx=Math.floor(loc.x),gz=Math.floor(loc.z);
+      return mkBlock(cell,world.edits.get(gx+','+cell[1]+','+gz)||0)}
+     return mkBlock(cell)}
     const st=typeof world!=='undefined'&&world&&world.dims&&world.dims[dim];
     if(!st)return mkBlock(cell,0);
     let bid=0;const gx=Math.floor(loc.x),y=Math.floor(loc.y),gz=Math.floor(loc.z);
@@ -889,7 +909,7 @@ const MCUI=(()=>{
     if(slug!=='air'&&!bid)throw new Error('Bloco desconhecido no script: '+typeId);
     const gx=Math.floor(loc.x),y=Math.floor(loc.y),gz=Math.floor(loc.z);
     const cell=toLocalCell(loc),x=cell[0],z=cell[2];
-    if(isCur()){if(typeof edit==='function')edit(x,y,z,bid)}
+    if(isCur()){if(typeof editBulk==='function')editBulk(x,y,z,bid);else if(typeof edit==='function')edit(x,y,z,bid)} /* 0.126: lote, sem corte 20/s do convidado */
     else{const st=typeof world!=='undefined'&&world&&world.dims&&world.dims[dim];
      if(st){if(world.inf){st.edits=st.edits||new Map();
        if(bid)st.edits.set(gx+','+y+','+gz,bid);else st.edits.delete(gx+','+y+','+gz)}
@@ -918,6 +938,44 @@ const MCUI=(()=>{
     try{if(typeof runCmd==='function')runCmd(text.startsWith('/')?text:'/'+text)}
     catch{return{successCount:0}}
     return{successCount:1}}}}
+
+ /* Live Interactive: ponte (bridge) externa. Script de pack e isolado
+    (sem fetch/WebSocket); quem conecta e o MOTOR, a pedido do script
+    via live.conectar(url). Evento da live vira world.afterEvents.liveEvent
+    {tipo,user,texto,presente,quantidade,moedas}; status vira liveStatus. */
+ const liveBridge={ws:null,url:'',status:'desconectado',
+  conectar(url){
+   url=String(url??'').trim();
+   if(!/^wss?:\/\//.test(url))throw new Error('Endereco da bridge invalido: use ws://IP:porta (ex.: ws://192.168.0.10:8765)');
+   this.desconectar(true);this.url=url;this.status='conectando';
+   emit('liveStatus',{status:this.status,url});
+   let ws;try{ws=new WebSocket(url)}catch(e){this.status='erro';
+    emit('liveStatus',{status:'erro',url,erro:String(e&&e.message||e)});return false}
+   this.ws=ws;
+   ws.onopen=()=>{if(this.ws!==ws)return;this.status='conectado';
+    try{ws.send(JSON.stringify({tipo:'hello',jogo:'Star Block'}))}catch{}
+    emit('liveStatus',{status:'conectado',url})};
+   ws.onmessage=ev=>{if(this.ws!==ws)return;let d;
+    try{d=JSON.parse(ev.data)}catch{return}
+    if(!d||typeof d!=='object')return;
+    const tipo=String(d.tipo||d.type||'').toLowerCase();
+    if(tipo==='ping'){try{ws.send(JSON.stringify({tipo:'pong'}))}catch{}return}
+    emit('liveEvent',{tipo,user:String(d.user||d.usuario||d.nome||''),
+     texto:String(d.texto||d.text||d.comentario||''),
+     presente:String(d.presente||d.gift||''),quantidade:+d.quantidade||+d.count||1,
+     moedas:+d.moedas||+d.coins||0,bruto:d})};
+   ws.onerror=()=>{if(this.ws!==ws)return;this.status='erro';
+    emit('liveStatus',{status:'erro',url})};
+   ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;
+    if(this.status!=='desconectado'){this.status='desconectado';
+     emit('liveStatus',{status:'desconectado',url})}};
+   return true},
+  desconectar(silencioso){const ws=this.ws;this.ws=null;
+   this.status='desconectado';
+   if(ws){try{ws.onclose=null;ws.close()}catch{}}
+   if(!silencioso)emit('liveStatus',{status:'desconectado',url:this.url});
+   return true},
+  get conectado(){return this.status==='conectado'}};
  function buildApi(sc){
   const sub=(kind,type)=>(cb,opts)=>subscribe(sc,kind,type)(cb,opts);
   const atalho=(type)=>(cb,opts)=>sub(opts&&opts.antes?'before':'after',type)(cb,opts);
@@ -1075,6 +1133,7 @@ const MCUI=(()=>{
    barraProgresso:(pct,texto)=>showProgressBar(pct,texto),
    progressBar:(pct,texto)=>showProgressBar(pct,texto),
    registrarComando:registrar,
+   live:liveBridge,
    mensagem:t=>{try{chat(String(t??''))}catch{}},
    titulo:(t,sub2)=>showTitle(String(t??''),sub2?String(sub2):''),
    comando:cmd=>{const text=String(cmd??'').trim();
@@ -1115,7 +1174,7 @@ const MCUI=(()=>{
     undefined,undefined,undefined,undefined,undefined,undefined);
    if(r&&r.catch)r.catch(e=>reportScript(sc,e));
   }catch(e){reportScript(sc,e)}}
- function stopScripts(){
+ function stopScripts(){liveBridge.desconectar(true);
   for(const sc of scripts)for(const id of sc.timers){
    clearTimeout(id);clearInterval(id)}
   scripts.length=0;customCommands.clear();simPlayers.clear();
