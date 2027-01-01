@@ -8,8 +8,12 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.133',CACHE_ATUAL='20270101133',CACHE_ANTERIOR='20270101132';
+const APPV_ATUAL='2027-01-01-0.137',CACHE_ATUAL='20270101137',CACHE_ANTERIOR='20270101136';
 const checks=[
+ ['0.137 WebDisplay volta base 0.129 (iframe homografia fluido, sem textura frame lenta), proxy APK/exe abre YouTube/Instagram dentro, video vira embed, m.youtube + busca Google no proxy',
+  uijs.includes('0.137 WebDisplay: VOLTA a base 0.129')&&uijs.includes('wdHomografia')
+  &&uijs.includes('WD_PROXY')&&uijs.includes('__wdEmbed')&&uijs.includes('m.youtube.com')
+  &&!uijs.includes('drawWebDisplays')&&!e.includes('drawWebDisplays')],
  ['0.127 Live direto celular sem PC: Twitch IRC anonimo + TikTok EulerStream com chave, campo texto focado sem quadriculado (border-image edit_box)',
   uijs.includes('conectarDireto')&&uijs.includes('irc-ws.chat.twitch.tv')&&uijs.includes('ws.eulerstream.com')
   &&css.includes('border-image:url(../ui/edit_box_indent.png) 2 fill stretch')],
@@ -863,21 +867,6 @@ const checks=[
   &&uijs.includes('get isBlock()')&&uijs.includes('get ehBloco()')],
  ['script: itemUse do item da mao dispara antes da troca pra offhand (clique nao some com bloco na offhand)',
   e.includes('itemUse ANTES da troca pra offhand')],
- ['0.134 WebDisplay FIXO NA FACE: textura quad 3D nos blocos (drawWebDisplays depth test), sem overlay DOM/nativo movel, sem selo WD133, barra/inicial/botao na textura, frame nativo __wdFrame, toque wdTouch, atalhos TikTok/WhatsApp/YouTube/Instagram',
-  uijs.includes('function drawWebDisplays(vp)')&&uijs.includes('window.__wdFrame')
-  &&uijs.includes("'wdTouch'")&&uijs.includes('WD_ATALHOS')
-  &&uijs.includes('webdisplay:webDisplay,webDisplay')
-  &&uijs.includes('botao(opts)')&&uijs.includes('alternar(opts)')
-  &&!uijs.includes('webdisplay-layer')&&!uijs.includes('WD133')
-  &&!uijs.includes('wdPlace')&&!uijs.includes('createElement(\'iframe\')')
-  &&e.includes('MCUI.drawWebDisplays(vp)')&&uijs.includes("typeof screen!=='undefined'&&screen)return 0")],
- ['0.135 WebDisplay leve: frame mais novo so, upload parcial texSubImage2D, textura teto 640, captura pausa UI/longe/costas (wdActive)',
-  uijs.includes('_framePendente')&&uijs.includes('texSubImage2D')
-  &&uijs.includes('Math.min(640')&&uijs.includes("'wdActive'")],
- ['0.136 WebDisplay viewport proporcional a parede (320 CSS/bloco, 800..1600), sem sobrepor, scroll delta CSS, decode direto',
-  uijs.includes('larg*320')&&uijs.includes('cssW,cssH')
-  &&uijs.includes("wdLoad',tela.key,tela.cssW,tela.cssH")
-  &&uijs.includes('delta CSS')&&uijs.includes('createImageBitmap(new Blob')],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
