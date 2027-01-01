@@ -8,8 +8,11 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2026-12-31-0.126',CACHE_ATUAL='20261231126',CACHE_ANTERIOR='20261231125';
+const APPV_ATUAL='2027-01-01-0.127',CACHE_ATUAL='20270101127',CACHE_ANTERIOR='20261231126';
 const checks=[
+ ['0.127 Live direto celular sem PC: Twitch IRC anonimo + TikTok EulerStream com chave, campo texto focado sem quadriculado (border-image edit_box)',
+  uijs.includes('conectarDireto')&&uijs.includes('irc-ws.chat.twitch.tv')&&uijs.includes('ws.eulerstream.com')
+  &&css.includes('border-image:url(../ui/edit_box_indent.png) 2 fill stretch')],
  ['0.126 gamemode com alvo multiplayer: /gamemode s @a vai pra todos (recv gamemode), @p/@s/nick, aventura, @a pega outra dimensao, enchant @a remoto',
   cmd.includes("this.toRemote(ids,{a:'gamemode',mode})")&&cmd.includes("d.a==='gamemode'")&&cmd.includes('applyMode(mode)')
   &&cmd.includes('targets(tok)')&&cmd.includes("@a pega jogador em qualquer dimensao")
