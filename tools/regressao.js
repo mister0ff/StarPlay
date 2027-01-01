@@ -8,8 +8,15 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.138',CACHE_ATUAL='20270101138',CACHE_ANTERIOR='20270101137';
+const APPV_ATUAL='2027-01-01-0.139',CACHE_ATUAL='20270101139',CACHE_ANTERIOR='20270101138';
 const checks=[
+ ['0.139 sem som artificial (sem oscilador/ruido gerado, blip/sfx vazios) + sem conta criar mundo abre Criar conta com aviso + texturas reais ferramentas/cana/sela/couro/silex/ferro/diamante/pena',
+  !au.includes('createOscillator')&&!au.includes('noiseBuf')&&au.includes('function blip(){}')&&au.includes('function sfx(){}')
+  &&e.includes('function requireAccountForCreate()')&&e.includes("Online.openCreateAccount('worlds')")
+  &&on.includes('function openCreateAccount(back)')&&on.includes("setMode('register')")
+  &&on.includes('Crie uma conta para criar um mundo')
+  &&['diamond_sword','iron_sword','gold_sword','stone_sword','wood_sword','netherite_sword','diamond_pickaxe','diamond_axe','diamond_shovel','diamond_hoe','saddle','leather','flint','iron_ingot','diamond','feather','sugar_cane_item','sugar'].every(n=>fs.existsSync('textures/items/'+n+'.png'))
+  &&fs.existsSync('textures/blocks/sugar_cane.png')],
  ['0.138 oficial no jogo mesmo (acucar/mushroom/armaduras base, UI/script acucar sempre, pack oficial nao duplica) + plugin amigo fora da aba/seletor, aba so Apagar, ativar so no mundo escolhido',
   dt.includes('OFICIAL_UUID')&&dt.includes("ui/nova_ui_4.json")&&dt.includes("scripts/main.js")
   &&mp.includes("source:'friend'")&&mp.includes('ownRecs()')&&mp.includes('Para usar: escolha no mundo')
