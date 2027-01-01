@@ -1,9 +1,9 @@
 {
-  "versionCode": 139,
-  "versionName": "0.139",
-  "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "d78c9aaef5b9bb9b7ed106641b0ee3fe5304b44cddf87bacb72373e93c56440e",
-  "notes": "Texturas reais das ferramentas, cana, sela, couro, silex, barra de ferro, diamante e pena. Sons artificiais removidos. Sem conta, criar mundo abre a tela de criar conta.",
-  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.139/Star-Block.exe",
-  "exeSha256": "2e3cc6b6983ae748694b58bcc74e4d1dbaa6eb0edf4910a765110c11dc89af65"
+ "versionCode": 140,
+ "versionName": "0.140",
+ "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
+ "sha256": "6aea8ded819ed8b6eb689b79726fe5fcab8fd6bfb1bafa791f2ef6320cace7e4",
+ "notes": "Todas as ferramentas com textura real, capa Primordial, maçã, Wind Charge e Maça com smash, knockback e encantamentos.",
+ "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.140/Star-Block.exe",
+ "exeSha256": "9532cba9bf1944ce2ed43e1ea734c8ea52b566d2831b5a395f868512cd34f223"
 }
