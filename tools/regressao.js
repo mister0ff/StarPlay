@@ -8,7 +8,7 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.129',CACHE_ATUAL='20270101129',CACHE_ANTERIOR='20270101128';
+const APPV_ATUAL='2027-01-01-0.130',CACHE_ATUAL='20270101130',CACHE_ANTERIOR='20270101129';
 const checks=[
  ['0.127 Live direto celular sem PC: Twitch IRC anonimo + TikTok EulerStream com chave, campo texto focado sem quadriculado (border-image edit_box)',
   uijs.includes('conectarDireto')&&uijs.includes('irc-ws.chat.twitch.tv')&&uijs.includes('ws.eulerstream.com')
@@ -876,6 +876,12 @@ const checks=[
   &&uijs.includes('WD_BLOQUEADOS')&&uijs.includes('wdAvisoHtml')
   &&uijs.includes('youtube-nocookie.com/embed/')
   &&uijs.includes("z-index:4;pointer-events:none")],
+ ['0.130 WebDisplay proxy nativo: APK/exe tiram bloqueio de iframe, Google/YouTube/Instagram abrem dentro; web sem proxy mantem Bing+aviso',
+  uijs.includes('WD_PROXY')&&uijs.includes('webDisplayProxy')
+  &&uijs.includes("window.__wdProxy")
+  &&uijs.includes("'https://www.google.com/search?q='")
+  &&uijs.includes("return !WD_PROXY&&WD_BLOQUEADOS.test(wdHost(u))")
+  &&uijs.includes("WD_PROXY?'https://www.google.com/'")],
 ];
 
 let fail=0;for(const [n,ok] of checks){console.log((ok?'OK  ':'FALHA ')+n);if(!ok)fail++}
