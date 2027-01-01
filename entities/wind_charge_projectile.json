@@ -1,0 +1,26 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "minecraft:wind_charge_projectile"
+  },
+  "components": {
+   "minecraft:projectile": {
+    "power": 1.2,
+    "knockback": 1.22,
+    "radius": 2.4,
+    "damage": 1,
+    "cooldown_ticks": 10,
+    "gravity": 0,
+    "inaccuracy": 0.0172275,
+    "interacts_with": [
+     "door",
+     "trapdoor",
+     "button",
+     "lever",
+     "fence_gate"
+    ]
+   }
+  }
+ }
+}
