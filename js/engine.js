@@ -1627,7 +1627,7 @@ function physics(dt){ /* 0.116: trava anti-NaN — posicao/velocidade/joy tortos
   if(dmg>0)hurt(dmg,'kinetic')}
  if(world&&world.testeVoid&&me.pos[1]<=128.001&&me.vel[1]<=0){me.pos[1]=128.001;me.vel[1]=0;me.ground=true;me.peak=me.pos[1]} /* 0.73: plataforma invisivel do mundo de teste vazio (void seguro) */
  if(me.pos[1]<-10)me.pos=findSpawn();
- if(me.glide){me.peak=me.pos[1];if(me.ground)stopGlide()}else if(me.fly||wat||me.ground){if(me.ground&&!wasGround&&me.peak-me.pos[1]>3.2)hurt(Math.floor(me.peak-me.pos[1]-3),'fall');if(me.ground&&!wasGround&&me.peak-me.pos[1]>1.2&&ID.farmland){const bx=Math.floor(me.pos[0]),by=Math.floor(me.pos[1]-.5),bz=Math.floor(me.pos[2]),fb=get(bx,by,bz);if(fb===ID.farmland||fb===ID.farmland_wet)edit(bx,by,bz,ID.dirt)}me.peak=me.pos[1]}else me.peak=Math.max(me.peak??me.pos[1],me.pos[1]);
+ if(me.glide&&!me.ground){me.peak=Math.max(me.peak??me.pos[1],me.pos[1])}else if(me.fly||wat||me.ground){if(me.ground&&me.glide)stopGlide();else if(me.ground&&!wasGround&&me.peak-me.pos[1]>3.2)hurt(Math.floor(me.peak-me.pos[1]-3),'fall'); /* pouso de elitra sem dano de queda; peak do planeio conta pro smash da maca */if(me.ground&&!wasGround&&me.peak-me.pos[1]>1.2&&ID.farmland){const bx=Math.floor(me.pos[0]),by=Math.floor(me.pos[1]-.5),bz=Math.floor(me.pos[2]),fb=get(bx,by,bz);if(fb===ID.farmland||fb===ID.farmland_wet)edit(bx,by,bz,ID.dirt)}me.peak=me.pos[1]}else me.peak=Math.max(me.peak??me.pos[1],me.pos[1]);
  const real=me._pp?Math.hypot(me.pos[0]-me._pp[0],me.pos[2]-me._pp[1])/Math.max(dt,1e-3):0;me._pp=[me.pos[0],me.pos[2]];me.rs=(me.rs||0)+(Math.min(real,12)-(me.rs||0))*Math.min(1,dt*12);
  me.glideA=(me.glideA||0)+((me.glide?1:0)-(me.glideA||0))*(1-Math.exp(-dt*5)); /* 0.92: asa abre/fecha suave igual Minecraft, sem instantaneo */
  animStep(me,me.vel[0],me.vel[2],me.body,dt,me.glide?0:me.rs<.15?0:me.rs,me.fly||me.glide,!me.ground&&!me.fly&&!me.glide&&!wat,me.vel[1])} /* 0.96: vy real alimenta subida/queda/pouso */
@@ -1909,7 +1909,7 @@ function doPlace(ray,auto){if(me.spec)return;if(!OFFSWAP&&off[0]&&off[0].id&&!au
  if(!auto){const hi=heldId(); /* 0.79: itemUse cancelavel (comida, cura, ovo, pederneira, farinha, foguete, item) */
   if(hi&&(isItem(hi)||FOOD[hi]!=null||HEAL[hi]||SPAWN_MOB[hi]||hi===ID.flint_and_steel||hi===ID.bone_meal||hi===ID.firework_rocket)
    &&mcB('itemUse',{itemStack:mcHeld(),blockCell:ray?ray.hit:undefined,blockId:ray?ray.id:undefined}))return}
- if(useFirework())return;if(eat(ray))return;if(useHeal())return;if(!ray)return;
+ if(useWindCharge())return;if(useFirework())return;if(eat(ray))return;if(useHeal())return;if(!ray)return;
  const h=ray.id;
  if(!auto&&!held.sneak){ /* 0.79: interagir cancelavel, antes de bau/porta/UI do bloco */
   if(mcB('playerInteractWithBlock',{blockCell:ray.hit,blockId:h,itemStack:mcHeld()}))return;
@@ -2003,14 +2003,14 @@ const CEXP={tool:TLS,tools:TLS,ferramenta:TLS,ferramentas:TLS,weapon:['sword','a
 function expCats(v){const o=new Set();for(const x of (Array.isArray(v)?v:[v]))for(const y of String(x??'').split(/[,;|]/)){const k=ek(y);if(!k)continue;(CEXP[k]||[k]).forEach(c=>o.add(c))}return o}
 const ENCH0=[['protection','Proteção',4,'armor','prot'],['fire_protection','Proteção contra Fogo',4,'armor','prot'],['blast_protection','Proteção contra Explosões',4,'armor','prot'],['projectile_protection','Proteção contra Projéteis',4,'armor','prot'],
  ['feather_falling','Peso Pena',4,'boots'],['thorns','Espinhos',3,'armor'],['respiration','Respiração',3,'helmet'],['aqua_affinity','Afinidade Aquática',1,'helmet'],['depth_strider','Passos Profundos',3,'boots'],
- ['sharpness','Afiação',5,'sword,axe','dmg'],['smite','Julgamento',5,'sword,axe','dmg'],['bane_of_arthropods','Ruína dos Artrópodes',5,'sword,axe','dmg'],['knockback','Repulsão',2,'sword'],['fire_aspect','Aspecto Flamejante',2,'sword'],['looting','Pilhagem',3,'sword'],['sweeping_edge','Corte Varredor',3,'sword'],
+ ['sharpness','Afiação',5,'sword,axe','dmg'],['smite','Julgamento',5,'sword,axe,mace','dmg'],['bane_of_arthropods','Ruína dos Artrópodes',5,'sword,axe,mace','dmg'],['density','Densidade',5,'mace','dmg'],['breach','Ruptura',4,'mace','dmg'],['wind_burst','Rajada de Vento',3,'mace'],['knockback','Repulsão',2,'sword'],['fire_aspect','Aspecto Flamejante',2,'sword,mace'],['looting','Pilhagem',3,'sword'],['sweeping_edge','Corte Varredor',3,'sword'],
  ['efficiency','Eficiência',5,'pickaxe,axe,shovel,hoe'],['silk_touch','Toque Suave',1,'pickaxe,axe,shovel,hoe','fort'],['fortune','Fortuna',3,'pickaxe,axe,shovel,hoe','fort'],
  ['unbreaking','Inquebrável',3,'all'],['mending','Remendo',1,'all']];
 function buildEnch(extra){for(const k in ENCH)delete ENCH[k];for(const k in ENCA)delete ENCA[k];
  const add=(id,name,max,cats,ex)=>{id=ek(id);ENCH[id]={id,name,max:Math.max(1,max|0)||1,cats:expCats(cats),ex:ex?ek(ex):''};ENCA[id]=id;ENCA[ek(name)]=id};
  for(const r of ENCH0)add(r[0],r[1],r[2],r[3],r[4]);
  for(const o of extra||[]){if(!o||typeof o!=='object'||!o.id)continue;const id=ek(o.id),b=ENCH[id];add(id,String(o.name??o.nome??(b&&b.name)??id).slice(0,40),+(o.max??o.max_level??o.nivel_maximo)||(b&&b.max)||1,o.applies??o.aplica??o.enchants??(b?[...b.cats]:['all']),o.exclusive??o.exclusivo??(b&&b.ex))}
- Object.assign(ENCA,{prot:'protection',fireprot:'fire_protection',blastprot:'blast_protection',projprot:'projectile_protection',ff:'feather_falling',unb:'unbreaking',eff:'efficiency',sharp:'sharpness',fa:'fire_aspect',silk:'silk_touch',sweeping:'sweeping_edge',lure:'looting',repulsao:'knockback',inquebravel:'unbreaking',protecao:'protection',eficiencia:'efficiency',afiacao:'sharpness',pilhagem:'looting',fortuna:'fortune',remendo:'mending'})}
+ Object.assign(ENCA,{prot:'protection',fireprot:'fire_protection',blastprot:'blast_protection',projprot:'projectile_protection',ff:'feather_falling',unb:'unbreaking',eff:'efficiency',sharp:'sharpness',fa:'fire_aspect',silk:'silk_touch',sweeping:'sweeping_edge',lure:'looting',repulsao:'knockback',densidade:'density',ruptura:'breach',rajada_de_vento:'wind_burst',rajada:'wind_burst',inquebravel:'unbreaking',protecao:'protection',eficiencia:'efficiency',afiacao:'sharpness',pilhagem:'looting',fortuna:'fortune',remendo:'mending'})}
 buildEnch();
 function findEnch(s){const k=ek(s);if(!k)return null;if(ENCA[k])return ENCA[k];const c=[...new Set(Object.keys(ENCA).filter(x=>x.startsWith(k)).map(x=>ENCA[x]))];return c.length===1?c[0]:null}
 const eLv=(s,k)=>((s&&s.e&&s.e[k])|0);
@@ -2026,7 +2026,7 @@ function applyEnch(s,k,lv){const E=ENCH[k];if(!s||!s.id)return 'Você não está
 /* dano base e velocidade de ataque (tooltip e golpe) */
 const TDMG=[0,1,2,3,0,4],ATKS=[1.6,1.2,.9,1,1];
 function baseDmg(id){const t=TOOLS[id],hd=DMG[id];return hd!=null?Math.max(1,hd):t?[4,2,3,2,1][t.k]+(TDMG[t.t]??0)*(t.k===0?1:.5)+(t.k===2?2:0):1}
-const atkSpd=id=>{const t=TOOLS[id];return t?ATKS[t.k]:4};
+const atkSpd=id=>id===ID.mace?.6:(TOOLS[id]?ATKS[TOOLS[id].k]:4); /* 0.140 maca: 0.6/s (wiki) */
 /* desgaste */
 function wearStack(arr,i,amt=1,armor){const s=arr[i];if(!s||!surv()||!DURA[s.id])return;const L=eLv(s,'unbreaking');let a=0;for(let k=0;k<amt;k++)if(armor?Math.random()<.6+.4/(L+1):Math.random()<1/(L+1))a++;if(!a)return;
  s.d=(s.d|0)+a;if(s.d>=DURA[s.id]){if(s.id===ID.elytra){arr[i]={id:ID.broken_elytra,n:1,e:s.e};blip(180);toast('Élitra quebrou! Repara com membrana de phantom');stopGlide()}else{arr[i]=null;blip(180);toast((NAMES[s.id]||'Item')+' quebrou!')}if(arr===arm)renderStats()}renderHotbar();if(screen==='inv')renderInv()}
@@ -2093,7 +2093,7 @@ function hurt(n,src,att){if(!surv()||me.invT>0||me.hp<=0)return false;
     if(att&&att.axe)me.shieldOffT=performance.now()+5000; /* machado desativa 5s */
     sfx('wood',.8); /* sem arquivo shield_block no repo: fallback madeira, sem 404 */me.invT=.5;return true}}}
  if(src&&src!=='void'&&src!=='starve'&&src!=='drown'&&src!=='wall'){const n0=n;
-  n=Math.max(1,Math.round(armorReduce(n,src)));
+  {const A=armorCalc(src),br=att&&att.breach?Math.max(0,1-.15*Math.min(4,att.breach)):1;if(br<1){A.d*=br;A.t*=br}n=Math.max(1,Math.round(armorReduce(n,src,A)))} /* 0.140 Ruptura */
   if(src==='melee'||src==='proj'||src==='fire'||src==='blast'||src==='kinetic')
    arm.forEach((s,i)=>{if(s&&ARMOR[s.id])wearStack(arm,i,Math.max(1,Math.floor(n0/4)),true)});
   if(src==='melee'&&att&&att.hp>0)arm.forEach(s=>{const L=eLv(s,'thorns');if(L&&Math.random()<.15*L){if(damageMob(att,1+(Math.random()*4|0),me.pos,0,0,{kind:'player',code:profile.code,pos:me.pos.slice()})){achKill(att.type);loot(att.type,att.pos,0,false,att)}}})}
@@ -2546,11 +2546,27 @@ const projs=[];
 function fireProj(m,K,tg){if(projs.length>=64)return;const R=K.ranged,from=[m.pos[0],m.pos[1]+K.h*.7,m.pos[2]],to=[tg.pos[0],tg.pos[1]+1.2,tg.pos[2]],
  d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],L=Math.hypot(d[0],d[1],d[2])||1;
  projs.push({pos:from,vel:d.map(v=>v/L*R.speed),dmg:R.damage,life:Math.min(6,(R.range+8)/Math.max(1,R.speed)),src:m,tid:tg.id||null,tmid:tg.tmid??null,fire:!!(R.fire||/blaze|ghast/.test(m.type))})} /* 0.65: bola de fogo de mob/pack */
+
+/* 0.140 Wind Charge (wiki + JSON dele): power 1.2, knockback 1.22, raio 2.4,
+   dano direto 1, cooldown 10 ticks, sem gravidade, interage porta/alcapao/botao/alavanca/portao */
+let windCd=0;
+function useWindCharge(){if(heldId()!==ID.wind_charge||windCd>performance.now())return false;windCd=performance.now()+500;
+ const d=dirOf(me.yaw,me.pitch),o=eye();projs.push({pos:[o[0]+d[0]*.5,o[1]+d[1]*.5,o[2]+d[2]*.5],vel:[d[0]*30+me.vel[0],d[1]*30+me.vel[1],d[2]*30+me.vel[2]],dmg:1,life:4,wind:true,src:null});
+ if(surv())useOne();return true}
+function windBurst(pos,direct){const R=2.4,K=1.22;
+ for(let i=0;i<28;i++)addPart(pos.slice(),[(Math.random()-.5)*7,Math.random()*5,(Math.random()-.5)*7],.45,tileUV(33,true),.06,8,true);
+ const push=(p,vel,isMe)=>{const dx=p[0]-pos[0],dy=(p[1]+.9)-pos[1],dz=p[2]-pos[2],d=Math.hypot(dx,dy,dz);if(d>R)return false;
+  const f=(1-d/(R*1.4))*14*K,L=d||1;vel[0]+=dx/L*f;vel[1]+=Math.max(2,dy/L*f+7*K*(1-d/R));vel[2]+=dz/L*f;if(isMe){me.ground=false;me.peak=me.pos[1]}return true};
+ push(me.pos,me.vel,true);
+ for(const m of mobs){if(m.die)continue;if(push(m.pos,m.vel||(m.vel=[0,0,0]))&&direct===m)damageMob(m,1,pos,0,0,null)}
+ for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++)for(let z=-2;z<=2;z++){const c=[Math.floor(pos[0])+x,Math.floor(pos[1])+y,Math.floor(pos[2])+z],id=get(...c);
+  if(isDoor(id)&&!tOpen(id))toggleDoor(c);else if(isTrap(id))edit(...c,id+(tOpen(id)?-4:4));else if(isBtn(id)&&id<BTN0+6)edit(...c,id+6)}}
 function projTick(dt){for(let i=projs.length;i--;){const p=projs[i];if(entFrozen(p.pos))continue; /* 0.65: projetil congelado */p.life-=dt;let dead=p.life<=0;
  const steps=Math.max(1,Math.ceil(Math.hypot(p.vel[0],p.vel[1],p.vel[2])*dt/.4));
  for(let st=0;st<steps&&!dead;st++){p.pos[0]+=p.vel[0]*dt/steps;p.pos[1]+=p.vel[1]*dt/steps;p.pos[2]+=p.vel[2]*dt/steps;
   const id=get(Math.floor(p.pos[0]),Math.floor(p.pos[1]),Math.floor(p.pos[2]));
-  if(id&&isSolid(id)&&!isPlant(id)){dead=true;if(p.fire&&id===ID.tnt&&typeof primeTnt==='function'){const bx=Math.floor(p.pos[0]),by=Math.floor(p.pos[1]),bz=Math.floor(p.pos[2]);edit(bx,by,bz,AIR);primeTnt([bx+.5,by+.5,bz+.5],4)} /* 0.65: projetil de fogo acende TNT */for(let k=0;k<4;k++)addPart(p.pos.slice(),[(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2],.3,tileUV(33,true),.05,8,true);break}
+  if(id&&isSolid(id)&&!isPlant(id)){dead=true;if(p.wind)windBurst(p.pos,null);if(p.fire&&id===ID.tnt&&typeof primeTnt==='function'){const bx=Math.floor(p.pos[0]),by=Math.floor(p.pos[1]),bz=Math.floor(p.pos[2]);edit(bx,by,bz,AIR);primeTnt([bx+.5,by+.5,bz+.5],4)} /* 0.65: projetil de fogo acende TNT */for(let k=0;k<4;k++)addPart(p.pos.slice(),[(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2],.3,tileUV(33,true),.05,8,true);break}
+  if(p.wind){for(const m of mobs){if(!m.die&&Math.hypot(p.pos[0]-m.pos[0],p.pos[1]-(m.pos[1]+.6),p.pos[2]-m.pos[2])<.8){windBurst(p.pos,m);dead=true;break}}if(dead)break}
   if(p.tmid!=null){const tm=mobByMid(p.tmid);if(tm&&Math.hypot(p.pos[0]-tm.pos[0],p.pos[1]-(tm.pos[1]+mh(tm,MOBS[tm.type]||{h:1})*.6),p.pos[2]-tm.pos[2])<.75){if(damageMob(tm,p.dmg,p.src?p.src.pos:p.pos,0,p.fire?1:0,p.src?{kind:'mob',mid:p.src.mid,type:p.src.type,pos:p.src.pos.slice()}:null))loot(tm.type,tm.pos,0,false,tm);dead=true;break}}
   if(!p.tid&&p.tmid==null&&surv()&&me.hp>0&&Math.hypot(p.pos[0]-me.pos[0],p.pos[1]-(me.pos[1]+.9),p.pos[2]-me.pos[2])<.6){hurt(p.dmg,'proj',p.src);dead=true;break}
   if(p.tid){const q=Net.players.get(p.tid);if(!q)dead=true;
@@ -2854,7 +2870,7 @@ function damageMob(m,dmg,from,kb=0,fire=0,att=null){
    damageSource:{cause:att&&att.kind==='player'?'melee':(att&&att.kind)||'script',
     damagingEntity:mcAtt(att)}}))return false; /* 0.79: script barrou o dano no mob */
  const l=Math.hypot(m.pos[0]-from[0],m.pos[2]-from[2])||1,ks=7+kb*5;
- const K=MOBS[m.type]||{},KA=K.armor;if(KA&&KA.d>0)dmg=Math.max(.5,armorReduce(dmg,'melee',{d:KA.d,t:KA.t||0,epf:0})); /* 0.35 mob de armadura */
+ const K=MOBS[m.type]||{},KA=K.armor;if(KA&&KA.d>0){const br=att&&att.breach?Math.max(0,1-.15*Math.min(4,att.breach)):1;dmg=Math.max(.5,armorReduce(dmg,'melee',{d:KA.d*br,t:(KA.t||0)*br,epf:0}))} /* 0.35 mob de armadura; 0.140 Ruptura -15%/nivel */
  m.hp-=dmg;m.ht=.35;m.hurtT=0;m.hurtDur=(K.animDur||{}).hurt||.35;m.kx=(m.pos[0]-from[0])/l*ks;m.kz=(m.pos[2]-from[2])/l*ks;
  if(fire>0&&!K.fireImmune)m.burn=Math.max(m.burn||0,5);m.vel[1]=5;mobSnd(m.type,m.hp<=0?'death':'hit',m.pos);
  /* 0.66: registra atacante -> panico / angry_on_hit / defesa do dono */
@@ -2883,6 +2899,26 @@ function loot(type,p,lo=0,cooked=false,src=null){const K=MOBS[type];if(!K)return
   if(cooked){const cs=ID['cooked_'+slugOf(id0)];if(cs)id=cs} /* 0.66: beef->cooked_beef etc */
   const n=n0+(lo>0?Math.floor(Math.random()*(lo+1)):0);dropItem(id,n,[p[0],p[1]+.4,p[2]])}
  spawnOrb([p[0],p[1]+.4,p[2]],K.xp||0)}
+/* 0.140 MACA (wiki pt.minecraft.wiki/w/Maca): dano 6, velocidade 0.6,
+   durabilidade 500, receita nucleo pesado + vara de vortice.
+   Smash: cair >=1.5 bloco e acertar no ar (qualquer recarga) = bonus
+   4/bloco nos 3 primeiros, 2/bloco nos proximos 5, 1/bloco depois,
+   sem limite; Densidade +0.5/bloco/nivel; critico x1.5 em base+bonus;
+   anula dano de queda (peak reseta), momento vertical zera, entidades
+   a ate 2.5 blocos do alvo sao repelidas (queda >5 = repelimento x2,
+   pesado), atacante nao e repelido; Rajada de Vento lanca pra cima
+   8 blocos/nivel apos o smash (queda nova conta de novo). */
+const maceBonus=(f,den)=>4*Math.min(f,3)+2*Math.min(Math.max(f-3,0),5)+Math.max(f-8,0)+.5*(den||0)*f;
+function maceSmashFx(at,fall,wbLv,exclude){
+ for(let i=0;i<26;i++)addPart([at[0],at[1]+.2,at[2]],[(Math.random()-.5)*6,Math.random()*3.5,(Math.random()-.5)*6],.5,tileUV(33,true),.07,8,true);
+ const heavy=fall>5?2:1;
+ for(const m of mobs){if(m===exclude||m.die||m.hp<=0||entFrozen(m.pos))continue;
+  const dx=m.pos[0]-at[0],dz=m.pos[2]-at[2],d=Math.hypot(dx,dz);if(d>2.5||Math.abs(m.pos[1]-at[1])>2.5)continue;
+  const f=.7*(2.5-d)*heavy,L=d||1;m.vel=m.vel||[0,0,0];
+  m.kx=dx/L*f*7;m.kz=dz/L*f*7;m.vel[1]=Math.max(m.vel[1],f*4)}
+ me.vel[1]=0;me.peak=me.pos[1];me.ground=false;if(me.glide)stopGlide();
+ if(wbLv>0){me.vel[1]=Math.sqrt(2*28*8*wbLv);me.peak=me.pos[1]} /* Rajada: 8 blocos/nivel */
+ me.lastSmash={fall:+fall.toFixed(2),bonus:+maceBonus(fall,0).toFixed(2),heavy:fall>5}}
 let atkLast=0;
 function hitMob(){if(me.spec)return false;const o=eye(),d=dirOf(me.yaw,me.pitch);let best=null,owner=null,bt=surv()?3.6:6;
  {const rb=raycast(o,d);if(rb&&rb.p){const wt=Math.hypot(rb.p[0]-o[0],rb.p[1]-o[1],rb.p[2]-o[2]);if(wt<bt)bt=wt}}
@@ -2890,14 +2926,20 @@ function hitMob(){if(me.spec)return false;const o=eye(),d=dirOf(me.yaw,me.pitch)
  const test=(m,pos,who)=>{if(m.hp<=0||m.die||entFrozen(pos)||nowT-(m._hit||0)<380)return; /* 0.65: sem interacao com congelado */const K=MOBS[m.type]||{h:1},h=mh(m,K),hw=mwM(m,K)/2+.04,t=rayBox(o,d,[pos[0]-hw,pos[1]-.02,pos[2]-hw],[pos[0]+hw,pos[1]+h+.02,pos[2]+hw]);if(t==null||t>bt)return;best=m;owner=who;bt=t};
  for(const m of mobs)test(m,m.pos,null);for(const p of Net.players.values()){if((p.dim||'overworld')!==world.dim)continue;for(const m of p.mobs||[])test(m,local(m.pos),p.info.id)}
  let pv=null;if(world.survival)for(const p of Net.players.values()){if(p.dead||nowT-(p._hit||0)<380||(p.dim||'overworld')!==world.dim)continue;if(p.flags&4)continue;const q=local(p.pos),t=rayBox(o,d,[q[0]-.34,q[1]-.02,q[2]-.34],[q[0]+.34,q[1]+((p.flags&162)?.62:1.82),q[2]+.34]); /* 0.82: deitado hitbox baixa */if(t==null||t>bt)continue;pv=p;bt=t;best=null}
- const hS=inv[sel],t=tool(heldId()),base=baseDmg(heldId());
- const cdn=t&&t.k===0?625:500,chg=Math.min(1,(nowT-atkLast)/cdn);let dmg=surv()?base*(.2+.8*chg*chg):999;if(chg>.9&&!me.ground&&!me.fly&&me.vel[1]<-.5){dmg*=1.5;sfx('soft',1)}
+ const hS=inv[sel],t=tool(heldId()),base=baseDmg(heldId()),isMace=heldId()===ID.mace;
+ const cdn=isMace?1667:t&&t.k===0?625:500,chg=Math.min(1,(nowT-atkLast)/cdn);
+ const fallD=Math.max(0,(me.peak??me.pos[1])-me.pos[1]),smash=isMace&&!me.ground&&!me.fly&&fallD>=1.5;
+ const denL=eLv(hS,'density'),brL=eLv(hS,'breach'),wbL=eLv(hS,'wind_burst');
+ let dmg=surv()?base*(.2+.8*chg*chg):999;
  {const sh=eLv(hS,'sharpness'),sm=eLv(hS,'smite'),ba=eLv(hS,'bane_of_arthropods'),ty=best?best.type||'':'';let b2=0;if(sh)b2+=.5*sh+.5;if(sm&&UNDEAD.test(ty))b2+=2.5*sm;if(ba&&ARTHRO.test(ty))b2+=2.5*ba;dmg+=b2*(.2+.8*chg*chg)}
+ if(smash&&surv())dmg+=maceBonus(fallD,denL); /* bonus nao depende da recarga */
+ if(chg>.9&&!me.ground&&!me.fly&&me.vel[1]<-.5&&!(isMace&&held.sprint)){dmg*=1.5;sfx('soft',1)} /* critico x1.5 base+bonus */
  const kbL=eLv(hS,'knockback'),faL=eLv(hS,'fire_aspect'),loL=eLv(hS,'looting'),swL=eLv(hS,'sweeping_edge');
+ const attP={kind:'player',code:profile.code,pos:me.pos.slice(),breach:brL};
  if(pv||best)atkLast=nowT;
- if(pv){if(!gsnd('hit_player'))sfx('soft');pv.ht=.35;pv._hit=nowT;Net.route({t:'phit',to:pv.info.id,from:profile.code,dmg});if(hS&&DURA[hS.id])wearStack(inv,sel,t&&t.k===0?1:2);return true}
+ if(pv){if(!gsnd('hit_player'))sfx('soft');pv.ht=.35;pv._hit=nowT;Net.route({t:'phit',to:pv.info.id,from:profile.code,dmg,breach:brL});if(hS&&DURA[hS.id])wearStack(inv,sel,isMace||t&&t.k===0?1:2);if(smash)maceSmashFx(local(pv.pos),fallD,wbL,null);return true}
  if(!best)return false;sfx('soft',.6);
- best&&(best._hit=nowT);if(hS&&DURA[hS.id])setTimeout(()=>{if(inv[sel]===hS)wearStack(inv,sel,t&&t.k===0?1:2)},0);if(best.remote){best.ht=.3;best.hurtT=0;achLastHit={mid:best.mid,type:best.type,t:performance.now()};Net.send({t:'mhit2',mid:best.mid,dmg,kb:kbL,fa:faL,lo:loL});return true}if(owner){best.ht=.35;best.hurtT=0;achLastHit={mid:best.mid,type:best.type,t:performance.now()};mobSnd(best.type,'hit',local(best.pos));Net.route({t:'mhit',to:owner,from:profile.code,mid:best.mid,dmg})}else{if(damageMob(best,dmg,me.pos,kbL,faL,{kind:'player',code:profile.code,pos:me.pos.slice()})){achKill(best.type);loot(best.type,best.pos,loL,false,best)};
+ best&&(best._hit=nowT);if(hS&&DURA[hS.id])setTimeout(()=>{if(inv[sel]===hS)wearStack(inv,sel,isMace||t&&t.k===0?1:2)},0);if(best.remote){best.ht=.3;best.hurtT=0;achLastHit={mid:best.mid,type:best.type,t:performance.now()};Net.send({t:'mhit2',mid:best.mid,dmg,kb:kbL,fa:faL,lo:loL,breach:brL});if(smash)maceSmashFx(best.pos,fallD,wbL,best);return true}if(owner){best.ht=.35;best.hurtT=0;achLastHit={mid:best.mid,type:best.type,t:performance.now()};mobSnd(best.type,'hit',local(best.pos));Net.route({t:'mhit',to:owner,from:profile.code,mid:best.mid,dmg,breach:brL});if(smash)maceSmashFx(local(best.pos),fallD,wbL,null)}else{if(damageMob(best,dmg,me.pos,kbL,faL,attP)){achKill(best.type);loot(best.type,best.pos,loL,false,best)};if(smash)maceSmashFx(best.pos,fallD,wbL,best);
   if(t&&t.k===0&&chg>.9&&me.ground){const sd=1+base*(swL/(swL+1));for(const m of mobs)if(m!==best&&m.hp>0&&Math.hypot(m.pos[0]-best.pos[0],m.pos[2]-best.pos[2])<1.3&&Math.abs(m.pos[1]-best.pos[1])<1.5){if(damageMob(m,sd,me.pos,0,0,{kind:'player',code:profile.code,pos:me.pos.slice()})){achKill(m.type);loot(m.type,m.pos,loL,false,m)}}}}return true}
 
 let splitMode=false;$('#splitbtn').onclick=e=>{splitMode=!splitMode;e.target.textContent=splitMode?'Modo: dividir (1 / metade)':'Modo: mover tudo';e.target.className=splitMode?'green':''};
@@ -2991,7 +3033,7 @@ function vcTag(p){const o=p.tag.querySelector('.vci');if(o)o.remove();if(!p.vc)r
    animacao atual (fpSprite/tpSprite antigos semeiam items E tools). */
 const VM_DEF={fpItems:{px:0.6,py:-0.38,pz:-0.7,rx:0,ry:-90,rz:5,s:0.95},fpTools:{px:0.57,py:-0.25,pz:-0.73,rx:-14,ry:-90,rz:5,s:0.69},fpBlock:{px:0.56,py:-0.52,pz:-0.72,rx:0,ry:45,rz:0,s:0.4},tpItems:{px:0,py:-7.5,pz:3.75,rx:85,ry:-94,rz:6,s:9.95},tpTools:{px:-0.5,py:-8.25,pz:5.25,rx:50,ry:-90,rz:0,s:11.65},tpBlock:{px:-1,py:-11,pz:2.5,rx:0,ry:40,rz:0,s:4.5}}; /* 0.97: padrao novo com a config dele (salvo mc_vm no aparelho continua por cima) */
 const VM=JSON.parse(JSON.stringify(VM_DEF));try{const sv=JSON.parse(localStorage.getItem('mc_vm')||'null');if(sv){if(sv.fpSprite&&!sv.fpItems&&!sv.fpTools){Object.assign(VM.fpItems,sv.fpSprite);Object.assign(VM.fpTools,sv.fpSprite)}if(sv.tpSprite&&!sv.tpItems&&!sv.tpTools){Object.assign(VM.tpItems,sv.tpSprite);Object.assign(VM.tpTools,sv.tpSprite)}for(const k in VM)if(sv[k])Object.assign(VM[k],sv[k])}}catch{}
-const isToolVM=id=>!!(tool(id)||(typeof ID!=='undefined'&&[ID.bow,ID.crossbow,ID.trident,ID.shears,ID.fishing_rod,ID.flint_and_steel].includes(id)));
+const isToolVM=id=>!!(tool(id)||(typeof ID!=='undefined'&&[ID.bow,ID.crossbow,ID.trident,ID.shears,ID.fishing_rod,ID.flint_and_steel,ID.mace].includes(id)));
 const vmKey=(id,tp)=>!isSpr(id)?(tp?'tpBlock':'fpBlock'):(tp?'tp':'fp')+(isToolVM(id)?'Tools':'Items');
 /* 0.90: ordem RZ*RX*RY — Rot X gira pra frente/tras (pitch no espaco da mao), Rot Y de lado, Rot Z inclina; antes RY*RX fazia Rot X virar inclinacao lateral com item em pe (ry=-90) */
 const vmMat=(P,D)=>chain(RZ(P.rz*D),RX(P.rx*D),RY(P.ry*D),S(P.s),T(0,-.5,0));
@@ -3524,7 +3566,7 @@ function quitWorld(comLoading){const sair=()=>{me.ride=null;setTimeout(()=>{try{
 
 /* ---------- rede (P2P: o dono do mundo é o hospedeiro) ---------- */
 const PREFIX='cubolandia2-',SERVER_SEED=0x57a7ca7,ROOM_MAX=40,ROOMS=1;
-const APPV='2027-01-01-0.139';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
+const APPV='2027-01-01-0.140';let REMAP=null;const buildRemap=ids=>{if(!ids||typeof ids!=='object')return null;const m={};for(const slug in ids){const mine=ID[slug];if(mine&&ids[slug]!==mine)m[ids[slug]]=mine}return Object.keys(m).length?m:null};const rmap=(m,id)=>m&&m[id]?m[id]:id;
 const helloMsg=()=>({t:'join',v:APPV,ids:ID,name:profile.nick,skin:profile.skin,cape:profile.cape,slim:profile.slim});
 const savedG=()=>{const m=store.get('starcatMe',{});return Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(Number.isFinite)?(m.v>=2?m.pos:shiftPosY(m.pos,YOFF)):null};
 const serverWorld=(n,data,host)=>{data=data||{};const meS=store.get('starcatMe',{}),old=!data.v&&host;
@@ -3603,7 +3645,7 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
   if(d.t==='crk'&&Array.isArray(d.a)&&d.a.length===4&&d.a.every(Number.isFinite)){this.broadcast({t:'crk',a:d.a,f:code,dim:p.dim||'overworld'},code);if((p.dim||'overworld')===world.dim)remoteCrack(code,d.a);return}
   if(d.t==='pos'&&Array.isArray(d.p)&&d.p.length===3&&d.p.every(Number.isFinite)){if(p.remap){d.h=rmap(p.remap,d.h);d.oh=rmap(p.remap,d.oh);if(Array.isArray(d.ar))d.ar=d.ar.map(v=>rmap(p.remap,v))}this.move(p,d);p.rows=Array.isArray(d.m)?d.m.slice(0,4):[]}
   else if(d.t==='mhit'||d.t==='zhit'||d.t==='phit'||d.t==='loot'){if(now-(p.pwin||0)>1000){p.pwin=now;p.pn=0}if(++p.pn<=12&&typeof d.to==='string')this.route({...d,from:code})}
-  else if(d.t==='mhit2'&&!world.server&&(p.dim||'overworld')===world.dim){if(now-(p.mwin||0)>1000){p.mwin=now;p.mn=0}if(++p.mn>10)return;const m=mobs.find(m=>m.mid===d.mid);if(!m||m.hp<=0)return;const q=local(p.goal);if(Math.hypot(m.pos[0]-q[0],m.pos[2]-q[2])>6.5)return;const cl=(v,mx)=>Math.max(0,Math.min(mx,+v|0));if(damageMob(m,Math.max(0,Math.min(14,+d.dmg||1)),q,cl(d.kb,2),cl(d.fa,2),{kind:'player',code,pos:q.slice()}))loot(m.type,m.pos,cl(d.lo,3),false,m)}
+  else if(d.t==='mhit2'&&!world.server&&(p.dim||'overworld')===world.dim){if(now-(p.mwin||0)>1000){p.mwin=now;p.mn=0}if(++p.mn>10)return;const m=mobs.find(m=>m.mid===d.mid);if(!m||m.hp<=0)return;const q=local(p.goal);if(Math.hypot(m.pos[0]-q[0],m.pos[2]-q[2])>6.5)return;const cl=(v,mx)=>Math.max(0,Math.min(mx,+v|0));if(damageMob(m,Math.max(0,Math.min(9999,+d.dmg||1)),q,cl(d.kb,2),cl(d.fa,2),{kind:'player',code,pos:q.slice(),breach:cl(d.breach,4)}))loot(m.type,m.pos,cl(d.lo,3),false,m)}
   else if(d.t==='mint'&&(p.dim||'overworld')===world.dim){if(now-(p.iwin||0)>1000){p.iwin=now;p.in2=0}if(++p.in2>10)return;
    const m=mobs.find(m=>m.mid===d.mid);if(!m||m.hp<=0)return;const q=local(p.goal);
    if(Math.hypot(m.pos[0]-q[0],m.pos[2]-q[2])>6.5)return;
@@ -3682,15 +3724,15 @@ const Net={srv:0,room:null,lastHost:0,peer:null,peerCode:null,state:'off',conns:
    if(Number.isFinite(r[10]))m.atkT=r[10]>=0?r[10]:null;if(Number.isFinite(r[11]))m.hpf=r[11];applyMobState(m,r[12]);return m})},
  route(d){if(d.to===profile.code)this.onPrivate(d);else if(world&&world.host){const c=this.conns.get(d.to);if(c&&c.open)c.send(d)}else this.send(d)},
  onPrivate(d){if(!world)return;
-  if(d.t==='phit'){gsnd('hit_player');const p=this.players.get(d.from);if(p&&world.survival&&surv()&&Math.hypot(local(p.pos)[0]-me.pos[0],local(p.pos)[2]-me.pos[2])<8){const dm=Math.max(0,Math.min(10,+d.dmg||1)),q=local(p.pos),dx=me.pos[0]-q[0],dz=me.pos[2]-q[2],L=Math.hypot(dx,dz)||1;if(me.invT<=0&&!hurt(dm,'melee',{pos:q})){me.vel[0]+=dx/L*5.2;me.vel[2]+=dz/L*5.2;me.vel[1]=4}}return}
+  if(d.t==='phit'){gsnd('hit_player');const p=this.players.get(d.from);if(p&&world.survival&&surv()&&Math.hypot(local(p.pos)[0]-me.pos[0],local(p.pos)[2]-me.pos[2])<8){const dm=Math.max(0,Math.min(9999,+d.dmg||1)),q=local(p.pos),dx=me.pos[0]-q[0],dz=me.pos[2]-q[2],L=Math.hypot(dx,dz)||1;if(me.invT<=0&&!hurt(dm,'melee',{pos:q,breach:Math.max(0,Math.min(4,+d.breach||0))})){me.vel[0]+=dx/L*5.2;me.vel[2]+=dz/L*5.2;me.vel[1]=4}}return}
   if(d.t==='mgive'){if(d.consume&&surv()&&heldId()&&slugOf(heldId())===d.consume)useOne();
    if(d.give&&ID[d.give]){const left=addItem(ID[d.give],Math.max(1,Math.min(64,d.count|0||1)));
     if(left>0)dropItem(ID[d.give],left,[me.pos[0],me.pos[1]+1,me.pos[2]])}return} /* 0.66: retorno da interacao */
   if(d.t==='got'){if(d.from===undefined)return;if(d.k==='o'&&Number.isFinite(d.v)){xpGain(Math.max(0,Math.min(200,d.v)));blip(700+Math.random()*500)}else if(d.k==='d'&&(d.id=rmap(REMAP,d.id))&&ALL.includes(d.id)&&d.n>0){const xx=d.x&&typeof d.x==='object'?cleanStack({id:d.id,n:1,e:d.x.e,d:d.x.d}):null,left=takeItem(d.id,d.n|0,xx&&xOf(xx));if(left<d.n&&!gsnd('pick',.9))blip(500);if(left>0)dropItem(d.id,left,[me.pos[0],me.pos[1]+1,me.pos[2]],null,-1.6,xx&&xOf(xx))}return}
   if(!world.server&&!(d.t==='zhit'&&GW()))return;
   if(d.t==='zhit'){const p=this.players.get(d.from);if(p&&Math.hypot(local(p.pos)[0]-me.pos[0],local(p.pos)[2]-me.pos[2])<60){hurt(Math.max(1,Math.min(10,+d.dmg||3)));me.vel[1]=5}}
-  else if(d.t==='mhit'){const m=mobs.find(m=>m.mid===d.mid),p=this.players.get(d.from),dmg=Math.max(0,Math.min(10,+d.dmg||0));
-   if(m&&p&&m.hp>0&&damageMob(m,dmg,local(p.pos),0,0,{kind:'player',code:d.from,pos:local(p.pos)}))this.route({t:'loot',to:d.from,from:profile.code,type:m.type,p:global_(m.pos)})}
+  else if(d.t==='mhit'){const m=mobs.find(m=>m.mid===d.mid),p=this.players.get(d.from),dmg=Math.max(0,Math.min(9999,+d.dmg||0));
+   if(m&&p&&m.hp>0&&damageMob(m,dmg,local(p.pos),0,0,{kind:'player',code:d.from,pos:local(p.pos),breach:Math.max(0,Math.min(4,+d.breach||0))}))this.route({t:'loot',to:d.from,from:profile.code,type:m.type,p:global_(m.pos)})}
   else if(d.t==='loot'&&Array.isArray(d.p)&&d.p.every(Number.isFinite))Object.hasOwn(MOBS,d.type)&&(achKill(d.type),loot(d.type,local(d.p)))},
  syncChest(){if(!world||!world.server||!curChest)return;chestSyncLocal();if(curChestKeys&&curChestHalves){curChestKeys.forEach((k,i)=>this.sendChest(k,curChestHalves[i]));return}const k=Object.keys(world.chests).find(k=>world.chests[k]===curChest);if(k)this.sendChest(k,curChest)},
  sendVc(v){if(!world)return;const m={t:'vc',v,f:profile.code};world.host?this.broadcast(m):this.send(m)},
