@@ -562,9 +562,11 @@ body.nohud #touch .tb:not(.assist){display:none!important}
 #inv .head .x{background:none;color:transparent;text-shadow:none;position:relative}
 #inv .head .x::after{content:'';position:absolute;inset:4px;background:url(../ui/close_X_button.png) center/contain no-repeat;image-rendering:pixelated}
 #inv .head .x:hover::after{background-image:url(../ui/close_X_button_hover.png)}
-#inv input[type=text],.mcui-input{background:#000 url(../ui/edit_box_indent.png) center/100% 100% no-repeat;
- border:0;box-shadow:none;color:#fff;image-rendering:pixelated;padding:8px 10px}
-#inv input[type=text]:focus,.mcui-input:focus{background-image:url(../ui/edit_box_indent_hover.png);outline:2px solid #fff;outline-offset:-2px}
+#inv input[type=text],.mcui-input{background:#313233;border:6px solid transparent;
+ border-image:url(../ui/edit_box_indent.png) 2 fill stretch;box-shadow:none;color:#fff;
+ image-rendering:pixelated;padding:8px 10px;background-repeat:no-repeat}
+#inv input[type=text]:focus,.mcui-input:focus{border-image-source:url(../ui/edit_box_indent_hover.png);
+ outline:2px solid #fff;outline-offset:-2px} /* 0.127: campo focado quadriculado (textura 6x6 repetindo) */
 #csearch{padding-left:34px!important;background-image:url(../ui/magnifyingGlass.png),url(../ui/edit_box_indent.png)!important;
  background-size:20px 20px,100% 100%!important;background-position:7px center,center!important;background-repeat:no-repeat!important}
 #rside{background:#c6c6c6 url(../ui/recipe_back_panel.png) center/100% 100% no-repeat;padding:6px;image-rendering:pixelated}
