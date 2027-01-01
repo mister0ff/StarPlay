@@ -1,9 +1,9 @@
 {
-  "versionCode": 135,
-  "versionName": "0.135",
+  "versionCode": 136,
+  "versionName": "0.136",
   "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
-  "sha256": "fd916d9bc3ad13cc2b488e164c9426e14f2a6fe8f0e487eae162b8c13fa74cbd",
-  "notes": "WebDisplay leve sem travar o jogo e scroll certo (arrastar pra cima rola pra baixo)",
-  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.135/Star-Block.exe",
-  "exeSha256": "466f5f4ddbed54d8d772e89e19cd4de2cec4637824d5737860f8fcaac06523c6"
+  "sha256": "b255e66f2f0964b80dcad52bdc5265ece1168efc839bc290375c3521429dda70",
+  "notes": "WebDisplay se adapta ao tamanho da parede (sem sobrepor), leve, sem pausa ao virar/abrir menu, preload instantaneo",
+  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.136/Star-Block.exe",
+  "exeSha256": "5ec002afd2c0e0c62d4870e41c71f91b30def7abca890c429abdc69270efbbc9"
 }
