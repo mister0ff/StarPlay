@@ -1058,7 +1058,7 @@ const MCUI=(()=>{
    if(!silencioso)emit('liveStatus',{status:'desconectado',url:this.url});
    return true},
   get conectado(){return this.status==='conectado'}};
- /* 0.128 WebDisplay: tela web de verdade nos blocos (igual mod Java).
+ /* 0.129 WebDisplay: busca Bing (abre em iframe, sem ERR_BLOCKED), site que bloqueia iframe (Play Store etc) vira aviso DENTRO da tela com Abrir fora, camada ATRAS do HUD (z4 < hud z5) com toque funcionando onde nao tem botao. 0.128: tela web de verdade nos blocos (igual mod Java).
     TUDO dentro da tela projetada nos blocos, NADA no HUD: a barra de
     URL e os botoes ficam DENTRO do retangulo da tela (andam e viram
     junto com ela) e tem botao de ligar/desligar no canto do bloco.
@@ -1066,9 +1066,31 @@ const MCUI=(()=>{
     pagina abre nos blocos com toque 100% (clicar, arrastar, scroll,
     pinca). Script: webdisplay.abrir/botao/alternar({de,ate,normal,url}). */
  const wdTelas=new Map();let wdLayer=null,wdRaf=0;
- const WD_GOOGLE='https://www.google.com/webhp?igu=1';
+ const WD_BUSCA=q=>'https://www.bing.com/search?q='+encodeURIComponent(q)+'&setlang=pt-BR&cc=BR';
+ /* sites que mandam X-Frame-Options/frame-ancestors: dentro do iframe
+    viram ERR_BLOCKED_BY_RESPONSE, entao nem tenta: aviso dentro da tela */
+ const WD_BLOQUEADOS=/(^|\.)(play\.google\.com|accounts\.google\.|mail\.google\.|drive\.google\.|docs\.google\.|facebook\.com|instagram\.com|tiktok\.com|whatsapp\.com|twitter\.com|x\.com|netflix\.com|discord\.com|open\.spotify\.com|twitch\.tv|reddit\.com|amazon\.[a-z.]+|mercadolivre\.com\.br|shopee\.com\.br)$/i;
+ function wdHost(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}}
+ function wdBloqueado(u){return WD_BLOQUEADOS.test(wdHost(u))}
+ function wdAvisoHtml(url){
+  const host=wdHost(url)||url;
+  return '<!doctype html><html><head><meta charset="utf-8">'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1"><style>'
+  +'*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#202124;'
+  +'color:#e8eaed;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;'
+  +'align-items:center;justify-content:center;gap:4vmin;padding:4vmin;text-align:center}'
+  +'h1{font-size:6.5vmin;margin:0;font-weight:500}p{font-size:4.2vmin;color:#bdc1c6;margin:0;max-width:92%}'
+  +'a,button{font-size:4.6vmin;padding:2.6vmin 5vmin;border-radius:999px;border:0;cursor:pointer;'
+  +'text-decoration:none;background:#8ab4f8;color:#202124;font-weight:700}'
+  +'button{background:#35363a;color:#e8eaed}.row{display:flex;gap:3vmin;flex-wrap:wrap;justify-content:center}'
+  +'</style></head><body><h1>'+host+'</h1>'
+  +'<p>Esse site bloqueia abrir dentro da tela do jogo. Abre fora ou pesquisa ele aqui dentro:</p>'
+  +'<div class="row"><a href="'+url.replace(/"/g,'&quot;')+'" target="_blank" rel="noopener">Abrir fora \u2197</a>'
+  +'<button onclick="parent.postMessage({wd:\'ir\',url:\''+WD_BUSCA(host)+'\'},\'*\')">Pesquisar aqui</button>'
+  +'<button onclick="parent.postMessage({wd:\'home\'},\'*\')">Inicial</button></div>'
+  +'</body></html>'}
  /* navegador escuro dentro da tela, igual Chrome: pagina inicial com
-    Search (pesquisa vai pro Google igu=1, versao que abre em iframe)
+    Search (pesquisa vai pro Bing, que abre em iframe sem ERR_BLOCKED)
     e atalhos TikTok/WhatsApp/YouTube/Instagram, tudo nos blocos. */
  const WD_HOME_HTML='<!doctype html><html><head><meta charset="utf-8">'
   +'<meta name="viewport" content="width=device-width,initial-scale=1"><style>'
@@ -1100,39 +1122,54 @@ const MCUI=(()=>{
   +'</style></head><body>'
   +'<div class="logo"><span class="b">G</span><span class="r">o</span><span class="y">o</span>'
   +'<span class="b">g</span><span class="g">l</span><span class="r">e</span></div>'
-  +'<form action="https://www.google.com/search" method="get">'
-  +'<input type="hidden" name="igu" value="1"><div class="search">'
+  +'<form onsubmit="parent.postMessage({wd:\'busca\',q:this.q.value},\'*\');return false">'
+  +'<div class="search">'
   +'<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>'
   +'<input name="q" placeholder="Search" autocomplete="off"></div></form>'
   +'<div class="atalhos">'
-  +'<a class="tile" href="https://www.tiktok.com"><div class="icon tiktok">&#9835;</div>TikTok</a>'
-  +'<a class="tile" href="https://web.whatsapp.com"><div class="icon whats">&#9990;</div>WhatsApp</a>'
-  +'<a class="tile" href="https://www.youtube.com"><div class="icon yt">&#9654;</div>YouTube</a>'
-  +'<a class="tile" href="https://www.instagram.com"><div class="icon insta">&#9719;</div>Instagram</a>'
+  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://www.tiktok.com\'},\'*\');return false\"><div class="icon tiktok">&#9835;</div>TikTok</a>'
+  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://web.whatsapp.com\'},\'*\');return false\"><div class="icon whats">&#9990;</div>WhatsApp</a>'
+  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://www.youtube.com\'},\'*\');return false\"><div class="icon yt">&#9654;</div>YouTube</a>'
+  +'<a class="tile" href="#" onclick=\"parent.postMessage({wd:\'ir\',url:\'https://www.instagram.com\'},\'*\');return false\"><div class="icon insta">&#9719;</div>Instagram</a>'
   +'</div></body></html>';
  function wdNormUrl(u){
   u=String(u??'').trim();if(!u)return '';
-  if(/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(u))return WD_GOOGLE;
-  const g=u.match(/^(?:https?:\/\/)?(?:www\.)?google\.[a-z.]+\/search\?(.*)$/i);
-  if(g)return 'https://www.google.com/search?igu=1&'+g[1].replace(/(^|&)igu=[^&]*/g,'');
+  if(/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(u))return ''; /* inicial */
+  const g=u.match(/google\.[a-z.]+\/search\?[^#]*[?&]q=([^&]+)/i);
+  if(g)return WD_BUSCA(decodeURIComponent(g[1].replace(/\+/g,' ')));
+  const yt=u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
+  if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1';
   if(/^https?:\/\//i.test(u))return u;
   if(/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(u))return 'https://'+u;
-  return 'https://www.google.com/search?igu=1&q='+encodeURIComponent(u)}
+  return WD_BUSCA(u)}
  function wdLayerEl(){
   if(wdLayer)return wdLayer;
   wdLayer=document.createElement('div');wdLayer.id='webdisplay-layer';
-  wdLayer.style.cssText='position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden';
+  wdLayer.style.cssText='position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden';
   document.body.appendChild(wdLayer);return wdLayer}
  function wdHome(tela){
   tela.home=true;tela.url='';
   if(tela.inp)tela.inp.value='';
   tela.frame.removeAttribute('src');tela.frame.srcdoc=WD_HOME_HTML}
  function wdIr(tela,u){
-  const url=wdNormUrl(u);if(!url)return;
+  const url=wdNormUrl(u);
+  if(!url){wdHome(tela);return}
   tela.home=false;tela.url=url;
-  if(tela.ligada){tela.frame.removeAttribute('srcdoc');tela.frame.src=url}
+  if(tela.ligada){
+   if(wdBloqueado(url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(url)}
+   else{tela.frame.removeAttribute('srcdoc');tela.frame.src=url}}
   try{localStorage.setItem('webdisplay:'+tela.key,url)}catch{}
   if(tela.inp)tela.inp.value=url}
+ /* inicial/aviso (srcdoc) pedem navegacao por postMessage: intercepta aqui */
+ if(!window.__wdMsg){window.__wdMsg=1;
+  addEventListener('message',e=>{
+   const d=e.data;if(!d||!d.wd)return;
+   for(const t of wdTelas.values())
+    if(t.frame.contentWindow===e.source){
+     if(d.wd==='busca'&&d.q)wdIr(t,WD_BUSCA(String(d.q)));
+     else if(d.wd==='ir'&&d.url)wdIr(t,String(d.url));
+     else if(d.wd==='home')wdHome(t);
+     return}})}
  function wdMostrar(tela){
   tela.wrap.style.background=tela.ligada?'#000':'transparent';
   tela.toolbar.style.display=tela.ligada?'flex':'none';
@@ -1142,6 +1179,7 @@ const MCUI=(()=>{
  function wdLigar(tela){
   if(!tela.ligada){tela.ligada=true;
    if(tela.home||!tela.url)wdHome(tela);
+   else if(wdBloqueado(tela.url)){tela.frame.removeAttribute('src');tela.frame.srcdoc=wdAvisoHtml(tela.url)}
    else{tela.frame.removeAttribute('srcdoc');tela.frame.src=tela.url}}
   wdMostrar(tela);return true}
  function wdDesligar(tela){
@@ -1210,7 +1248,7 @@ const MCUI=(()=>{
   const key=dim+':'+[mn.x,mn.y,mn.z,mx.x,mx.y,mx.z,normal.join(',')].join(':');
   let tela=wdTelas.get(key);
   if(tela){
-   if(opts.url&&wdNormUrl(opts.url)!==WD_GOOGLE&&wdNormUrl(opts.url)!==tela.url)wdIr(tela,opts.url);
+   if(opts.url&&wdNormUrl(opts.url)&&wdNormUrl(opts.url)!==tela.url)wdIr(tela,opts.url);
    if(ligada)wdLigar(tela);else wdMostrar(tela);
    return tela}
   /* tela cresceu/mudou: botao desligado velho que cruza o retangulo novo sai */
@@ -1275,7 +1313,6 @@ const MCUI=(()=>{
   wrap.appendChild(toolbar);wrap.appendChild(frame);wrap.appendChild(power);
   wdLayerEl().appendChild(wrap);
   let url=wdNormUrl(opts.url||'');
-  if(url===WD_GOOGLE)url=''; /* Google vira a inicial do navegador */
   tela={key,de:mn,ate:mx,normal,dim,W,H,TB,wrap,toolbar,frame,power,inp,
    url,home:!url,ligada:false};
   inp.value=url;
