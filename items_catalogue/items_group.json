@@ -260,67 +260,6 @@
   ]
  },
  {
-  "id": "items.swords",
-  "name": "Espadas",
-  "icon": "iron_sword",
-  "category": "Equipment",
-  "items": [
-   "wooden_sword",
-   "stone_sword",
-   "iron_sword",
-   "diamond_sword",
-   "netherite_sword"
-  ]
- },
- {
-  "id": "items.pickaxes",
-  "name": "Picaretas",
-  "icon": "iron_pickaxe",
-  "category": "Equipment",
-  "items": [
-   "wooden_pickaxe",
-   "stone_pickaxe",
-   "iron_pickaxe",
-   "diamond_pickaxe"
-  ]
- },
- {
-  "id": "items.axes",
-  "name": "Machados",
-  "icon": "iron_axe",
-  "category": "Equipment",
-  "items": [
-   "wooden_axe",
-   "stone_axe",
-   "iron_axe",
-   "diamond_axe"
-  ]
- },
- {
-  "id": "items.shovels",
-  "name": "Pás",
-  "icon": "iron_shovel",
-  "category": "Equipment",
-  "items": [
-   "wooden_shovel",
-   "stone_shovel",
-   "iron_shovel",
-   "diamond_shovel"
-  ]
- },
- {
-  "id": "items.hoes",
-  "name": "Enxadas",
-  "icon": "iron_hoe",
-  "category": "Equipment",
-  "items": [
-   "wooden_hoe",
-   "stone_hoe",
-   "iron_hoe",
-   "diamond_hoe"
-  ]
- },
- {
   "id": "items.dyes",
   "name": "Corantes",
   "icon": "red_dye",
@@ -383,7 +322,8 @@
    "sugar",
    "iron_nugget",
    "netherite_ingot",
-   "ancient_debris"
+   "ancient_debris",
+   "netherite_scrap"
   ]
  },
  {

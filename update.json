@@ -1,9 +1,9 @@
 {
- "versionCode": 140,
- "versionName": "0.140",
- "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
- "sha256": "6aea8ded819ed8b6eb689b79726fe5fcab8fd6bfb1bafa791f2ef6320cace7e4",
- "notes": "Todas as ferramentas com textura real, capa Primordial, maçã, Wind Charge e Maça com smash, knockback e encantamentos.",
- "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.140/Star-Block.exe",
- "exeSha256": "9532cba9bf1944ce2ed43e1ea734c8ea52b566d2831b5a395f868512cd34f223"
+  "versionCode": 141,
+  "versionName": "0.141",
+  "apkUrl": "https://mister0ff.github.io/StarPlay/minicraft.apk",
+  "sha256": "b0769c0fb12c5227f1710768e325bfd22bc901f759e334bb5e4fdaa7765cc533",
+  "notes": "Hotbar vazia no criativo, balde e lava de verdade, gerador de pedregulho e obsidiana, laço funcionando, cavernas e colinas, poças de lava e fogo contido.",
+  "exeUrl": "https://github.com/mister0ff/StarPlay/releases/download/v0.141/Star-Block.exe",
+  "exeSha256": "bd06bc145c490ac7775377257df7a435af025339521ec524f7ea8df3f82d0419"
 }

@@ -10,7 +10,7 @@
   "damage": 0,
   "model": "quadruped",
   "texture": "textures/entity/sheep",
-  "spawn": "day",
+  "spawn": "never",
   "spawn_weight": 8,
   "spawn_on": [
    "grass"
@@ -202,7 +202,7 @@
   "damage": 0,
   "model": "bird",
   "texture": "textures/entity/chicken",
-  "spawn": "day",
+  "spawn": "never",
   "spawn_weight": 8,
   "spawn_on": [
    "grass"
@@ -481,7 +481,7 @@
   "damage": 2,
   "model": "spider",
   "texture": "textures/entity/spider",
-  "spawn": "night",
+  "spawn": "never",
   "spawn_weight": 6,
   "spawn_on": [
    "grass",
@@ -595,15 +595,6 @@
    "fire_immune": false,
    "drown": true
   },
-  "scale": 0.9375,
-  "ranged": {
-   "item": "bow",
-   "held_item": "bow",
-   "held_bone": "rightItem",
-   "projectile": "arrow",
-   "damage": 2,
-   "cooldown": 2,
-   "range": 16
-  }
+  "scale": 0.9375
  }
 ]

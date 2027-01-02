@@ -1515,7 +1515,8 @@
   "texture": "textures/items/saddle",
   "damage": 0,
   "category": "Equipment",
-  "numeric_id": 355
+  "numeric_id": 355,
+  "hidden": true
  },
  {
   "id": "lead",
@@ -1529,13 +1530,14 @@
    {
     "pattern": [
      "SS ",
-     "S  ",
+     "SBS",
      "  S"
     ],
     "key": {
-     "S": "string"
+     "S": "string",
+     "B": "slime_ball"
     },
-    "count": 1
+    "count": 2
    }
   ]
  },
@@ -1632,15 +1634,7 @@
   "category": "Equipment",
   "numeric_id": 362,
   "durability": 25,
-  "recipe": [
-   {
-    "ingredients": [
-     "carrot",
-     "stick"
-    ],
-    "count": 1
-   }
-  ]
+  "hidden": true
  },
  {
   "id": "sugar",
@@ -2144,7 +2138,21 @@
   "stack": 64,
   "texture": "textures/items/netherite_ingot",
   "category": "Items",
-  "fireproof": true
+  "fireproof": true,
+  "recipe": [
+   {
+    "pattern": [
+     "SSG",
+     "SSG",
+     "GG "
+    ],
+    "key": {
+     "S": "netherite_scrap",
+     "G": "gold_ingot"
+    },
+    "count": 1
+   }
+  ]
  },
  {
   "id": "ancient_debris",
@@ -2152,7 +2160,8 @@
   "stack": 64,
   "texture": "textures/items/ancient_debris",
   "category": "Items",
-  "fireproof": true
+  "fireproof": true,
+  "smelts_to": "netherite_scrap"
  },
  {
   "id": "netherite_sword",
@@ -2164,10 +2173,7 @@
   "damage": 8,
   "durability": 2031,
   "tool": "sword",
-  "tier": "netherite",
-  "item_groups": [
-   "items.swords"
-  ]
+  "tier": "netherite"
  },
  {
   "id": "golden_sword",
@@ -2493,5 +2499,30 @@
     "count": 1
    }
   ]
+ },
+ {
+  "id": "water_bucket",
+  "name": "Balde de água",
+  "stack": 1,
+  "texture": "textures/items/water_bucket",
+  "category": "Items",
+  "returns": "bucket"
+ },
+ {
+  "id": "lava_bucket",
+  "name": "Balde de lava",
+  "stack": 1,
+  "texture": "textures/items/lava_bucket",
+  "category": "Items",
+  "returns": "bucket",
+  "fuel": 20000
+ },
+ {
+  "id": "netherite_scrap",
+  "name": "Sucata de Netherite",
+  "stack": 64,
+  "texture": "textures/items/netherite_scrap",
+  "category": "Items",
+  "fireproof": true
  }
 ]

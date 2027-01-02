@@ -84,10 +84,10 @@ function mkGen2(seed){
    if(Hu>0.66)return B('jungle');
    if(Hu>0.56)return B('forest');
    if(Hu>0.34)return B('savanna');
-   return Wd>0.3?B('badlands'):B('desert')}
+   return B('desert') /* 0.141 sem bioma arenito vermelho */}
   if(Hu>0.72)return B('jungle');
   if(Hu>0.45)return B('savanna');
-  return Wd>0.25?B('badlands'):B('desert')}
+  return B('desert')}
  const col=(wx,wz)=>{
   const [C,E,Wd,T,Hu]=params(wx,wz);
   const pv=1-Math.abs(Math.abs(3*Wd)-2); /* peaks and valleys dobrado (gráfico da wiki) */
@@ -110,6 +110,13 @@ function mkGen2(seed){
    const ridge=1-Math.abs(2*fbm(nS,wx-97,wz+61,34)-1); /* crista/encosta */
    h+=savM*(r+ridge*ridge*7+(nS(wx/11+3.1,wz/11-8.4)-0.5)*3.6);
   }
+  /* 0.141 colinas em floresta/deserto/taiga/selva: mascara climatica suave
+     (sem costura), relevo largo + crista, planicie continua plana. */
+  const hillM=Math.max(
+   smooth(clamp((Hu-0.34)/0.12,0,1))*smooth(clamp((0.82-T)/0.10,0,1)), /* floresta/taiga/selva umida */
+   smooth(clamp((T-0.66)/0.08,0,1))*smooth(clamp((0.36-Hu)/0.10,0,1)))*inland; /* deserto quente seco */
+  if(hillM>0.01&&E<0.62){const hp=fbm(nS,wx-431,wz+287,105),hr=1-Math.abs(2*fbm(nS,wx+733,wz-619,46)-1);
+   h+=hillM*((hp-0.46)*17+hr*hr*5.5+(nS(wx/13-5.2,wz/13+2.8)-0.5)*2.4)}
   /* 0.121 ACOSTAMENTO de verdade (prints dele: floresta toda areia e
      parede reta de areia na agua). Causas da 0.120: piso 64 em toda a
      terra firme = planicie plana de areia (shore h<=sea+1) longe da
@@ -309,10 +316,24 @@ function genCol(g,b,ox,oz,x,z,flat,colAt,grid){const DSL=(typeof ID!=='undefined
   for(let y=h+1;y<=seaY;y++)b[idx(x,y+YOFFW,z)]=WATER; /* 0.73: no teste, agua so se escolhida/do pack */
  if(!shore&&B.plants.length){const r=g.hash(wx*3+1,wz*5+2);let acc=0;
   for(const p of B.plants){acc+=p.c;if(r<acc){const id=p.ids.length>1?p.ids[((wx*7+wz*13)%p.ids.length+p.ids.length)%p.ids.length]:p.ids[0],po=PLACEON[id];if(!po||po.has(top)){b[idx(x,h+1+YOFFW,z)]=id;if(typeof DBL!=='undefined'&&DBL[id])b[idx(x,h+2+YOFFW,z)]=DBL[id]}break}}}
+ /* 0.141 poca de lava na superficie (print dele): celula 64, ~1 em 3
+    celulas, irregular, borda pedra/cascalho, longe de rio/praia. */
+ if(gen2&&h>seaY&&h<82&&!c.river&&!shore&&typeof ID!=='undefined'&&ID.lava){
+  const cell=64,cx=Math.floor(wx/cell),cz=Math.floor(wz/cell);
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   const gx=cx+dx,gz=cz+dz;if(g.hash(gx*71+13,gz*83+7)>.34)continue;
+   const px=Math.floor((gx+.25+g.hash(gx*17+3,gz*19+5)*.5)*cell),pz=Math.floor((gz+.25+g.hash(gx*23+9,gz*29+11)*.5)*cell);
+   const pc=colAt(px,pz);if(pc.river||pc.h<=seaY||pc.h>80)continue;
+   const R=2.2+g.hash(gx*31+1,gz*37+2)*2.1,dist=Math.hypot(wx-px,wz-pz),edge=R+(patchNoise(g,wx,wz,7,91.7,-43.1)-.5)*1.8,py=pc.h-1;
+   if(Math.abs(h-pc.h)>3)continue;
+   if(dist<edge){for(let y=py+1;y<=h+2;y++)b[idx(x,y+YOFFW,z)]=0;
+    b[idx(x,py+YOFFW,z)]=ID.lava;b[idx(x,py-1+YOFFW,z)]=ID.stone||b[idx(x,py-1+YOFFW,z)]}
+   else if(dist<edge+1.4&&h>=py&&h<=py+2){b[idx(x,h+YOFFW,z)]=g.hash(wx*7+3,wz*11+5)<.55?(ID.stone||top):(ID.gravel||top);
+    if(b[idx(x,h+1+YOFFW,z)]&&CROSS[b[idx(x,h+1+YOFFW,z)]]===1)b[idx(x,h+1+YOFFW,z)]=0}}}
  /* cavernas: gen1 y exibido 2..30; gen2 sobe até perto da superfície nova,
     amostrando de 2 em 2 pra não custar mais que antes */
  for(let i=0;i<CAVES.length;i++){const C=CAVES[i],[n1,n2]=g.cn[i],
-   top2=gen2?Math.min(h-C.gap,GEN2_SEA-1):Math.min(C.maxY,h-C.gap);
+   top2=gen2?h-1:Math.min(C.maxY,h-C.gap); /* 0.141 caverna abre na superficie */
   let cv=false;
   for(let y=Math.max(0,C.minY-2);y<=top2;y++){const k=idx(x,y+YOFFW,z),cur=b[k];if(!cur||CUNBREAK[cur])continue;
    if(!gen2||y%2===0)cv=Math.abs(n1(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width&&Math.abs(n2(wx/C.scale,y/C.yscale,wz/C.scale)-.5)<C.width;
@@ -476,10 +497,12 @@ function growTree(g,b,ox,oz,wx,wz,h,T){
   for(let dz=-rr;dz<=rr+tw-1;dz++)for(let dx=-rr;dx<=rr+tw-1;dx++){
    const ax=Math.abs(dx-cx),az=Math.abs(dz-cz),lim=rr+half;if(ax>lim||az>lim)continue;
    if(T.trim&&rr>=2&&ax===lim&&az===lim)continue;
-   if(T.density<1&&g.hash2(wx*3+dx*7+j*131,wz*5+dz*11+j*17)>T.density)continue;
+   if(j<CH-1&&T.density<1&&g.hash2(wx*3+dx*7+j*131,wz*5+dz*11+j*17)>T.density)continue; /* 0.141 topo inteiro, sem furo/partido */
    const X=lx+dx,Z=lz+dz;if(!inb(X,Y,Z))continue;const k=idx(X,Y,Z);if(b[k]===0||CROSS[b[k]]===1)b[k]=(T.extraLeaves&&g.hash2(wx*7+dx*13+j*71,wz*11+dz*17+j*37)<T.extraLeaves.chance)?T.extraLeaves.block:T.leaves}}
  const leanX=T.lean&&g.hash2(wx*13,wz*17)<T.lean?(g.hash2(wx*19,wz*23)<.5?-1:1):0,leanZ=T.lean&&!leanX&&g.hash2(wx*29,wz*31)<T.lean?(g.hash2(wx*37,wz*41)<.5?-1:1):0;
- for(let y=1;y<=th;y++){const sh=y>th-2?1:0;for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){const X=lx+dx+leanX*sh,Z=lz+dz+leanZ*sh;if(inb(X,h+y,Z))b[idx(X,h+y,Z)]=T.log}}
+ for(let y=1;y<=th;y++){const sh=y>th-2?1:0;for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){const X=lx+dx+leanX*sh,Z=lz+dz+leanZ*sh;if(!inb(X,h+y,Z))continue;const k=idx(X,h+y,Z);
+  if(y===base+CH-1&&b[k]===T.leaves)continue; /* 0.141 cogumelo: caule nao fura o topo da copa (quadrado branco no meio) */
+  b[k]=T.log}}
  if(T.roots)for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]]){const X=lx+dx,Z=lz+dz;if(inb(X,h+1,Z)&&!b[idx(X,h+1,Z)])b[idx(X,h+1,Z)]=T.log}
  for(let i=0;i<T.branches;i++){const dir=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(g.hash2(wx*43+i*7,wz*47+i*11)*4)],by=h+Math.max(2,th-2-Math.floor(g.hash2(wx*53+i,wz*59+i)*3)),bl=T.branchLen[0]+Math.floor(g.hash2(wx*61+i,wz*67+i)*(T.branchLen[1]-T.branchLen[0]+1));
   for(let k=1;k<=bl;k++){const X=lx+dir[0]*k,Z=lz+dir[1]*k,Y=by+(k>1?1:0);if(inb(X,Y,Z))b[idx(X,Y,Z)]=T.log;
@@ -763,7 +786,9 @@ function genCustomTreeAt(def,g,b,ox,oz,wx,wz,info,T){
    const X=x+dx,Z=z+dz;if(!inb(X,Y,Z))continue;const k=idx(X,Y,Z);
    if(b[k]===0||CROSS[b[k]]===1)b[k]=leaves}}
  for(let y=1;y<=th;y++)for(let dz=0;dz<tw;dz++)for(let dx=0;dx<tw;dx++){
-  const X=x+dx,Z=z+dz;if(inb(X,top+y,Z))b[idx(X,top+y,Z)]=log}
+  const X=x+dx,Z=z+dz;if(!inb(X,top+y,Z))continue;const k=idx(X,top+y,Z);
+  if(y===base+CH-1&&b[k]===leaves)continue; /* 0.141 cogumelo: caule nao fura o topo da copa */
+  b[k]=log}
  if(T.vines){const vid=dimBlockId(T.vines.block,leaves),Y=top+base;
   for(let dz=-R;dz<=R+tw-1;dz++)for(let dx=-R;dx<=R+tw-1;dx++){
    if(Math.abs(dx-half)<R-0.5&&Math.abs(dz-half)<R-0.5)continue;
