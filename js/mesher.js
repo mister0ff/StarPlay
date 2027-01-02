@@ -56,7 +56,7 @@ function build(job){
    continue}
   if(CROSS[id]===1){const t=FT[id*6],u=(t%8)*16,v=(t/8|0)*16,sk=skyAt(x,y,z)/15,bl=blkAt(x,y,z)/15,tn=tint(id,2,x,z);for(const q of [[[rx,Y+1,rz],[rx+1,Y+1,rz+1],[rx+1,Y,rz+1],[rx,Y,rz]],[[rx+1,Y+1,rz],[rx,Y+1,rz+1],[rx,Y,rz+1],[rx+1,Y,rz]]])quad(dbl,q,u/128,v/128,(u+16)/128,(v+16)/128,sk,bl,1,TK[id*6+2]?tn:0);continue}
   if(LIT[id]){const k=[4,0,5,1][(id-30)%4],d=FACES[k].d;fx.push(rx+.5+d[0]*.55,Y+.25,rz+.5+d[2]*.55)}
-  const w=WTR[id]===1,top=w&&!(WTR[get(x,y+1,z)]===1)?Math.max(.15,LVL[id]/9):1;
+  const w=WTR[id]===1,top=(w&&!(WTR[get(x,y+1,z)]===1))||(LVL[id]>0&&LVL[id]<8&&!w)?Math.max(.12,LVL[id]/9):1;
   for(let i=0;i<6;i++){const f=FACES[i],nx=x+f.d[0],ny=y+f.d[1],nz=z+f.d[2],nb=get(nx,ny,nz);
    if(w){if(ny<0)continue;let yb=0;const yt=top;
     if(i===2){if(WTR[nb]===1||(OPQ[nb]===1&&top>=1))continue;yb=top}else if(i===3){if(WTR[nb]===1||OPQ[nb]===1)continue}
