@@ -4310,7 +4310,7 @@
   },
   "light": 15,
   "transparent": true,
-  "hidden": false,
+  "hidden": true,
   "no_spawn": true,
   "sounds": {
    "place": "sounds/blocks/stone.ogg",
@@ -4321,14 +4321,14 @@
   },
   "sound": "stone",
   "selection_box": [
-   16,
-   16,
-   16
+   0,
+   0,
+   0
   ],
   "collision_box": [
-   16,
-   16,
-   16
+   0,
+   0,
+   0
   ]
  },
  {
@@ -8047,5 +8047,109 @@
   "ui": "nova_ui_4",
   "open_ui_type": "container",
   "container_size": 1
+ },
+ {
+  "id": "lava_flow_7",
+  "name": "Lava",
+  "durability": 0,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/lava_flow"
+  },
+  "light": 15,
+  "transparent": true,
+  "hidden": true,
+  "no_spawn": true,
+  "numeric_id": 900,
+  "selection_box": [
+   0,
+   0,
+   0
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "lava_flow_5",
+  "name": "Lava",
+  "durability": 0,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/lava_flow"
+  },
+  "light": 15,
+  "transparent": true,
+  "hidden": true,
+  "no_spawn": true,
+  "numeric_id": 901,
+  "selection_box": [
+   0,
+   0,
+   0
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "lava_flow_3",
+  "name": "Lava",
+  "durability": 0,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/lava_flow"
+  },
+  "light": 15,
+  "transparent": true,
+  "hidden": true,
+  "no_spawn": true,
+  "numeric_id": 902,
+  "selection_box": [
+   0,
+   0,
+   0
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "lava_flow_1",
+  "name": "Lava",
+  "durability": 0,
+  "model": "Block",
+  "category": "Nature",
+  "stack": 64,
+  "textures": {
+   "all": "textures/blocks/lava_flow"
+  },
+  "light": 15,
+  "transparent": true,
+  "hidden": true,
+  "no_spawn": true,
+  "numeric_id": 903,
+  "selection_box": [
+   0,
+   0,
+   0
+  ],
+  "collision_box": [
+   0,
+   0,
+   0
+  ]
  }
 ]
