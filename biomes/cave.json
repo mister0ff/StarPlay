@@ -3,8 +3,8 @@
  "id": "caves",
  "min_y": 2,
  "max_y": 30,
- "gap": 3,
- "scale": 14,
- "yscale": 9,
- "width": 0.06
+ "gap": 1,
+ "scale": 12,
+ "yscale": 8,
+ "width": 0.078
 }
