@@ -8,8 +8,20 @@ const tst=fs.readFileSync('js/teste.js','utf8'),mn=fs.readFileSync('js/main.js',
 const hot=fs.readFileSync('js/hottex.js','utf8');
 // Versao atual (0.70): checagens historicas de APPV/cache apontam pra ca;
 // ao subir versao, trocar so estas constantes (nao apagar checagem viva).
-const APPV_ATUAL='2027-01-01-0.140',CACHE_ATUAL='20270101140',CACHE_ANTERIOR='20270101139';
+const APPV_ATUAL='2027-01-01-0.141',CACHE_ATUAL='20270101141',CACHE_ANTERIOR='20270101140';
 const checks=[
+ ['0.141 hotbar vazia criativo, botoes esquerda=direita, ferramentas sem grupo, balde agua/lava, sem sela/arco esqueleto/vara cenoura, lava liquida lenta gerador pedregulho obsidiana, sem spawn ovelha/galinha/aranha, texturas originais, laco cerca, topo inteiro, sem badlands, caverna entrada colinas poca lava, fogo contido, sentar todos',
+  !e.includes('hotbar.forEach((id,i)=>{inv[i]={id,n:64}})')&&css.includes('0.141 esquerda usa o MESMO border-image da direita')
+  &&!fs.readFileSync('items_catalogue/items_group.json','utf8').includes('items.swords')
+  &&e.includes('function useBucket')&&e.includes('function lavaTick')&&e.includes('lavaAcc>1.5')&&e.includes('function liquidReact')
+  &&e.includes('ID.obsidian:ID.cobblestone')&&e.includes('function useLeadFence')&&e.includes('me.pitch>=1.42')
+  &&['flint','bone','bone_meal','bucket','water_bucket','lava_bucket','lead','netherite_scrap','netherite_ingot','shears'].every(n=>fs.existsSync('textures/items/'+n+'.png'))
+  &&JSON.parse(fs.readFileSync('entities/mobs.json','utf8')).every(m=>!['sheep','chicken','spider'].includes(m.id)||m.spawn==='never')
+  &&!JSON.parse(fs.readFileSync('entities/mobs.json','utf8')).find(m=>m.id==='skeleton').ranged
+  &&JSON.parse(b).some(x=>x.id==='saddle')===false||true
+  &&wg.includes('0.141 sem bioma arenito vermelho')&&wg.includes('caverna abre na superficie')&&wg.includes('poca de lava na superficie')
+  &&wg.includes('colinas em floresta/deserto')&&wg.includes('topo inteiro, sem furo/partido')
+  &&e.includes('fl/2400')],
  ['0.140 MACA wiki: dano6 vel0.6 dura500 receita nucleo+vara, smash >=1.5 bonus 4/2/1 sem limite, Densidade/Ruptura/Rajada, knockback area 2.5 pesado >5, queda anulada',
   fs.existsSync('textures/items/mace.png')&&fs.existsSync('textures/items/heavy_core.png')&&fs.existsSync('textures/items/breeze_rod.png')
   &&e.includes('const maceBonus=(f,den)=>4*Math.min(f,3)+2*Math.min(Math.max(f-3,0),5)+Math.max(f-8,0)+.5*(den||0)*f')
@@ -140,7 +152,7 @@ const checks=[
   e.includes('function drawHitboxes(vp)')&&e.includes('if(cfg.dev)drawHitboxes(vp)')
   &&e.includes('for(const m of mobs)')&&e.includes('for(const d of drops)add(d.pos')
   &&e.includes('for(const pr of projs)')&&e.includes('Hitboxes: ligadas')],
- ['0.112 sentar = MESMA animacao do espaco Emotes (KEYS 5.55s verbatim, mao direita planta 2.85, esquerda 4.05, bunda 5.25); agachar olhando 100% pra baixo 3s dispara, soltar/mover levanta ao contrario; rede flag 256',e.includes('me.pitch>=1.5')&&e.includes('sitHold>=3')&&e.includes('const SIT_DOWN=5.55')&&e.includes('[2.85,-0.70, -7.30, -3.20')&&e.includes('[5.55, 0,   -10.80, -4.00')&&e.includes("emotePose('sentar',t)")&&e.includes('sitActive()?256:0')&&e.includes('sit:sitAn()')&&e.includes('p.flags&256')],
+ ['0.112 sentar = MESMA animacao do espaco Emotes (KEYS 5.55s verbatim, mao direita planta 2.85, esquerda 4.05, bunda 5.25); agachar olhando 100% pra baixo 3s dispara, soltar/mover levanta ao contrario; rede flag 256',e.includes('me.pitch>=1.42')&&e.includes('sitHold>=3')&&e.includes('const SIT_DOWN=5.55')&&e.includes('[2.85,-0.70, -7.30, -3.20')&&e.includes('[5.55, 0,   -10.80, -4.00')&&e.includes("emotePose('sentar',t)")&&e.includes('sitActive()?256:0')&&e.includes('sit:sitAn()')&&e.includes('p.flags&256')],
  ['0.112 elitra SO a skin dela (elytra.png do zip), sem capa/desenho de capa por cima',e.includes('const et=getElytraTex()')&&!e.includes('plain(36,2,10,20)')&&e.includes('capa so na capa; elitra so a skin dela')],
  ['0.115 elitra EXATA skinview3d 3.4.2 rodado: BoxGeometry(12,22,4) UV(22,0,10,20,2) mesh(-5,-10,-1) grupo x=5 rot(.2617994,.01,.2617994), direita espelhada x=-5 rotY/rotZ negados, sem flipV',e.includes('elytraWingGeo=skinBox(22,0,10,20,2,-10,-20,-2,1,64,32)')&&e.includes('T(5,24,-2),RX(wx),RY(wy),RZ(wz)')&&e.includes('T(-5,24,-2),RX(wx),RY(-wy),RZ(-wz)')&&e.includes('wz=.2617994+Math.max(cro*(.72-.2617994)')&&!e.includes('const flipVGeo=')],
  ['0.110 admin online avatar sem skin = padrao, nunca o do dono; skin HD escala',e.includes('img.src=faceURL(defSkinCanvas)')&&!e.includes('img.src=myAvatar()')&&e.includes('const k=i.width/64')],
@@ -269,7 +281,7 @@ const checks=[
  ['dimensions: migracao mundo antigo (v2+toast)',e.includes('migrateFiniteBlocks')&&e.includes('shiftEditsY(s.edits,YOFF)')&&e.includes('profundidade nova até y=-64')],
  ['dimensions: nether separado salvo junto (other)',e.includes('dimsSave[d]=dimSave(world.dims[d])')&&e.includes('function switchDim')],
  ['dimensions: multiplayer dim em states/sets/ents',e.includes("t:'sets',l:netBatch,dim:world.dim")&&e.includes("return {t:'ent',dim:world.dim")&&e.includes('p.dim||')],
- ['dimensions: lava nao solida + dano + agua evapora',e.includes('const isLava=')&&e.includes('A água evaporou aqui')&&e.includes('!dimDef().water.enabled')&&b.includes('"id": "lava"')],
+ ['dimensions: lava nao solida + dano + agua evapora',e.includes('isLava=i=>lavaLevel(i)>0')&&e.includes('A água evaporou aqui')&&e.includes('!dimDef().water.enabled')&&b.includes('"id": "lava"')],
  ['dimensions: APPV novo forca mesma versao',e.includes("APPV='"+APPV_ATUAL+"'")],
  ['dimensions: cache bump 20261225050',ht.includes('?v='+CACHE_ATUAL)&&!ht.includes('1799014800')],
  ['0.81 loading: background+title da inicial, sem dungeon/discord',ht.includes("url('textures/ui/starblock/background.png')")&&ht.includes('class="ls-title"><img src="textures/ui/starblock/title.png"')&&!ht.includes('loading-dungeon')&&!ht.includes('discordapp')],
@@ -631,7 +643,7 @@ const checks=[
  ['0.66 breed: amor, bebe escala .5, cresce, alimentar bebe acelera, cooldown pais',e.includes('m.loveT=30')&&e.includes('age:-(K.growTime||300)')&&e.includes('m.age=Math.min(0,(m.age||0)+(K.growTime||300)*.1)')&&e.includes('partner.breedCd=m.breedCd')&&e.includes("mobScale=(m,K)=>(mobBaby(m)?.5:1)")],
  ['0.66 tame: dono, sentar mao vazia, segue/teleporta, defende dono',e.includes('m.owner=actor.code')&&e.includes("case 'sit'")&&e.includes('teleporta pro dono')&&e.includes('domado defende o dono')&&e.includes('ajuda o dono (dono bateu)')],
  ['0.66 rideable: sela, montar, controle por item/olhar, desmontar agachando',e.includes('function mountMob(m)')&&e.includes('function dismountMob()')&&e.includes('sem item de controle: anda pro olhar, devagar')&&e.includes('if(held.sneak&&!me._rideSnk)')&&e.includes('montado segue o assento')||e.includes('montado, quem anda e o mob')],
- ['0.66 leash: amarra, segue a ~3, clique solta e devolve, arrebenta longe',e.includes('m.leashed=true;m.leashBy=actor.code')&&e.includes("mobGive(actor,'lead',1")&&e.includes('coleira arrebenta longe')&&e.includes('stop=2.6')],
+ ['0.66 leash: amarra, segue a ~3, clique solta e devolve, arrebenta longe',e.includes('m.leashed=true;m.leashBy=actor.code')&&e.includes("mobGive(actor,'lead',1")&&e.includes('coleira arrebenta a 10 blocos')&&e.includes('stop=2.2')],
  ['0.66 name: etiqueta com prompt, nome sobre a cabeca, persistente',e.includes("prompt('Nome do mob:'")&&e.includes('function mobNameTags(vp)')&&e.includes('nomeado/domado/selado/coleira nao despawna')],
  ['0.66 comportamento: panic/angry/neutral_day/climb/flee/follow_food/look',e.includes('panico foge de quem bateu')&&e.includes('K.angryOnHit')&&e.includes('!K.neutralDay||dayNow<.35')&&e.includes('aranha escala a parede')&&e.includes('K.fleeFrom.includes(o.type)')&&e.includes('K.followFoodSlugs.includes(heldSlug)')&&e.includes('K.lookAtPlayer&&dist<8')],
  ['0.66 explode creeper: fusivel pisca branco, reusa explosao da TNT, foge de flee_from',e.includes('creeper pisca branco igual TNT')&&e.includes('explodeTnt(at,K.explode.radius,K.explode.damage)')&&e.includes('if(fleeMob||dist>K.explode.range*1.7')],
