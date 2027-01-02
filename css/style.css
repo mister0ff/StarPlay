@@ -1108,3 +1108,17 @@ button.lojacard.hov,#wardrobe .skincard.hov,#wardrobe #capegrid button.hov,#ward
 #adminonline .sbbar b{left:32%;right:12%}
 #adminonline .admonwrap{flex:1}
 #adminonline .sbbar b{left:12%;right:12%}
+
+/* 0.141 botoes da esquerda do inventario iguais aos da direita (print dele):
+   mesma textura pocket_button do zip dele, mesmo tamanho e selecionado. */
+#inv .invtab{width:52px;height:44px;padding:4px;border:0;background:#c6c6c6 url(../ui/pocket_button_default.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#inv .invtab::before{display:none}
+#inv .invtab:hover{background-image:url(../ui/pocket_button_hover.png);filter:none}
+#inv .tabs button.invtab.sel,#inv .invtab.sel{height:44px;background-color:#c6c6c6;background-image:url(../ui/recipe_book_touch_cell_selected.png),url(../ui/pocket_button_pressed.png);background-size:100% 100%,100% 100%;background-blend-mode:normal;border:0}
+#inv .invtab img,#inv .invtab canvas{width:42px;height:29px;object-fit:contain}
+#inv .invtab.search{margin-left:0}
+#inv .invbarbtn.sel{background:#c6c6c6 url(../ui/recipe_book_touch_cell_selected.png) center/100% 100% no-repeat,url(../ui/pocket_button_pressed.png) center/100% 100% no-repeat}
+/* 0.141 esquerda usa o MESMO border-image da direita */
+#inv .invtab{background:#c6c6c6;border:4px solid transparent;border-image:url(../ui/pocket_button_default.png) 2 fill stretch}
+#inv .invtab:hover{border-image-source:url(../ui/pocket_button_hover.png)}
+#inv .tabs button.invtab.sel,#inv .invtab.sel{background:#c6c6c6 url(../ui/pocket_button_pressed.png) center/100% 100% no-repeat;border-image:url(../ui/recipe_book_touch_cell_selected.png) 1 fill stretch}
